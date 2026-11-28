@@ -16,6 +16,15 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     private static final String MESSAGE_CHANNEL_ID = "2chat_messages";
     private static final String CALL_CHANNEL_ID = "2chat_calls";
 
+    // FLAG_IMMUTABLE was introduced in Android 6. Use it only where supported.
+    private int getPendingIntentFlags() {
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        return flags;
+    }
+
     @Override
     public void onNewToken(String token) {
         super.onNewToken(token);
@@ -79,7 +88,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 this,
                 callId.hashCode(),
                 intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                getPendingIntentFlags()
         );
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O

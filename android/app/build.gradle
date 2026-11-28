@@ -14,10 +14,10 @@ android {
 
     defaultConfig {
         applicationId 'com.sunusimusa.twochat'
-        minSdk 23
+        minSdk 21
         targetSdk 36
-        versionCode 4
-        versionName '1.0.2'
+        versionCode 5
+        versionName '1.0.3'
     }
 
     signingConfigs {
@@ -47,7 +47,7 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.firebase:firebase-messaging:25.0.0'
+    implementation 'com.google.firebase:firebase-messaging:24.1.2'
     implementation 'com.google.android.play:app-update:2.1.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
 }
