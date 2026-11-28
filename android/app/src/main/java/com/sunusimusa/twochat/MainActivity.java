@@ -155,6 +155,33 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
 
                 return true;
             }
+
+            // Android 5.x and Android 6.x use this legacy WebView callback.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                Uri uri = Uri.parse(url);
+
+                if ("https".equalsIgnoreCase(uri.getScheme())
+                        && APP_URL_HOST.equalsIgnoreCase(uri.getHost())) {
+                    return false;
+                }
+
+                String scheme = uri.getScheme();
+                if ("https".equalsIgnoreCase(scheme)
+                        || "http".equalsIgnoreCase(scheme)) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (Exception e) {
+                        Toast.makeText(
+                                MainActivity.this,
+                                "No app available to open this link.",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                }
+
+                return true;
+            }
             
         @Override
         public void onPageFinished(WebView view, String url) {
