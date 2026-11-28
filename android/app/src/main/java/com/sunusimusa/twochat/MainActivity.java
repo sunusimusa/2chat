@@ -60,6 +60,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
     private AppUpdateManager appUpdateManager;
     private boolean updateDialogVisible = false;
     private boolean updateCompletionDialogVisible = false;
+    private boolean updateCompletionDeferred = false;
     private final InstallStateUpdatedListener updateStateListener = state -> {
         if (state.installStatus() == InstallStatus.DOWNLOADED) showDownloadedUpdateDialog();
     };
@@ -357,7 +358,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
     }
 
     private void showDownloadedUpdateDialog() {
-        if (updateCompletionDialogVisible || isFinishing()) return;
+        if (updateCompletionDialogVisible || updateCompletionDeferred || isFinishing()) return;
         updateCompletionDialogVisible = true;
         runOnUiThread(() -> new AlertDialog.Builder(this)
                 .setTitle("Update ready")
@@ -367,8 +368,14 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
                     if (appUpdateManager != null) appUpdateManager.completeUpdate();
                     updateCompletionDialogVisible = false;
                 })
-                .setNegativeButton("Later", (dialog, which) -> updateCompletionDialogVisible = false)
-                .setOnCancelListener(dialog -> updateCompletionDialogVisible = false)
+                .setNegativeButton("Later", (dialog, which) -> {
+                    updateCompletionDialogVisible = false;
+                    updateCompletionDeferred = true;
+                })
+                .setOnCancelListener(dialog -> {
+                    updateCompletionDialogVisible = false;
+                    updateCompletionDeferred = true;
+                })
                 .show());
     }
 
