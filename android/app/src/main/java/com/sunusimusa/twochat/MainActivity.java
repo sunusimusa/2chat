@@ -2,6 +2,7 @@ package com.sunusimusa.twochat;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.Context;
 import android.content.BroadcastReceiver;
@@ -24,6 +25,14 @@ import android.webkit.WebViewClient;
 import android.view.ViewGroup;
 import android.widget.Toast;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import com.google.android.play.core.appupdate.AppUpdateInfo;
+import com.google.android.play.core.appupdate.AppUpdateManager;
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
+import com.google.android.play.core.appupdate.AppUpdateOptions;
+import com.google.android.play.core.install.InstallStateUpdatedListener;
+import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.model.InstallStatus;
+import com.google.android.play.core.install.model.UpdateAvailability;
 import com.google.firebase.messaging.FirebaseMessaging;
 
 import java.io.File;
@@ -45,6 +54,15 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
     private ValueCallback<Uri[]> filePathCallback;
 
     private String pendingFcmToken;
+
+    private static final int APP_UPDATE_REQUEST_CODE = 1006;
+    private static final long UPDATE_PROMPT_INTERVAL_MS = 7L * 24L * 60L * 60L * 1000L;
+    private AppUpdateManager appUpdateManager;
+    private boolean updateDialogVisible = false;
+    private boolean updateCompletionDialogVisible = false;
+    private final InstallStateUpdatedListener updateStateListener = state -> {
+        if (state.installStatus() == InstallStatus.DOWNLOADED) showDownloadedUpdateDialog();
+    };
 
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int PERMISSION_REQUEST = 1002;
@@ -228,6 +246,9 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
 
         setContentView(swipeRefreshLayout);
 
+        appUpdateManager = AppUpdateManagerFactory.create(this);
+        appUpdateManager.registerListener(updateStateListener);
+        checkForAppUpdate();
         registerFcmTokenReceiver();
 
         requestNotificationPermission();
@@ -262,6 +283,94 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
 
 
 
+
+
+    private void checkForAppUpdate() {
+        if (appUpdateManager == null || isFinishing()) return;
+        appUpdateManager.getAppUpdateInfo().addOnSuccessListener(info -> {
+            if (isFinishing()) return;
+            if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
+                startImmediateUpdate(info);
+                return;
+            }
+            if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return;
+            if (info.updatePriority() >= 4 && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+                startImmediateUpdate(info);
+                return;
+            }
+            if (!info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) return;
+            if (!shouldShowOptionalUpdate(info.availableVersionCode())) return;
+            runOnUiThread(() -> showOptionalUpdateDialog(info));
+        }).addOnFailureListener(error ->
+                android.util.Log.w("2ChatUpdate", "Update check unavailable.", error));
+    }
+
+    private boolean shouldShowOptionalUpdate(int availableVersionCode) {
+        android.content.SharedPreferences prefs = getSharedPreferences("twochat_update_preferences", MODE_PRIVATE);
+        int lastVersion = prefs.getInt("last_prompted_version", -1);
+        long lastPrompt = prefs.getLong("last_prompted_at", 0L);
+        return lastVersion != availableVersionCode
+                || System.currentTimeMillis() - lastPrompt >= UPDATE_PROMPT_INTERVAL_MS;
+    }
+
+    private void rememberOptionalUpdatePrompt(int availableVersionCode) {
+        getSharedPreferences("twochat_update_preferences", MODE_PRIVATE).edit()
+                .putInt("last_prompted_version", availableVersionCode)
+                .putLong("last_prompted_at", System.currentTimeMillis()).apply();
+    }
+
+    private void showOptionalUpdateDialog(AppUpdateInfo info) {
+        if (updateDialogVisible || isFinishing()) return;
+        updateDialogVisible = true;
+        rememberOptionalUpdatePrompt(info.availableVersionCode());
+        new AlertDialog.Builder(this)
+                .setTitle("Update 2Chat")
+                .setMessage("A newer version is available with improvements. You can update now or continue using 2Chat and do it later.")
+                .setCancelable(true)
+                .setPositiveButton("Update", (dialog, which) -> startFlexibleUpdate(info))
+                .setNegativeButton("Later", (dialog, which) -> dialog.dismiss())
+                .setOnDismissListener(dialog -> updateDialogVisible = false)
+                .show();
+    }
+
+    private void startFlexibleUpdate(AppUpdateInfo info) {
+        try {
+            appUpdateManager.startUpdateFlowForResult(info, this,
+                    AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build(),
+                    APP_UPDATE_REQUEST_CODE);
+        } catch (Exception error) {
+            android.util.Log.e("2ChatUpdate", "Could not start flexible update.", error);
+        }
+    }
+
+    private void startImmediateUpdate(AppUpdateInfo info) {
+        if (appUpdateManager == null || isFinishing()) return;
+        try {
+            if (info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+                appUpdateManager.startUpdateFlowForResult(info, this,
+                        AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build(),
+                        APP_UPDATE_REQUEST_CODE);
+            }
+        } catch (Exception error) {
+            android.util.Log.e("2ChatUpdate", "Could not start immediate update.", error);
+        }
+    }
+
+    private void showDownloadedUpdateDialog() {
+        if (updateCompletionDialogVisible || isFinishing()) return;
+        updateCompletionDialogVisible = true;
+        runOnUiThread(() -> new AlertDialog.Builder(this)
+                .setTitle("Update ready")
+                .setMessage("The update has downloaded. Restart 2Chat now to finish installing it?")
+                .setCancelable(false)
+                .setPositiveButton("Restart now", (dialog, which) -> {
+                    if (appUpdateManager != null) appUpdateManager.completeUpdate();
+                    updateCompletionDialogVisible = false;
+                })
+                .setNegativeButton("Later", (dialog, which) -> updateCompletionDialogVisible = false)
+                .setOnCancelListener(dialog -> updateCompletionDialogVisible = false)
+                .show());
+    }
 
     private void registerFcmTokenReceiver() {
     if (fcmTokenReceiverRegistered) {
@@ -926,6 +1035,10 @@ private void deliverFcmToken() {
                 data
         );
 
+        if (requestCode == APP_UPDATE_REQUEST_CODE) {
+            checkForAppUpdate();
+            return;
+        }
         if (requestCode != FILE_CHOOSER_REQUEST) {
             return;
         }
@@ -1004,6 +1117,15 @@ private void deliverFcmToken() {
     protected void onResume() {
         super.onResume();
 
+        if (appUpdateManager != null) {
+            appUpdateManager.getAppUpdateInfo().addOnSuccessListener(info -> {
+                if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
+                    startImmediateUpdate(info);
+                } else if (info.installStatus() == InstallStatus.DOWNLOADED) {
+                    showDownloadedUpdateDialog();
+                }
+            });
+        }
         if (webView != null) {
             webView.post(() -> webView.evaluateJavascript(
                     "if (window.twoChatSetForeground) { window.twoChatSetForeground(true); }" +
@@ -1032,6 +1154,7 @@ private void deliverFcmToken() {
     protected void onDestroy() {
 
         unregisterFcmTokenReceiver();
+        if (appUpdateManager != null) appUpdateManager.unregisterListener(updateStateListener);
 
         pendingNativeStart = false;
 
