@@ -679,3 +679,23 @@ body{
     }
 
 }
+
+
+/* DIRECT FOLLOW BUTTON IN SEARCH RESULTS */
+.search-follow-btn{
+    border:none;
+    border-radius:22px;
+    padding:10px 16px;
+    background:#2563eb;
+    color:#fff;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    flex-shrink:0;
+}
+.search-follow-btn:active{transform:scale(.96);}
+.search-follow-btn:disabled{opacity:.65;cursor:wait;}
+.search-follow-btn.is-following{
+    background:#e8eaf0;
+    color:#333;
+}
