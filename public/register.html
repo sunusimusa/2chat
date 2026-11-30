@@ -122,6 +122,30 @@
         >
     </div>
 
+    <!-- FIRST NAME -->
+    <div class="input-group">
+        <i class="fa-solid fa-id-card"></i>
+        <input
+            id="firstName"
+            type="text"
+            placeholder="First Name"
+            autocomplete="given-name"
+            maxlength="50"
+        >
+    </div>
+
+    <!-- LAST NAME -->
+    <div class="input-group">
+        <i class="fa-solid fa-id-card"></i>
+        <input
+            id="lastName"
+            type="text"
+            placeholder="Last Name"
+            autocomplete="family-name"
+            maxlength="50"
+        >
+    </div>
+
     <!-- EMAIL -->
     <div class="input-group">
         <i class="fa-solid fa-envelope"></i>
@@ -422,6 +446,12 @@ async function register() {
     const username =
         document.getElementById("username").value.trim();
 
+    const firstName =
+        document.getElementById("firstName").value.trim();
+
+    const lastName =
+        document.getElementById("lastName").value.trim();
+
     const email =
         document.getElementById("email").value.trim();
 
@@ -436,6 +466,8 @@ async function register() {
 
     if (
         !username ||
+        !firstName ||
+        !lastName ||
         !email ||
         !phoneInput.value.trim() ||
         !dateOfBirth ||
@@ -511,6 +543,8 @@ async function register() {
             },
             body: JSON.stringify({
                 username,
+                firstName,
+                lastName,
                 email,
                 phoneNumber,
                 dateOfBirth,
