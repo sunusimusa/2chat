@@ -119,32 +119,6 @@ if (!chatAllowed) {
 }
 
 // =========================================
-// FOLLOW-BASED PRIVATE CHAT PERMISSION
-// =========================================
-
-const chatAllowed = await canAccessPrivateChat(sender, receiver);
-if (!chatAllowed) {
-    return res.status(403).json({
-        success: false,
-        followRequired: true,
-        message: "You can only message users who follow you."
-    });
-}
-
-// =========================================
-// FOLLOW-BASED PRIVATE CHAT PERMISSION
-// =========================================
-
-const chatAllowed = await canAccessPrivateChat(sender, receiver);
-if (!chatAllowed) {
-    return res.status(403).json({
-        success: false,
-        followRequired: true,
-        message: "You can only access chats with users who follow you."
-    });
-}
-
-// =========================================
 // BLOCK PROTECTION
 // =========================================
 
@@ -354,6 +328,19 @@ if (!receiverUser) {
 } 
 
 // =========================================
+// FOLLOW-BASED PRIVATE CHAT PERMISSION
+// =========================================
+
+const voiceChatAllowed = await canAccessPrivateChat(sender, receiver);
+if (!voiceChatAllowed) {
+    return res.status(403).json({
+        success: false,
+        followRequired: true,
+        message: "You can only message users who follow you."
+    });
+}
+
+// =========================================
 // BLOCK PROTECTION
 // =========================================
 
@@ -500,6 +487,19 @@ exports.getMessages = async (req, res) => {
         }
 
         // =========================================
+// FOLLOW-BASED PRIVATE CHAT PERMISSION
+// =========================================
+
+const accessAllowed = await canAccessPrivateChat(sender, receiver);
+if (!accessAllowed) {
+    return res.status(403).json({
+        success: false,
+        followRequired: true,
+        message: "You can only access chats with users who follow you."
+    });
+}
+
+// =========================================
 // BLOCK PROTECTION
 // =========================================
 
