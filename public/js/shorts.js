@@ -1028,9 +1028,50 @@ function closeComments() {
 
 } 
 
+function appendCommentTextWithLinks(container, value) {
+    const textValue = String(value || "");
+    const urlPattern = /https?:\/\/[^\s<>"']+/gi;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = urlPattern.exec(textValue)) !== null) {
+        container.appendChild(
+            document.createTextNode(textValue.slice(lastIndex, match.index))
+        );
+
+        let rawUrl = match[0];
+        let trailing = "";
+        while (/[),.!?;:]$/.test(rawUrl)) {
+            trailing = rawUrl.slice(-1) + trailing;
+            rawUrl = rawUrl.slice(0, -1);
+        }
+
+        try {
+            const parsed = new URL(rawUrl);
+            if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                const link = document.createElement("a");
+                link.href = parsed.href;
+                link.textContent = rawUrl;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.className = "short-comment-link";
+                container.appendChild(link);
+            } else {
+                container.appendChild(document.createTextNode(rawUrl));
+            }
+        } catch {
+            container.appendChild(document.createTextNode(rawUrl));
+        }
+
+        if (trailing) container.appendChild(document.createTextNode(trailing));
+        lastIndex = match.index + match[0].length;
+    }
+
+    container.appendChild(document.createTextNode(textValue.slice(lastIndex)));
+}
+
 function renderComments(comments) {
     const list = document.getElementById("commentList");
-
     if (!list) return;
 
     list.replaceChildren();
@@ -1043,21 +1084,127 @@ function renderComments(comments) {
         return;
     }
 
-    comments.forEach(comment => {
+    comments.forEach((comment, index) => {
         const item = document.createElement("div");
         item.className = "comment-item";
 
         const username = document.createElement("b");
         username.textContent = "@" + (comment.username || "user");
 
-        const text = document.createElement("p");
-        text.textContent = comment.text || "";
+        const commentText = document.createElement("p");
+        appendCommentTextWithLinks(commentText, comment.text || "");
 
-        item.appendChild(username);
-        item.appendChild(text);
+        item.append(username, commentText);
+
+        const actions = document.createElement("div");
+        actions.className = "short-comment-actions";
+
+        const replyBtn = document.createElement("button");
+        replyBtn.type = "button";
+        replyBtn.className = "short-reply-btn";
+        replyBtn.textContent = "Reply";
+
+        const replies = Array.isArray(comment.replies) ? comment.replies : [];
+        const replyCount = document.createElement("span");
+        replyCount.className = "short-reply-count";
+        replyCount.textContent = replies.length ? String(replies.length) + " replies" : "";
+
+        actions.append(replyBtn, replyCount);
+        item.appendChild(actions);
+
+        const replyList = document.createElement("div");
+        replyList.className = "short-replies";
+
+        replies.forEach(reply => {
+            const replyItem = document.createElement("div");
+            replyItem.className = "short-reply-item";
+
+            const replyUser = document.createElement("b");
+            replyUser.textContent = "@" + (reply.username || "user");
+
+            const replyText = document.createElement("p");
+            appendCommentTextWithLinks(replyText, reply.text || "");
+
+            replyItem.append(replyUser, replyText);
+            replyList.appendChild(replyItem);
+        });
+
+        if (replies.length) item.appendChild(replyList);
+
+        const replyForm = document.createElement("form");
+        replyForm.className = "short-reply-form";
+        replyForm.hidden = true;
+
+        const replyInput = document.createElement("input");
+        replyInput.type = "text";
+        replyInput.maxLength = 1000;
+        replyInput.placeholder = "Write a reply...";
+
+        const sendReplyBtn = document.createElement("button");
+        sendReplyBtn.type = "submit";
+        sendReplyBtn.textContent = "Send";
+
+        replyForm.append(replyInput, sendReplyBtn);
+        item.appendChild(replyForm);
+
+        replyBtn.addEventListener("click", () => {
+            replyForm.hidden = !replyForm.hidden;
+            if (!replyForm.hidden) replyInput.focus();
+        });
+
+        replyForm.addEventListener("submit", event => {
+            event.preventDefault();
+            sendShortCommentReply(comment._id, replyInput, sendReplyBtn);
+        });
 
         list.appendChild(item);
     });
+}
+
+async function sendShortCommentReply(commentId, input, button) {
+    const text = input.value.trim();
+    if (!text || text.length > 1000 || !currentVideoId || !commentId) return;
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+        alert("Please login again.");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Sending...";
+
+    try {
+        const response = await fetch("/api/shorts/comment/reply", {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+                videoId: currentVideoId,
+                commentId,
+                text
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to send reply.");
+        }
+
+        const video = (window.videos || []).find(
+            item => String(item._id) === String(currentVideoId)
+        );
+        if (video) video.comments = data.comments;
+
+        renderComments(data.comments);
+    } catch (error) {
+        alert(error.message || "Unable to send reply.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Send";
+    }
 }
 
 function loadComments(id) {
