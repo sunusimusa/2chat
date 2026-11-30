@@ -314,7 +314,8 @@ function renderUsers(users) {
         const card = document.createElement("div");
         card.className = "user-card";
 
-        card.addEventListener("click", () => {
+        card.addEventListener("click", event => {
+            if (event.target.closest(".search-follow-btn")) return;
             openProfile(usernameValue);
         });
 
@@ -375,7 +376,87 @@ function renderUsers(users) {
         const arrow = document.createElement("i");
         arrow.className = "fa-solid fa-chevron-right user-arrow";
 
-        card.append(avatar, details, arrow);
+        // FOLLOW BUTTON: follow directly from search results
+        const followBtn = document.createElement("button");
+        followBtn.className = "search-follow-btn";
+
+        let currentUser = {};
+        try {
+            currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+        } catch (e) {
+            currentUser = {};
+        }
+
+        const followingList = Array.isArray(currentUser.following)
+            ? currentUser.following : [];
+
+        const alreadyFollowing = followingList.some(name =>
+            String(name).toLowerCase() === usernameValue.toLowerCase()
+        );
+
+        followBtn.textContent = alreadyFollowing ? "Following" : "Follow";
+        followBtn.classList.toggle("is-following", alreadyFollowing);
+
+        followBtn.addEventListener("click", async event => {
+            event.stopPropagation();
+
+            const token = localStorage.getItem("token");
+            if (!token) {
+                window.location.href = "/login.html";
+                return;
+            }
+
+            followBtn.disabled = true;
+            const previousLabel = followBtn.textContent;
+            followBtn.textContent = "Please wait...";
+
+            try {
+                const response = await fetch("/api/users/follow", {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token
+                    },
+                    body: JSON.stringify({
+                        myUsername: currentUser.username,
+                        targetUsername: usernameValue
+                    })
+                });
+
+                const followData = await response.json();
+
+                if (!response.ok || !followData.success) {
+                    throw new Error(followData.message || "Follow update failed.");
+                }
+
+                if (!Array.isArray(currentUser.following)) {
+                    currentUser.following = [];
+                }
+
+                const index = currentUser.following.findIndex(name =>
+                    String(name).toLowerCase() === usernameValue.toLowerCase()
+                );
+
+                if (followData.action === "unfollow") {
+                    if (index >= 0) currentUser.following.splice(index, 1);
+                    followBtn.textContent = "Follow";
+                    followBtn.classList.remove("is-following");
+                } else {
+                    if (index < 0) currentUser.following.push(usernameValue);
+                    followBtn.textContent = "Following";
+                    followBtn.classList.add("is-following");
+                }
+
+                localStorage.setItem("user", JSON.stringify(currentUser));
+            } catch (error) {
+                alert(error.message || "Unable to update follow status.");
+                followBtn.textContent = previousLabel;
+            } finally {
+                followBtn.disabled = false;
+            }
+        });
+
+        card.append(avatar, details, arrow, followBtn);
 
         results.appendChild(card);
     });
