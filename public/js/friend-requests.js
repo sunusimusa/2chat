@@ -1,77 +1,118 @@
-const user = JSON.parse(localStorage.getItem("user"));
+const user = JSON.parse(localStorage.getItem("user") || "null");
 
-async function loadRequests(){
+let allRequests = [];
 
-const res = await fetch(
-`/api/friends/requests/${user.username}`
-);
+async function loadRequests() {
+    const container = document.getElementById("requests");
 
-const data = await res.json();
+    if (!user || !user.username) {
+        container.textContent = "Please log in again to view friend requests.";
+        return;
+    }
 
-let html = "";
+    container.textContent = "Loading friend requests...";
 
-data.requests.forEach(r=>{
+    try {
+        const res = await fetch(
+            `/api/friends/requests/${encodeURIComponent(user.username)}`
+        );
+        const data = await res.json();
 
-html += `
-<div style="border:1px solid #ccc;padding:10px;margin:10px;">
+        if (!res.ok) {
+            throw new Error(data.message || "Could not load friend requests.");
+        }
 
-<h3>${r.sender}</h3>
-
-<button onclick="accept('${r._id}')">
-✅ Accept
-</button>
-
-<button onclick="reject('${r._id}')">
-❌ Reject
-</button>
-
-</div>
-`;
-
-});
-
-document.getElementById("requests").innerHTML = html;
-
+        allRequests = Array.isArray(data.requests) ? data.requests : [];
+        renderRequests();
+    } catch (error) {
+        console.error("LOAD FRIEND REQUESTS ERROR:", error);
+        container.textContent = error.message || "Unable to load friend requests.";
+    }
 }
 
-async function accept(id){
+function renderRequests() {
+    const container = document.getElementById("requests");
+    const searchInput = document.getElementById("requestSearch");
+    const query = (searchInput?.value || "").trim().toLowerCase();
 
-await fetch("/api/friends/accept",{
+    const filtered = allRequests.filter(request =>
+        String(request.sender || "").toLowerCase().includes(query)
+    );
 
-method:"POST",
+    container.replaceChildren();
 
-headers:{
-"Content-Type":"application/json"
-},
+    if (allRequests.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "request-empty";
+        empty.textContent = "You have no friend requests yet.";
+        container.appendChild(empty);
+        return;
+    }
 
-body:JSON.stringify({
-requestId:id
-})
+    if (filtered.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "request-empty";
+        empty.textContent = "No friend requests match your search.";
+        container.appendChild(empty);
+        return;
+    }
 
-});
+    filtered.forEach(request => {
+        const card = document.createElement("div");
+        card.className = "request-card";
 
-loadRequests();
+        const sender = document.createElement("div");
+        sender.className = "request-sender";
+        sender.textContent = "@" + String(request.sender || "Unknown user");
 
+        const actions = document.createElement("div");
+        actions.className = "request-actions";
+
+        const acceptButton = document.createElement("button");
+        acceptButton.type = "button";
+        acceptButton.className = "request-accept";
+        acceptButton.textContent = "Accept";
+        acceptButton.addEventListener("click", () => respondToRequest(request._id, "accept", acceptButton));
+
+        const rejectButton = document.createElement("button");
+        rejectButton.type = "button";
+        rejectButton.className = "request-reject";
+        rejectButton.textContent = "Reject";
+        rejectButton.addEventListener("click", () => respondToRequest(request._id, "reject", rejectButton));
+
+        actions.append(acceptButton, rejectButton);
+        card.append(sender, actions);
+        container.appendChild(card);
+    });
 }
 
-async function reject(id){
+async function respondToRequest(id, action, button) {
+    if (!id) return;
 
-await fetch("/api/friends/reject",{
+    const buttons = button.closest(".request-card")?.querySelectorAll("button");
+    buttons?.forEach(item => item.disabled = true);
 
-method:"POST",
+    try {
+        const res = await fetch(`/api/friends/${action}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ requestId: id })
+        });
 
-headers:{
-"Content-Type":"application/json"
-},
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.message || "Could not update this request.");
+        }
 
-body:JSON.stringify({
-requestId:id
-})
-
-});
-
-loadRequests();
-
+        allRequests = allRequests.filter(request => String(request._id) !== String(id));
+        renderRequests();
+    } catch (error) {
+        console.error("FRIEND REQUEST ACTION ERROR:", error);
+        alert(error.message || "Something went wrong. Please try again.");
+        buttons?.forEach(item => item.disabled = false);
+    }
 }
+
+document.getElementById("requestSearch")?.addEventListener("input", renderRequests);
 
 loadRequests();
