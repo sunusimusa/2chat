@@ -293,6 +293,66 @@ exports.commentVideo = async (req, res) => {
 };
         
 
+// Reply to a Short comment
+exports.replyToComment = async (req, res) => {
+    try {
+        const { videoId, commentId, text } = req.body;
+        const username = req.user.username;
+
+        if (!videoId || !commentId) {
+            return res.status(400).json({
+                success: false,
+                message: "Video ID and comment ID are required."
+            });
+        }
+
+        if (typeof text !== "string" || !text.trim() || text.trim().length > 1000) {
+            return res.status(400).json({
+                success: false,
+                message: "Reply must be between 1 and 1000 characters."
+            });
+        }
+
+        const video = await ShortVideo.findById(videoId);
+
+        if (!video || video.moderationStatus !== "approved") {
+            return res.status(404).json({
+                success: false,
+                message: "Video not found or unavailable."
+            });
+        }
+
+        const comment = video.comments.id(commentId);
+        if (!comment) {
+            return res.status(404).json({
+                success: false,
+                message: "Comment not found."
+            });
+        }
+
+        if (!Array.isArray(comment.replies)) comment.replies = [];
+        comment.replies.push({
+            username,
+            text: text.trim(),
+            createdAt: new Date()
+        });
+
+        await video.save();
+
+        return res.json({
+            success: true,
+            comments: video.comments
+        });
+    } catch (err) {
+        console.error("REPLY TO SHORT COMMENT ERROR:", err);
+        return res.status(500).json({
+            success: false,
+            message: "Unable to send reply. Please try again."
+        });
+    }
+};
+
+
 // Add View
 
 exports.addView = async (req, res) => {
