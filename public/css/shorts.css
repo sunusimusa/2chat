@@ -1269,3 +1269,75 @@ body {
     pointer-events: none;
 }
 
+
+
+/* CLICKABLE LINKS AND REPLIES IN SHORT COMMENTS */
+.short-comment-link{
+    color:#1677d2;
+    text-decoration:underline;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+}
+.short-comment-actions{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-top:8px;
+}
+.short-reply-btn{
+    border:0;
+    background:transparent;
+    color:#1677d2;
+    font-size:13px;
+    font-weight:700;
+    padding:4px 0;
+    cursor:pointer;
+}
+.short-reply-count{
+    color:#777;
+    font-size:12px;
+}
+.short-replies{
+    margin:10px 0 0 14px;
+    padding-left:12px;
+    border-left:2px solid #dce5f2;
+}
+.short-reply-item{
+    margin:8px 0;
+}
+.short-reply-item b{
+    display:block;
+    color:var(--blue-dark);
+    font-size:13px;
+    margin-bottom:3px;
+}
+.short-reply-item p{
+    color:#333;
+    font-size:13px;
+    line-height:19px;
+    overflow-wrap:anywhere;
+}
+.short-reply-form{
+    display:flex;
+    gap:8px;
+    margin-top:9px;
+}
+.short-reply-form[hidden]{display:none!important;}
+.short-reply-form input{
+    flex:1;
+    min-width:0;
+    border:1px solid #d8dee8;
+    border-radius:18px;
+    padding:9px 12px;
+    color:#222;
+    background:#fff;
+}
+.short-reply-form button{
+    border:0;
+    border-radius:18px;
+    padding:8px 14px;
+    background:var(--blue);
+    color:#fff;
+    font-weight:700;
+}
+.short-reply-form button:disabled{opacity:.6;}
