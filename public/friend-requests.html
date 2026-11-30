@@ -10,7 +10,68 @@
 
 <h2>👥 Friend Requests</h2>
 
-<div id="requests"></div>
+<div class="request-search-wrap">
+    <input
+        id="requestSearch"
+        type="search"
+        placeholder="Search friend requests..."
+        autocomplete="off"
+        aria-label="Search friend requests"
+    >
+</div>
+
+<div id="requests" aria-live="polite"></div>
+
+<style>
+.request-search-wrap{
+    max-width:640px;
+    margin:18px auto;
+    padding:0 14px;
+}
+#requestSearch{
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    border:1px solid #dddfe2;
+    border-radius:24px;
+    background:#f0f2f5;
+    padding:13px 18px;
+    font-size:16px;
+    outline:none;
+}
+#requestSearch:focus{
+    border-color:#1877f2;
+    background:#fff;
+}
+#requests{
+    max-width:640px;
+    margin:0 auto;
+    padding:0 14px 90px;
+}
+.request-card{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    border:1px solid #e4e6eb;
+    border-radius:12px;
+    padding:14px;
+    margin:10px 0;
+    background:#fff;
+}
+.request-sender{font-weight:700;overflow-wrap:anywhere;}
+.request-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.request-actions button{
+    border:0;border-radius:8px;padding:9px 12px;
+    font-weight:700;cursor:pointer;
+}
+.request-accept{background:#1877f2;color:#fff;}
+.request-reject{background:#e4e6eb;color:#242526;}
+.request-empty{text-align:center;color:#65676b;padding:28px 12px;}
+@media(max-width:420px){
+    .request-card{align-items:flex-start;flex-direction:column;}
+}
+</style>
 
 <script src="/js/friend-requests.js"></script>
 
