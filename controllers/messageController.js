@@ -44,6 +44,19 @@ const isSameUsername = (first, second) =>
     String(first || "").trim().toLowerCase() ===
     String(second || "").trim().toLowerCase();
 
+// Private chat is allowed only when the receiver follows the sender.
+const canStartPrivateChat = async (senderUsername, receiverUsername) => {
+    const receiverUser = await User.findOne({
+        username: receiverUsername
+    }).select("following");
+
+    if (!receiverUser) return false;
+
+    return (receiverUser.following || []).some(username =>
+        isSameUsername(username, senderUsername)
+    );
+};
+
 // ================= SEND MESSAGE =================
 exports.sendMessage = async (req, res) => {
 
@@ -78,6 +91,45 @@ if (!receiverUser) {
     return res.status(404).json({
         success: false,
         message: "Receiver account not found."
+    });
+}
+
+// =========================================
+// FOLLOW-BASED PRIVATE CHAT PERMISSION
+// =========================================
+
+const chatAllowed = await canStartPrivateChat(sender, receiver);
+if (!chatAllowed) {
+    return res.status(403).json({
+        success: false,
+        followRequired: true,
+        message: "You can only message users who follow you."
+    });
+}
+
+// =========================================
+// FOLLOW-BASED PRIVATE CHAT PERMISSION
+// =========================================
+
+const chatAllowed = await canStartPrivateChat(sender, receiver);
+if (!chatAllowed) {
+    return res.status(403).json({
+        success: false,
+        followRequired: true,
+        message: "You can only message users who follow you."
+    });
+}
+
+// =========================================
+// FOLLOW-BASED PRIVATE CHAT PERMISSION
+// =========================================
+
+const chatAllowed = await canStartPrivateChat(sender, receiver);
+if (!chatAllowed) {
+    return res.status(403).json({
+        success: false,
+        followRequired: true,
+        message: "You can only access chats with users who follow you."
     });
 }
 
