@@ -126,6 +126,8 @@ exports.register = async (req, res) => {
   try {
     const {
       username,
+      firstName,
+      lastName,
       email,
       password,
       phoneNumber,
@@ -134,11 +136,15 @@ exports.register = async (req, res) => {
 
     if (
       typeof username !== "string" ||
+      typeof firstName !== "string" ||
+      typeof lastName !== "string" ||
       typeof email !== "string" ||
       typeof password !== "string" ||
       typeof phoneNumber !== "string" ||
       typeof dateOfBirth !== "string" ||
       !username.trim() ||
+      !firstName.trim() ||
+      !lastName.trim() ||
       !email.trim() ||
       !password ||
       !phoneNumber.trim() ||
@@ -151,7 +157,20 @@ exports.register = async (req, res) => {
     }
 
     const cleanUsername = username.trim();
+    const cleanFirstName = firstName.trim();
+    const cleanLastName = lastName.trim();
     const cleanEmail = email.trim().toLowerCase();
+
+    if (
+      cleanFirstName.length > 50 ||
+      cleanLastName.length > 50 ||
+      /[<>]/.test(cleanFirstName + cleanLastName)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "First name and last name must be valid and no longer than 50 characters."
+      });
+    }
     const cleanPhone = phoneNumber.trim();
 
     if (
@@ -254,6 +273,8 @@ exports.register = async (req, res) => {
 
     const user = await User.create({
       username: cleanUsername,
+      firstName: cleanFirstName,
+      lastName: cleanLastName,
       email: cleanEmail,
       phoneNumber: cleanPhone,
       dateOfBirth: birthDate,
@@ -273,6 +294,8 @@ exports.register = async (req, res) => {
     const safeUser = {
       _id: user._id,
       username: user.username,
+      firstName: user.firstName || "",
+      lastName: user.lastName || "",
       email: user.email,
       phoneNumber: user.phoneNumber,
       dateOfBirth: user.dateOfBirth,
@@ -1150,6 +1173,8 @@ exports.verifyEmailOtp = async (req, res) => {
     const safeUser = {
       _id: user._id,
       username: user.username,
+      firstName: user.firstName || "",
+      lastName: user.lastName || "",
       email: user.email,
       phoneNumber: user.phoneNumber,
       dateOfBirth: user.dateOfBirth,
