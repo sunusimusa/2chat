@@ -16,7 +16,7 @@
     <!-- International Phone Input CSS -->
     <link
         rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/build/css/intlTelInput.css"
+        href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/css/intlTelInput.css"
     >
 
     <style>
@@ -78,8 +78,8 @@
         
 /* FIX INTERNATIONAL COUNTRY FLAGS */
 .iti {
-    --iti-path-flags-1x: url("https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/build/img/flags.webp");
-    --iti-path-flags-2x: url("https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/build/img/flags@2x.webp");
+    --iti-path-flags-1x: url("https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/img/flags.webp");
+    --iti-path-flags-2x: url("https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/img/flags@2x.webp");
 }
 
 /* KEEP PHONE ICON VISIBLE */
@@ -297,7 +297,7 @@
 </div>
 
 <!-- INTERNATIONAL PHONE INPUT JS -->
-<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/build/js/intlTelInput.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/js/intlTelInput.min.js"></script>
 
 <script>
  
@@ -313,7 +313,7 @@ const phoneITI = window.intlTelInput(phoneInput, {
     nationalMode: false,
     formatAsYouType: true,
     loadUtils: () => import(
-        "https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/build/js/utils.js"
+        "https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/js/utils.js"
     )
 });
 
