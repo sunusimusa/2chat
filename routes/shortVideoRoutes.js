@@ -16,6 +16,7 @@ const {
     getVideos,
     likeVideo,
     commentVideo,
+    replyToComment,
     addView,
     saveVideo,
     migrateLegacyShorts,
@@ -75,6 +76,7 @@ router.get("/all", getVideos);
 router.put("/like", protect, likeVideo);
 
 router.put("/comment", protect, commentVideo);
+router.put("/comment/reply", protect, replyToComment);
 
 // View
 router.put("/view/:id", protect, addView);
