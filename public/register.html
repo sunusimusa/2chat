@@ -82,16 +82,39 @@
     --iti-path-flags-2x: url("https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/img/flags@2x.webp");
 }
 
-/* KEEP PHONE ICON VISIBLE */
+/* PHONE COUNTRY SELECTOR VISIBILITY FIX */
 .phone-group > .fa-phone {
-    display: inline-block !important;
-    flex: 0 0 auto;
+    display: none !important;
 }
 
 .phone-group .iti {
-    flex: 1;
+    display: block !important;
     width: 100%;
     min-width: 0;
+}
+
+.phone-group .iti input {
+    width: 100%;
+    box-sizing: border-box;
+    padding-left: 90px !important;
+}
+
+.phone-group .iti__flag-container {
+    display: block !important;
+    left: 0 !important;
+    z-index: 5;
+}
+
+.phone-group .iti__selected-flag {
+    display: flex !important;
+    align-items: center;
+    min-width: 70px;
+    background: transparent;
+}
+
+.phone-group .iti__country-list {
+    z-index: 10000 !important;
+    max-width: min(320px, 85vw);
 }
         
     </style>
