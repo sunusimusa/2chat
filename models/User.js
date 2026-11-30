@@ -17,6 +17,20 @@ const userSchema = new mongoose.Schema(
       index: true
     },
 
+    firstName: {
+      type: String,
+      trim: true,
+      maxlength: 50,
+      default: ""
+    },
+
+    lastName: {
+      type: String,
+      trim: true,
+      maxlength: 50,
+      default: ""
+    },
+
     email: {
       type: String,
       required: true,
