@@ -44,17 +44,28 @@ const isSameUsername = (first, second) =>
     String(first || "").trim().toLowerCase() ===
     String(second || "").trim().toLowerCase();
 
-// Private chat is allowed only when the receiver follows the sender.
-const canStartPrivateChat = async (senderUsername, receiverUsername) => {
+// A new private chat can start only when the receiver follows the sender.
+// Once a conversation exists, both participants can reply even if the follow
+// relationship later changes.
+const canAccessPrivateChat = async (senderUsername, receiverUsername) => {
     const receiverUser = await User.findOne({
         username: receiverUsername
     }).select("following");
 
     if (!receiverUser) return false;
 
-    return (receiverUser.following || []).some(username =>
+    const receiverFollowsSender = (receiverUser.following || []).some(username =>
         isSameUsername(username, senderUsername)
     );
+
+    if (receiverFollowsSender) return true;
+
+    return Message.exists({
+        $or: [
+            { sender: senderUsername, receiver: receiverUsername },
+            { sender: receiverUsername, receiver: senderUsername }
+        ]
+    });
 };
 
 // ================= SEND MESSAGE =================
@@ -98,7 +109,7 @@ if (!receiverUser) {
 // FOLLOW-BASED PRIVATE CHAT PERMISSION
 // =========================================
 
-const chatAllowed = await canStartPrivateChat(sender, receiver);
+const chatAllowed = await canAccessPrivateChat(sender, receiver);
 if (!chatAllowed) {
     return res.status(403).json({
         success: false,
@@ -111,7 +122,7 @@ if (!chatAllowed) {
 // FOLLOW-BASED PRIVATE CHAT PERMISSION
 // =========================================
 
-const chatAllowed = await canStartPrivateChat(sender, receiver);
+const chatAllowed = await canAccessPrivateChat(sender, receiver);
 if (!chatAllowed) {
     return res.status(403).json({
         success: false,
@@ -124,7 +135,7 @@ if (!chatAllowed) {
 // FOLLOW-BASED PRIVATE CHAT PERMISSION
 // =========================================
 
-const chatAllowed = await canStartPrivateChat(sender, receiver);
+const chatAllowed = await canAccessPrivateChat(sender, receiver);
 if (!chatAllowed) {
     return res.status(403).json({
         success: false,
