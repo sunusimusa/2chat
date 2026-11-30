@@ -505,15 +505,26 @@ exports.searchUsers = async (req, res) => {
                     $options: "i"
                 }
             },
-            "username avatar bio"
+            "username avatar bio following"
         )
         .sort({ username: 1 })
         .limit(30)
         .lean();
 
+        const searchableUsers = users.map(foundUser => ({
+            _id: foundUser._id,
+            username: foundUser.username,
+            avatar: foundUser.avatar,
+            bio: foundUser.bio,
+            canMessage: (foundUser.following || []).some(
+                name => String(name).toLowerCase() ===
+                    String(req.user.username).toLowerCase()
+            )
+        }));
+
         return res.json({
             success: true,
-            users
+            users: searchableUsers
         });
 
     } catch (err) {
