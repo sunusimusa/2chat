@@ -184,7 +184,15 @@ username: {
         createdAt: {
             type: Date,
             default: Date.now
-        }
+        },
+        replies: [{
+            username: String,
+            text: String,
+            createdAt: {
+                type: Date,
+                default: Date.now
+            }
+        }]
     }],
 
     views: {
