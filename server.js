@@ -91,6 +91,9 @@ const coinPurchaseRoutes =
 const reportRoutes =
     require("./routes/reportRoutes");
 
+const dataRewardRoutes =
+    require("./routes/dataRewardRoutes");
+
 
 // =====================================================
 // MODELS
@@ -470,6 +473,11 @@ app.use(
 app.use(
     "/api/reports",
     reportRoutes
+);
+
+app.use(
+    "/api/data-rewards",
+    dataRewardRoutes
 );
 
 
