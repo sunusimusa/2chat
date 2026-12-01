@@ -305,6 +305,15 @@ function focusCreatePost(){
 
 
 // =====================================================
+// DATA REWARDS ENTRY (COMING SOON)
+// =====================================================
+
+function openDataRewards() {
+    alert("2Chat Data Rewards is coming soon. Stay active on 2Chat!");
+}
+
+
+// =====================================================
 // COMMENT POST
 // =====================================================
 
