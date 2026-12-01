@@ -516,7 +516,14 @@ if (blocked) {
     });
 }
 
-        const messages = await Message.find({
+        // Load the newest page first. Older messages are fetched with a cursor
+        // when the user scrolls to the top of the conversation.
+        const pageSize = Math.min(
+            Math.max(parseInt(req.query.limit, 10) || 30, 1),
+            50
+        );
+
+        const messageFilter = {
             $and: [
                 {
                     $or: [
@@ -528,9 +535,28 @@ if (blocked) {
                     deletedForMe: { $ne: sender }
                 }
             ]
-        })
-        .sort({ createdAt: 1 })
-        .lean();
+        };
+
+        if (req.query.before) {
+            if (!/^[a-fA-F0-9]{24}$/.test(req.query.before)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid message cursor."
+                });
+            }
+
+            messageFilter._id = { $lt: req.query.before };
+        }
+
+        const pageMessages = await Message.find(messageFilter)
+            .sort({ _id: -1 })
+            .limit(pageSize + 1)
+            .lean();
+
+        const hasMore = pageMessages.length > pageSize;
+        const messages = pageMessages
+            .slice(0, pageSize)
+            .reverse();
 
         await Message.updateMany(
             {
@@ -549,7 +575,9 @@ if (blocked) {
 
         return res.json({
             success: true,
-            messages
+            messages,
+            hasMore,
+            nextCursor: messages.length ? messages[0]._id : null
         });
 
     } catch (err) {
