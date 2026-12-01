@@ -86,6 +86,8 @@ phoneNumber: {
   sparse: true
 },
 
+contactPhoneHashes: { type: [String], default: [], select: false },
+
 // =========================================
 // DATE OF BIRTH
 // =========================================
