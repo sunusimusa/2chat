@@ -3,6 +3,12 @@
 // =====================================================
 
 
+// Refresh the reward indicator on Home load, after posting, and when returning to Home.
+document.addEventListener("DOMContentLoaded", updateHomeDataRewardBadge);
+window.addEventListener("focus", updateHomeDataRewardBadge);
+setInterval(updateHomeDataRewardBadge, 60000);
+
+
 // =====================================================
 // CURRENT USER
 // =====================================================
@@ -311,6 +317,44 @@ function focusCreatePost(){
 function openDataRewards() {
     location.href = "/data-rewards.html";
 }
+
+// Show a red badge when one or more daily reward boxes are ready to claim.
+async function updateHomeDataRewardBadge() {
+    const badge = document.getElementById("dataRewardBadge");
+    if (!badge) return;
+
+    try {
+        const response = await fetch("/api/data-rewards/status", {
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) throw new Error("Unable to load rewards status.");
+
+        const result = await response.json();
+        if (!result.success || !result.rewards) throw new Error("Invalid rewards response.");
+
+        const boxes = result.rewards.boxes || {};
+        const readyCount = Object.values(boxes).filter(box =>
+            box && box.complete && !box.claimed
+        ).length;
+
+        if (readyCount > 0) {
+            badge.textContent = readyCount > 9 ? "9+" : String(readyCount);
+            badge.hidden = false;
+            badge.title = readyCount + " Data Reward box" + (readyCount === 1 ? "" : "es") + " ready to claim";
+            badge.setAttribute("aria-label", badge.title);
+        } else {
+            badge.hidden = true;
+            badge.textContent = "";
+            badge.removeAttribute("title");
+            badge.removeAttribute("aria-label");
+        }
+    } catch (error) {
+        // Keep Home usable if the rewards endpoint is temporarily unavailable.
+        console.warn("HOME DATA REWARD BADGE:", error.message);
+    }
+}
+
+
 
 
 // =====================================================
@@ -698,8 +742,9 @@ async function createPost() {
                     "none";
             }
 
-            // Reload posts
+            // Reload posts and refresh the DATA reward notification.
             loadPosts();
+            updateHomeDataRewardBadge();
 
         } else {
 
