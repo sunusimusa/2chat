@@ -2048,3 +2048,26 @@ body {
 .text-status-publish:disabled{opacity:.6;cursor:wait}
 body.text-status-modal-open{overflow:hidden}
 @media(max-width:480px){.text-status-dialog{padding:19px;border-radius:21px}.text-status-dialog-header h2{font-size:19px}.text-status-dialog-actions button{padding:0 13px}}
+
+
+/* Dedicated 2Chat edit-post modal */
+.edit-post-modal{position:fixed;inset:0;z-index:12001;display:none;align-items:center;justify-content:center;padding:18px}
+.edit-post-modal.is-open{display:flex}
+.edit-post-backdrop{position:absolute;inset:0;background:rgba(12,20,36,.62);backdrop-filter:blur(5px)}
+.edit-post-dialog{position:relative;width:min(100%,500px);padding:23px;border:1px solid #e5eaf3;border-radius:24px;background:#fff;box-shadow:0 22px 70px rgba(0,0,0,.28);color:#243149}
+.edit-post-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.edit-post-kicker{color:#2868d9;font-size:10px;font-weight:900;letter-spacing:1.5px}
+.edit-post-header h2{margin:5px 0 0;font-size:21px}
+.edit-post-close{width:36px;height:36px;border:0;border-radius:50%;background:#f0f3f9;color:#526078;font-size:25px;line-height:1}
+.edit-post-hint{margin:13px 0 16px;color:#8792a4;font-size:13px;line-height:1.5}
+#editPostInput{display:block;width:100%;min-height:150px;resize:vertical;padding:16px;border:1px solid #dfe6f1;border-radius:17px;outline:none;background:#f7f9fd;color:#253247;font-size:16px;line-height:1.55}
+#editPostInput:focus{border-color:#6b9be9;box-shadow:0 0 0 3px rgba(40,104,217,.10)}
+.edit-post-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px}
+#editPostCounter{color:#929caf;font-size:12px;font-weight:700}
+.edit-post-actions{display:flex;align-items:center;gap:9px}
+.edit-post-actions button{min-height:42px;padding:0 16px;border:0;border-radius:13px;font-size:13px;font-weight:800}
+.edit-post-cancel{background:#eef1f6;color:#667287}
+.edit-post-save{background:linear-gradient(110deg,#2785ed,#2459d8);color:#fff;box-shadow:0 5px 12px rgba(39,105,220,.2)}
+.edit-post-save:disabled{opacity:.6;cursor:wait}
+body.edit-post-modal-open{overflow:hidden}
+@media(max-width:480px){.edit-post-dialog{padding:19px;border-radius:21px}.edit-post-header h2{font-size:19px}.edit-post-actions button{padding:0 13px}}
