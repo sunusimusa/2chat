@@ -4,6 +4,7 @@
 
     <!-- Internet -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <!-- Microphone is optional on devices without audio hardware -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
