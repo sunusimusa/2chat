@@ -3,7 +3,7 @@ const crypto = require("crypto");
 function normalizePhone(value) {
     const raw = String(value || "").trim();
     if (!raw) return "";
-    const digits = raw.replace(/\\D/g, "");
+    const digits = raw.replace(/\D/g, "");
     if (digits.length < 7 || digits.length > 15) return "";
 
     // Normalize common Nigerian local format to E.164 (+234).
