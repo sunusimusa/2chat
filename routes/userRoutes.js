@@ -26,7 +26,9 @@ const {
     searchUsers,
     blockUser,
     unblockUser,
-    getBlockedUsers
+    getBlockedUsers,
+    syncContacts,
+    getContactMatches
 } = require("../controllers/userController");
 
 // =========================================
@@ -79,6 +81,9 @@ router.get(
     getAllUsers
 );
     
+router.post("/contacts/sync", protect, syncContacts);
+router.get("/contacts/matches", protect, getContactMatches);
+
 // =========================================
 // BLOCK / UNBLOCK USER
 // =========================================
