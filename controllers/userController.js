@@ -519,7 +519,10 @@ exports.searchUsers = async (req, res) => {
             bio: foundUser.bio,
             canMessage: (foundUser.following || []).some(
                 name => String(name).toLowerCase() === String(req.user.username).toLowerCase()
-            ) || (!!foundUser.phoneNumber && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber)))
+            ) || (!!foundUser.phoneNumber && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber))),
+            accessReason: (!!foundUser.phoneNumber && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber)))
+                ? "contact"
+                : "follow"
         }));
 
         return res.json({
