@@ -319,7 +319,7 @@ function openDataRewards() {
 }
 
 // Show a red badge when one or more daily reward boxes are ready to claim.
-async function updateHomeDataRewardBadge() {
+async async function updateHomeDataRewardBadge() {
     const badge = document.getElementById("dataRewardBadge");
     if (!badge) return;
 
@@ -1984,42 +1984,106 @@ loadStatusBar();
 // SHARE POST
 // =====================================================
 
+function recordDataRewardShare(postId) {
+    return fetch("/api/data-rewards/share", {
+        method: "POST",
+        headers: {
+            ...getAuthHeaders(),
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ postId })
+    }).then(() => {
+        if (typeof updateHomeDataRewardBadge === "function") {
+            updateHomeDataRewardBadge();
+        }
+    }).catch(err => console.error("DATA REWARD SHARE TRACKING ERROR:", err));
+}
+
+function showPostShareChooser(postId, url) {
+    const encodedUrl = encodeURIComponent(url);
+    const message = encodeURIComponent("Check out this post on 2Chat:");
+    const fullText = encodeURIComponent("Check out this post on 2Chat: " + url);
+
+    let modal = document.getElementById("postShareChooser");
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "postShareChooser";
+        modal.className = "post-share-chooser";
+        modal.innerHTML = `
+            <div class="post-share-backdrop" data-share-close></div>
+            <div class="post-share-panel" role="dialog" aria-modal="true" aria-label="Share post">
+                <div class="post-share-heading">
+                    <strong>Share this post</strong>
+                    <button type="button" class="post-share-close" data-share-close aria-label="Close">×</button>
+                </div>
+                <div class="post-share-options">
+                    <button type="button" data-share-target="whatsapp">WhatsApp</button>
+                    <button type="button" data-share-target="telegram">Telegram</button>
+                    <button type="button" data-share-target="facebook">Facebook</button>
+                    <button type="button" data-share-target="x">X</button>
+                    <button type="button" data-share-target="sms">SMS</button>
+                    <button type="button" data-share-target="copy">Copy link</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+        modal.addEventListener("click", async event => {
+            const close = event.target.closest("[data-share-close]");
+            if (close) {
+                modal.classList.remove("is-open");
+                return;
+            }
+
+            const choice = event.target.closest("[data-share-target]");
+            if (!choice) return;
+
+            const target = choice.dataset.shareTarget;
+            let destination = "";
+            if (target === "whatsapp") destination = "https://wa.me/?text=" + fullText;
+            if (target === "telegram") destination = "https://t.me/share/url?url=" + encodedUrl + "&text=" + message;
+            if (target === "facebook") destination = "https://www.facebook.com/sharer/sharer.php?u=" + encodedUrl;
+            if (target === "x") destination = "https://twitter.com/intent/tweet?text=" + message + "&url=" + encodedUrl;
+            if (target === "sms") destination = "sms:?body=" + fullText;
+
+            if (target === "copy") {
+                try {
+                    await navigator.clipboard.writeText(url);
+                    alert("Post link copied.");
+                    recordDataRewardShare(postId);
+                } catch (error) {
+                    alert("Unable to copy link. Please try another share option.");
+                }
+                modal.classList.remove("is-open");
+                return;
+            }
+
+            if (destination) {
+                recordDataRewardShare(postId);
+                window.open(destination, "_blank", "noopener,noreferrer");
+            }
+            modal.classList.remove("is-open");
+        });
+    }
+
+    modal.classList.add("is-open");
+}
+
 async function sharePost(postId) {
     const url = window.location.origin + "/post.html?id=" + encodeURIComponent(postId);
-    let sharedSuccessfully = false;
 
-    if (navigator.share) {
+    // Use the Android/browser native share sheet whenever it is supported.
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ title: "2Chat Post", url }))) {
         try {
-            await navigator.share({ title: "2Chat Post", url });
-            sharedSuccessfully = true;
+            await navigator.share({ title: "2Chat Post", text: "Check out this post on 2Chat", url });
+            recordDataRewardShare(postId);
+            return;
         } catch (err) {
-            console.log("Share cancelled");
-        }
-    } else {
-        try {
-            await navigator.clipboard.writeText(url);
-            sharedSuccessfully = true;
-            alert("✅ Link copied");
-        } catch (err) {
-            alert("Unable to copy link.");
+            if (err && err.name === "AbortError") return;
+            console.warn("Native share unavailable; opening share options.", err);
         }
     }
 
-    // Count only a completed native share or successful link copy.
-    if (sharedSuccessfully) {
-        try {
-            await fetch("/api/data-rewards/share", {
-                method: "POST",
-                headers: {
-                    ...getAuthHeaders(),
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ postId })
-            });
-        } catch (err) {
-            console.error("DATA REWARD SHARE TRACKING ERROR:", err);
-        }
-    }
+    // Some Android WebViews do not expose navigator.share. Show destinations instead of copying automatically.
+    showPostShareChooser(postId, url);
 }
 
 
