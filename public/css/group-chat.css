@@ -1204,3 +1204,11 @@ cursor:pointer;
 .bubble-other .message-text a.group-message-link{
     color:#0866c6;
 }
+
+/* Sender profile photos beside group messages */
+.me, .other { display:flex; align-items:flex-end; gap:7px; }
+.me { justify-content:flex-end; }
+.other { justify-content:flex-start; }
+.group-sender-avatar { width:28px; height:28px; flex:0 0 28px; border-radius:50%; object-fit:cover; background:#fff; border:1px solid rgba(0,0,0,.12); margin-bottom:3px; }
+.bubble-me, .bubble-other { max-width:min(78%, calc(100% - 40px)); }
+@media (max-width:600px) { .group-sender-avatar { width:27px; height:27px; flex-basis:27px; } .bubble-me, .bubble-other { max-width:min(82%, calc(100% - 38px)); } }
