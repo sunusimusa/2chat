@@ -50,7 +50,7 @@ const isSameUsername = (first, second) =>
 // relationship later changes.
 const canAccessPrivateChat = async (senderUsername, receiverUsername) => {
     const [receiverUser, senderUser] = await Promise.all([
-        User.findOne({ username: receiverUsername }).select("following phoneNumber"),
+        User.findOne({ username: receiverUsername }).select("following phoneNumber phoneNumberVerified"),
         User.findOne({ username: senderUsername }).select("+contactPhoneHashes")
     ]);
 
@@ -62,7 +62,7 @@ const canAccessPrivateChat = async (senderUsername, receiverUsername) => {
 
     if (receiverFollowsSender) return true;
 
-    const phoneHash = receiverUser.phoneNumber ? hashPhone(receiverUser.phoneNumber) : "";
+    const phoneHash = receiverUser.phoneNumber && receiverUser.phoneNumberVerified === true ? hashPhone(receiverUser.phoneNumber) : "";
     if (phoneHash && (senderUser?.contactPhoneHashes || []).includes(phoneHash)) return true;
 
     return Message.exists({
