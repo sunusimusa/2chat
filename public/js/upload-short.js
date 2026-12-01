@@ -15,98 +15,124 @@ videoInput.addEventListener("change", () => {
 
 });
 
+let shortUploadInProgress = false;
+
 function uploadShort() {
 
-    const file = videoInput.files[0];
-
-    const token = localStorage.getItem("token");
-
-if (!token) {
-    alert("Please login again.");
-    return;
-}
-
-    const caption = document.getElementById("caption").value.trim();
-
-    if (!file) {
-
-        alert("Please select a video.");
-
+    // Prevent duplicate requests from rapid repeated taps.
+    if (shortUploadInProgress) {
         return;
-
     }
 
+    const file = videoInput.files[0];
+    const token = localStorage.getItem("token");
+    const uploadButton = document.querySelector(".upload-btn");
+    const progressContainer = document.getElementById("progressContainer");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+
+    if (!token) {
+        alert("Please login again.");
+        return;
+    }
+
+    if (!file) {
+        alert("Please select a video.");
+        return;
+    }
+
+    // Lock the upload before creating/sending the request.
+    shortUploadInProgress = true;
+
+    if (uploadButton) {
+        uploadButton.disabled = true;
+        uploadButton.dataset.originalText = uploadButton.innerHTML;
+        uploadButton.innerHTML = "⏳ Uploading...";
+        uploadButton.style.opacity = "0.65";
+        uploadButton.style.cursor = "not-allowed";
+    }
+
+    const restoreUploadButton = () => {
+        shortUploadInProgress = false;
+
+        if (uploadButton) {
+            uploadButton.disabled = false;
+            uploadButton.innerHTML =
+                uploadButton.dataset.originalText || "🚀 Upload Short";
+            uploadButton.style.opacity = "";
+            uploadButton.style.cursor = "";
+        }
+    };
+
+    const caption = document.getElementById("caption").value.trim();
     const formData = new FormData();
 
     formData.append("video", file);
-
     formData.append("caption", caption);
-
     formData.append(
-    "category",
-    document.getElementById("category").value
-);
+        "category",
+        document.getElementById("category").value
+    );
 
     const xhr = new XMLHttpRequest();
 
     xhr.open("POST", "/api/shorts/upload", true);
+    xhr.setRequestHeader("Authorization", "Bearer " + token);
 
-  xhr.setRequestHeader(
-    "Authorization",
-    "Bearer " + token
-); 
+    if (progressContainer) {
+        progressContainer.style.display = "block";
+    }
 
-    document.getElementById("progressContainer").style.display = "block";
-
-    xhr.upload.onprogress = function(e){
-
-        if(e.lengthComputable){
-
+    xhr.upload.onprogress = function(e) {
+        if (e.lengthComputable) {
             const percent = Math.round((e.loaded / e.total) * 100);
 
-            document.getElementById("progressFill").style.width = percent + "%";
+            if (progressFill) {
+                progressFill.style.width = percent + "%";
+            }
 
-            document.getElementById("progressText").innerText = percent + "%";
-
+            if (progressText) {
+                progressText.innerText = percent + "%";
+            }
         }
-
     };
 
-    xhr.onload = function(){
-
+    xhr.onload = function() {
         let data;
 
-try {
-    data = JSON.parse(xhr.responseText);
-} catch (error) {
-    alert("Server returned an invalid response.");
-    return;
-}
-    
-        if(data.success){
-
-            document.getElementById("progressText").innerText = "✅ Upload Complete";
-
-            setTimeout(()=>{
-
-                location.href="/shorts.html";
-
-            },1000);
-
-        }else{
-
-            alert(data.message);
-
+        try {
+            data = JSON.parse(xhr.responseText);
+        } catch (error) {
+            restoreUploadButton();
+            alert("Server returned an invalid response.");
+            return;
         }
 
+        if (xhr.status >= 200 && xhr.status < 300 && data.success) {
+            if (progressText) {
+                progressText.innerText = "✅ Upload Complete";
+            }
+
+            // Keep the button locked while redirecting after success.
+            setTimeout(() => {
+                location.href = "/shorts.html";
+            }, 1000);
+
+        } else {
+            restoreUploadButton();
+            alert(data.message || "Upload failed. Please try again.");
+        }
     };
 
-    xhr.onerror = function(){
+    xhr.onerror = function() {
+        restoreUploadButton();
+        alert("Upload failed. Please check your connection and try again.");
+    };
 
-        alert("Upload failed.");
-
+    xhr.onabort = function() {
+        restoreUploadButton();
+        alert("Upload was cancelled.");
     };
 
     xhr.send(formData);
-
 }
