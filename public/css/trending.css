@@ -146,3 +146,70 @@ font-size:28px;
 position:relative;
 
 }
+
+
+/* 2Chat Trending — modern light interface */
+:root{
+ --trend-bg:#f4f7fc;--trend-card:#fff;--trend-text:#172033;
+ --trend-muted:#788397;--trend-blue:#2378e8;--trend-border:#e6edf6;
+ --trend-shadow:0 8px 24px rgba(24,55,100,.07);
+}
+html,body{background:var(--trend-bg);color:var(--trend-text)}
+body{min-height:100vh;padding-bottom:90px}
+.topbar{
+ position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:14px;
+ min-height:72px;padding:12px 18px;background:rgba(255,255,255,.97);
+ border-bottom:1px solid var(--trend-border);box-shadow:0 3px 14px rgba(25,55,100,.04);
+ backdrop-filter:blur(14px)
+}
+.topbar button{
+ width:42px;height:42px;flex:0 0 42px;border:0;border-radius:14px;
+ background:#eaf3ff;color:var(--trend-blue);font-size:22px;cursor:pointer
+}
+.topbar h2{color:var(--trend-text);font-size:21px;font-weight:800;letter-spacing:-.4px}
+#trendingContainer{max-width:850px;margin:0 auto;padding:16px 15px 100px}
+.trending-card{
+ position:relative;display:flex;align-items:flex-start;gap:14px;
+ margin:0 0 15px;padding:13px;border:1px solid var(--trend-border);
+ border-radius:20px;background:var(--trend-card);box-shadow:var(--trend-shadow);
+ cursor:pointer;transition:transform .18s ease,box-shadow .18s ease
+}
+.trending-card:active{transform:scale(.99)}
+.trending-card video{
+ display:block;flex:0 0 112px;width:112px;height:164px;max-height:164px;
+ border-radius:14px;object-fit:cover;background:#e9eef5
+}
+.info{flex:1;min-width:0;padding:1px 2px}
+.rank{display:flex;align-items:center;gap:7px;margin:0 0 8px;color:#d69b00;font-size:21px;font-weight:850}
+.username{margin-bottom:7px;color:var(--trend-text);font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.category{
+ display:inline-flex;align-items:center;margin:2px 0 8px;padding:5px 11px;
+ border-radius:20px;background:#eaf3ff;color:#176bd1;font-size:12px;font-weight:700
+}
+.info p{margin:2px 0 7px;color:#3d485b;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.stats{margin-top:7px;color:var(--trend-muted);font-size:13px;line-height:1.85}
+.crown{position:absolute;top:10px;right:12px;z-index:2;font-size:25px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
+.bottom-nav{
+ position:fixed;left:0;bottom:0;z-index:1000;display:flex;align-items:center;justify-content:space-around;
+ width:100%;min-height:calc(72px + env(safe-area-inset-bottom));
+ padding:7px 3px calc(7px + env(safe-area-inset-bottom));
+ background:rgba(255,255,255,.97);border-top:1px solid var(--trend-border);
+ box-shadow:0 -5px 20px rgba(25,55,100,.06);backdrop-filter:blur(14px)
+}
+.bottom-nav a{
+ display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;
+ gap:3px;color:#8791a2;text-decoration:none;font-size:11px;line-height:1.25;font-weight:650
+}
+.bottom-nav a.active{color:var(--trend-blue)}
+.bottom-nav a span{font-size:11px;white-space:nowrap}
+@media(max-width:360px){
+ #trendingContainer{padding-left:10px;padding-right:10px}
+ .trending-card{gap:10px;padding:10px}
+ .trending-card video{flex-basis:94px;width:94px;height:145px}
+ .rank{font-size:18px}.username{font-size:14px}.info p{font-size:13px}
+}
+@media(min-width:700px){
+ #trendingContainer{padding-top:22px}
+ .trending-card{gap:18px;padding:16px}
+ .trending-card video{flex-basis:145px;width:145px;height:185px;max-height:185px}
+}
