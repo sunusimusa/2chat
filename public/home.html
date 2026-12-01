@@ -520,6 +520,27 @@ href="/profile.html">
   </section>
 </div>
 
+
+<!-- EDIT POST COMPOSER -->
+<div id="editPostModal" class="edit-post-modal" aria-hidden="true">
+  <div class="edit-post-backdrop" onclick="closeEditPostModal()"></div>
+  <section class="edit-post-dialog" role="dialog" aria-modal="true" aria-labelledby="editPostTitle">
+    <div class="edit-post-header">
+      <div><span class="edit-post-kicker">2CHAT POST</span><h2 id="editPostTitle">Edit your post</h2></div>
+      <button type="button" class="edit-post-close" onclick="closeEditPostModal()" aria-label="Close">&times;</button>
+    </div>
+    <p class="edit-post-hint">Make changes to your post and save when ready.</p>
+    <textarea id="editPostInput" rows="5" maxlength="5000" placeholder="Write your post..."></textarea>
+    <div class="edit-post-footer">
+      <span id="editPostCounter">0 characters</span>
+      <div class="edit-post-actions">
+        <button type="button" class="edit-post-cancel" onclick="closeEditPostModal()">Cancel</button>
+        <button type="button" id="saveEditedPostBtn" class="edit-post-save" onclick="saveEditedPost()">Save Changes</button>
+      </div>
+    </div>
+  </section>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/call.js"></script>
 <script src="/js/fcm.js"></script>
