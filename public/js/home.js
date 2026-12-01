@@ -510,84 +510,68 @@ async function replyToComment(postId, commentId) {
 // EDIT POST
 // =====================================================
 
-async function editPost(
-    postId,
-    currentText
-){
+let editingPostId = null;
 
-    const newText =
-        prompt(
-            "Edit your post:",
-            currentText
-        );
+function editPost(postId, currentText) {
+    editingPostId = postId;
+    const modal = document.getElementById("editPostModal");
+    const input = document.getElementById("editPostInput");
+    if (!modal || !input) return;
 
-
-    if(newText === null){
-
-        return;
-
-    }
-
-
-    const text =
-        newText.trim();
-
-
-    if(!text){
-
-        return;
-
-    }
-
-
-    try{
-
-        const res = await fetch("/api/posts/edit", {
-    method: "PUT",
-    headers: getAuthHeaders({
-        "Content-Type": "application/json"
-    }),
-    
-                    body:JSON.stringify({
-                        postId,
-                        text
-                    })
-                }
-            );
-
-
-        const data =
-            await res.json();
-
-
-        if(data.success){
-
-            alert(
-                "✏️ Post Updated"
-            );
-
-            loadPosts();
-
-        }else{
-
-            alert(
-                data.message ||
-                "Update failed."
-            );
-
-        }
-
-    }catch(err){
-
-        console.error(
-            "EDIT POST ERROR:",
-            err
-        );
-
-    }
-
+    input.value = currentText || "";
+    updateEditPostCounter();
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("edit-post-modal-open");
+    setTimeout(() => input.focus(), 120);
 }
 
+function closeEditPostModal() {
+    const modal = document.getElementById("editPostModal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("edit-post-modal-open");
+    editingPostId = null;
+}
+
+function updateEditPostCounter() {
+    const input = document.getElementById("editPostInput");
+    const counter = document.getElementById("editPostCounter");
+    if (input && counter) counter.textContent = input.value.length + " characters";
+}
+
+document.addEventListener("input", event => {
+    if (event.target && event.target.id === "editPostInput") updateEditPostCounter();
+});
+
+async function saveEditedPost() {
+    const input = document.getElementById("editPostInput");
+    const button = document.getElementById("saveEditedPostBtn");
+    const text = input ? input.value.trim() : "";
+    if (!editingPostId || !text || button.disabled) return;
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+    try {
+        const res = await fetch("/api/posts/edit", {
+            method: "PUT",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ postId: editingPostId, text })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || "Update failed.");
+
+        closeEditPostModal();
+        await loadPosts();
+    } catch (err) {
+        console.error("EDIT POST ERROR:", err);
+        alert(err.message || "Could not update post.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Save Changes";
+    }
+}
 
 // =====================================================
 // CREATE POST
