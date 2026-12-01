@@ -2025,3 +2025,26 @@ body {
 
 .home-status-create-actions{display:flex;align-items:center;gap:7px}
 .home-status-text-button{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:#f0eaff;color:#7146c8;font-size:14px;font-weight:900}
+
+
+/* Dedicated 2Chat text-status composer */
+.text-status-modal{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px}
+.text-status-modal.is-open{display:flex}
+.text-status-backdrop{position:absolute;inset:0;background:rgba(12,20,36,.62);backdrop-filter:blur(5px)}
+.text-status-dialog{position:relative;width:min(100%,480px);padding:23px;border:1px solid #e5eaf3;border-radius:24px;background:#fff;box-shadow:0 22px 70px rgba(0,0,0,.28);color:#243149}
+.text-status-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.text-status-kicker{color:#2868d9;font-size:10px;font-weight:900;letter-spacing:1.5px}
+.text-status-dialog-header h2{margin:5px 0 0;font-size:21px}
+.text-status-close{width:36px;height:36px;border:0;border-radius:50%;background:#f0f3f9;color:#526078;font-size:25px;line-height:1}
+.text-status-hint{margin:13px 0 16px;color:#8792a4;font-size:13px;line-height:1.5}
+#textStatusInput{display:block;width:100%;min-height:150px;resize:vertical;padding:16px;border:1px solid #dfe6f1;border-radius:17px;outline:none;background:#f7f9fd;color:#253247;font-size:16px;line-height:1.55}
+#textStatusInput:focus{border-color:#6b9be9;box-shadow:0 0 0 3px rgba(40,104,217,.10)}
+.text-status-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px}
+#textStatusCounter{color:#929caf;font-size:12px;font-weight:700}
+.text-status-dialog-actions{display:flex;align-items:center;gap:9px}
+.text-status-dialog-actions button{min-height:42px;padding:0 16px;border:0;border-radius:13px;font-size:13px;font-weight:800}
+.text-status-cancel{background:#eef1f6;color:#667287}
+.text-status-publish{background:linear-gradient(110deg,#2785ed,#2459d8);color:#fff;box-shadow:0 5px 12px rgba(39,105,220,.2)}
+.text-status-publish:disabled{opacity:.6;cursor:wait}
+body.text-status-modal-open{overflow:hidden}
+@media(max-width:480px){.text-status-dialog{padding:19px;border-radius:21px}.text-status-dialog-header h2{font-size:19px}.text-status-dialog-actions button{padding:0 13px}}
