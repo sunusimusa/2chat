@@ -1470,3 +1470,372 @@ textarea:focus-visible {
     cursor: pointer;
 }
 .post-share-options button:active { transform: scale(.97); }
+
+
+/* =====================================================
+   2CHAT HOME — COMMUNITY FEED VISUAL REDESIGN
+   Inspired by the supplied editorial social-feed reference.
+   Presentation-only overrides: existing HTML/JS behavior stays intact.
+===================================================== */
+
+:root {
+    --primary: #2868d9;
+    --primary-dark: #174fb8;
+    --background: #e9edf5;
+    --surface: #ffffff;
+    --text: #202b3c;
+    --muted: #7a8495;
+    --border: #e6eaf1;
+    --shadow: 0 8px 24px rgba(35, 55, 90, .09);
+}
+
+body {
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(202,216,244,.55), transparent 42%),
+        #edf0f6;
+    color: var(--text);
+}
+
+.app-header {
+    height: 68px;
+    padding: 0 max(18px, calc((100% - 760px) / 2));
+    background: rgba(255,255,255,.96);
+    border: 0;
+    box-shadow: 0 4px 18px rgba(36,55,90,.07);
+}
+
+.header-logo {
+    font-size: 31px;
+    letter-spacing: -1.7px;
+    color: #2167d8;
+}
+
+.header-actions { gap: 12px; }
+
+.header-actions button {
+    width: 44px;
+    height: 44px;
+    background: #f0f3fa;
+    color: #263246;
+    font-size: 18px;
+}
+
+.quick-nav {
+    top: 68px;
+    height: 62px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 8px;
+    background: rgba(255,255,255,.97);
+    border: 0;
+    border-radius: 0 0 18px 18px;
+    box-shadow: 0 5px 18px rgba(36,55,90,.06);
+}
+
+.quick-item {
+    height: 62px;
+    font-size: 22px;
+    color: #8a93a2;
+}
+
+.quick-item.active { color: #2468d8; }
+
+.quick-item.active::after {
+    width: 42%;
+    height: 4px;
+    background: #286fe5;
+    border-radius: 8px 8px 0 0;
+}
+
+#searchPanel { top: 130px; }
+
+.create-post {
+    max-width: 720px;
+    margin: 18px auto 14px;
+    padding: 19px;
+    border: 1px solid rgba(224,231,243,.9);
+    border-radius: 22px;
+    background: rgba(255,255,255,.98);
+    box-shadow: var(--shadow);
+}
+
+.create-user-row { align-items: center; gap: 14px; }
+
+.create-avatar {
+    width: 54px;
+    height: 54px;
+    border: 3px solid #e4edff;
+    box-shadow: 0 3px 10px rgba(40,104,217,.12);
+}
+
+#postText {
+    min-height: 62px;
+    padding: 17px 20px;
+    border: 0;
+    border-radius: 18px;
+    background: #f1f4fa;
+    font-size: 16px;
+}
+
+#createPostSection .post-actions {
+    gap: 11px;
+    margin-top: 17px;
+    padding-top: 15px;
+    border-top: 1px solid #edf0f5;
+}
+
+#createPostSection .post-actions label,
+#createPostSection .post-actions .data-btn,
+#postBtn {
+    min-height: 48px;
+    border-radius: 15px;
+    font-size: 14px;
+}
+
+#createPostSection .post-actions label,
+#createPostSection .post-actions .data-btn {
+    background: #f0f4fb;
+}
+
+#postBtn {
+    background: linear-gradient(115deg, #2785ed, #2459d8);
+    box-shadow: 0 5px 13px rgba(39,105,220,.2);
+}
+
+.friends-status {
+    max-width: 720px;
+    padding: 15px 17px;
+    border-radius: 19px;
+    border: 1px solid #e5eaf3;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(35,55,90,.06);
+}
+
+#feed {
+    max-width: 720px;
+    padding: 2px 0 22px;
+}
+
+.post-card {
+    margin: 15px 0;
+    overflow: hidden;
+    border: 1px solid #e5eaf3;
+    border-radius: 21px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(35,55,90,.08);
+}
+
+.post-header {
+    padding: 17px 18px 14px;
+}
+
+.post-avatar {
+    width: 49px;
+    height: 49px;
+    border: 2px solid #e1eaff;
+    box-shadow: 0 2px 8px rgba(40,104,217,.10);
+}
+
+.post-user h4 {
+    color: #202b3c;
+    font-size: 15px;
+    letter-spacing: .1px;
+}
+
+.post-user small {
+    color: #8b95a5;
+    font-size: 11px;
+}
+
+.post-menu button {
+    width: 39px;
+    height: 39px;
+    background: #f0f3f9;
+    color: #647086;
+}
+
+.post-text {
+    padding: 2px 19px 16px;
+    color: #273247;
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+.post-image,
+.post-video {
+    background: #e7ebf2;
+}
+
+.post-image img {
+    max-height: 640px;
+    object-fit: contain;
+    background: #e7ebf2;
+}
+
+.post-video video {
+    max-height: 72vh;
+    background: #111827;
+}
+
+.post-stats {
+    padding: 13px 18px;
+    color: #788397;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 13px;
+}
+
+.post-card .post-actions {
+    padding: 8px 12px;
+    gap: 7px;
+}
+
+.post-card .post-actions button {
+    min-height: 44px;
+    padding: 12px 5px;
+    border-radius: 12px;
+    color: #667286;
+    font-size: 13px;
+}
+
+.post-card .post-actions button:hover {
+    background: #f1f5fc;
+    color: #2868d9;
+}
+
+.comment-box {
+    padding: 13px 17px;
+    border-top: 1px solid #edf0f5;
+}
+
+.comment-box input { background: #f1f4f9; }
+
+.comments-list { padding: 5px 17px 16px; }
+
+.comment-body {
+    background: #f0f3f8;
+    border-radius: 15px;
+}
+
+.bottom-nav {
+    height: 72px;
+    background: rgba(255,255,255,.97);
+    border: 1px solid rgba(226,232,242,.9);
+    box-shadow: 0 -5px 22px rgba(35,55,90,.09);
+}
+
+.bottom-nav a {
+    color: #8791a1;
+    font-size: 11px;
+    gap: 5px;
+}
+
+.bottom-nav a i { font-size: 21px; }
+.bottom-nav a.active { color: #2868d9; }
+
+@media (max-width: 600px) {
+    body { padding-bottom: 86px; }
+
+    .app-header {
+        height: 62px;
+        padding: 0 15px;
+    }
+
+    .header-logo { font-size: 29px; }
+    .header-actions { gap: 8px; }
+
+    .header-actions button {
+        width: 41px;
+        height: 41px;
+    }
+
+    .quick-nav {
+        top: 62px;
+        height: 56px;
+        border-radius: 0 0 15px 15px;
+    }
+
+    .quick-item {
+        height: 56px;
+        font-size: 20px;
+    }
+
+    #searchPanel { top: 118px; }
+
+    .create-post {
+        margin: 13px 10px;
+        width: calc(100% - 20px);
+        padding: 15px 13px;
+        border: 1px solid #e5eaf3;
+        border-radius: 19px;
+    }
+
+    .create-avatar {
+        width: 48px;
+        height: 48px;
+    }
+
+    #postText {
+        min-height: 58px;
+        padding: 15px 16px;
+        font-size: 15px;
+    }
+
+    #createPostSection .post-actions { gap: 7px; }
+
+    #createPostSection .post-actions label,
+    #createPostSection .post-actions .data-btn,
+    #postBtn {
+        min-height: 45px;
+        padding: 9px 6px;
+        border-radius: 14px;
+        gap: 6px;
+        font-size: 12px;
+    }
+
+    .friends-status {
+        width: calc(100% - 20px);
+        margin: 10px;
+        border: 1px solid #e5eaf3;
+        border-radius: 17px;
+    }
+
+    #feed {
+        width: 100%;
+        padding: 0 10px 18px;
+    }
+
+    .post-card {
+        margin: 12px 0;
+        border: 1px solid #e5eaf3;
+        border-radius: 19px;
+    }
+
+    .post-header { padding: 14px 14px 12px; }
+    .post-text { padding: 2px 15px 14px; font-size: 15px; }
+
+    .post-image img {
+        max-height: 560px;
+        width: 100%;
+    }
+
+    .post-card .post-actions button {
+        gap: 5px;
+        padding: 11px 3px;
+        font-size: 12px;
+    }
+
+    .bottom-nav {
+        height: calc(66px + env(safe-area-inset-bottom));
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+}
+
+@media (min-width: 601px) {
+    #feed, .create-post, .friends-status { max-width: 720px; }
+}
+
+@media (min-width: 900px) {
+    .app-header { padding: 0 max(20px, calc((100% - 1100px) / 2)); }
+    .quick-nav { max-width: 720px; }
+    #feed { padding-top: 5px; }
+}
