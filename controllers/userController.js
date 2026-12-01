@@ -1,3 +1,4 @@
+const { hashPhone } = require("../utils/phoneHash");
 const User = require("../models/User");
 
 const mongoose = require("mongoose");
@@ -710,3 +711,29 @@ exports.getBlockedUsers = async (req, res) => {
     }
 };
 
+
+
+exports.syncContacts = async (req,res) => {
+ try {
+  const list=req.body && req.body.phoneNumbers;
+  if(!Array.isArray(list)||list.length>1000)return res.status(400).json({success:false,message:"Send up to 1,000 phone numbers."});
+  const hashes=[...new Set(list.map(hashPhone).filter(Boolean))];
+  const me=await User.findById(req.user._id);
+  if(!me)return res.status(404).json({success:false,message:"Account not found."});
+  me.contactPhoneHashes=hashes; await me.save();
+  return res.json({success:true,synced:hashes.length});
+ } catch(err){console.error("SYNC CONTACTS ERROR:",err);return res.status(500).json({success:false,message:"Could not sync contacts."});}
+};
+
+exports.getContactMatches = async (req,res) => {
+ try {
+  const me=await User.findById(req.user._id).select("+contactPhoneHashes blockedUsers");
+  if(!me)return res.status(404).json({success:false,message:"Account not found."});
+  const blockedMe=await User.distinct("_id",{blockedUsers:me._id});
+  if(!me.contactPhoneHashes?.length)return res.json({success:true,users:[],synced:false});
+  const excluded=[me._id,...(me.blockedUsers||[]),...blockedMe];
+  const users=await User.find({_id:{$nin:excluded},phoneNumber:{$exists:true,$ne:""}}).select("username avatar online lastSeen phoneNumber").lean();
+  const matches=users.filter(x=>me.contactPhoneHashes.includes(hashPhone(x.phoneNumber))).map(x=>({username:x.username,avatar:x.avatar,online:x.online,lastSeen:x.lastSeen}));
+  return res.json({success:true,users:matches,synced:true});
+ } catch(err){console.error("CONTACT MATCH ERROR:",err);return res.status(500).json({success:false,message:"Could not find contacts."});}
+};
