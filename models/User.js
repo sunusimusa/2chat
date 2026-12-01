@@ -86,6 +86,12 @@ phoneNumber: {
   sparse: true
 },
 
+phoneNumberVerified: {
+  type: Boolean,
+  default: false,
+  index: true
+},
+
 contactPhoneHashes: { type: [String], default: [], select: false },
 
 // =========================================
