@@ -66,6 +66,21 @@ function renderRewards(data) {
     }
 }
 
+let rewardsRefreshInProgress = false;
+
+async function refreshRewardsSilently() {
+    if (!token || rewardsRefreshInProgress || document.visibilityState === "hidden") return;
+    rewardsRefreshInProgress = true;
+    try {
+        const result = await rewardRequest("status");
+        renderRewards(result.rewards);
+    } catch (error) {
+        console.warn("DATA REWARDS AUTO REFRESH:", error.message);
+    } finally {
+        rewardsRefreshInProgress = false;
+    }
+}
+
 async function loadRewards() {
     if (!token) {
         alert("Please log in again.");
@@ -107,7 +122,12 @@ document.querySelectorAll(".dr-claim-box").forEach(button => {
 
         try {
             const result = await rewardRequest("claim-box", { box });
-            renderRewards(result.rewards);
+            await loadRewards();
+
+// Keep wallet, reward boxes and claim status fresh while the page is open.
+window.addEventListener("focus", refreshRewardsSilently);
+document.addEventListener("visibilitychange", refreshRewardsSilently);
+setInterval(refreshRewardsSilently, 30000);
         } catch (error) {
             alert(error.message);
             await loadRewards();
@@ -124,7 +144,7 @@ document.getElementById("weeklyBtn").addEventListener("click", async () => {
 
     try {
         const result = await rewardRequest("claim-weekly", {});
-        renderRewards(result.rewards);
+        await loadRewards();
         alert("You earned " + result.amountMB + "MB weekly bonus.");
     } catch (error) {
         alert(error.message);
@@ -143,7 +163,7 @@ document.getElementById("claimDataBtn").addEventListener("click", async () => {
 
     try {
         const result = await rewardRequest("claim-1gb", {});
-        renderRewards(result.rewards);
+        await loadRewards();
         alert(result.message);
     } catch (error) {
         alert(error.message);
