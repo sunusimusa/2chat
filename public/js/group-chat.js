@@ -179,6 +179,30 @@ let recordTime = 0;
 
 let currentGroup = null;
 
+const groupAvatarCache = new Map();
+
+function getGroupSenderAvatar(username) {
+    if (username === user.username) return user.avatar || user.profilePicture || "/images/default.png";
+    return groupAvatarCache.get(username) || "/images/default.png";
+}
+
+async function loadGroupSenderAvatar(username, imageElement) {
+    if (!username || !imageElement) return;
+    if (groupAvatarCache.has(username)) { imageElement.src = groupAvatarCache.get(username); return; }
+    try {
+        const response = await fetch("/api/users/profile/" + encodeURIComponent(username), {
+            headers: { "Authorization": "Bearer " + localStorage.getItem("token") }
+        });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!result.success || !result.user) return;
+        const avatar = result.user.avatar || result.user.profilePicture || "/images/default.png";
+        groupAvatarCache.set(username, avatar);
+        if (imageElement.isConnected) imageElement.src = avatar;
+    } catch (error) { console.warn("Could not load group sender avatar:", username, error); }
+}
+
+
 /* ==========================
 LOAD GROUP INFO
 ========================== */
@@ -802,6 +826,8 @@ if(msg.replyTo){
     data-reply-image="${encodeURIComponent(msg.replyImage || "")}"
 >
 
+            <img class="group-sender-avatar" src="${getGroupSenderAvatar(msg.sender)}" alt="Sender avatar" loading="lazy">
+
             <div class="${
                 mine
                 ? "bubble-me"
@@ -864,6 +890,11 @@ if(newMessage){
     setupMessageLongPress(
         newMessage
     );
+
+    const senderAvatarImage = newMessage.querySelector(".group-sender-avatar");
+    if (senderAvatarImage && msg.sender !== user.username) {
+        loadGroupSenderAvatar(msg.sender, senderAvatarImage);
+    }
 
 }
     
