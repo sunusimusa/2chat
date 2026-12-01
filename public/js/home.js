@@ -1923,7 +1923,7 @@ async function loadStatusBar() {
             <div class="home-status-heading">
                 <strong>Status</strong>
                 <span>Share a moment that disappears after 24 hours</span>
-                <button type="button" class="home-status-add-button" onclick="chooseHomeStatusFile()" aria-label="Add status"><i class="fa-solid fa-plus"></i></button>
+                <div class="home-status-create-actions"><button type="button" class="home-status-text-button" onclick="createTextStatus()" aria-label="Write status">Aa</button><button type="button" class="home-status-add-button" onclick="chooseHomeStatusFile()" aria-label="Add photo or video status"><i class="fa-solid fa-plus"></i></button></div>
             </div>
             <div class="home-status-list">
                 <button type="button" class="home-status-item home-my-status" onclick="pickHomeStatus()">
@@ -1956,6 +1956,43 @@ async function loadStatusBar() {
         // Avoid showing an empty white placeholder when the endpoint is unavailable.
         box.innerHTML = "";
         box.hidden = true;
+    }
+}
+
+async function createTextStatus() {
+    const text = prompt("Write your status (up to 500 characters):");
+    if (text === null) return;
+    const cleanText = text.trim();
+    if (!cleanText) {
+        alert("Please write something first.");
+        return;
+    }
+    if (cleanText.length > 500) {
+        alert("Text status cannot exceed 500 characters.");
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/status/create", {
+            method: "POST",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+                username: user.username,
+                avatar: user.avatar || "",
+                media: "",
+                mediaType: "text",
+                text: cleanText
+            })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Could not publish text status.");
+        }
+        await loadStatusBar();
+        alert("Text status published successfully.");
+    } catch (error) {
+        console.error("TEXT STATUS ERROR:", error);
+        alert(error.message || "Text status failed.");
     }
 }
 
