@@ -496,6 +496,30 @@ href="/profile.html">
 </nav>
 
 
+
+<!-- TEXT STATUS COMPOSER -->
+<div id="textStatusModal" class="text-status-modal" aria-hidden="true">
+  <div class="text-status-backdrop" onclick="closeTextStatusModal()"></div>
+  <section class="text-status-dialog" role="dialog" aria-modal="true" aria-labelledby="textStatusTitle">
+    <div class="text-status-dialog-header">
+      <div>
+        <span class="text-status-kicker">2CHAT STATUS</span>
+        <h2 id="textStatusTitle">Create text status</h2>
+      </div>
+      <button type="button" class="text-status-close" onclick="closeTextStatusModal()" aria-label="Close">&times;</button>
+    </div>
+    <p class="text-status-hint">Share what's on your mind. It disappears after 24 hours.</p>
+    <textarea id="textStatusInput" maxlength="500" placeholder="Write your status here..." rows="5"></textarea>
+    <div class="text-status-dialog-footer">
+      <span id="textStatusCounter">0/500</span>
+      <div class="text-status-dialog-actions">
+        <button type="button" class="text-status-cancel" onclick="closeTextStatusModal()">Cancel</button>
+        <button type="button" id="publishTextStatusBtn" class="text-status-publish" onclick="publishTextStatus()">Publish Status</button>
+      </div>
+    </div>
+  </section>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/call.js"></script>
 <script src="/js/fcm.js"></script>
