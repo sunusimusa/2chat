@@ -1839,3 +1839,186 @@ body {
     .quick-nav { max-width: 720px; }
     #feed { padding-top: 5px; }
 }
+
+
+/* =====================================================
+   HOME STATUS STRIP — STORIES ROW
+===================================================== */
+.friends-status {
+    display: block;
+    max-width: 720px;
+    width: calc(100% - 24px);
+    margin: 14px auto 10px;
+    padding: 14px 14px 12px;
+    border: 1px solid #e4eaf4;
+    border-radius: 20px;
+    background: rgba(255,255,255,.98);
+    box-shadow: 0 7px 20px rgba(35,55,90,.07);
+}
+.friends-status[hidden] { display: none !important; }
+
+.home-status-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 2px 12px;
+    color: #25334a;
+}
+.home-status-heading strong {
+    font-size: 15px;
+    font-weight: 800;
+}
+.home-status-heading > span {
+    flex: 1;
+    min-width: 0;
+    color: #8a95a7;
+    font-size: 10px;
+}
+.home-status-add-button {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: #eaf1ff;
+    color: #2868d9;
+    font-size: 14px;
+}
+.home-status-list {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 1px 7px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.home-status-list::-webkit-scrollbar { display: none; }
+.home-status-item {
+    flex: 0 0 68px;
+    width: 68px;
+    min-width: 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #29364a;
+    text-align: center;
+}
+.home-status-avatar {
+    position: relative;
+    display: block;
+    width: 62px;
+    height: 62px;
+    padding: 3px;
+    border: 2px solid #d5dce8;
+    border-radius: 50%;
+    background: #fff;
+}
+.home-status-avatar.has-status {
+    border: 3px solid #2875e8;
+    padding: 2px;
+}
+.home-status-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #edf1f7;
+}
+.home-status-add {
+    position: absolute;
+    right: -3px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #286fe5;
+    color: #fff;
+    font-size: 10px;
+}
+.home-status-name {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    color: #344157;
+    font-size: 11px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.home-status-caption {
+    display: block;
+    color: #929bad;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+/* Composer now follows the status strip, with compact separation. */
+.create-post {
+    margin-top: 10px;
+}
+
+/* Refined feed cards: modern, consistent spacing and readable hierarchy. */
+.post-card {
+    border-radius: 22px;
+    border: 1px solid #e3e9f2;
+    box-shadow: 0 7px 22px rgba(36,55,90,.075);
+}
+.post-header {
+    align-items: center;
+}
+.post-text {
+    color: #253247;
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+.post-stats {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.post-card .post-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    border-top: 1px solid #edf0f5;
+}
+.post-card .post-actions button {
+    flex: 1;
+    justify-content: center;
+    font-weight: 700;
+}
+.post-image img,
+.post-video video {
+    display: block;
+    width: 100%;
+    max-height: 620px;
+    object-fit: contain;
+}
+
+@media (max-width: 600px) {
+    .friends-status {
+        width: calc(100% - 20px);
+        margin: 11px 10px 9px;
+        padding: 13px 12px 10px;
+        border-radius: 19px;
+    }
+    .home-status-heading > span { font-size: 9px; }
+    .home-status-list { gap: 12px; }
+    .home-status-item { flex-basis: 64px; width: 64px; min-width: 64px; }
+    .home-status-avatar { width: 58px; height: 58px; }
+    .create-post { margin-top: 9px; }
+    .post-card { border-radius: 19px; }
+    .post-text { font-size: 15px; line-height: 1.6; }
+}
