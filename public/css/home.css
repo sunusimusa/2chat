@@ -533,7 +533,8 @@ video {
     border-top: 1px solid var(--border);
 }
 
-#createPostSection .post-actions label {
+#createPostSection .post-actions label,
+#createPostSection .post-actions .data-btn {
     position: relative;
     z-index: 21;
 
@@ -561,16 +562,19 @@ video {
     transition: .2s;
 }
 
-#createPostSection .post-actions label i {
+#createPostSection .post-actions label i,
+#createPostSection .post-actions .data-btn i {
     pointer-events: none;
     font-size: 17px;
 }
 
-#createPostSection .post-actions label:hover {
+#createPostSection .post-actions label:hover,
+#createPostSection .post-actions .data-btn:hover {
     background: #e4e6eb;
 }
 
-#createPostSection .post-actions label:active {
+#createPostSection .post-actions label:active,
+#createPostSection .post-actions .data-btn:active {
     transform: scale(.97);
 }
 
@@ -578,8 +582,14 @@ video {
     color: var(--success);
 }
 
-#createPostSection .post-actions .video-btn {
+#createPostSection .post-actions .data-btn {
+    flex: 1;
+    min-height: 44px;
+    border: none;
     color: var(--primary);
+    font-weight: bold;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 
 #postBtn {
