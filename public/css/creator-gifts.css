@@ -1,244 +1,31 @@
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f5f5f5;
-    color: #222;
-}
-
-
-/* =========================
-   HEADER
-========================= */
-
-.gifts-header {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-
-    padding: 20px;
-
-    background: white;
-
-    box-shadow:
-        0 2px 10px rgba(0,0,0,.08);
-}
-
-.gifts-header h1 {
-    margin: 0;
-    font-size: 25px;
-}
-
-.back-btn {
-    width: 45px;
-    height: 45px;
-
-    border: none;
-    border-radius: 50%;
-
-    background: #ff0874;
-    color: white;
-
-    font-size: 25px;
-    cursor: pointer;
-}
-
-
-/* =========================
-   CONTAINER
-========================= */
-
-.gifts-container {
-    max-width: 650px;
-
-    margin: auto;
-
-    padding: 20px;
-}
-
-
-/* =========================
-   EARNINGS CARD
-========================= */
-
-.earnings-card {
-    display: grid;
-
-    grid-template-columns: 1fr 1fr;
-
-    gap: 15px;
-
-    margin-bottom: 20px;
-}
-
-.earnings-card > div {
-    background: #fff0f6;
-
-    border-radius: 18px;
-
-    padding: 22px;
-
-    text-align: center;
-}
-
-.earnings-card span {
-    display: block;
-
-    color: #666;
-
-    font-size: 15px;
-
-    margin-bottom: 8px;
-}
-
-.earnings-card strong {
-    display: block;
-
-    color: #ff0874;
-
-    font-size: 30px;
-}
-
-
-/* =========================
-   MESSAGE
-========================= */
-
-.gift-message {
-    text-align: center;
-
-    margin: 15px 0;
-
-    font-size: 16px;
-
-    color: #555;
-}
-
-
-/* =========================
-   GIFT LIST
-========================= */
-
-.gift-list {
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 14px;
-}
-
-
-/* =========================
-   GIFT CARD
-========================= */
-
-.gift-card {
-    background: white;
-
-    border-radius: 18px;
-
-    padding: 18px;
-
-    box-shadow:
-        0 4px 14px rgba(0,0,0,.08);
-}
-
-.gift-top {
-    display: flex;
-
-    align-items: center;
-
-    justify-content: space-between;
-}
-
-.gift-name {
-    font-size: 20px;
-
-    font-weight: bold;
-}
-
-.gift-coins {
-    color: #ff0874;
-
-    font-weight: bold;
-
-    font-size: 17px;
-}
-
-.gift-info {
-    margin-top: 12px;
-
-    color: #555;
-
-    line-height: 1.7;
-}
-
-.gift-earning {
-    color: #222;
-
-    font-weight: bold;
-}
-
-
-/* =========================
-   EMPTY STATE
-========================= */
-
-.empty-gifts {
-    background: white;
-
-    border-radius: 18px;
-
-    padding: 35px 20px;
-
-    text-align: center;
-
-    color: #777;
-
-    box-shadow:
-        0 4px 14px rgba(0,0,0,.06);
-}
-
-
-/* =========================
-   MOBILE
-========================= */
-
-@media (max-width: 500px) {
-
-    .gifts-header h1 {
-        font-size: 21px;
-    }
-
-    .gifts-container {
-        padding: 15px;
-    }
-
-    .earnings-card strong {
-        font-size: 25px;
-    }
-
-    .gift-name {
-        font-size: 18px;
-    }
-
-}
-
-.summary-item {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.summary-item strong {
-    font-size: 24px;
-    color: #ff0874;
-}
-
-.summary-item small {
-    color: #777;
-    font-size: 14px;
-}
+/* 2Chat Creator Gifts — modern blue DATA Rewards theme */
+*{box-sizing:border-box}
+:root{--blue:#1877f2;--blue-dark:#0866d9;--ink:#172033;--muted:#778294;--line:#e8edf4}
+html{min-height:100%;background:#f0f2f5}
+body{margin:0;min-height:100vh;font-family:Arial,sans-serif;background:#f0f2f5;color:var(--ink)}
+.gifts-header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:15px;padding:12px 18px;min-height:68px;background:#fff;box-shadow:0 2px 8px #0000000d;border-bottom:1px solid #edf0f4}
+.gifts-header h1{margin:0;font-size:20px;font-weight:800;color:var(--ink)}
+.back-btn{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;background:#edf4ff;color:var(--blue);font-size:22px;cursor:pointer}
+.gifts-container{width:100%;max-width:760px;margin:0 auto;padding:18px 14px 34px}
+.gifts-container:before{content:"2Chat  •  Gifts & Creator Earnings";display:block;margin:0 0 16px;padding:22px 20px;min-height:112px;border-radius:20px;background:linear-gradient(120deg,#0866d9,#1877f2 62%,#2595ff);box-shadow:0 8px 22px #1877f233;color:#fff;font-size:24px;font-weight:800;letter-spacing:-.4px;display:flex;align-items:flex-end}
+.earnings-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0 0 16px}
+.summary-item{min-width:0;min-height:128px;padding:17px 14px;border:1px solid #edf2fa;border-radius:17px;background:linear-gradient(145deg,#fff,#f7faff);box-shadow:0 3px 12px #00000008;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:7px}
+.summary-item:nth-child(2){background:linear-gradient(145deg,#fff,#f5f1ff)}
+.summary-item:nth-child(3){background:linear-gradient(145deg,#fff,#eff8ff)}
+.summary-item:nth-child(4){background:linear-gradient(145deg,#fff,#effbf6)}
+.summary-item span{color:#59677c;font-size:13px;line-height:1.35;font-weight:600}
+.summary-item strong{display:block;max-width:100%;overflow-wrap:anywhere;color:var(--blue);font-size:clamp(22px,5vw,29px);font-weight:800;line-height:1.15}
+.summary-item small{color:var(--muted);font-size:12px}
+.gift-message{min-height:25px;margin:14px 0;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
+.gift-list{display:flex;flex-direction:column;gap:12px}
+.gift-card{padding:17px 16px;border:1px solid #edf1f7;border-radius:18px;background:#fff;box-shadow:0 4px 14px #00000008;transition:transform .15s,box-shadow .15s}
+.gift-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #edf1f7}
+.gift-name{min-width:0;color:var(--ink);font-size:18px;font-weight:800;overflow-wrap:anywhere}
+.gift-coins{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#edf4ff;color:var(--blue);font-size:13px;font-weight:800;white-space:nowrap}
+.gift-info{padding-top:5px;color:#657287;font-size:14px;line-height:1.8;overflow-wrap:anywhere}
+.gift-info strong,.gift-earning{color:var(--ink);font-weight:800}
+.empty-gifts{padding:30px 18px;border:1px solid #edf1f7;border-radius:18px;background:#fff;text-align:center;color:var(--muted);box-shadow:0 4px 14px #00000008}
+.empty-gifts h3{margin:10px 0 6px;color:var(--ink)}
+.empty-gifts p{margin:0;font-size:13px;line-height:1.5}
+@media(min-width:600px){.gifts-container{padding:22px 18px 40px}.gifts-container:before{min-height:135px;padding:26px 25px;font-size:28px}.summary-item{min-height:142px;padding:20px}.gift-card{padding:20px}}
+@media(max-width:360px){.gifts-header h1{font-size:18px}.gifts-container{padding:14px 11px 28px}.summary-item{min-height:116px;padding:13px 11px}.summary-item span{font-size:12px}.gift-card{padding:14px}.gift-name{font-size:16px}.gift-coins{font-size:12px;padding:6px 8px}}
