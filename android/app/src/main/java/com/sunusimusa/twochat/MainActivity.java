@@ -111,13 +111,14 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
 
-                // Group Chat has its own scrollable message list. Disable the
-                // outer pull-to-refresh container there so scrolling to older
-                // messages never triggers a full WebView reload.
+                // Private and group chats have their own scrollable message
+                // lists. Disable outer pull-to-refresh on both chat pages so
+                // normal up/down scrolling never triggers a full WebView reload.
                 if (swipeRefreshLayout != null) {
-                    boolean isGroupChat = url != null
-                            && url.contains("/group-chat.html");
-                    swipeRefreshLayout.setEnabled(!isGroupChat);
+                    boolean isChatPage = url != null
+                            && (url.contains("/chat.html")
+                            || url.contains("/group-chat.html"));
+                    swipeRefreshLayout.setEnabled(!isChatPage);
                     swipeRefreshLayout.setRefreshing(false);
                 }
             }
