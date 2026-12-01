@@ -1,304 +1,135 @@
-/* ==========================
-   2CHAT REGISTER
-========================== */
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
+/* 2Chat modern registration UI */
+:root{
+  --brand:#1877f2;
+  --brand-dark:#2454df;
+  --ink:#172033;
+  --muted:#69758a;
+  --line:#dce4f2;
+  --surface:#ffffff;
 }
-
-body {
-    min-height: 100vh;
-    background: #f5f7fb;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    padding: 20px;
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,Arial,sans-serif}
+html{min-height:100%;background:#edf3ff}
+body{
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:28px 16px;
+  background:
+    radial-gradient(circle at 8% 8%,rgba(35,164,255,.22),transparent 30%),
+    radial-gradient(circle at 92% 88%,rgba(126,76,255,.19),transparent 32%),
+    linear-gradient(135deg,#eaf3ff 0%,#f6f8ff 48%,#f0edff 100%);
 }
-
-
-/* ==========================
-   REGISTER CARD
-========================== */
-
-.register-container {
-
-    width: 100%;
-    max-width: 420px;
-
-    background: #fff;
-
-    padding: 30px 25px;
-
-    border-radius: 22px;
-
-    box-shadow:
-        0 8px 30px rgba(0, 0, 0, 0.08);
+.register-container{
+  width:100%;max-width:560px;padding:34px 34px 30px;
+  background:rgba(255,255,255,.96);
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:30px;
+  box-shadow:0 24px 70px rgba(36,76,145,.15);
 }
-
-
-/* ==========================
-   LOGO / ICON
-========================== */
-
-.register-logo {
-
-    width: 80px;
-    height: 80px;
-
-    margin: 0 auto 15px;
-
-    border-radius: 50%;
-
-    background: #e8f1ff;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    color: #1877f2;
-
-    font-size: 35px;
+.register-logo{
+  width:82px;height:82px;margin:0 auto 18px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:34px;
+  background:linear-gradient(145deg,#20a4ff,#2454df);
+  box-shadow:0 12px 26px rgba(24,119,242,.24);
 }
-
-
-/* ==========================
-   TITLE
-========================== */
-
-.register-container h2 {
-
-    text-align: center;
-
-    font-size: 28px;
-
-    color: #222;
-
-    margin-bottom: 8px;
+.register-container h2{
+  text-align:center;color:var(--ink);font-size:clamp(25px,5vw,32px);
+  font-weight:800;letter-spacing:-.7px;margin-bottom:9px;
 }
-
-
-.register-subtitle {
-
-    text-align: center;
-
-    color: #777;
-
-    font-size: 14px;
-
-    margin-bottom: 25px;
-
-    line-height: 1.5;
+.register-subtitle{
+  text-align:center;color:var(--muted);font-size:15px;
+  line-height:1.55;margin:0 auto 28px;max-width:390px;
 }
-
-
-/* ==========================
-   INPUT GROUP
-========================== */
-
-.input-group {
-
-    position: relative;
-
-    margin-bottom: 16px;
+.input-group{position:relative;margin-bottom:15px}
+.input-group>i{
+  position:absolute;left:18px;top:50%;transform:translateY(-50%);
+  color:var(--brand);font-size:17px;z-index:2;pointer-events:none
 }
-
-
-.input-group i {
-
-    position: absolute;
-
-    left: 15px;
-
-    top: 50%;
-
-    transform: translateY(-50%);
-
-    color: #1877f2;
-
-    font-size: 16px;
+.input-group input{
+  display:block;width:100%;height:58px;padding:0 17px 0 54px;
+  border:1.5px solid var(--line);border-radius:17px;outline:none;
+  background:#f9fbff;color:var(--ink);font-size:16px;
+  transition:border-color .18s,box-shadow .18s,background .18s
 }
-
-
-.input-group input {
-
-    width: 100%;
-
-    height: 52px;
-
-    padding: 0 15px 0 45px;
-
-    border: 1px solid #d9dee8;
-
-    border-radius: 13px;
-
-    outline: none;
-
-    background: #fafbfe;
-
-    font-size: 15px;
-
-    color: #222;
-
-    transition: 0.2s;
+.input-group input::placeholder{color:#8b96aa}
+.input-group input:focus{
+  border-color:var(--brand);background:#fff;
+  box-shadow:0 0 0 4px rgba(24,119,242,.11)
 }
-
-
-.input-group input:focus {
-
-    border-color: #1877f2;
-
-    background: #fff;
-
-    box-shadow:
-        0 0 0 3px rgba(24, 119, 242, 0.10);
+.password-group input{padding-right:56px}
+.password-toggle{
+  position:absolute;right:13px;top:50%;transform:translateY(-50%);
+  width:38px;height:38px;border:0;border-radius:50%;
+  background:transparent;color:#77839a;cursor:pointer;font-size:17px
 }
-
-
-.input-group input::placeholder {
-
-    color: #999;
+.password-toggle:active{background:#edf3ff}
+.phone-group .fa-phone{display:none!important}
+.phone-group .iti{display:block!important;width:100%;min-width:0}
+.phone-group .iti input{
+  width:100%;height:58px;padding-left:104px!important;
+  border-radius:17px
 }
-
-
-/* ==========================
-   REGISTER BUTTON
-========================== */
-
-.register-btn {
-
-    width: 100%;
-
-    height: 52px;
-
-    border: none;
-
-    border-radius: 13px;
-
-    background: #1877f2;
-
-    color: #fff;
-
-    font-size: 16px;
-
-    font-weight: bold;
-
-    cursor: pointer;
-
-    margin-top: 5px;
-
-    transition: 0.2s;
+.phone-group .iti__flag-container{left:8px!important;z-index:5}
+.phone-group .iti__selected-flag{
+  display:flex!important;align-items:center;min-width:84px;
+  padding:0 9px;background:transparent;border-radius:12px
 }
-
-
-.register-btn:hover {
-
-    background: #1664c4;
+.phone-group .iti__country-list{
+  z-index:10000!important;max-width:min(330px,86vw);
+  border-radius:14px;box-shadow:0 12px 35px rgba(20,35,70,.18)
 }
-
-
-.register-btn:active {
-
-    transform: scale(0.98);
+.legal-text{
+  margin:16px 0;text-align:center;font-size:13px;
+  line-height:1.65;color:#748097
 }
-
-
-.register-btn:disabled {
-
-    opacity: 0.7;
-
-    cursor: not-allowed;
+.legal-text a{color:var(--brand-dark);text-decoration:none;font-weight:700}
+.legal-text a:hover{text-decoration:underline}
+.register-btn{
+  width:100%;min-height:58px;margin-top:8px;padding:13px 18px;
+  border:0;border-radius:17px;color:#fff;
+  background:linear-gradient(100deg,#159cf5,#294be5);
+  box-shadow:0 10px 22px rgba(35,91,220,.22);
+  font-size:17px;font-weight:800;cursor:pointer;
+  transition:transform .16s,filter .16s,box-shadow .16s
 }
-
-
-/* ==========================
-   MESSAGE
-========================== */
-
-#msg {
-
-    text-align: center;
-
-    font-size: 14px;
-
-    margin-top: 15px;
-
-    color: #e53935;
-
-    min-height: 20px;
+.register-btn:hover{filter:brightness(1.04);box-shadow:0 13px 25px rgba(35,91,220,.28)}
+.register-btn:active{transform:scale(.985)}
+.register-btn:disabled{opacity:.65;cursor:not-allowed}
+#msg,#otpMsg{
+  margin-top:12px;text-align:center;font-size:14px;
+  line-height:1.5;color:#d13b4b
 }
-
-
-/* ==========================
-   LOGIN LINK
-========================== */
-
-.login-text {
-
-    text-align: center;
-
-    margin-top: 22px;
-
-    font-size: 14px;
-
-    color: #777;
+#otpSection{
+  padding:20px;margin-top:20px!important;border:1px solid var(--line);
+  border-radius:18px;background:#f8fbff
 }
-
-
-.login-text a {
-
-    color: #1877f2;
-
-    font-weight: bold;
-
-    text-decoration: none;
+#otpSection h3{color:var(--ink);text-align:center;margin-bottom:8px}
+#otpSection>p{color:var(--muted);text-align:center;line-height:1.5;font-size:14px}
+#emailOtp{
+  display:block;width:100%;height:54px;border:1.5px solid var(--line);
+  border-radius:13px;background:#fff;color:var(--ink);font-size:20px
 }
-
-
-.login-text a:hover {
-
-    text-decoration: underline;
+#resendOtpButton{
+  display:block;width:100%;min-height:46px;border:1px solid var(--line);
+  border-radius:13px;background:#fff;color:var(--brand-dark);
+  font-weight:700;cursor:pointer
 }
-
-
-/* ==========================
-   MOBILE
-========================== */
-
-@media (max-width: 480px) {
-
-    body {
-
-        padding: 15px;
-
-        align-items: center;
-    }
-
-
-    .register-container {
-
-        padding: 25px 20px;
-
-        border-radius: 20px;
-    }
-
-
-    .register-container h2 {
-
-        font-size: 25px;
-    }
-
-
-    .register-logo {
-
-        width: 70px;
-        height: 70px;
-
-        font-size: 30px;
-    }
-
+#resendOtpButton:disabled{opacity:.55;cursor:not-allowed}
+.login-text{
+  margin-top:22px;text-align:center;color:var(--muted);
+  font-size:14px;line-height:1.6
+}
+.login-text a{color:var(--brand-dark);font-weight:800;text-decoration:none}
+.login-text a:hover{text-decoration:underline}
+@media(max-width:600px){
+  body{align-items:flex-start;padding:18px 12px}
+  .register-container{max-width:520px;padding:27px 20px 25px;border-radius:25px}
+  .register-logo{width:72px;height:72px;font-size:30px;margin-bottom:15px}
+  .register-subtitle{font-size:14px;margin-bottom:23px}
+  .input-group{margin-bottom:13px}
+  .input-group input,.phone-group .iti input{height:56px;font-size:15px}
+}
+@media(max-width:360px){
+  .register-container{padding:23px 15px;border-radius:21px}
+  .register-container h2{font-size:24px}
 }
