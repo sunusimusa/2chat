@@ -583,6 +583,7 @@ video {
 }
 
 #createPostSection .post-actions .data-btn {
+    position: relative;
     flex: 1;
     min-height: 44px;
     border: none;
@@ -1384,3 +1385,30 @@ textarea:focus-visible {
     display: none;
 }
 
+
+
+/* DATA reward notification badge */
+#createPostSection .post-actions .data-btn .data-reward-badge {
+    position: absolute;
+    top: -7px;
+    right: 8px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #e11d48;
+    color: #fff;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 800;
+    box-shadow: 0 1px 4px rgba(0,0,0,.18);
+    pointer-events: none;
+}
+
+#createPostSection .post-actions .data-btn .data-reward-badge[hidden] {
+    display: none;
+}
