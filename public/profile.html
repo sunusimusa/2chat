@@ -159,6 +159,19 @@
                 <div>
                     <span>Phone Number</span>
                     <p id="phoneNumber">Not available</p>
+                    <div class="phone-number-editor" style="margin-top:10px;">
+                        <input id="editPhoneNumber" type="tel" inputmode="tel"
+                            placeholder="+2348012345678"
+                            autocomplete="tel"
+                            style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;">
+                        <small id="phoneVerificationStatus" style="display:block;margin:8px 0;color:#64748b;">
+                            Phone number is not verified.
+                        </small>
+                        <button type="button" id="savePhoneNumberBtn" onclick="savePhoneNumber()"
+                            style="padding:10px 14px;border:0;border-radius:8px;cursor:pointer;">
+                            Save Phone Number
+                        </button>
+                    </div>
                 </div>
             </div>
 
