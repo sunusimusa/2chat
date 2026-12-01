@@ -309,7 +309,7 @@ function focusCreatePost(){
 // =====================================================
 
 function openDataRewards() {
-    alert("2Chat Data Rewards is coming soon. Stay active on 2Chat!");
+    location.href = "/data-rewards.html";
 }
 
 
@@ -1939,62 +1939,42 @@ loadStatusBar();
 // SHARE POST
 // =====================================================
 
-async function sharePost(
-    postId
-){
+async function sharePost(postId) {
+    const url = window.location.origin + "/post.html?id=" + encodeURIComponent(postId);
+    let sharedSuccessfully = false;
 
-    const url =
-        window.location.origin +
-        "/post.html?id=" +
-        encodeURIComponent(
-            postId
-        );
-
-
-    if(navigator.share){
-
-        try{
-
-            await navigator.share({
-
-                title:
-                    "2Chat Post",
-
-                url
-
-            });
-
-        }catch(err){
-
-            console.log(
-                "Share cancelled"
-            );
-
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: "2Chat Post", url });
+            sharedSuccessfully = true;
+        } catch (err) {
+            console.log("Share cancelled");
         }
-
-    }else{
-
-        try{
-
-            await navigator.clipboard
-                .writeText(
-                    url
-                );
-
-            alert(
-                "✅ Link copied"
-            );
-
-        }catch(err){
-
-            alert(
-                "Unable to copy link."
-            );
-
+    } else {
+        try {
+            await navigator.clipboard.writeText(url);
+            sharedSuccessfully = true;
+            alert("✅ Link copied");
+        } catch (err) {
+            alert("Unable to copy link.");
         }
-
     }
 
+    // Count only a completed native share or successful link copy.
+    if (sharedSuccessfully) {
+        try {
+            await fetch("/api/data-rewards/share", {
+                method: "POST",
+                headers: {
+                    ...getAuthHeaders(),
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ postId })
+            });
+        } catch (err) {
+            console.error("DATA REWARD SHARE TRACKING ERROR:", err);
+        }
+    }
 }
 
 
