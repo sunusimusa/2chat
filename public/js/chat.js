@@ -2564,10 +2564,6 @@ function touchEnd() {
 
 function showMessageMenu(e, bubble) {
 
-    if (e.target.closest(".message-text")) {
-        return true;
-    }
-
     e.preventDefault();
 
     selectedMsg = null;
@@ -2666,19 +2662,14 @@ function showMessageMenu(e, bubble) {
         user.username;
 
 
+    // Every participant can hide a message from their own chat.
     if (deleteMe) {
-
-        deleteMe.style.display =
-            mine ? "flex" : "none";
-
+        deleteMe.style.display = "flex";
     }
 
-
+    // Only the original sender can delete a message for everyone.
     if (deleteAll) {
-
-        deleteAll.style.display =
-            mine ? "flex" : "none";
-
+        deleteAll.style.display = mine ? "flex" : "none";
     }
 
 }
