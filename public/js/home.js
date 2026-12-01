@@ -1895,6 +1895,8 @@ async function loadStatusBar() {
         const activeStatuses = result.statuses.filter(status =>
             status && status._id && status.username
         );
+        window.homeStatuses = activeStatuses;
+        box.hidden = false;
 
         // Show only the newest active status for each account.
         const latestByUser = new Map();
