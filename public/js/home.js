@@ -1959,19 +1959,47 @@ async function loadStatusBar() {
     }
 }
 
-async function createTextStatus() {
-    const text = prompt("Write your status (up to 500 characters):");
-    if (text === null) return;
-    const cleanText = text.trim();
-    if (!cleanText) {
-        alert("Please write something first.");
-        return;
-    }
-    if (cleanText.length > 500) {
-        alert("Text status cannot exceed 500 characters.");
-        return;
-    }
+function createTextStatus() {
+    const modal = document.getElementById("textStatusModal");
+    const input = document.getElementById("textStatusInput");
+    if (!modal || !input) return;
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("text-status-modal-open");
+    updateTextStatusCounter();
+    setTimeout(() => input.focus(), 120);
+}
 
+function closeTextStatusModal() {
+    const modal = document.getElementById("textStatusModal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("text-status-modal-open");
+}
+
+function updateTextStatusCounter() {
+    const input = document.getElementById("textStatusInput");
+    const counter = document.getElementById("textStatusCounter");
+    if (input && counter) counter.textContent = input.value.length + "/500";
+}
+
+document.addEventListener("input", event => {
+    if (event.target && event.target.id === "textStatusInput") updateTextStatusCounter();
+});
+
+async function publishTextStatus() {
+    const input = document.getElementById("textStatusInput");
+    const button = document.getElementById("publishTextStatusBtn");
+    const cleanText = input ? input.value.trim() : "";
+    if (!cleanText) {
+        input && input.focus();
+        return;
+    }
+    if (cleanText.length > 500 || button.disabled) return;
+
+    button.disabled = true;
+    button.textContent = "Publishing...";
     try {
         const response = await fetch("/api/status/create", {
             method: "POST",
@@ -1988,11 +2016,16 @@ async function createTextStatus() {
         if (!response.ok || !result.success) {
             throw new Error(result.message || "Could not publish text status.");
         }
+        closeTextStatusModal();
+        input.value = "";
+        updateTextStatusCounter();
         await loadStatusBar();
-        alert("Text status published successfully.");
     } catch (error) {
         console.error("TEXT STATUS ERROR:", error);
         alert(error.message || "Text status failed.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Publish Status";
     }
 }
 
