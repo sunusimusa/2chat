@@ -2022,3 +2022,6 @@ body {
     .post-card { border-radius: 19px; }
     .post-text { font-size: 15px; line-height: 1.6; }
 }
+
+.home-status-create-actions{display:flex;align-items:center;gap:7px}
+.home-status-text-button{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:#f0eaff;color:#7146c8;font-size:14px;font-weight:900}
