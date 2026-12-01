@@ -549,7 +549,14 @@ async function editPost(
 // CREATE POST
 // =====================================================
 
+let isCreatingPost = false;
+
 async function createPost() {
+
+    // Prevent duplicate post submissions from rapid repeated taps.
+    if (isCreatingPost) {
+        return;
+    }
 
     const text =
         document
@@ -595,6 +602,17 @@ async function createPost() {
 
         return;
 
+    }
+
+    // Lock the Post button before sending the request.
+    isCreatingPost = true;
+    const postButton = document.getElementById("postBtn");
+    if (postButton) {
+        postButton.disabled = true;
+        postButton.dataset.originalText = postButton.innerHTML;
+        postButton.innerHTML = "Posting...";
+        postButton.style.opacity = "0.65";
+        postButton.style.cursor = "not-allowed";
     }
 
     const formData =
@@ -702,6 +720,18 @@ async function createPost() {
         alert(
             "❌ Failed to create post"
         );
+
+    } finally {
+
+        isCreatingPost = false;
+
+        if (postButton) {
+            postButton.disabled = false;
+            postButton.innerHTML =
+                postButton.dataset.originalText || "➤ Post";
+            postButton.style.opacity = "";
+            postButton.style.cursor = "";
+        }
 
     }
 
