@@ -1,30 +1,23 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-
 <meta charset="UTF-8">
-
-<meta name="viewport"
-content="width=device-width, initial-scale=1.0">
-
-<title>Saved Videos</title>
-
-<link rel="stylesheet"
-href="/css/saved.css">
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f4f7fc">
+<title>Saved Videos | 2Chat</title>
+<link rel="stylesheet" href="/css/saved.css">
 </head>
-
 <body>
-
-<h2>🔖 Saved Videos</h2>
-
-<div id="savedContainer"></div>
-
+<header class="saved-topbar">
+    <button class="saved-back" type="button" onclick="history.back()" aria-label="Go back">←</button>
+    <div class="saved-heading">
+        <h2>🔖 Saved Videos</h2>
+        <p>Your saved Shorts, all in one place</p>
+    </div>
+</header>
+<main id="savedContainer" aria-live="polite"></main>
 <script src="/js/saved.js"></script>
-
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/call.js"></script>
 </body>
-
 </html>
