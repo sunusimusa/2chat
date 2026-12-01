@@ -519,8 +519,8 @@ exports.searchUsers = async (req, res) => {
             bio: foundUser.bio,
             canMessage: (foundUser.following || []).some(
                 name => String(name).toLowerCase() === String(req.user.username).toLowerCase()
-            ) || (!!foundUser.phoneNumber && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber))),
-            accessReason: (!!foundUser.phoneNumber && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber)))
+            ) || (!!foundUser.phoneNumber && foundUser.phoneNumberVerified === true && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber))),
+            accessReason: (!!foundUser.phoneNumber && foundUser.phoneNumberVerified === true && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber)))
                 ? "contact"
                 : "follow"
         }));
@@ -738,4 +738,72 @@ exports.getContactMatches = async (req,res) => {
   const matches=users.filter(x=>me.contactPhoneHashes.includes(hashPhone(x.phoneNumber))).map(x=>({username:x.username,avatar:x.avatar,online:x.online,lastSeen:x.lastSeen}));
   return res.json({success:true,users:matches,synced:true});
  } catch(err){console.error("CONTACT MATCH ERROR:",err);return res.status(500).json({success:false,message:"Could not find contacts."});}
+};
+
+
+// =====================================================
+// ADD / UPDATE PHONE NUMBER (OTP VERIFICATION LATER)
+// =====================================================
+exports.updatePhoneNumber = async (req, res) => {
+    try {
+        const rawPhone = typeof req.body.phoneNumber === "string"
+            ? req.body.phoneNumber.trim()
+            : "";
+
+        // Empty value removes the number from this account.
+        if (rawPhone && !/^\\+[1-9]\\d{7,14}$/.test(rawPhone)) {
+            return res.status(400).json({
+                success: false,
+                message: "Use international format, e.g. +2348012345678."
+            });
+        }
+
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "Account not found." });
+        }
+
+        if (rawPhone) {
+            const existing = await User.findOne({
+                phoneNumber: rawPhone,
+                _id: { $ne: user._id }
+            }).select("_id");
+
+            if (existing) {
+                return res.status(409).json({
+                    success: false,
+                    message: "This phone number is already linked to another 2Chat account."
+                });
+            }
+
+            user.phoneNumber = rawPhone;
+        } else {
+            user.phoneNumber = undefined;
+        }
+
+        // Adding or changing a number always resets its verification state.
+        user.phoneNumberVerified = false;
+        await user.save();
+
+        return res.json({
+            success: true,
+            message: rawPhone
+                ? "Phone number saved. Verification will be available later."
+                : "Phone number removed from your account.",
+            phoneNumber: user.phoneNumber || "",
+            phoneNumberVerified: false
+        });
+    } catch (error) {
+        console.error("UPDATE PHONE NUMBER ERROR:", error);
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "This phone number is already in use."
+            });
+        }
+        return res.status(500).json({
+            success: false,
+            message: "Unable to update phone number."
+        });
+    }
 };
