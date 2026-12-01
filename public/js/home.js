@@ -1923,6 +1923,7 @@ async function loadStatusBar() {
             <div class="home-status-heading">
                 <strong>Status</strong>
                 <span>Share a moment that disappears after 24 hours</span>
+                <button type="button" class="home-status-add-button" onclick="chooseHomeStatusFile()" aria-label="Add status"><i class="fa-solid fa-plus"></i></button>
             </div>
             <div class="home-status-list">
                 <button type="button" class="home-status-item home-my-status" onclick="pickHomeStatus()">
@@ -1956,6 +1957,11 @@ async function loadStatusBar() {
         box.innerHTML = "";
         box.hidden = true;
     }
+}
+
+function chooseHomeStatusFile() {
+    const input = document.getElementById("homeStatusFile");
+    if (input) input.click();
 }
 
 function pickHomeStatus() {
