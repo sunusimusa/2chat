@@ -411,6 +411,36 @@
 
 </div>    
 
+
+<!-- PROFILE POST ACTION / EDIT MODAL -->
+<div id="profilePostModal" class="profile-post-modal" aria-hidden="true">
+  <div class="profile-post-modal-backdrop" onclick="closeProfilePostModal()"></div>
+  <section class="profile-post-dialog" role="dialog" aria-modal="true" aria-labelledby="profilePostModalTitle">
+    <div class="profile-post-dialog-head">
+      <div>
+        <span class="profile-post-dialog-kicker">2CHAT POST</span>
+        <h2 id="profilePostModalTitle">Post options</h2>
+      </div>
+      <button type="button" class="profile-post-dialog-close" onclick="closeProfilePostModal()" aria-label="Close">&times;</button>
+    </div>
+    <div id="profilePostOptions" class="profile-post-options">
+      <button type="button" onclick="openProfilePostEditor()"><i class="fa-solid fa-pen"></i> Edit Post</button>
+      <button type="button" class="profile-post-delete-option" onclick="deleteProfilePostFromModal()"><i class="fa-solid fa-trash"></i> Delete Post</button>
+    </div>
+    <div id="profilePostEditor" class="profile-post-editor" hidden>
+      <p class="profile-post-dialog-hint">Update the text of your post</p>
+      <textarea id="profilePostEditInput" maxlength="5000" rows="6" placeholder="Write your post..."></textarea>
+      <div class="profile-post-editor-footer">
+        <span id="profilePostEditCount">0/5000</span>
+        <div>
+          <button type="button" class="profile-post-cancel" onclick="showProfilePostOptions()">Back</button>
+          <button type="button" id="saveProfilePostEditBtn" class="profile-post-save" onclick="saveProfilePostEdit()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
 <!-- BOTTOM NAVIGATION -->
 <nav class="bottom-nav">
 
