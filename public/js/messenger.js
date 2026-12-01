@@ -1,10 +1,12 @@
 const me = JSON.parse(localStorage.getItem("user"));
+let activeMessengerTab = "chats";
 
 if (!me) {
 location.href = "/login.html";
 }
 
 async function loadUsers() {
+activeMessengerTab = "chats";
 
 try{
 
@@ -101,6 +103,7 @@ const search = document.getElementById("searchUser");
 let searchRequestId = 0;
 
 async function searchPeople(value) {
+    if (activeMessengerTab === "contacts") { setMessengerTab("chats"); }
     const requestId = ++searchRequestId;
     const container = document.getElementById("users");
     const keyword = value.trim();
@@ -152,8 +155,8 @@ async function searchPeople(value) {
 
             const status = document.createElement("p");
             status.textContent = foundUser.canMessage
-                ? "Follows you"
-                : "This user must follow you before you can message";
+                ? (foundUser.accessReason === "contact" ? "In your phone contacts" : "Follows you")
+                : "This user must follow you or be in your phone contacts before you can message";
 
             info.append(name, status);
 
@@ -180,6 +183,57 @@ async function searchPeople(value) {
     }
 }
 
+const chatsTab = document.getElementById("chatsTab");
+const contactsTab = document.getElementById("contactsTab");
+
+function setMessengerTab(tab) {
+    activeMessengerTab = tab;
+    if (chatsTab) chatsTab.classList.toggle("active", tab === "chats");
+    if (contactsTab) contactsTab.classList.toggle("active", tab === "contacts");
+    if (search) search.placeholder = tab === "contacts" ? "Search contacts..." : "Search chats...";
+}
+
+async function loadContactMatches() {
+    setMessengerTab("contacts");
+    const container = document.getElementById("users");
+    container.textContent = "Loading contacts...";
+    try {
+        const headers = { "Authorization": "Bearer " + localStorage.getItem("token"), "Content-Type": "application/json" };
+        if (window.AndroidVoiceRecorder && typeof window.AndroidVoiceRecorder.requestContacts === "function") {
+            window.on2ChatContactsResult = async result => {
+                if (!result || !result.success) { container.textContent = (result && result.message) || "Could not access contacts."; return; }
+                const sync = await fetch("/api/users/contacts/sync", { method:"POST", headers, body:JSON.stringify({phoneNumbers:result.phoneNumbers || []}) });
+                const syncData = await sync.json();
+                if (!sync.ok || !syncData.success) throw new Error(syncData.message || "Contact sync failed.");
+                await renderContactMatches(container, headers);
+            };
+            window.AndroidVoiceRecorder.requestContacts();
+        } else {
+            container.textContent = "Contact sync is available in the 2Chat Android app. Open 2Chat on Android to sync your phone contacts.";
+        }
+    } catch (error) { console.error(error); container.textContent = error.message || "Could not sync contacts."; }
+}
+
+async function renderContactMatches(container, headers) {
+    const response = await fetch("/api/users/contacts/matches", { headers });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || "Could not load contacts.");
+    container.replaceChildren();
+    if (!data.users || !data.users.length) { container.textContent = "No 2Chat users found in your phone contacts yet."; return; }
+    data.users.forEach(user => {
+        const row = document.createElement("div"); row.className = "user";
+        const avatar = document.createElement("img"); avatar.src = user.avatar || "/images/default.png"; avatar.alt = "User avatar";
+        const info = document.createElement("div"); info.className = "user-info";
+        const name = document.createElement("h3"); name.textContent = "@" + user.username;
+        const status = document.createElement("p"); status.textContent = user.online ? "Online · In your contacts" : "In your phone contacts";
+        info.append(name,status); row.append(avatar,info);
+        row.addEventListener("click", () => openChat(user.username)); container.append(row);
+    });
+}
+
+if (chatsTab) chatsTab.addEventListener("click", () => { setMessengerTab("chats"); if (search) search.value = ""; loadUsers(); });
+if (contactsTab) contactsTab.addEventListener("click", () => { if (search) search.value = ""; loadContactMatches(); });
+
 if (search) {
     search.addEventListener("input", () => {
         const value = search.value.trim();
@@ -205,4 +259,4 @@ location.href =
 
 loadUsers();
 
-setInterval(loadUsers,5000);
+setInterval(() => { if (activeMessengerTab === "chats" && (!search || !search.value.trim())) loadUsers(); },5000);
