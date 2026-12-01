@@ -506,7 +506,7 @@ exports.searchUsers = async (req, res) => {
                     $options: "i"
                 }
             },
-            "username avatar bio following"
+            "username avatar bio following phoneNumber"
         )
         .sort({ username: 1 })
         .limit(30)
@@ -518,9 +518,8 @@ exports.searchUsers = async (req, res) => {
             avatar: foundUser.avatar,
             bio: foundUser.bio,
             canMessage: (foundUser.following || []).some(
-                name => String(name).toLowerCase() ===
-                    String(req.user.username).toLowerCase()
-            )
+                name => String(name).toLowerCase() === String(req.user.username).toLowerCase()
+            ) || (!!foundUser.phoneNumber && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber)))
         }));
 
         return res.json({
