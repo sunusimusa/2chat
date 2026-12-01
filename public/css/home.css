@@ -1412,3 +1412,61 @@ textarea:focus-visible {
 #createPostSection .post-actions .data-btn .data-reward-badge[hidden] {
     display: none;
 }
+
+
+
+/* Post share destination chooser */
+.post-share-chooser {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
+.post-share-chooser.is-open { display: flex; }
+.post-share-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.48);
+}
+.post-share-panel {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 30px rgba(0,0,0,.16);
+}
+.post-share-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    font-size: 17px;
+}
+.post-share-close {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: #f0f2f5;
+    font-size: 24px;
+}
+.post-share-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 10px;
+}
+.post-share-options button {
+    min-height: 54px;
+    border: 1px solid #e6eaf0;
+    border-radius: 12px;
+    background: #f7f9fc;
+    color: #1877f2;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
+.post-share-options button:active { transform: scale(.97); }
