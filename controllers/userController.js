@@ -476,7 +476,7 @@ exports.searchUsers = async (req, res) => {
         );
 
         const [me, blockedMe] = await Promise.all([
-            User.findById(myId).select("blockedUsers"),
+            User.findById(myId).select("blockedUsers +contactPhoneHashes"),
 
             User.distinct(
                 "_id",
