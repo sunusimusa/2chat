@@ -1872,112 +1872,163 @@ async function sendFriendRequest(){
 
 
 // =====================================================
-// STATUS BAR
+// STATUS BAR — HOME STORIES
 // =====================================================
 
-async function loadStatusBar(){
+let isUploadingHomeStatus = false;
 
-    const box =
-        document.getElementById(
-            "friendsStatus"
-        );
+async function loadStatusBar() {
+    const box = document.getElementById("friendsStatus");
+    if (!box || !user) return;
 
+    try {
+        const response = await fetch("/api/status/all", {
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) throw new Error("Could not load statuses.");
 
-    /*
-     * Important:
-     * Idan element bai wanzu ba,
-     * kada JS ya crash.
-     */
-
-    if(!box){
-
-        return;
-
-    }
-
-
-    try{
-
-        const res =
-            await fetch(
-                "/api/status/all"
-            );
-
-
-        const data =
-            await res.json();
-
-
-        if(!data.success){
-
-            box.innerHTML = "";
-
-            return;
-
+        const result = await response.json();
+        if (!result.success || !Array.isArray(result.statuses)) {
+            throw new Error("Invalid status response.");
         }
 
+        const activeStatuses = result.statuses.filter(status =>
+            status && status._id && status.username
+        );
 
-        box.innerHTML = "";
-
-
-        data.statuses.forEach(
-            status => {
-
-                if(
-                    status.username ===
-                    user.username
-                ){
-
-                    return;
-
-                }
-
-
-                box.innerHTML += `
-
-                    <div
-                    class="friend-status"
-                    onclick="
-                    location.href=
-                    '/status.html?user=${
-                        encodeURIComponent(
-                            status.username
-                        )
-                    }'">
-
-                        <img
-                        src="${
-                            status.avatar ||
-                            "/images/default.png"
-                        }">
-
-                        <p>
-                            ${
-                                status.username
-                            }
-                        </p>
-
-                    </div>
-
-                `;
-
+        // Show only the newest active status for each account.
+        const latestByUser = new Map();
+        activeStatuses.forEach(status => {
+            const previous = latestByUser.get(status.username);
+            if (!previous || new Date(status.createdAt) > new Date(previous.createdAt)) {
+                latestByUser.set(status.username, status);
             }
-        );
+        });
 
+        const ownStatus = latestByUser.get(user.username) || null;
+        const otherStatuses = Array.from(latestByUser.values())
+            .filter(status => status.username !== user.username)
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-    }catch(err){
+        const safe = value => String(value || "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[char]));
 
-        console.error(
-            "STATUS ERROR:",
-            err
-        );
+        const avatar = safe(user.avatar || "/images/default.png");
+        const ownRing = ownStatus ? "has-status" : "no-status";
 
+        box.innerHTML = `
+            <div class="home-status-heading">
+                <strong>Status</strong>
+                <span>Share a moment that disappears after 24 hours</span>
+            </div>
+            <div class="home-status-list">
+                <button type="button" class="home-status-item home-my-status" onclick="pickHomeStatus()">
+                    <span class="home-status-avatar ${ownRing}">
+                        <img src="${avatar}" alt="Your profile">
+                        <span class="home-status-add"><i class="fa-solid fa-plus"></i></span>
+                    </span>
+                    <span class="home-status-name">My Status</span>
+                    <span class="home-status-caption">${ownStatus ? "View or add" : "Add status"}</span>
+                </button>
+                ${otherStatuses.map(status => `
+                    <button type="button" class="home-status-item" onclick="openHomeStatus('${safe(status._id)}')">
+                        <span class="home-status-avatar has-status">
+                            <img src="${safe(status.avatar || "/images/default.png")}" alt="">
+                        </span>
+                        <span class="home-status-name">${safe(status.username)}</span>
+                        <span class="home-status-caption">View status</span>
+                    </button>
+                `).join("")}
+            </div>
+            <input type="file" id="homeStatusFile" accept="image/*,video/*" hidden>
+        `;
+
+        const fileInput = document.getElementById("homeStatusFile");
+        if (fileInput) {
+            fileInput.addEventListener("change", uploadHomeStatus, { once: true });
+        }
+    } catch (error) {
+        console.error("HOME STATUS ERROR:", error);
+        // Avoid showing an empty white placeholder when the endpoint is unavailable.
+        box.innerHTML = "";
+        box.hidden = true;
     }
-
 }
 
+function pickHomeStatus() {
+    const ownStatus = document.querySelector(".home-my-status");
+    const statuses = window.homeStatuses || [];
+    const latestOwn = statuses.find(status => status.username === user.username);
+    if (latestOwn) {
+        openHomeStatus(latestOwn._id);
+        return;
+    }
+    const input = document.getElementById("homeStatusFile");
+    if (input) input.click();
+}
+
+function openHomeStatus(statusId) {
+    if (!statusId) return;
+    location.href = "/status-view.html?id=" + encodeURIComponent(statusId);
+}
+
+async function uploadHomeStatus() {
+    if (isUploadingHomeStatus) return;
+    const input = document.getElementById("homeStatusFile");
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+        alert("Please choose an image or video.");
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        alert("Status file must be 10MB or smaller.");
+        input.value = "";
+        return;
+    }
+
+    isUploadingHomeStatus = true;
+    try {
+        const media = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error("Could not read selected file."));
+            reader.readAsDataURL(file);
+        });
+
+        const response = await fetch("/api/status/create", {
+            method: "POST",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+                username: user.username,
+                avatar: user.avatar || "",
+                media,
+                mediaType: file.type.startsWith("video/") ? "video" : "image",
+                text: ""
+            })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Status upload failed.");
+        }
+
+        await loadStatusBar();
+        alert("Status uploaded successfully.");
+    } catch (error) {
+        console.error("HOME STATUS UPLOAD ERROR:", error);
+        alert(error.message || "Status upload failed.");
+    } finally {
+        isUploadingHomeStatus = false;
+        if (input) input.value = "";
+    }
+}
 
 loadStatusBar();
+setInterval(() => {
+    if (document.visibilityState === "visible") loadStatusBar();
+}, 60000);
 
 
 // =====================================================
