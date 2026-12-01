@@ -34,23 +34,17 @@ Tap to add status
 
 </div>
 
-<button onclick="pickStatus()">
-
-➕
-
-</button>
+<div class="status-create-actions"><button class="text-status-btn" onclick="openTextStatus()">Aa</button><button class="add-status-btn" onclick="pickStatus()">＋</button></div>
 
 </div>
 
 <input
 type="file"
 id="statusFile"
-accept="image/*,video/*"
+accept="image/*,video/*" multiple
 style="display:none;">
 
-<div id="statusList">
-
-</div>
+<div id="statusList"></div><div id="textStatusModal" class="text-status-modal" hidden><div class="text-status-editor"><button class="close-text-status" onclick="closeTextStatus()">×</button><div id="textStatusPreview" class="text-status-preview">Write a status...</div><textarea id="textStatusInput" maxlength="500" placeholder="Type your status..." oninput="updateTextPreview()"></textarea><div class="text-status-tools"><span id="textStatusCount">0/500</span><button onclick="changeTextBackground()">Change background</button></div><button class="publish-text-status" onclick="publishTextStatus()">Share status</button></div></div>
 
 <script src="/js/status.js"></script>
 
