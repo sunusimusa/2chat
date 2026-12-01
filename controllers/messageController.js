@@ -2,6 +2,7 @@ const Message = require("../models/Message");
 const cloudinary = require("../config/cloudinary");
 const Notification = require("../models/Notification");
 const User = require("../models/User");
+const { hashPhone } = require("../utils/phoneHash");
 
 // =========================================
 // CHECK BLOCK STATUS
@@ -48,9 +49,10 @@ const isSameUsername = (first, second) =>
 // Once a conversation exists, both participants can reply even if the follow
 // relationship later changes.
 const canAccessPrivateChat = async (senderUsername, receiverUsername) => {
-    const receiverUser = await User.findOne({
-        username: receiverUsername
-    }).select("following");
+    const [receiverUser, senderUser] = await Promise.all([
+        User.findOne({ username: receiverUsername }).select("following phoneNumber"),
+        User.findOne({ username: senderUsername }).select("+contactPhoneHashes")
+    ]);
 
     if (!receiverUser) return false;
 
@@ -59,6 +61,9 @@ const canAccessPrivateChat = async (senderUsername, receiverUsername) => {
     );
 
     if (receiverFollowsSender) return true;
+
+    const phoneHash = receiverUser.phoneNumber ? hashPhone(receiverUser.phoneNumber) : "";
+    if (phoneHash && (senderUser?.contactPhoneHashes || []).includes(phoneHash)) return true;
 
     return Message.exists({
         $or: [
