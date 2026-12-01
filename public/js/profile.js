@@ -1277,124 +1277,107 @@ ${
 // PROFILE POST MENU
 // =====================================
 
+let activeProfilePostId = null;
+
 function openProfilePostMenu(postId) {
-
-    const choice = prompt(
-        "Post options:\n\n1. Edit Post\n2. Delete Post\n\nEnter 1 or 2:"
-    );
-
-    if (choice === "1") {
-
-        profileEditPost(postId);
-
-    } else if (choice === "2") {
-
-        profileDeletePost(postId);
-
-    }
-
+    activeProfilePostId = postId;
+    const modal = document.getElementById("profilePostModal");
+    if (!modal) return;
+    document.getElementById("profilePostModalTitle").textContent = "Post options";
+    document.getElementById("profilePostOptions").hidden = false;
+    document.getElementById("profilePostEditor").hidden = true;
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("profile-post-modal-open");
 }
 
+function closeProfilePostModal() {
+    const modal = document.getElementById("profilePostModal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("profile-post-modal-open");
+    activeProfilePostId = null;
+}
 
-// =====================================
-// EDIT PROFILE POST
-// =====================================
+function showProfilePostOptions() {
+    document.getElementById("profilePostModalTitle").textContent = "Post options";
+    document.getElementById("profilePostOptions").hidden = false;
+    document.getElementById("profilePostEditor").hidden = true;
+}
 
-
-async function profileEditPost(postId) {
-
-    const card = Array.from(
-        document.querySelectorAll(
-            "#myPosts .profile-post-card"
-        )
-    ).find(item => {
-
-        const menu = item.querySelector(
-            ".profile-post-menu"
-        );
-
-        return menu &&
-            menu.getAttribute("onclick") ===
-            `openProfilePostMenu('${postId}')`;
-
+function openProfilePostEditor() {
+    const postId = activeProfilePostId;
+    if (!postId) return;
+    const card = Array.from(document.querySelectorAll("#myPosts .profile-post-card")).find(item => {
+        const menu = item.querySelector(".profile-post-menu");
+        return menu && menu.getAttribute("onclick") === `openProfilePostMenu('${postId}')`;
     });
-
     if (!card) {
         alert("Post not found.");
         return;
     }
+    const textBox = card.querySelector(".profile-post-text");
+    const input = document.getElementById("profilePostEditInput");
+    input.value = textBox ? textBox.innerText : "";
+    document.getElementById("profilePostModalTitle").textContent = "Edit Post";
+    document.getElementById("profilePostOptions").hidden = true;
+    document.getElementById("profilePostEditor").hidden = false;
+    updateProfilePostEditCount();
+    setTimeout(() => input.focus(), 100);
+}
 
-    const textBox = card.querySelector(
-        ".profile-post-text"
-    );
+function updateProfilePostEditCount() {
+    const input = document.getElementById("profilePostEditInput");
+    const count = document.getElementById("profilePostEditCount");
+    if (input && count) count.textContent = input.value.length + "/5000";
+}
 
-    const currentText = textBox
-        ? textBox.innerText
-        : "";
+document.addEventListener("input", event => {
+    if (event.target && event.target.id === "profilePostEditInput") updateProfilePostEditCount();
+});
 
-    const newText = prompt(
-        "Edit your post:",
-        currentText
-    );
-
-    if (newText === null) return;
-
-    if (!newText.trim()) {
-        alert("Post text cannot be empty.");
+async function saveProfilePostEdit() {
+    const postId = activeProfilePostId;
+    const input = document.getElementById("profilePostEditInput");
+    const button = document.getElementById("saveProfilePostEditBtn");
+    const newText = input ? input.value.trim() : "";
+    if (!postId || !newText) {
+        if (input) input.focus();
         return;
     }
-
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = "Saving...";
     try {
-
-        const token = localStorage.getItem("token");
-
-        const res = await fetch(
-            "/api/posts/edit",
-            {
-                method: "PUT",
-
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token ? {
-                        "Authorization": "Bearer " + token
-                    } : {})
-                },
-
-                body: JSON.stringify({
-                    postId,
-                    text: newText.trim()
-                })
-            }
-        );
-
+        const authToken = localStorage.getItem("token");
+        const res = await fetch("/api/posts/edit", {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                ...(authToken ? { "Authorization": "Bearer " + authToken } : {})
+            },
+            body: JSON.stringify({ postId, text: newText })
+        });
         const data = await res.json();
-
-        if (!res.ok || !data.success) {
-
-            alert(
-                data.message ||
-                "Unable to edit post."
-            );
-
-            return;
-        }
-
-        alert("Post updated successfully.");
-
+        if (!res.ok || !data.success) throw new Error(data.message || "Unable to edit post.");
+        closeProfilePostModal();
         await loadMyPosts();
-
     } catch (err) {
-
-        console.error(
-            "PROFILE EDIT POST ERROR:",
-            err
-        );
-
-        alert("Failed to edit post.");
-
+        console.error("PROFILE EDIT POST ERROR:", err);
+        alert(err.message || "Failed to edit post.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Save Changes";
     }
+}
 
-  }
+function deleteProfilePostFromModal() {
+    const postId = activeProfilePostId;
+    if (!postId) return;
+    closeProfilePostModal();
+    profileDeletePost(postId);
+}
 
 // =====================================
 // DELETE PROFILE POST
