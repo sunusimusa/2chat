@@ -181,6 +181,16 @@ async function loadProfile() {
                     profile.phoneNumber || "Not available";
             }
 
+            const phoneInput = get("editPhoneNumber");
+            if (phoneInput) phoneInput.value = profile.phoneNumber || "";
+
+            const phoneStatus = get("phoneVerificationStatus");
+            if (phoneStatus) {
+                phoneStatus.textContent = profile.phoneNumberVerified === true
+                    ? "Phone number verified."
+                    : "Unverified — you can add or change it now. OTP verification will be added later.";
+            }
+
             // Private date of birth
             const dobElement = get("dateOfBirth");
 
@@ -526,6 +536,55 @@ async function saveProfile() {
         );
     }
  }
+
+// =====================================================
+// SAVE PHONE NUMBER (OTP WILL BE ADDED LATER)
+// =====================================================
+async function savePhoneNumber() {
+    const input = document.getElementById("editPhoneNumber");
+    const button = document.getElementById("savePhoneNumberBtn");
+    const phoneNumber = input ? input.value.trim() : "";
+
+    if (!token) return alert("Your session has expired. Please log in again.");
+
+    if (phoneNumber && !/^\\+[1-9]\\d{7,14}$/.test(phoneNumber)) {
+        return alert("Use international format, e.g. +2348012345678.");
+    }
+
+    if (button) button.disabled = true;
+    try {
+        const response = await fetch("/api/users/phone-number", {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({ phoneNumber })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Could not save phone number.");
+        }
+
+        const phoneElement = document.getElementById("phoneNumber");
+        if (phoneElement) phoneElement.textContent = data.phoneNumber || "Not available";
+
+        const status = document.getElementById("phoneVerificationStatus");
+        if (status) status.textContent = "Unverified — OTP verification will be added later.";
+
+        if (user) {
+            user.phoneNumber = data.phoneNumber || "";
+            user.phoneNumberVerified = false;
+            localStorage.setItem("user", JSON.stringify(user));
+        }
+
+        alert(data.message || "Phone number updated.");
+    } catch (error) {
+        alert(error.message || "Failed to update phone number.");
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
 
 // =====================================================
 // LOGOUT
