@@ -70,6 +70,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
     private static final int NATIVE_AUDIO_PERMISSION_REQUEST = 1003;
     private static final int NOTIFICATION_PERMISSION_REQUEST = 1004;
     private static final int CALL_AUDIO_PERMISSION_REQUEST = 1005;
+    private static final int CONTACTS_PERMISSION_REQUEST = 1007;
     
     private static final String APP_URL =
             "https://twochat-vg3s.onrender.com";
@@ -641,6 +642,11 @@ private void deliverFcmToken() {
     private class NativeVoiceBridge {
 
         @JavascriptInterface
+        public void requestContacts() {
+            runOnUiThread(() -> requestDeviceContacts());
+        }
+
+        @JavascriptInterface
         public void requestCallMicrophonePermission() {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -677,6 +683,45 @@ private void deliverFcmToken() {
         public void cancelRecording() {
 
             runOnUiThread(() -> cancelNativeRecording());
+        }
+    }
+
+    private void requestDeviceContacts() {
+        if (isFinishing() || isDestroyed()) {
+            callJavascript("window.on2ChatContactsResult && window.on2ChatContactsResult({success:false,message:'App is not available.'});");
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, CONTACTS_PERMISSION_REQUEST);
+            return;
+        }
+        readDeviceContacts();
+    }
+
+    private void readDeviceContacts() {
+        org.json.JSONArray numbers = new org.json.JSONArray();
+        android.database.Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(
+                    android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    null, null, null
+            );
+            if (cursor != null) {
+                int column = cursor.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER);
+                while (cursor.moveToNext() && numbers.length() < 1000) {
+                    if (column >= 0) {
+                        String number = cursor.getString(column);
+                        if (number != null && !number.trim().isEmpty()) numbers.put(number.trim());
+                    }
+                }
+            }
+            callJavascript("window.on2ChatContactsResult && window.on2ChatContactsResult({success:true,phoneNumbers:" + numbers.toString() + "});");
+        } catch (Exception error) {
+            android.util.Log.e("2ChatContacts", "Could not read contacts.", error);
+            callJavascript("window.on2ChatContactsResult && window.on2ChatContactsResult({success:false,message:'Could not read device contacts.'});");
+        } finally {
+            if (cursor != null) cursor.close();
         }
     }
 
@@ -971,6 +1016,13 @@ private void deliverFcmToken() {
                 );
             }
 
+            return;
+        }
+
+        if (requestCode == CONTACTS_PERMISSION_REQUEST) {
+            boolean granted = checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED;
+            if (granted) readDeviceContacts();
+            else callJavascript("window.on2ChatContactsResult && window.on2ChatContactsResult({success:false,message:'Contacts permission was denied.'});");
             return;
         }
 
