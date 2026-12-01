@@ -319,7 +319,7 @@ function openDataRewards() {
 }
 
 // Show a red badge when one or more daily reward boxes are ready to claim.
-async async function updateHomeDataRewardBadge() {
+async function updateHomeDataRewardBadge() {
     const badge = document.getElementById("dataRewardBadge");
     if (!badge) return;
 
