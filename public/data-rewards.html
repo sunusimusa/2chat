@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2Chat Data Rewards</title>
+<link rel="stylesheet" href="/css/data-rewards.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+<header class="dr-header">
+    <button class="back-btn" onclick="history.back()" aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></button>
+    <div><strong>2Chat Data Rewards</strong><small>Create • Share • Earn</small></div>
+</header>
+
+<main class="dr-container">
+    <section class="dr-balance">
+        <div class="dr-balance-top"><span>YOUR DATA REWARDS</span><i class="fa-solid fa-wifi"></i></div>
+        <div class="dr-balance-value"><span id="balanceMB">0</span><small>MB</small></div>
+        <div class="dr-progress-track"><div id="balanceProgress"></div></div>
+        <div class="dr-balance-foot"><span id="remainingText">1,000MB needed to claim</span><span id="lifetimeText">0MB earned total</span></div>
+        <button id="claimDataBtn" class="dr-primary-btn" disabled>CLAIM 1GB</button>
+        <p class="dr-note" id="claimNote">Data delivery will be enabled after the data service is connected.</p>
+    </section>
+
+    <section class="dr-section">
+        <div class="dr-section-heading"><h2>Daily Reward Boxes</h2><span>100MB per day</span></div>
+        <p class="dr-muted">Complete each activity, then claim its box. Each box can be claimed once per day.</p>
+        <div class="dr-box-grid">
+            <article class="dr-box" id="box-post">
+                <div class="dr-box-icon"><i class="fa-solid fa-pen-to-square"></i></div>
+                <h3>Post Box</h3><strong>15MB</strong>
+                <p id="postProgress">0 / 3 posts</p>
+                <div class="dr-small-track"><div id="postBar"></div></div>
+                <button data-box="post" class="dr-claim-box" disabled>Complete 3 posts</button>
+            </article>
+            <article class="dr-box" id="box-shorts">
+                <div class="dr-box-icon"><i class="fa-solid fa-clapperboard"></i></div>
+                <h3>Shorts Box</h3><strong>70MB</strong>
+                <p id="shortsProgress">0 / 2 approved Shorts</p>
+                <div class="dr-small-track"><div id="shortsBar"></div></div>
+                <button data-box="shorts" class="dr-claim-box" disabled>Complete 2 Shorts</button>
+            </article>
+            <article class="dr-box" id="box-share">
+                <div class="dr-box-icon"><i class="fa-solid fa-share-nodes"></i></div>
+                <h3>Share Box</h3><strong>15MB</strong>
+                <p id="shareProgress">0 / 3 shared links</p>
+                <div class="dr-small-track"><div id="shareBar"></div></div>
+                <button data-box="share" class="dr-claim-box" disabled>Share 3 links</button>
+            </article>
+        </div>
+    </section>
+
+    <section class="dr-weekly">
+        <div class="dr-weekly-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <div class="dr-weekly-copy"><h2>7-Day Streak Bonus</h2><p>Claim all three daily boxes for seven consecutive days to earn an extra 300MB. If you miss a day, your earned MB stays safe, but the streak restarts.</p><strong id="streakText">Streak: 0 / 7 days</strong></div>
+        <button id="weeklyBtn" class="dr-secondary-btn" disabled>300MB</button>
+    </section>
+
+    <section class="dr-section dr-history">
+        <div class="dr-section-heading"><h2>Recent Data Claims</h2></div>
+        <div id="claimHistory" class="dr-muted">Loading history...</div>
+    </section>
+    <p class="dr-footer-note">Referral rewards are separate and are not included in these daily boxes.</p>
+</main>
+<script src="/js/data-rewards.js"></script>
+</body>
+</html>
