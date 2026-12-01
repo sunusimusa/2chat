@@ -80,23 +80,48 @@ async function loadRewards() {
     }
 }
 
+const rewardClaimsInFlight = new Set();
+
+function lockClaimButton(button, key, busyText) {
+    if (rewardClaimsInFlight.has(key)) return false;
+    rewardClaimsInFlight.add(key);
+    button.disabled = true;
+    button.dataset.previousText = button.textContent;
+    button.textContent = busyText;
+    button.setAttribute("aria-busy", "true");
+    return true;
+}
+
+function unlockClaimButton(button, key) {
+    rewardClaimsInFlight.delete(key);
+    button.disabled = false;
+    button.textContent = button.dataset.previousText || button.textContent;
+    button.removeAttribute("aria-busy");
+}
+
 document.querySelectorAll(".dr-claim-box").forEach(button => {
     button.addEventListener("click", async () => {
         const box = button.dataset.box;
-        button.disabled = true;
+        const key = "box:" + box;
+        if (!lockClaimButton(button, key, "Claiming...")) return;
+
         try {
             const result = await rewardRequest("claim-box", { box });
             renderRewards(result.rewards);
         } catch (error) {
             alert(error.message);
             await loadRewards();
+        } finally {
+            if (rewardClaimsInFlight.has(key)) unlockClaimButton(button, key);
         }
     });
 });
 
 document.getElementById("weeklyBtn").addEventListener("click", async () => {
     const button = document.getElementById("weeklyBtn");
-    button.disabled = true;
+    const key = "weekly";
+    if (!lockClaimButton(button, key, "Claiming...")) return;
+
     try {
         const result = await rewardRequest("claim-weekly", {});
         renderRewards(result.rewards);
@@ -104,13 +129,18 @@ document.getElementById("weeklyBtn").addEventListener("click", async () => {
     } catch (error) {
         alert(error.message);
         await loadRewards();
+    } finally {
+        if (rewardClaimsInFlight.has(key)) unlockClaimButton(button, key);
     }
 });
 
 document.getElementById("claimDataBtn").addEventListener("click", async () => {
     const button = document.getElementById("claimDataBtn");
+    const key = "claim-1gb";
+    if (rewardClaimsInFlight.has(key)) return;
     if (!confirm("Use 1,000MB from your rewards balance to request a 1GB data bundle?")) return;
-    button.disabled = true;
+    if (!lockClaimButton(button, key, "Submitting...")) return;
+
     try {
         const result = await rewardRequest("claim-1gb", {});
         renderRewards(result.rewards);
@@ -118,6 +148,8 @@ document.getElementById("claimDataBtn").addEventListener("click", async () => {
     } catch (error) {
         alert(error.message);
         await loadRewards();
+    } finally {
+        if (rewardClaimsInFlight.has(key)) unlockClaimButton(button, key);
     }
 });
 
