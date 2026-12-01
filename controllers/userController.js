@@ -751,7 +751,7 @@ exports.updatePhoneNumber = async (req, res) => {
             : "";
 
         // Empty value removes the number from this account.
-        if (rawPhone && !/^\\+[1-9]\\d{7,14}$/.test(rawPhone)) {
+        if (rawPhone && !/^\+[1-9]\d{7,14}$/.test(rawPhone)) {
             return res.status(400).json({
                 success: false,
                 message: "Use international format, e.g. +2348012345678."
