@@ -123,11 +123,6 @@ document.querySelectorAll(".dr-claim-box").forEach(button => {
         try {
             const result = await rewardRequest("claim-box", { box });
             await loadRewards();
-
-// Keep wallet, reward boxes and claim status fresh while the page is open.
-window.addEventListener("focus", refreshRewardsSilently);
-document.addEventListener("visibilitychange", refreshRewardsSilently);
-setInterval(refreshRewardsSilently, 30000);
         } catch (error) {
             alert(error.message);
             await loadRewards();
@@ -174,3 +169,8 @@ document.getElementById("claimDataBtn").addEventListener("click", async () => {
 });
 
 loadRewards();
+
+// Keep wallet, reward boxes and claim status fresh while the page is open.
+window.addEventListener("focus", refreshRewardsSilently);
+document.addEventListener("visibilitychange", refreshRewardsSilently);
+setInterval(refreshRewardsSilently, 30000);
