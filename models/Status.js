@@ -28,6 +28,11 @@ const statusSchema = new mongoose.Schema({
         default: ""
     },
 
+    background: {
+        type: String,
+        default: ""
+    },
+
     views: [{
         username: String,
         viewedAt: {
