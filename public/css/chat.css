@@ -1499,3 +1499,297 @@ button {
     }
 
 }
+
+
+/* ==========================================================
+   2CHAT PRIVATE CHAT — LIGHT WHATSAPP-INSPIRED VISUAL THEME
+   CSS-only redesign. Existing messaging behavior is preserved.
+========================================================== */
+
+:root {
+    --chat-green: #d9fdd3;
+    --chat-green-deep: #bdebb6;
+    --chat-ink: #17212b;
+    --chat-muted: #667781;
+    --chat-paper: #efeae2;
+    --chat-white: #ffffff;
+}
+
+html,
+body {
+    background: var(--chat-paper) !important;
+    color: var(--chat-ink) !important;
+}
+
+/* Clean light contact header */
+.chat-header {
+    height: 72px;
+    padding: 8px 12px;
+    background: #ffffff !important;
+    color: #17212b !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+    border-bottom: 1px solid #e8ecef;
+}
+
+.back-btn,
+.header-btn {
+    color: #26343b !important;
+}
+
+.chat-user { margin-left: 8px; }
+
+.chat-avatar {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border: 2px solid #d9fdd3;
+}
+
+.chat-info h3 {
+    color: #17212b;
+    font-size: 16px;
+}
+
+.chat-info p {
+    color: #667781 !important;
+    font-size: 12px;
+}
+
+.online-dot { color: #20b86a !important; }
+
+.header-actions { gap: 2px; }
+.header-btn { border-radius: 50%; }
+
+/* Soft WhatsApp-like wallpaper without external image assets */
+.chat-container {
+    top: 72px;
+    bottom: 74px;
+    padding: 12px 12px 24px;
+    background-color: #efeae2 !important;
+    background-image:
+        radial-gradient(circle at 18px 18px, rgba(126, 110, 90, .055) 1.4px, transparent 1.8px),
+        radial-gradient(circle at 54px 48px, rgba(126, 110, 90, .045) 1.4px, transparent 1.8px),
+        linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0));
+    background-size: 72px 72px, 88px 88px, 100% 100%;
+}
+
+.chat-container::-webkit-scrollbar-thumb {
+    background: rgba(102,119,129,.35);
+}
+
+/* Incoming and outgoing message bubbles */
+.me,
+.other { margin-bottom: 7px; }
+
+.bubble-me,
+.bubble-other {
+    max-width: 84%;
+    padding: 9px 11px 7px;
+    border-radius: 17px;
+    color: #17212b !important;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08);
+}
+
+.bubble-me {
+    background: #d9fdd3 !important;
+    border-bottom-right-radius: 5px;
+}
+
+.bubble-other {
+    background: #ffffff !important;
+    border-bottom-left-radius: 5px;
+}
+
+.message-text {
+    color: #17212b !important;
+    font-size: 15px;
+    line-height: 1.42;
+}
+
+.message-time {
+    color: #667781 !important;
+    opacity: 1;
+    font-size: 10px;
+}
+
+.message-status { color: #667781; }
+.seen-status { color: #159bd7 !important; }
+
+.reply-bubble {
+    background: rgba(0,0,0,.055) !important;
+    border-left: 4px solid #16a6a0 !important;
+}
+.reply-user { color: #087e78 !important; }
+.reply-message { color: #52636b !important; }
+
+.deleted-message { color: #667781 !important; }
+.message-reactions .reaction {
+    background: #fff;
+    color: #17212b;
+}
+
+/* Image and voice content on light bubbles */
+.message-image img {
+    border-radius: 10px;
+}
+
+.voice-player {
+    width: min(270px, 66vw);
+    min-height: 56px;
+    gap: 8px;
+}
+
+.voice-play {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    background: rgba(32, 64, 75, .10) !important;
+    color: #52656c !important;
+}
+
+.voice-wave {
+    background: rgba(44, 76, 85, .12) !important;
+    border-radius: 9px;
+}
+
+.voice-progress {
+    background: rgba(17, 153, 145, .24) !important;
+}
+
+.voice-time {
+    color: #52636b;
+}
+
+/* Bottom composer: white pill controls and familiar green microphone */
+.message-composer {
+    min-height: 74px;
+    padding: 8px 10px;
+    gap: 8px;
+    background: #ffffff !important;
+    border-top: 1px solid #e4e8eb;
+}
+
+.image-btn {
+    background: #f3f5f6 !important;
+    color: #536b75 !important;
+}
+
+#message {
+    min-height: 44px;
+    padding: 12px 16px;
+    border-radius: 24px;
+    background: #f1f3f5 !important;
+    color: #17212b !important;
+    font-size: 15px;
+}
+
+#message::placeholder { color: #667781; }
+
+.action-btn {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    background: #18c66a !important;
+    color: #ffffff !important;
+}
+
+.voice-composer {
+    background: #ffffff !important;
+    border-top: 1px solid #e4e8eb;
+}
+
+.cancel-voice {
+    background: #f1f3f5 !important;
+    color: #d84343 !important;
+}
+
+.send-voice {
+    background: #18c66a !important;
+    color: #fff !important;
+}
+
+#recordTime { color: #26343b; }
+.record-text { color: #667781; }
+.preview-play { background: #18a96a !important; }
+.preview-wave span { background: #18a96a !important; }
+
+.reply-preview {
+    bottom: 74px;
+    background: #ffffff !important;
+    border-top: 1px solid #e4e8eb;
+    color: #17212b !important;
+}
+.reply-info p { color: #52636b; }
+.reply-info small { color: #0a8f83; }
+.reply-preview button { color: #52636b; }
+
+.preview-box {
+    background: #ffffff !important;
+    border-top: 1px solid #e4e8eb;
+}
+
+/* Menus and reaction picker follow the light theme */
+.message-menu,
+.chat-menu,
+.reaction-popup {
+    background: #ffffff !important;
+    color: #17212b !important;
+    box-shadow: 0 10px 28px rgba(15,23,42,.20);
+    border: 1px solid #e8ecef;
+}
+
+.message-menu div,
+.chat-menu div { color: #26343b !important; }
+
+.message-menu div:active,
+.chat-menu div:active { background: #f1f4f5 !important; }
+
+.message-menu i { color: #168b82 !important; }
+.chat-menu i { color: #d84343 !important; }
+
+/* Keep the full-screen image viewer dark */
+.image-viewer { background: rgba(0,0,0,.94) !important; }
+
+.message-link,
+.message-link:visited {
+    color: #087fbd !important;
+}
+.message-link:hover { color: #075985 !important; }
+
+/* Mobile sizing */
+@media (max-width: 600px) {
+    .chat-header {
+        height: 68px;
+        padding: 7px 8px;
+    }
+
+    .chat-container {
+        top: 68px;
+        bottom: 70px;
+        padding: 10px 9px 22px;
+    }
+
+    .bubble-me,
+    .bubble-other { max-width: 88%; }
+
+    .message-text { font-size: 15px; }
+
+    .chat-avatar {
+        width: 44px;
+        height: 44px;
+        flex-basis: 44px;
+    }
+
+    .message-composer {
+        min-height: 70px;
+        padding: 7px 9px;
+    }
+
+    .action-btn {
+        width: 44px;
+        height: 44px;
+        flex-basis: 44px;
+    }
+
+    .voice-player { width: min(250px, 68vw); }
+}
