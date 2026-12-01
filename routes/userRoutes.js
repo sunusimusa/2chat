@@ -1,6 +1,14 @@
 const router = require("express").Router();
 const { rateLimit } = require("express-rate-limit");
 
+const contactsSyncLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message: "Too many contact sync requests. Please try again later." }
+});
+
 const deletionLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 5,
@@ -81,7 +89,7 @@ router.get(
     getAllUsers
 );
     
-router.post("/contacts/sync", protect, syncContacts);
+router.post("/contacts/sync", contactsSyncLimiter, protect, syncContacts);
 router.get("/contacts/matches", protect, getContactMatches);
 
 // =========================================
