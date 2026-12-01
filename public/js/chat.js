@@ -655,6 +655,42 @@ async function loadMessages(autoScroll = true) {
     }
 }
 
+// Automatically check for new messages without requiring pull-to-refresh.
+let refreshingLatestMessages = false;
+
+async function refreshLatestMessages() {
+    if (
+        !receiver ||
+        !chat ||
+        !chatLoaded ||
+        refreshingLatestMessages ||
+        document.visibilityState !== "visible"
+    ) return;
+
+    refreshingLatestMessages = true;
+    try {
+        const res = await fetch(
+            `/api/messages/chat?receiver=${encodeURIComponent(receiver)}&limit=30`,
+            { headers: { "Authorization": "Bearer " + localStorage.getItem("token") } }
+        );
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.messages)) return;
+
+        // Append only messages not already displayed; never replace the chat DOM.
+        data.messages.forEach(msg => {
+            if (msg && msg._id && !messageExists(msg._id)) {
+                appendMessage(msg, true);
+            }
+        });
+    } catch (err) {
+        console.warn("AUTO CHAT REFRESH:", err.message);
+    } finally {
+        refreshingLatestMessages = false;
+    }
+}
+
 async function loadOlderMessages() {
     if (!chat || loadingMessages || loadingOlderMessages || !chatLoaded || !hasOlderMessages || !oldestMessageCursor) return;
 
@@ -3605,6 +3641,9 @@ document.addEventListener(
    ONLINE / OFFLINE
 ========================================================== */
 
+window.addEventListener("focus", refreshLatestMessages);
+document.addEventListener("visibilitychange", refreshLatestMessages);
+
 window.addEventListener(
     "online",
     function() {
@@ -3664,6 +3703,12 @@ function initializeChat() {
     loadMessages(true);
 
     updateSendButton();
+
+    // Start periodic refresh after the initial message load.
+    setTimeout(() => {
+        refreshLatestMessages();
+        setInterval(refreshLatestMessages, 5000);
+    }, 1200);
 
 }
 
