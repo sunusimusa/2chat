@@ -45,6 +45,7 @@ function getChatQueryParam(name) {
 const receiver = getChatQueryParam("user");
 
 let receiverUserId = null;
+let receiverAvatar = "/images/default.png";
 
 if (!receiver) {
     console.error("Receiver not found");
@@ -230,6 +231,12 @@ function renderMessage(msg) {
     const voice =
         escapeHTML(msg.voice || "");
 
+    const senderAvatar = escapeHTML(
+        mine
+            ? (user.avatar || user.profilePicture || "/images/default.png")
+            : (receiverAvatar || "/images/default.png")
+    );
+
     let time = "";
 
     if (msg.createdAt) {
@@ -322,8 +329,9 @@ function renderMessage(msg) {
 
                 <audio
                     class="voice-audio"
-                    preload="none"
+                    preload="metadata"
                     src="${voice}"
+                    playsinline
                 ></audio>
 
             </div>
@@ -399,6 +407,8 @@ function renderMessage(msg) {
             class="${mine ? "me" : "other"}"
             data-message-row="${messageId}"
         >
+
+            <img class="message-sender-avatar" src="${senderAvatar}" alt="Sender avatar" loading="lazy">
 
             <div
                 class="${mine ? "bubble-me" : "bubble-other"}"
@@ -518,6 +528,7 @@ async function loadChatUser() {
         const chatUser = data.user;
 
        receiverUserId = chatUser._id;
+       receiverAvatar = chatUser.avatar || chatUser.profilePicture || "/images/default.png";
 
         const name =
             document.getElementById("chatName");
@@ -1966,6 +1977,26 @@ function toggleMessageVoice(button) {
 
 }
 
+
+/* Load voice duration as soon as audio metadata is available. */
+document.addEventListener("loadedmetadata", function(e) {
+    const player = e.target;
+    if (!player || !player.classList || !player.classList.contains("voice-audio")) return;
+    const box = player.closest(".voice-player");
+    const time = box && box.querySelector(".voice-time");
+    if (!time || !Number.isFinite(player.duration)) return;
+    const seconds = Math.floor(player.duration);
+    time.textContent = Math.floor(seconds / 60) + ":" + ("0" + (seconds % 60)).slice(-2);
+}, true);
+
+document.addEventListener("error", function(e) {
+    const player = e.target;
+    if (!player || !player.classList || !player.classList.contains("voice-audio")) return;
+    const box = player.closest(".voice-player");
+    const time = box && box.querySelector(".voice-time");
+    if (time) time.textContent = "Unavailable";
+    console.error("VOICE AUDIO LOAD ERROR:", player.error || player.src);
+}, true);
 
 /* ==========================================================
    VOICE EVENTS
