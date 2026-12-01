@@ -909,58 +909,120 @@ function closeComments() {
 
 // ================= SHARE =================
 
-async function shareVideo(id) {
-    try {
-        const token = localStorage.getItem("token");
-
-        if (!token) {
-            alert("Please login to share this video.");
-            return;
-        }
-
-        const res = await fetch("/api/shorts/share/" + id, {
-            method: "PUT",
-            headers: {
-                "Authorization": "Bearer " + token
-            }
-        });
-
+function recordShortShare(id) {
+    const token = localStorage.getItem("token");
+    return fetch("/api/shorts/share/" + encodeURIComponent(id), {
+        method: "PUT",
+        headers: { "Authorization": "Bearer " + token }
+    }).then(async res => {
         const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || "Unable to record share.");
+        const count = document.getElementById("shares-" + id);
+        if (count) count.innerText = data.shares;
+        const button = document.getElementById("shareBtn-" + id);
+        if (button) button.classList.add("active");
+        return data;
+    });
+}
 
-        if (!res.ok || !data.success) {
-            alert(data.message || "Unable to share video.");
-            return;
-        }
+function showShortShareChooser(id, url) {
+    const encodedUrl = encodeURIComponent(url);
+    const shareText = "Watch this Short on 2Chat!";
+    const fullText = encodeURIComponent(shareText + " " + url);
+    const encodedText = encodeURIComponent(shareText);
+    let modal = document.getElementById("shortShareChooser");
 
-        const url =
-            window.location.origin + "/shorts.html?video=" + id;
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "shortShareChooser";
+        modal.className = "short-share-chooser";
+        modal.innerHTML = `
+            <div class="short-share-backdrop" data-short-share-close></div>
+            <div class="short-share-panel" role="dialog" aria-modal="true" aria-label="Share Short">
+                <div class="short-share-heading">
+                    <strong>Share this Short</strong>
+                    <button type="button" class="short-share-close" data-short-share-close aria-label="Close">×</button>
+                </div>
+                <div class="short-share-options">
+                    <button type="button" data-short-share="whatsapp">WhatsApp</button>
+                    <button type="button" data-short-share="telegram">Telegram</button>
+                    <button type="button" data-short-share="facebook">Facebook</button>
+                    <button type="button" data-short-share="x">X</button>
+                    <button type="button" data-short-share="sms">SMS</button>
+                    <button type="button" data-short-share="copy">Copy link</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
 
-        if (navigator.share) {
+        modal.addEventListener("click", event => {
+            const close = event.target.closest("[data-short-share-close]");
+            if (close) {
+                modal.classList.remove("is-open");
+                return;
+            }
+
+            const choice = event.target.closest("[data-short-share]");
+            if (!choice) return;
+
+            const target = choice.dataset.shortShare;
+            let destination = "";
+            if (target === "whatsapp") destination = "https://wa.me/?text=" + fullText;
+            if (target === "telegram") destination = "https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodedText;
+            if (target === "facebook") destination = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+            if (target === "x") destination = "https://twitter.com/intent/tweet?text=" + encodedText + "&url=" + encodeURIComponent(url);
+            if (target === "sms") destination = "sms:?body=" + fullText;
+
+            if (target === "copy") {
+                if (!navigator.clipboard || !navigator.clipboard.writeText) {
+                    alert("Copy is not available on this device. Please use another share option.");
+                    return;
+                }
+                navigator.clipboard.writeText(url).then(() => {
+                    alert("Short link copied.");
+                    recordShortShare(id).catch(err => console.error("SHORT SHARE TRACKING:", err));
+                }).catch(() => alert("Unable to copy link."));
+                modal.classList.remove("is-open");
+                return;
+            }
+
+            if (destination) {
+                // Open synchronously from the tap so Android does not block the share window.
+                window.open(destination, "_blank", "noopener,noreferrer");
+                recordShortShare(id).catch(err => console.error("SHORT SHARE TRACKING:", err));
+            }
+            modal.classList.remove("is-open");
+        });
+    }
+
+    modal.classList.add("is-open");
+}
+
+async function shareVideo(id) {
+    const token = localStorage.getItem("token");
+    if (!token) {
+        alert("Please login to share this video.");
+        return;
+    }
+
+    const url = window.location.origin + "/shorts.html?video=" + encodeURIComponent(id);
+
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ title: "2Chat Shorts", url }))) {
+        try {
             await navigator.share({
                 title: "2Chat Shorts",
                 text: "Watch this Short on 2Chat!",
                 url
             });
-        } else {
-            await navigator.clipboard.writeText(url);
-            alert("Link copied successfully.");
+            await recordShortShare(id);
+            return;
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+            console.warn("Native Short share unavailable; opening share options.", err);
         }
+    }
 
-        document.getElementById("shares-" + id).innerText =
-            data.shares;
-
-        const btn = document.getElementById("shareBtn-" + id);
-
-        if (btn) {
-            btn.classList.add("active");
-        }
-
-    } catch (err) {
-        if (err.name !== "AbortError") {
-            console.log("Share error:", err);
-        }
-    } 
- }
+    showShortShareChooser(id, url);
+}
 
 
 async function addView(id) {
