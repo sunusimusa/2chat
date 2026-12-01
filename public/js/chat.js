@@ -78,6 +78,9 @@ let recordSeconds = 0;
 let recordTimer = null;
 
 let loadingMessages = false;
+let loadingOlderMessages = false;
+let hasOlderMessages = false;
+let oldestMessageCursor = null;
 let chatLoaded = false;
 
 
@@ -616,128 +619,83 @@ async function loadChatUser() {
    FULL LOAD ONLY WHEN CHAT OPENS
 ========================================================== */
 
-async function loadMessages(
-    autoScroll = true
-) {
-
-    if (
-        !receiver ||
-        loadingMessages ||
-        !chat
-    ) {
-        return;
-    }
-
+async function loadMessages(autoScroll = true) {
+    if (!receiver || loadingMessages || !chat) return;
     loadingMessages = true;
 
-
     try {
+        const res = await fetch(
+            `/api/messages/chat?receiver=${encodeURIComponent(receiver)}&limit=30`,
+            { headers: { "Authorization": "Bearer " + localStorage.getItem("token") } }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        const res =
-    await fetch(
-        `/api/messages/chat?sender=${encodeURIComponent(user.username)}&receiver=${encodeURIComponent(receiver)}`,
-        {
-            headers: {
-                "Authorization": "Bearer " + localStorage.getItem("token")
-            }
-        }
-    );
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || "Failed to load messages.");
 
-        if (!res.ok) {
-            throw new Error(
-                `HTTP ${res.status}`
-            );
-        }
-
-
-        const data =
-            await res.json();
-
-
-        if (!data.success) {
-
-            chat.innerHTML = "";
-
-            return;
-
-        }
-
-
-        const messages =
-            Array.isArray(data.messages)
-                ? data.messages
-                : [];
-
-
-        /*
-           Build HTML once.
-           Wannan ya fi insertAdjacentHTML
-           sau da yawa sauri.
-        */
-
-        const html =
-            messages
-                .map(renderMessage)
-                .join("");
-
-
-        chat.innerHTML = html;
-
-
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+        chat.innerHTML = messages.map(renderMessage).join("");
+        hasOlderMessages = Boolean(data.hasMore);
+        oldestMessageCursor = data.nextCursor || (messages[0] && messages[0]._id) || null;
         chatLoaded = true;
 
+        if (autoScroll) scrollToBottom(false);
 
-        if (autoScroll) {
-
-            scrollToBottom(false);
-
-        }
-
-
-        /*
-           Mark incoming messages as seen.
-        */
-
-        if (
-    document.visibilityState === "visible" &&
-    document.hasFocus()
-) {
-
-    messages.forEach(msg => {
-
-        if (
-            msg.receiver === user.username &&
-            !msg.seen
-        ) {
-
-            socket.emit(
-                "messageSeen",
-                {
-                    sender: msg.sender,
-                    messageId: msg._id
+        if (document.visibilityState === "visible" && document.hasFocus()) {
+            messages.forEach(msg => {
+                if (msg.receiver === user.username && !msg.seen) {
+                    socket.emit("messageSeen", { sender: msg.sender, messageId: msg._id });
                 }
-            );
-
-        }
-
-     });
-
+            });
         }
     } catch (err) {
-
-        console.error(
-            "Load Messages Error:",
-            err
-        );
-
-    }
-
-    finally {
-
+        console.error("Load Messages Error:", err);
+    } finally {
         loadingMessages = false;
-
     }
+}
 
+async function loadOlderMessages() {
+    if (!chat || loadingMessages || loadingOlderMessages || !chatLoaded || !hasOlderMessages || !oldestMessageCursor) return;
+
+    loadingOlderMessages = true;
+    const previousHeight = chat.scrollHeight;
+    const previousTop = chat.scrollTop;
+
+    try {
+        const res = await fetch(
+            `/api/messages/chat?receiver=${encodeURIComponent(receiver)}&limit=30&before=${encodeURIComponent(oldestMessageCursor)}`,
+            { headers: { "Authorization": "Bearer " + localStorage.getItem("token") } }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || "Failed to load older messages.");
+
+        const olderMessages = Array.isArray(data.messages) ? data.messages : [];
+        if (!olderMessages.length) {
+            hasOlderMessages = false;
+            return;
+        }
+
+        chat.insertAdjacentHTML("afterbegin", olderMessages.map(renderMessage).join(""));
+        oldestMessageCursor = data.nextCursor || olderMessages[0]._id || null;
+        hasOlderMessages = Boolean(data.hasMore);
+
+        requestAnimationFrame(() => {
+            chat.scrollTop = previousTop + (chat.scrollHeight - previousHeight);
+        });
+    } catch (err) {
+        console.error("Load Older Messages Error:", err);
+    } finally {
+        loadingOlderMessages = false;
+    }
+}
+
+if (chat) {
+    chat.addEventListener("scroll", () => {
+        if (chat.scrollTop <= 100) loadOlderMessages();
+    }, { passive: true });
 }
 
 
