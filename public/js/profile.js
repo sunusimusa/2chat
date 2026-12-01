@@ -547,7 +547,7 @@ async function savePhoneNumber() {
 
     if (!token) return alert("Your session has expired. Please log in again.");
 
-    if (phoneNumber && !/^\\+[1-9]\\d{7,14}$/.test(phoneNumber)) {
+    if (phoneNumber && !/^\+[1-9]\d{7,14}$/.test(phoneNumber)) {
         return alert("Use international format, e.g. +2348012345678.");
     }
 
