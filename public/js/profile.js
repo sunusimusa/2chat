@@ -47,26 +47,15 @@ const params =
 
 let profileUserId = null;
 
+// If no profile username is supplied, load the signed-in user's
+// own profile directly. Do not start a request for an undefined username.
 const profileUsername =
     params.get("username") ||
-    params.get("user");
+    params.get("user") ||
+    user.username;
 
 console.log("PROFILE USERNAME:", profileUsername);
 console.log("PROFILE URL:", window.location.href);
-
-
-// ===============================
-// DEFAULT TO MY PROFILE
-// ===============================
-
-if (!profileUsername) {
-
-    location.href =
-        "/profile.html?username=" +
-        encodeURIComponent(
-            user.username
-        );
-}
 
 
 // =====================================================
