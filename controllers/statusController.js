@@ -10,7 +10,8 @@ exports.createStatus = async (req, res) => {
             avatar,
             media,
             mediaType,
-            text
+            text,
+            background
         } = req.body;
 
         const status = await Status.create({
@@ -18,7 +19,8 @@ exports.createStatus = async (req, res) => {
             avatar,
             media,
             mediaType,
-            text
+            text,
+            background
         });
 
         res.json({
