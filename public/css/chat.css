@@ -1927,3 +1927,9 @@ html, body { background:#efeae2; color:#111b21; }
   .message-sender-avatar { width:20px; height:20px; }
   .message-composer { min-height:66px; padding-left:8px; padding-right:8px; }
 }
+
+/* Compact waveform bars like modern messaging voice notes */
+.voice-wave { display:flex; align-items:center; justify-content:space-between; gap:2px; background:transparent; overflow:hidden; }
+.voice-wave > span { position:relative; z-index:0; display:block; flex:0 0 3px; max-width:3px; border-radius:3px; background:#87979e; opacity:.95; }
+.bubble-me .voice-wave > span { background:#72b69a; }
+.voice-progress { z-index:1; border-radius:2px; background:rgba(37,211,102,.22); }
