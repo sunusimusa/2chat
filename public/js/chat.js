@@ -364,7 +364,7 @@ function renderMessage(msg) {
         content += `
             <div class="voice-player">
 
-                ${!mine ? `<img class="voice-sender-avatar" src="${senderAvatar}" alt="Sender avatar" loading="lazy">` : ""}
+                <img class="voice-sender-avatar" src="${senderAvatar}" alt="Sender avatar" loading="lazy">
 
                 <button
                     class="voice-play"
@@ -476,7 +476,7 @@ function renderMessage(msg) {
                 ontouchend="touchEnd(event)"
             >
 
-                <img class="message-sender-avatar ${mine ? "avatar-inside-me" : "avatar-inside-other"}" src="${senderAvatar}" alt="Sender avatar" loading="lazy">
+                ${!msg.voice ? `<img class="message-sender-avatar ${mine ? "avatar-inside-me" : "avatar-inside-other"}" src="${senderAvatar}" alt="Sender avatar" loading="lazy">` : ""}
 
                 ${content}
 
