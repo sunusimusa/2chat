@@ -2003,3 +2003,28 @@ html, body { background:#efeae2; color:#111b21; }
 .bubble-me:not(.voice-message-bubble) .message-text p:last-child,.bubble-other:not(.voice-message-bubble) .message-text p:last-child{margin-bottom:0!important}
 .bubble-me:not(.voice-message-bubble) .message-meta,.bubble-other:not(.voice-message-bubble) .message-meta{margin-top:4px!important}
 @media(max-width:420px){.voice-avatar-wrap,.voice-message-bubble .voice-avatar-wrap .voice-sender-avatar{width:40px!important;height:40px!important;flex-basis:40px!important;max-width:40px!important}}
+
+
+/* User requested: remove the tiny logo/avatar attached to text bubbles. */
+.bubble-me:not(.voice-message-bubble) .message-sender-avatar,
+.bubble-other:not(.voice-message-bubble) .message-sender-avatar {
+  display:none !important;
+}
+.bubble-me:not(.voice-message-bubble) .message-meta,
+.bubble-other:not(.voice-message-bubble) .message-meta {
+  padding-left:0 !important;
+  padding-right:0 !important;
+}
+
+/* Voice mic badge: no green background; turn blue after the voice is fully heard. */
+.voice-avatar-mic {
+  background:transparent !important;
+  color:#667781 !important;
+  border:1px solid rgba(255,255,255,.9) !important;
+  box-shadow:none !important;
+}
+.voice-player.voice-played .voice-avatar-mic {
+  background:transparent !important;
+  color:#53bdeb !important;
+  border-color:rgba(255,255,255,.9) !important;
+}
