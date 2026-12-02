@@ -237,3 +237,42 @@ display:none;
 .chat-search-action:disabled{
     background:#eef0f3;color:#777;cursor:not-allowed;
 }
+
+
+/* Unread count over the contact avatar */
+.user-avatar-wrap {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  margin-right: 12px;
+}
+.user-avatar-wrap img {
+  width: 58px;
+  height: 58px;
+  margin: 0;
+  display: block;
+}
+.avatar-unread-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  border: 2px solid #fff;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  z-index: 3;
+}
+.user .online-dot {
+  left: 44px;
+  bottom: 0;
+}
