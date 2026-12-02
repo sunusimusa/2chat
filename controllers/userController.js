@@ -734,8 +734,16 @@ exports.getContactMatches = async (req,res) => {
   const blockedMe=await User.distinct("_id",{blockedUsers:me._id});
   if(!me.contactPhoneHashes?.length)return res.json({success:true,users:[],synced:false});
   const excluded=[me._id,...(me.blockedUsers||[]),...blockedMe];
-  const users=await User.find({_id:{$nin:excluded},phoneNumber:{$exists:true,$ne:""},phoneNumberVerified:true}).select("username avatar online lastSeen phoneNumber phoneNumberVerified").lean();
-  const matches=users.filter(x=>me.contactPhoneHashes.includes(hashPhone(x.phoneNumber))).map(x=>({username:x.username,avatar:x.avatar,online:x.online,lastSeen:x.lastSeen}));
+  // Match saved contacts even before phone verification is available.
+  // Do not expose phone numbers in the response.
+  const users=await User.find({_id:{$nin:excluded},phoneNumber:{$exists:true,$ne:""}}).select("username avatar online lastSeen phoneNumber phoneNumberVerified").lean();
+  const matches=users.filter(x=>me.contactPhoneHashes.includes(hashPhone(x.phoneNumber))).map(x=>({
+   username:x.username,
+   avatar:x.avatar,
+   online:x.online,
+   lastSeen:x.lastSeen,
+   phoneNumberVerified:x.phoneNumberVerified===true
+  }));
   return res.json({success:true,users:matches,synced:true});
  } catch(err){console.error("CONTACT MATCH ERROR:",err);return res.status(500).json({success:false,message:"Could not find contacts."});}
 };
