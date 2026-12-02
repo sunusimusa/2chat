@@ -2047,3 +2047,12 @@ html, body { background:#efeae2; color:#111b21; }
 .bubble-other:not(.voice-message-bubble) .message-sender-avatar {
   display: none !important;
 }
+
+
+/* Voice message listened receipt: microphone badge and ticks share one state/color. */
+.voice-avatar-mic{background:rgba(255,255,255,.92)!important;color:#87979e!important;border-color:#fff!important}
+.voice-message-bubble .message-status i{color:#87979e!important}
+.voice-message-bubble.voice-played .voice-avatar-mic,
+.voice-message-bubble.voice-played .message-status i,
+.voice-message-bubble .message-status i.voice-listened-status{color:#00b7ff!important}
+.voice-message-bubble.voice-played .voice-avatar-mic{background:rgba(255,255,255,.92)!important}
