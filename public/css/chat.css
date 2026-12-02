@@ -1817,3 +1817,24 @@ body {
     .message-sender-avatar { width: 27px; height: 27px; flex-basis: 27px; }
     .bubble-me, .bubble-other { max-width: min(82%, calc(100% - 38px)); }
 }
+
+
+/* ChatGPT-like readable message typography and basic Markdown */
+.message-text {
+    font-size: 15.5px;
+    line-height: 1.58;
+    letter-spacing: .01em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.message-text .chat-md-paragraph { margin: 0 0 .68em; }
+.message-text .chat-md-paragraph:last-child { margin-bottom: 0; }
+.message-text .chat-md-heading { font-size: 1.08em; font-weight: 750; line-height: 1.35; margin: .55em 0 .35em; }
+.message-text .chat-md-list { margin: .25em 0 .7em; padding-left: 1.35em; }
+.message-text .chat-md-list li { padding-left: .15em; margin: .15em 0; }
+.message-text .chat-md-quote { margin: .4em 0 .7em; padding: .25em 0 .25em .75em; border-left: 3px solid #9aaab5; color: inherit; opacity: .92; }
+.message-text .chat-inline-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9em; padding: .12em .35em; border-radius: 5px; background: rgba(100,116,139,.18); overflow-wrap: anywhere; }
+.message-text strong { font-weight: 750; }
+.message-text em { font-style: italic; }
+.bubble-me .message-text { color: #fff; }
+.bubble-other .message-text { color: #17212b; }
