@@ -87,7 +87,9 @@ replyTo,
 replyText,
 replyImage,
 replyVoice,
-replyUser
+replyUser,
+replyType,
+replyStatusId
 } = req.body;
 
 const sender = req.user.username;
@@ -189,6 +191,8 @@ replyText:replyText || "",
 replyImage:replyImage || "",
 replyVoice:replyVoice || "",
 replyUser:replyUser || "",
+replyType: replyType === "status" ? "status" : "",
+replyStatusId: replyType === "status" && replyStatusId ? replyStatusId : null,
 
 reactions:[],
 
@@ -257,6 +261,8 @@ replyText:replyText || "",
 replyImage:replyImage || "",
 replyVoice:replyVoice || "",
 replyUser:replyUser || "",
+replyType: replyType === "status" ? "status" : "",
+replyStatusId: replyType === "status" && replyStatusId ? replyStatusId : null,
 
 reactions:[],
 
@@ -1042,6 +1048,8 @@ exports.deleteForEveryone = async (req, res) => {
         message.replyImage = "";
         message.replyVoice = "";
         message.replyUser = "";
+        message.replyType = "";
+        message.replyStatusId = null;
 
         message.reactions = [];
 
