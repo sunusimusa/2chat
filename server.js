@@ -1627,6 +1627,35 @@ socket.on(
 
 
         // =================================================
+        // VOICE PLAYED RECEIPT
+        // Only the authenticated recipient can mark their received voice as played.
+        // =================================================
+
+        socket.on("voicePlayed", async (data = {}) => {
+            try {
+                const messageId = String(data.messageId || "");
+                if (!/^[a-fA-F0-9]{24}$/.test(messageId) || !socket.username) return;
+
+                const Message = mongoose.model("Message");
+                const message = await Message.findOneAndUpdate(
+                    {
+                        _id: messageId,
+                        receiver: socket.username,
+                        voice: { $ne: "" },
+                        deletedForEveryone: { $ne: true }
+                    },
+                    { $set: { voicePlayed: true } },
+                    { new: true }
+                ).select("sender receiver voicePlayed").lean();
+
+                if (!message || !message.voicePlayed) return;
+                io.to(message.sender).emit("voicePlayed", { messageId: String(message._id) });
+            } catch (error) {
+                console.error("VOICE PLAYED RECEIPT ERROR:", error.message);
+            }
+        });
+
+        // =================================================
         // DISCONNECT
         // =================================================
 
