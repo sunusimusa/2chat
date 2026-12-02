@@ -274,7 +274,7 @@ function renderMessage(msg) {
 
     /* REPLY */
 
-    if (msg.replyTo) {
+    if (msg.replyTo || msg.replyType === "status") {
 
         content += `
             <div class="reply-bubble">
