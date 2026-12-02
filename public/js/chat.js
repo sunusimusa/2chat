@@ -269,6 +269,10 @@ function renderMessage(msg) {
     const messageId =
         escapeHTML(msg._id || "");
 
+    const voicePlayed = msg.voice && (mine
+        ? !!msg.voicePlayed
+        : !!(msg._id && localStorage.getItem("2chat-voice-played-" + msg._id)));
+
     const formattedMessage = formatMessageText(msg.text || "");
    
     const replyText =
@@ -362,7 +366,7 @@ function renderMessage(msg) {
     else if (msg.voice) {
 
         content += `
-            <div class="voice-player${msg._id && localStorage.getItem("2chat-voice-played-" + msg._id) ? " voice-played" : ""}" data-voice-message-id="${messageId}">
+            <div class="voice-player${voicePlayed ? " voice-played" : ""}" data-voice-message-id="${messageId}">
 
                 <span class="voice-avatar-wrap"><img class="voice-sender-avatar" src="${senderAvatar}" alt="Sender avatar" loading="lazy"><i class="voice-avatar-mic fa-solid fa-microphone" aria-hidden="true"></i></span>
 
@@ -434,7 +438,13 @@ function renderMessage(msg) {
 
     if (mine) {
 
-        if (msg.seen) {
+        if (msg.voice) {
+            status = msg.voicePlayed
+                ? '<i class="fa-solid fa-check-double voice-listened-status"></i>'
+                : (msg.delivered
+                    ? '<i class="fa-solid fa-check-double"></i>'
+                    : '<i class="fa-solid fa-check"></i>');
+        } else if (msg.seen) {
 
             status =
                 '<i class="fa-solid fa-check-double seen-status"></i>';
@@ -465,7 +475,7 @@ function renderMessage(msg) {
         >
 
             <div
-                class="${mine ? "bubble-me" : "bubble-other"} ${msg.voice ? "voice-message-bubble" : ""}"
+                class="${mine ? "bubble-me" : "bubble-other"} ${msg.voice ? "voice-message-bubble" : ""} ${voicePlayed ? "voice-played" : ""}"
                 data-id="${messageId}"
                 data-message-id="${messageId}"
                 data-sender="${escapeHTML(msg.sender || "")}"
@@ -2241,6 +2251,9 @@ document.addEventListener(
         box.classList.remove("voice-listening");
         box.classList.add("voice-played");
 
+        const messageBubble = box.closest(".voice-message-bubble");
+        if (messageBubble) messageBubble.classList.add("voice-played");
+
         const messageId = box.getAttribute("data-voice-message-id");
         if (messageId) {
             try {
@@ -2248,6 +2261,13 @@ document.addEventListener(
             } catch (storageError) {
                 console.warn("Could not save voice played state.");
             }
+        }
+
+        const messageBubbleForReceipt = box.closest("[data-message-id]");
+        const voiceSender = messageBubbleForReceipt && messageBubbleForReceipt.getAttribute("data-sender");
+        if (messageId && voiceSender && voiceSender !== user.username && !box.dataset.voicePlayedReported) {
+            box.dataset.voicePlayedReported = "1";
+            socket.emit("voicePlayed", { messageId });
         }
 
     },
@@ -3477,6 +3497,25 @@ socket.on(
     }
 );
 
+
+/* ==========================================================
+   VOICE PLAYED RECEIPT
+========================================================== */
+
+socket.on("voicePlayed", function(data) {
+    const messageId = data && (data.messageId || data._id || data.id);
+    if (!messageId) return;
+    const bubble = findMessageBubble(messageId);
+    if (!bubble) return;
+    const player = bubble.querySelector(".voice-player");
+    if (player) {
+        player.classList.remove("voice-listening");
+        player.classList.add("voice-played");
+    }
+    bubble.classList.add("voice-played");
+    const status = bubble.querySelector(".message-status");
+    if (status) status.innerHTML = '<i class="fa-solid fa-check-double voice-listened-status"></i>';
+});
 
 /* ==========================================================
    MESSAGE DELETED
