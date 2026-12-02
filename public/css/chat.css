@@ -1967,3 +1967,21 @@ html, body { background:#efeae2; color:#111b21; }
   .voice-message-bubble .voice-play { width:32px !important; height:32px !important; min-width:32px !important; flex-basis:32px !important; }
   .voice-message-bubble .voice-wave { min-width:38px !important; }
 }
+
+/* Final voice-card correction: avatar in the marked position and no hidden audio width */
+.voice-message-bubble { box-sizing:border-box !important; width:fit-content !important; max-width:min(300px, calc(100vw - 36px)) !important; min-width:0 !important; padding:8px 10px !important; }
+.voice-message-bubble .voice-player { display:flex !important; align-items:center !important; box-sizing:border-box !important; width:max-content !important; max-width:100% !important; min-width:0 !important; gap:6px !important; padding:0 !important; }
+.voice-message-bubble audio.voice-audio { display:none !important; width:0 !important; height:0 !important; }
+.voice-message-bubble .voice-sender-avatar { display:block !important; position:static !important; visibility:visible !important; opacity:1 !important; width:48px !important; height:48px !important; flex:0 0 48px !important; max-width:48px !important; border-radius:50% !important; object-fit:cover !important; object-position:center !important; margin:0 !important; }
+.voice-message-bubble .message-sender-avatar { display:none !important; }
+.voice-message-bubble .voice-play { width:38px !important; height:38px !important; min-width:38px !important; flex:0 0 38px !important; padding:0 !important; }
+.voice-message-bubble .voice-wave { flex:0 0 88px !important; width:88px !important; min-width:88px !important; max-width:88px !important; height:28px !important; gap:1px !important; }
+.voice-message-bubble .voice-wave > span { flex:0 0 2px !important; max-width:2px !important; }
+.voice-message-bubble .voice-time { min-width:26px !important; font-size:11px !important; }
+.voice-message-bubble .message-meta { margin-top:3px !important; }
+@media (max-width:420px) {
+  .voice-message-bubble { max-width:calc(100vw - 30px) !important; }
+  .voice-message-bubble .voice-sender-avatar { width:46px !important; height:46px !important; flex-basis:46px !important; max-width:46px !important; }
+  .voice-message-bubble .voice-play { width:36px !important; height:36px !important; min-width:36px !important; flex-basis:36px !important; }
+  .voice-message-bubble .voice-wave { flex-basis:78px !important; width:78px !important; min-width:78px !important; max-width:78px !important; }
+}
