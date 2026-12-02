@@ -32,12 +32,15 @@ html += `
 <div class="user"
 onclick="openChat('${chat.username}')">
 
-<img
-src="${chat.avatar || '/images/default.png'}">
-
+<div class="user-avatar-wrap">
+<img src="${chat.avatar || '/images/default.png'}">
+${chat.unread && chat.unread > 0
+? `<span class="avatar-unread-badge">${chat.unread > 99 ? "99+" : chat.unread}</span>`
+: ""}
 ${chat.online
 ? '<div class="online-dot"></div>'
 : ''}
+</div>
 
 <div class="user-info">
 
@@ -65,20 +68,7 @@ minute:"2-digit"
 
 </div>
 
-${
-chat.unread && chat.unread > 0
 
-?
-
-`<div class="unread">
-${chat.unread}
-</div>`
-
-:
-
-""
-
-}
 
 </div>
 
