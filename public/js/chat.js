@@ -121,6 +121,68 @@ const voiceActionIcon =
    HELPERS
 ========================================================== */
 
+function formatMessageText(raw) {
+    const escaped = escapeHTML(raw || "");
+    const linked = escaped.replace(
+        /(https?:\/\/[^\s<]+)/g,
+        (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="message-link">${url}</a>`
+    );
+
+    function inlineFormat(line) {
+        return line
+            .replace(/`([^`]+)`/g, '<code class="chat-inline-code">$1</code>')
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+    }
+
+    const lines = linked.split(/\r?\n/);
+    const output = [];
+    let listType = "";
+
+    function closeList() {
+        if (listType) {
+            output.push(`</${listType}>`);
+            listType = "";
+        }
+    }
+
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+            closeList();
+            continue;
+        }
+
+        const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+        const bullet = trimmed.match(/^[-*]\s+(.+)$/);
+        const numbered = trimmed.match(/^\d+[.)]\s+(.+)$/);
+        const quote = trimmed.match(/^>\s?(.+)$/);
+
+        if (heading) {
+            closeList();
+            const level = heading[1].length;
+            output.push(`<h${level} class="chat-md-heading">${inlineFormat(heading[2])}</h${level}>`);
+        } else if (bullet || numbered) {
+            const type = bullet ? "ul" : "ol";
+            if (listType !== type) {
+                closeList();
+                output.push(`<${type} class="chat-md-list">`);
+                listType = type;
+            }
+            output.push(`<li>${inlineFormat((bullet || numbered)[1])}</li>`);
+        } else if (quote) {
+            closeList();
+            output.push(`<blockquote class="chat-md-quote">${inlineFormat(quote[1])}</blockquote>`);
+        } else {
+            closeList();
+            output.push(`<p class="chat-md-paragraph">${inlineFormat(line)}</p>`);
+        }
+    }
+
+    closeList();
+    return output.join("");
+}
+
 function escapeHTML(value) {
 
     if (value === null || value === undefined) {
@@ -207,17 +269,7 @@ function renderMessage(msg) {
     const messageId =
         escapeHTML(msg._id || "");
 
-    const text =
-        escapeHTML(msg.text || "");
-   const linkifiedText = text.replace(
-    /(https?:\/\/[^\s<]+)/g,
-    (url) => {
-        return `<a href="${url}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="message-link">${url}</a>`;
-    }
-);
+    const formattedMessage = formatMessageText(msg.text || "");
    
     const replyText =
         escapeHTML(msg.replyText || "Message");
@@ -345,7 +397,7 @@ function renderMessage(msg) {
 
     content += `
         <div class="message-text">
-            ${linkifiedText}
+            ${formattedMessage}
         </div>
     `;
 
