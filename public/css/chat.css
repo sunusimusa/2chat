@@ -1933,3 +1933,19 @@ html, body { background:#efeae2; color:#111b21; }
 .voice-wave > span { position:relative; z-index:0; display:block; flex:0 0 3px; max-width:3px; border-radius:3px; background:#87979e; opacity:.95; }
 .bubble-me .voice-wave > span { background:#72b69a; }
 .voice-progress { z-index:1; border-radius:2px; background:rgba(37,211,102,.22); }
+
+/* Compact voice-message cards and full-size sender avatar */
+.voice-message-bubble { width:fit-content !important; max-width:calc(100vw - 84px) !important; min-width:0 !important; padding:9px 11px 9px 11px !important; }
+.voice-message-bubble .voice-player { width:220px !important; max-width:calc(100vw - 130px) !important; min-height:54px; gap:7px; padding:3px 0; }
+.voice-message-bubble .voice-sender-avatar { display:block; width:46px; height:46px; flex:0 0 46px; border-radius:50%; object-fit:cover; margin:0; border:1px solid rgba(255,255,255,.95); box-shadow:0 1px 3px rgba(0,0,0,.15); }
+.voice-message-bubble .message-sender-avatar.avatar-inside-other { display:none !important; }
+.voice-message-bubble .voice-play { width:40px; height:40px; min-width:40px; flex:0 0 40px; }
+.voice-message-bubble .voice-wave { flex:1 1 72px; min-width:36px; height:30px; }
+.voice-message-bubble .voice-time { min-width:27px; font-size:11px; }
+.voice-message-bubble .message-meta { margin-top:3px; }
+@media (max-width:420px) {
+  .voice-message-bubble { max-width:calc(100vw - 68px) !important; }
+  .voice-message-bubble .voice-player { width:205px !important; max-width:calc(100vw - 114px) !important; gap:5px; }
+  .voice-message-bubble .voice-sender-avatar { width:42px; height:42px; flex-basis:42px; }
+  .voice-message-bubble .voice-play { width:36px; height:36px; min-width:36px; flex-basis:36px; }
+}
