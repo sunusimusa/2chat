@@ -1985,3 +1985,21 @@ html, body { background:#efeae2; color:#111b21; }
   .voice-message-bubble .voice-play { width:36px !important; height:36px !important; min-width:36px !important; flex-basis:36px !important; }
   .voice-message-bubble .voice-wave { flex-basis:78px !important; width:78px !important; min-width:78px !important; max-width:78px !important; }
 }
+
+/* Voice-note avatar microphone badge and listened-state colors */
+.voice-avatar-wrap{position:relative!important;display:inline-flex!important;flex:0 0 44px!important;width:44px!important;height:44px!important;align-items:center!important;justify-content:center!important}
+.voice-message-bubble .voice-avatar-wrap .voice-sender-avatar{width:44px!important;height:44px!important;flex:0 0 44px!important;max-width:44px!important}
+.voice-avatar-mic{position:absolute!important;right:-2px!important;bottom:-2px!important;width:16px!important;height:16px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:2px solid #fff!important;border-radius:50%!important;background:#25d366!important;color:#fff!important;font-size:8px!important;line-height:1!important;z-index:2!important}
+.voice-player.voice-listening .voice-wave>span,.voice-player.voice-played .voice-wave>span{background:#168c61!important}
+.voice-player.voice-listening .voice-progress{background:rgba(22,140,97,.30)!important}
+.voice-player.voice-played .voice-progress{background:rgba(22,140,97,.16)!important}
+.voice-message-bubble.voice-played{background:#ccefd0!important}
+.bubble-other.voice-message-bubble.voice-played{background:#e8f5e9!important}
+.voice-player.voice-played .voice-play{color:#168c61!important;background:rgba(22,140,97,.13)!important}
+/* Clean text bubbles with the same compact, readable spacing */
+.bubble-me:not(.voice-message-bubble),.bubble-other:not(.voice-message-bubble){box-sizing:border-box;padding:9px 12px 7px!important}
+.bubble-me:not(.voice-message-bubble) .message-text,.bubble-other:not(.voice-message-bubble) .message-text{font-size:15px!important;line-height:1.45!important;overflow-wrap:anywhere}
+.bubble-me:not(.voice-message-bubble) .message-text p,.bubble-other:not(.voice-message-bubble) .message-text p{margin:0 0 4px!important}
+.bubble-me:not(.voice-message-bubble) .message-text p:last-child,.bubble-other:not(.voice-message-bubble) .message-text p:last-child{margin-bottom:0!important}
+.bubble-me:not(.voice-message-bubble) .message-meta,.bubble-other:not(.voice-message-bubble) .message-meta{margin-top:4px!important}
+@media(max-width:420px){.voice-avatar-wrap,.voice-message-bubble .voice-avatar-wrap .voice-sender-avatar{width:40px!important;height:40px!important;flex-basis:40px!important;max-width:40px!important}}
