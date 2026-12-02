@@ -1863,3 +1863,67 @@ body {
   .bubble-me, .bubble-other { max-width: min(84%, calc(100% - 8px)); }
   .message-sender-avatar { width: 24px; height: 24px; }
 }
+
+/* WhatsApp-inspired clean private chat layout */
+html, body { background:#efeae2; color:#111b21; }
+.chat-header { background:#ffffff; color:#111b21; border-bottom:1px solid #e8e8e8; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+.back-btn, .header-btn { color:#54656f; }
+.chat-info h3 { color:#111b21; }
+.chat-info p { color:#667781; }
+.chat-container { background-color:#efeae2; padding:10px 10px 22px; }
+.chat-container::-webkit-scrollbar-thumb { background:#c5c9c9; }
+.me, .other { width:100%; display:flex; align-items:flex-end; margin:0 0 7px; gap:0; }
+.me { justify-content:flex-end; flex-direction:row; }
+.other { justify-content:flex-start; flex-direction:row; }
+.bubble-me, .bubble-other { width:fit-content !important; flex:0 1 auto; min-width:0; max-width:84%; padding:8px 10px 32px; margin:0; border-radius:12px; box-shadow:0 1px 1px rgba(11,20,26,.10); transform:none; }
+.bubble-me { background:#d9fdd3; color:#111b21; border-bottom-right-radius:4px; }
+.bubble-other { background:#ffffff; color:#111b21; border-bottom-left-radius:4px; }
+.message-text { font-size:15px; line-height:1.38; letter-spacing:0; white-space:normal; overflow-wrap:anywhere; }
+.message-text .chat-md-paragraph { margin:0 0 .45em; }
+.message-text .chat-md-paragraph:last-child { margin-bottom:0; }
+.message-text .chat-md-heading { font-size:1.04em; line-height:1.3; margin:.35em 0 .2em; }
+.message-text .chat-md-list { margin:.2em 0 .45em; }
+.message-text .chat-md-quote { border-left-color:#25a56a; }
+.bubble-me .message-text, .bubble-other .message-text { color:#111b21; }
+.reply-bubble { background:#f0f2f5; border-left:4px solid #25a56a; border-radius:8px; padding:7px 9px; margin-bottom:6px; }
+.bubble-me .reply-bubble { background:rgba(255,255,255,.55); }
+.reply-user { color:#168c61; font-size:12px; }
+.reply-message { color:#54656f; }
+.message-meta { margin-top:4px; gap:4px; }
+.message-time { color:#667781; opacity:1; font-size:10px; }
+.message-status { color:#8696a0; font-size:11px; }
+.seen-status { color:#53bdeb; }
+.voice-player { width:min(270px, 66vw); max-width:100%; min-height:48px; gap:8px; padding:0; }
+.voice-play { width:38px; height:38px; min-width:38px; background:transparent; color:#54656f; font-size:17px; }
+.bubble-me .voice-play { color:#168c61; }
+.voice-wave { height:28px; border-radius:0; background-color:transparent; background-image:repeating-linear-gradient(90deg,#87979e 0 3px,transparent 3px 7px); }
+.bubble-me .voice-wave { background-image:repeating-linear-gradient(90deg,#72b69a 0 3px,transparent 3px 7px); }
+.voice-progress { background:rgba(37,211,102,.25); }
+.voice-time { min-width:31px; font-size:11px; color:#667781; }
+.bubble-me .voice-time, .bubble-other .voice-time { color:#667781; }
+.message-sender-avatar { width:21px; height:21px; bottom:6px; border:1px solid rgba(255,255,255,.9); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+.avatar-inside-other { left:7px; }
+.avatar-inside-me { right:7px; }
+.bubble-other { padding-left:33px; }
+.bubble-me { padding-right:33px; }
+.bubble-other .message-meta { padding-left:23px; }
+.bubble-me .message-meta { padding-right:23px; }
+.message-composer { min-height:68px; align-items:center; gap:7px; padding:8px 10px; padding-bottom:calc(8px + env(safe-area-inset-bottom)); background:#f7f8fa; border-top:1px solid #e5e7eb; }
+.composer-btn { width:43px; height:43px; flex-basis:43px; font-size:18px; }
+.image-btn { background:#ffffff; color:#54656f; }
+.action-btn { background:#25d366; color:#ffffff; }
+#message { min-height:43px; max-height:120px; border:1px solid #e5e7eb; border-radius:24px; background:#ffffff; color:#111b21; font-size:16px; padding:11px 15px; line-height:21px; }
+#message::placeholder { color:#8696a0; }
+.reply-preview, .preview-box { background:#ffffff; color:#111b21; border-top:1px solid #e5e7eb; }
+.reply-info small { color:#168c61; }
+.reply-preview button { color:#667781; }
+.voice-composer { background:#f7f8fa; color:#111b21; }
+.voice-status { color:#667781; }
+.preview-play { background:#ffffff; color:#168c61; }
+@media (max-width:600px) {
+  .chat-container { padding:8px 8px 18px; }
+  .bubble-me, .bubble-other { max-width:87%; }
+  .voice-player { width:min(255px, 64vw); }
+  .message-sender-avatar { width:20px; height:20px; }
+  .message-composer { min-height:66px; padding-left:8px; padding-right:8px; }
+}
