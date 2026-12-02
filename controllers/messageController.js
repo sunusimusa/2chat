@@ -62,7 +62,9 @@ const canAccessPrivateChat = async (senderUsername, receiverUsername) => {
 
     if (receiverFollowsSender) return true;
 
-    const phoneHash = receiverUser.phoneNumber && receiverUser.phoneNumberVerified === true ? hashPhone(receiverUser.phoneNumber) : "";
+    // Contact-based access works for saved numbers before OTP verification.
+    // The sender must have synced the receiver's exact phone number.
+    const phoneHash = receiverUser.phoneNumber ? hashPhone(receiverUser.phoneNumber) : "";
     if (phoneHash && (senderUser?.contactPhoneHashes || []).includes(phoneHash)) return true;
 
     return Message.exists({
