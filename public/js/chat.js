@@ -364,6 +364,8 @@ function renderMessage(msg) {
         content += `
             <div class="voice-player">
 
+                ${!mine ? `<img class="voice-sender-avatar" src="${senderAvatar}" alt="Sender avatar" loading="lazy">` : ""}
+
                 <button
                     class="voice-play"
                     type="button"
@@ -463,7 +465,7 @@ function renderMessage(msg) {
         >
 
             <div
-                class="${mine ? "bubble-me" : "bubble-other"}"
+                class="${mine ? "bubble-me" : "bubble-other"} ${msg.voice ? "voice-message-bubble" : ""}"
                 data-id="${messageId}"
                 data-message-id="${messageId}"
                 data-sender="${escapeHTML(msg.sender || "")}"
