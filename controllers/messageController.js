@@ -2,6 +2,7 @@ const Message = require("../models/Message");
 const cloudinary = require("../config/cloudinary");
 const Notification = require("../models/Notification");
 const User = require("../models/User");
+const Status = require("../models/Status");
 const { hashPhone } = require("../utils/phoneHash");
 
 // =========================================
@@ -114,11 +115,46 @@ if (!receiverUser) {
     });
 }
 
+const statusReply = replyType === "status";
+let storedReplyText = replyText || "";
+let storedReplyUser = replyUser || "";
+let storedReplyStatusId = null;
+
+if (statusReply) {
+    if (String(sender).toLowerCase() === String(receiver).toLowerCase()) {
+        return res.status(400).json({
+            success: false,
+            message: "You cannot reply to your own status."
+        });
+    }
+
+    if (!replyStatusId || !/^[a-fA-F0-9]{24}$/.test(String(replyStatusId))) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid status reply."
+        });
+    }
+
+    const status = await Status.findById(replyStatusId);
+    if (!status || status.username !== receiver || new Date(status.expiresAt) <= new Date()) {
+        return res.status(404).json({
+            success: false,
+            message: "This status is no longer available."
+        });
+    }
+
+    storedReplyUser = status.username;
+    storedReplyText = "Status: " + (
+        status.text || (status.mediaType === "video" ? "Video status" : "Photo status")
+    );
+    storedReplyStatusId = status._id;
+}
+
 // =========================================
 // FOLLOW-BASED PRIVATE CHAT PERMISSION
 // =========================================
 
-const chatAllowed = await canAccessPrivateChat(sender, receiver);
+const chatAllowed = statusReply || await canAccessPrivateChat(sender, receiver);
 if (!chatAllowed) {
     return res.status(403).json({
         success: false,
@@ -187,12 +223,12 @@ image,
 type: image ? "image" : "text",
   
 replyTo:replyTo || null,
-replyText:replyText || "",
+replyText:storedReplyText,
 replyImage:replyImage || "",
 replyVoice:replyVoice || "",
-replyUser:replyUser || "",
-replyType: replyType === "status" ? "status" : "",
-replyStatusId: replyType === "status" && replyStatusId ? replyStatusId : null,
+replyUser:storedReplyUser,
+replyType: statusReply ? "status" : "",
+replyStatusId: storedReplyStatusId,
 
 reactions:[],
 
@@ -257,12 +293,12 @@ image,
 type: image ? "image" : "text",
   
 replyTo:replyTo || null,
-replyText:replyText || "",
+replyText:storedReplyText,
 replyImage:replyImage || "",
 replyVoice:replyVoice || "",
-replyUser:replyUser || "",
-replyType: replyType === "status" ? "status" : "",
-replyStatusId: replyType === "status" && replyStatusId ? replyStatusId : null,
+replyUser:storedReplyUser,
+replyType: statusReply ? "status" : "",
+replyStatusId: storedReplyStatusId,
 
 reactions:[],
 
