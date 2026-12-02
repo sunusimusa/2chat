@@ -58,6 +58,40 @@ function getAuthHeaders(extraHeaders = {}) {
 
 
 // =====================================================
+// UNREAD CHAT PEOPLE BADGE
+// Counts distinct chat partners with unread incoming messages.
+// =====================================================
+
+async function updateChatsUnreadBadge() {
+    const badge = document.getElementById("chatsUnreadBadge");
+    if (!badge || !user || !user.username) return;
+
+    try {
+        const response = await fetch(
+            "/api/messages/list/" + encodeURIComponent(user.username),
+            { headers: getAuthHeaders() }
+        );
+        if (!response.ok) return;
+
+        const data = await response.json();
+        if (!data.success || !Array.isArray(data.chats)) return;
+
+        const count = Number.isFinite(Number(data.unreadPeople))
+            ? Number(data.unreadPeople)
+            : data.chats.filter(chat => Number(chat.unread) > 0).length;
+
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.hidden = count <= 0;
+    } catch (error) {
+        console.warn("Unread chat badge refresh failed:", error);
+    }
+}
+
+updateChatsUnreadBadge();
+window.addEventListener("focus", updateChatsUnreadBadge);
+setInterval(updateChatsUnreadBadge, 20000);
+
+// =====================================================
 // CREATE POST AVATAR
 // =====================================================
 
