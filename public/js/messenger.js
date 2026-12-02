@@ -225,7 +225,10 @@ async function renderContactMatches(container, headers) {
         const avatar = document.createElement("img"); avatar.src = user.avatar || "/images/default.png"; avatar.alt = "User avatar";
         const info = document.createElement("div"); info.className = "user-info";
         const name = document.createElement("h3"); name.textContent = "@" + user.username;
-        const status = document.createElement("p"); status.textContent = user.online ? "Online · In your contacts" : "In your phone contacts";
+        const status = document.createElement("p");
+        status.textContent = user.phoneNumberVerified
+            ? (user.online ? "Online · In your contacts · Verified number" : "In your contacts · Verified number")
+            : (user.online ? "Online · In your contacts · Number not verified" : "In your contacts · Number not verified");
         info.append(name,status); row.append(avatar,info);
         row.addEventListener("click", () => openChat(user.username)); container.append(row);
     });
