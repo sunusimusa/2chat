@@ -168,6 +168,12 @@ replyType: {
     default: ""
 },
 
+replyStatusId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Status",
+    default: null
+},
+
     deletedBy:{
         type:String,
         default:""
