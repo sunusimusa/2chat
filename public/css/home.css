@@ -2071,3 +2071,33 @@ body.text-status-modal-open{overflow:hidden}
 .edit-post-save:disabled{opacity:.6;cursor:wait}
 body.edit-post-modal-open{overflow:hidden}
 @media(max-width:480px){.edit-post-dialog{padding:19px;border-radius:21px}.edit-post-header h2{font-size:19px}.edit-post-actions button{padding:0 13px}}
+
+
+/* Badge on Chats bottom navigation: count of distinct unread senders */
+.chats-nav-link { position: relative; }
+.chats-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nav-unread-badge {
+  position: absolute;
+  top: -9px;
+  right: -15px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  border: 2px solid #fff;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 800;
+  z-index: 4;
+}
+.nav-unread-badge[hidden] { display: none !important; }
