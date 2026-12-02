@@ -305,6 +305,7 @@ function renderMessage(msg) {
 
     let content = "";
 
+    const waveformHeights = [12,18,24,15,27,20,11,23,16,29,18,12,25,17,21,10,26,15,22,13,28,17,11,24,19,14,27,16,20,12];
 
     /* IMAGE */
 
@@ -371,7 +372,8 @@ function renderMessage(msg) {
                     <i class="fa-solid fa-play"></i>
                 </button>
 
-                <div class="voice-wave">
+                <div class="voice-wave" aria-hidden="true">
+                    ${waveformHeights.map(height => `<span style="height:${height}px"></span>`).join("")}
                     <div class="voice-progress"></div>
                 </div>
 
