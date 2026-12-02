@@ -460,8 +460,6 @@ function renderMessage(msg) {
             data-message-row="${messageId}"
         >
 
-            <img class="message-sender-avatar" src="${senderAvatar}" alt="Sender avatar" loading="lazy">
-
             <div
                 class="${mine ? "bubble-me" : "bubble-other"}"
                 data-id="${messageId}"
@@ -473,6 +471,8 @@ function renderMessage(msg) {
                 ontouchmove="touchMove(event)"
                 ontouchend="touchEnd(event)"
             >
+
+                <img class="message-sender-avatar ${mine ? "avatar-inside-me" : "avatar-inside-other"}" src="${senderAvatar}" alt="Sender avatar" loading="lazy">
 
                 ${content}
 
