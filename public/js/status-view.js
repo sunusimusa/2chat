@@ -13,6 +13,7 @@ function storyPointerDown(e){
 }
 function storyPointerUp(e){
  if(e.target.closest(".bottom,.top,.status-view-count"))return;
+ keepStatusPaused=false;
  if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}
  const dx=e.clientX-pressX,dy=e.clientY-pressY;
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)){dx<0?next():prev();return;}
@@ -25,8 +26,9 @@ function storyPointerUp(e){
 function storyPointerCancel(){if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}if(holdTriggered){if(wasVideoPlaying&&video)video.play().catch(()=>{});else resume();}}
 [viewer,textPanel].forEach(el=>{el.addEventListener("pointerdown",storyPointerDown);el.addEventListener("pointerup",storyPointerUp);el.addEventListener("pointercancel",storyPointerCancel);});
 reply.addEventListener("focus",()=>{pause();if(video&&!video.paused)video.pause();});
-reply.addEventListener("blur",()=>{if(video&&video.currentSrc&&video.paused)video.play().catch(()=>{});else resume();});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();if(video&&!video.paused)video.pause();}else if(document.activeElement!==reply){if(video&&video.currentSrc&&video.paused)video.play().catch(()=>{});else resume();}});
+let keepStatusPaused=false;
+reply.addEventListener("blur",()=>{if(keepStatusPaused)return;if(video&&video.currentSrc&&video.paused)video.play().catch(()=>{});else resume();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden||keepStatusPaused){pause();if(video&&!video.paused)video.pause();}else if(document.activeElement!==reply){if(video&&video.currentSrc&&video.paused)video.play().catch(()=>{});else resume();}});
 let activeStatus=null;
 async function replyStatus(){
  const text=reply.value.trim();
@@ -56,9 +58,12 @@ async function replyStatus(){
    const emitMessage=()=>socket.emit("newMessage",data.message);
    if(socket.connected)emitMessage();else socket.once("connect",emitMessage);
   }
+  keepStatusPaused=true;
+  pause();
+  if(video&&!video.paused)video.pause();
   reply.value="";
   reply.blur();
-  alert("Status reply sent.");
+  alert("Status reply sent. Tap the status to continue.");
  }catch(error){console.error("STATUS REPLY ERROR:",error);alert("Network error. Could not send status reply.");}
  finally{if(button)button.disabled=false;}
 }
