@@ -476,7 +476,7 @@ function renderMessage(msg) {
                 ontouchend="touchEnd(event)"
             >
 
-                ${!msg.voice ? `<img class="message-sender-avatar ${mine ? "avatar-inside-me" : "avatar-inside-other"}" src="${senderAvatar}" alt="Sender avatar" loading="lazy">` : ""}
+                <!-- Text-message mini avatar removed for a cleaner WhatsApp-style bubble. -->
 
                 ${content}
 
