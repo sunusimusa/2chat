@@ -1641,7 +1641,8 @@ socket.on(
                     {
                         _id: messageId,
                         receiver: socket.username,
-                        voice: { $ne: "" },
+                        type: "voice",
+                        voice: { $exists: true, $ne: "" },
                         deletedForEveryone: { $ne: true }
                     },
                     { $set: { voicePlayed: true } },
