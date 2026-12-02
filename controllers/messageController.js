@@ -714,7 +714,8 @@ avatar: user.avatar || "/images/default.png",
 online: user.online || false,
 lastSeen: user.lastSeen || null,
 lastMessage: "",
-time: null
+time: null,
+unread: 0
 };
 
 }
@@ -759,9 +760,15 @@ avatar: user.avatar || "/images/default.png",
 online: user.online || false,
 lastSeen: user.lastSeen || null,
 lastMessage: "",
-time: null
+time: null,
+unread: 0
 };
 
+}
+
+// Count incoming unread messages for this conversation.
+if (msg.receiver === username && !msg.seen && !msg.deletedForEveryone) {
+    chats[otherUser].unread = (chats[otherUser].unread || 0) + 1;
 }
 
 // Kada a sake overwrite idan an riga an saka latest message
@@ -782,9 +789,13 @@ chats[otherUser].time = msg.createdAt;
 
 }
 
+const chatList = Object.values(chats);
+const unreadPeople = chatList.filter(chat => chat.unread > 0).length;
+
 res.json({
 success: true,
-chats: Object.values(chats)
+chats: chatList,
+unreadPeople
 });
 
 } catch (err) {
