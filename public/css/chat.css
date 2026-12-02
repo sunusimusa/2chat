@@ -1838,3 +1838,28 @@ body {
 .message-text em { font-style: italic; }
 .bubble-me .message-text { color: #fff; }
 .bubble-other .message-text { color: #17212b; }
+
+
+/* Avatar is embedded inside each message bubble (not beside it). */
+.me, .other { width: 100%; }
+.bubble-me, .bubble-other { padding-bottom: 34px; }
+.bubble-other { padding-left: 39px; }
+.bubble-me { padding-right: 39px; }
+.message-sender-avatar {
+    position: absolute;
+    bottom: 7px;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255,255,255,.65);
+    background: #fff;
+    margin: 0;
+    z-index: 2;
+}
+.avatar-inside-other { left: 8px; }
+.avatar-inside-me { right: 8px; }
+@media (max-width: 600px) {
+  .bubble-me, .bubble-other { max-width: min(84%, calc(100% - 8px)); }
+  .message-sender-avatar { width: 24px; height: 24px; }
+}
