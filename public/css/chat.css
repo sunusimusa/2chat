@@ -2028,3 +2028,22 @@ html, body { background:#efeae2; color:#111b21; }
   color:#53bdeb !important;
   border-color:rgba(255,255,255,.9) !important;
 }
+
+
+/* Final request: no green microphone badge; show blue after the voice is fully heard. */
+.voice-avatar-mic {
+  background: transparent !important;
+  color: #667781 !important;
+  border: 1px solid rgba(255,255,255,.9) !important;
+  box-shadow: none !important;
+}
+.voice-player.voice-played .voice-avatar-mic {
+  background: transparent !important;
+  color: #53bdeb !important; /* same blue family as the read double-checks */
+  border-color: rgba(255,255,255,.9) !important;
+}
+/* Ensure text bubbles never render a tiny sender avatar. */
+.bubble-me:not(.voice-message-bubble) .message-sender-avatar,
+.bubble-other:not(.voice-message-bubble) .message-sender-avatar {
+  display: none !important;
+}
