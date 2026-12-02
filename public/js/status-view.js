@@ -1,6 +1,6 @@
 const user=JSON.parse(localStorage.getItem("user")||"null"),initialId=new URLSearchParams(location.search).get("id"),DURATION=5000;let queue=[],idx=0,elapsed=0,last=0,frame=null,paused=false,loaded=false;const bar=document.querySelector(".progress"),viewer=document.querySelector(".viewer"),reply=document.getElementById("reply"),video=document.getElementById("statusVideo");
 async function loadQueue(){try{if(!initialId)throw Error("Status ID is missing");let [a,b]=await Promise.all([fetch("/api/status/view/"+encodeURIComponent(initialId)),fetch("/api/status/all")]),one=await a.json(),all=await b.json();if(!one.success||!one.status)throw Error(one.message||"Status not found");let groups=new Map();(all.statuses||[]).forEach(s=>{if(!groups.has(s.username))groups.set(s.username,[]);groups.get(s.username).push(s)});let ordered=[];for(let items of groups.values()){items.sort((x,y)=>new Date(x.createdAt)-new Date(y.createdAt));ordered.push(...items)}let start=ordered.findIndex(s=>String(s._id)===String(initialId));queue=start<0?[one.status]:ordered.slice(start);bar.innerHTML="";queue.forEach(()=>{let seg=document.createElement("div");seg.className="progress-segment";seg.innerHTML="<span></span>";bar.appendChild(seg)});show()}catch(e){alert(e.message||"Unable to open status");history.back()}}
-async function show(){if(idx>=queue.length){history.back();return}pause();video.pause();video.removeAttribute("src");video.load();elapsed=0;paused=false;loaded=false;let s=queue[idx];bar.querySelectorAll("span").forEach((x,i)=>x.style.width=i<idx?"100%":"0%");document.getElementById("avatar").src=s.avatar||"/images/default.png";document.getElementById("username").textContent=s.username||"User";document.getElementById("time").textContent=new Date(s.createdAt).toLocaleString();let img=document.getElementById("statusImage"),txt=document.getElementById("statusText");img.style.display="none";txt.style.display="none";video.style.display="none";if(s.mediaType==="video"&&s.media){video.src=s.media;video.style.display="block";video.onplay=resume;video.onpause=pause;video.onended=next}else if(s.mediaType==="text"||(!s.media&&s.text)){txt.textContent=s.text||"";txt.style.background=s.background||"linear-gradient(145deg,#1768d8,#753bd1)";txt.style.display="flex"}else if(s.media){img.src=s.media;img.style.display="block"}else{return next()}let vr=await fetch("/api/status/view/"+encodeURIComponent(s._id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:user?.username})}),vd=await vr.json(),n=Number(vd.views??s.views?.length??0);document.getElementById("viewCount").textContent=n+" "+(n===1?"view":"views");loaded=true;if(s.mediaType!=="video")start()}
+async function show(){if(idx>=queue.length){history.back();return}pause();video.pause();video.removeAttribute("src");video.load();elapsed=0;paused=false;loaded=false;let s=queue[idx];activeStatus=s;bar.querySelectorAll("span").forEach((x,i)=>x.style.width=i<idx?"100%":"0%");document.getElementById("avatar").src=s.avatar||"/images/default.png";document.getElementById("username").textContent=s.username||"User";document.getElementById("time").textContent=new Date(s.createdAt).toLocaleString();let img=document.getElementById("statusImage"),txt=document.getElementById("statusText");img.style.display="none";txt.style.display="none";video.style.display="none";if(s.mediaType==="video"&&s.media){video.src=s.media;video.style.display="block";video.onplay=resume;video.onpause=pause;video.onended=next}else if(s.mediaType==="text"||(!s.media&&s.text)){txt.textContent=s.text||"";txt.style.background=s.background||"linear-gradient(145deg,#1768d8,#753bd1)";txt.style.display="flex"}else if(s.media){img.src=s.media;img.style.display="block"}else{return next()}let vr=await fetch("/api/status/view/"+encodeURIComponent(s._id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:user?.username})}),vd=await vr.json(),n=Number(vd.views??s.views?.length??0);document.getElementById("viewCount").textContent=n+" "+(n===1?"view":"views");loaded=true;if(s.mediaType!=="video")start()}
 function start(){if(!loaded||frame!==null||paused)return;last=performance.now();frame=requestAnimationFrame(tick)}function tick(t){if(paused){frame=null;return}elapsed+=t-last;last=t;let b=bar.children[idx]?.firstElementChild;if(b)b.style.width=Math.min(100,elapsed/DURATION*100)+"%";if(elapsed>=DURATION){frame=null;return next()}frame=requestAnimationFrame(tick)}function pause(){paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}}function resume(){if(!loaded||!paused)return;paused=false;last=performance.now();frame=requestAnimationFrame(tick)}function next(){pause();if(!video.paused)video.pause();idx++;show()}
 function prev(){if(idx<=0)return;pause();idx--;show()}
 let pressX=0,pressY=0,pressAt=0,wasVideoPlaying=false,holdTimer=null,holdTriggered=false;
@@ -27,4 +27,39 @@ function storyPointerCancel(){if(holdTimer){clearTimeout(holdTimer);holdTimer=nu
 reply.addEventListener("focus",()=>{pause();if(video&&!video.paused)video.pause();});
 reply.addEventListener("blur",()=>{if(video&&video.currentSrc&&video.paused)video.play().catch(()=>{});else resume();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();if(video&&!video.paused)video.pause();}else if(document.activeElement!==reply){if(video&&video.currentSrc&&video.paused)video.play().catch(()=>{});else resume();}});
-function replyStatus(){if(!reply.value.trim())return;alert("Status replies are not connected to messaging yet.");reply.value="";reply.blur();}loadQueue();
+let activeStatus=null;
+async function replyStatus(){
+ const text=reply.value.trim();
+ if(!text)return;
+ if(!user||!localStorage.getItem("token")){alert("Please log in to reply.");return;}
+ if(!activeStatus||!activeStatus.username){alert("Status information is not ready. Please try again.");return;}
+ const button=document.querySelector(".send-reply-btn");
+ const statusPreview=activeStatus.text?activeStatus.text:(activeStatus.mediaType==="video"?"Video status":"Photo status");
+ if(button)button.disabled=true;
+ try{
+  const response=await fetch("/api/messages/send",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+localStorage.getItem("token")},
+   body:JSON.stringify({
+    receiver:activeStatus.username,
+    text,
+    replyType:"status",
+    replyStatusId:activeStatus._id,
+    replyUser:activeStatus.username,
+    replyText:"Status: "+statusPreview
+   })
+  });
+  const data=await response.json();
+  if(!response.ok||!data.success){alert(data.message||"Could not send status reply.");return;}
+  const socket=window.twoChatCallSocket;
+  if(socket){
+   const emitMessage=()=>socket.emit("newMessage",data.message);
+   if(socket.connected)emitMessage();else socket.once("connect",emitMessage);
+  }
+  reply.value="";
+  reply.blur();
+  alert("Status reply sent.");
+ }catch(error){console.error("STATUS REPLY ERROR:",error);alert("Network error. Could not send status reply.");}
+ finally{if(button)button.disabled=false;}
+}
+loadQueue();
