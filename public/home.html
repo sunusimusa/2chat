@@ -13,7 +13,7 @@ content="width=device-width, initial-scale=1.0">
 
 <link
 rel="stylesheet"
-href="/css/home.css">
+href="/css/home.css?v=unread-people-1">
 
 <link
 rel="stylesheet"
@@ -475,9 +475,13 @@ href="/trending.html">
 
 
 <a
-href="/messenger.html">
+href="/messenger.html"
+class="chats-nav-link">
 
+<span class="chats-nav-icon-wrap">
 <i class="fa-solid fa-comments"></i>
+<span id="chatsUnreadBadge" class="nav-unread-badge" hidden></span>
+</span>
 
 <span>Chats</span>
 
@@ -544,7 +548,7 @@ href="/profile.html">
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/call.js"></script>
 <script src="/js/fcm.js"></script>
-<script src="/js/home.js"></script>
+<script src="/js/home.js?v=unread-people-1"></script>
 
 </body>
 
