@@ -362,9 +362,9 @@ function renderMessage(msg) {
     else if (msg.voice) {
 
         content += `
-            <div class="voice-player">
+            <div class="voice-player${msg._id && localStorage.getItem("2chat-voice-played-" + msg._id) ? " voice-played" : ""}" data-voice-message-id="${messageId}">
 
-                <img class="voice-sender-avatar" src="${senderAvatar}" alt="Sender avatar" loading="lazy">
+                <span class="voice-avatar-wrap"><img class="voice-sender-avatar" src="${senderAvatar}" alt="Sender avatar" loading="lazy"><i class="voice-avatar-mic fa-solid fa-microphone" aria-hidden="true"></i></span>
 
                 <button
                     class="voice-play"
@@ -2159,6 +2159,10 @@ document.addEventListener(
 
         }
 
+        if (box) {
+            box.classList.add("voice-listening");
+        }
+
     },
     true
 );
@@ -2230,8 +2234,20 @@ document.addEventListener(
         if (progress) {
 
             progress.style.width =
-                "0%";
+                "100%";
 
+        }
+
+        box.classList.remove("voice-listening");
+        box.classList.add("voice-played");
+
+        const messageId = box.getAttribute("data-voice-message-id");
+        if (messageId) {
+            try {
+                localStorage.setItem("2chat-voice-played-" + messageId, "1");
+            } catch (storageError) {
+                console.warn("Could not save voice played state.");
+            }
         }
 
     },
