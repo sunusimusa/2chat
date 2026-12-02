@@ -32,6 +32,11 @@ const messageSchema = new mongoose.Schema(
         default:0
     },
 
+    voicePlayed: {
+        type: Boolean,
+        default: false
+    },
+
     replyTo:{
         type:mongoose.Schema.Types.ObjectId,
         ref:"Message",
