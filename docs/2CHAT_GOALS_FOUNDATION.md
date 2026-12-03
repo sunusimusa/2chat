@@ -36,8 +36,8 @@ Initial-version constraints:
 - New goals default to private visibility.
 - Goal ownership is enforced on every read/write query.
 
-## Integration intentionally not performed
-To protect the current Play Store testing build, `server.js` has not been modified to mount `goalRoutes`. The production server will not load or expose these API endpoints until a later, reviewed integration change. The static page is accessible as `/goals.html` when served from the existing public directory, but it is not linked from Home, the side menu, or bottom navigation.
+## Integration boundary
+The feature branch adds one additive mount in `server.js`: `/api/goals` uses the new `goalRoutes`. No existing API mount or middleware was removed or reordered. The change exists only in this draft branch; `main` and the current Play Store testing build remain unchanged. The standalone page is available at `/goals.html` when this branch is deployed for preview, but it is not linked from Home, the side menu, or bottom navigation.
 
 ## Before integration
 1. Run syntax checks on the new files.
