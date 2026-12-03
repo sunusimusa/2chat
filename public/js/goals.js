@@ -68,7 +68,7 @@
     const items = results.map(item => {
       const media = item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Post image">` : "";
       const tags = Array.isArray(item.hashtags) && item.hashtags.length ? `<small>${escapeHtml(item.hashtags.slice(0, 5).map(tag => "#" + tag).join(" "))}</small>` : "";
-      return `<article class="goal-result-item"><div class="goal-result-byline"><strong>${escapeHtml(item.username)}</strong><span>${item.type === "short" ? "Short" : "Post"}</span></div>${item.text ? `<p>${escapeHtml(item.text)}</p>` : ""}${media}${tags}</article>`;
+      return `<article class="goal-result-item"><div class="goal-result-byline"><strong>${escapeHtml(item.username)}</strong><span>${item.type === "short" ? "Short" : "Post"}</span></div><small class="goal-result-relevance">${data.language === "ha" ? "Ya dace da burinka" : "Relevant to your goal"}</small>${item.text ? `<p>${escapeHtml(item.text)}</p>` : ""}${media}${tags}</article>`;
     }).join("");
     const actions = data.actionGuide && Array.isArray(data.actionGuide.actions) ? data.actionGuide.actions : [];
     const actionHtml = actions.length ? `<section class="goal-action-guide"><h4>${data.language === "ha" ? "Mataki na gaba da za ka ɗauka" : "Suggested next actions"}</h4><ol>${actions.map(action => `<li>${escapeHtml(action)}</li>`).join("")}</ol></section>` : "";
