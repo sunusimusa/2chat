@@ -1,7 +1,7 @@
 # 2Chat Goals — Foundation
 
 ## Delivery boundary
-This branch adds an isolated Goals feature foundation. It does not modify the existing Home feed, chat, Shorts, wallet, groups, user schema, Android project, or release workflows. It does not add Goals to the existing app navigation. The Goals page is reachable only by its direct route while this feature remains under development.
+This document describes the Goals feature and its bilingual discovery extension. The current branch changes only the Goals controller, route, page, intent matcher, tests, and documentation. It does not modify the existing Home feed, chat, Shorts, wallet, groups, user schema, Android project, or release workflows.
 
 ## Product intent
 2Chat Goals helps a member turn an intention into a personal goal, break it into small milestones, and track progress. Goals are private by default. The Hausa-English intent discovery phase adds deterministic keyword/synonym matching against approved public Posts and Shorts for the signed-in goal owner. The goal and its milestones remain private; only public content is returned. Community matching, creator recommendations, AI journeys, streaks, and notifications remain out of scope.
@@ -42,7 +42,7 @@ Initial-version constraints:
 - Goal ownership is enforced on every read/write query.
 
 ## Integration boundary
-The feature branch adds one additive mount in `server.js`: `/api/goals` uses the new `goalRoutes`. No existing API mount or middleware was removed or reordered. The change exists only in this draft branch; `main` and the current Play Store testing build remain unchanged. The standalone page is available at `/goals.html` when this branch is deployed for preview, but it is not linked from Home, the side menu, or bottom navigation.
+The existing `main` branch mounts `/api/goals` and links `/goals.html` from the Home header and side menu. This discovery extension adds one authenticated GET route to the existing `goalRoutes`; it does not change existing navigation or release workflows.
 
 ## Before integration
 1. Run syntax checks on the new files.
