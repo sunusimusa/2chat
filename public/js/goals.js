@@ -78,11 +78,13 @@
     }).join("");
     const creators = Array.isArray(data.creators) ? data.creators : [];
     const creatorHtml = creators.length ? `<section class="goal-creators"><h4>${data.language === "ha" ? "Mutanen da za su taimaka maka" : "People who may help"}</h4><p>${data.language === "ha" ? "Waɗannan users sun wallafa abubuwan da suka dace da burinka." : "These users created content relevant to your goal."}</p>${creators.map(user => `<article class="goal-creator-card"><a class="goal-creator-profile" href="/profile.html?username=${encodeURIComponent(user.username)}">${user.avatar ? `<img src="${escapeHtml(user.avatar)}" alt="">` : `<span class="goal-creator-avatar">${escapeHtml(String(user.username || "?").slice(0,1).toUpperCase())}</span>`}<span class="goal-creator-info"><strong>${escapeHtml(user.username)}</strong>${user.isCreator ? `<small>${escapeHtml(user.creatorBadge || "Creator")}</small>` : ""}<small>${escapeHtml(user.bio || "")}</small></span></a><button class="goal-follow-creator" type="button" data-action="follow-creator" data-goal="${escapeHtml(goalId)}" data-username="${escapeHtml(user.username)}">${user.isFollowing ? (data.language === "ha" ? "Kana bi" : "Following") : (data.language === "ha" ? "Bi" : "Follow")}</button></article>`).join("")}</section>` : "";
+    const groups = Array.isArray(data.groups) ? data.groups : [];
+    const groupHtml = groups.length ? `<section class="goal-related-groups"><h4>${data.language === "ha" ? "Groups masu alaƙa da burinka" : "Groups related to your goal"}</h4><p>${data.language === "ha" ? "Waɗannan public groups ne masu tattauna batutuwan da suka dace." : "These public groups discuss topics related to your goal."}</p>${groups.map(group => `<article class="goal-related-group"><a href="/group.html?id=${encodeURIComponent(group.id)}" class="goal-group-link">${group.avatar ? `<img src="${escapeHtml(group.avatar)}" alt="">` : `<span class="goal-group-avatar">#</span>`}<span><strong>${escapeHtml(group.name)}</strong><small>${escapeHtml(group.description || "")}</small><small>${Number(group.memberCount) || 0} ${data.language === "ha" ? "members" : "members"}</small></span></a><button type="button" class="goal-join-group" data-action="join-goal-group" data-goal="${escapeHtml(goalId)}" data-group="${escapeHtml(group.id)}">${group.isMember ? (data.language === "ha" ? "Buɗe" : "Open") : (data.language === "ha" ? "Shiga" : "Join")}</button></article>`).join("")}</section>` : "";
     const actions = data.actionGuide && Array.isArray(data.actionGuide.actions) ? data.actionGuide.actions : [];
     const actionHtml = actions.length ? `<section class="goal-action-guide"><h4>${data.language === "ha" ? "Mataki na gaba da za ka ɗauka" : "Suggested next actions"}</h4><ol>${actions.map(action => `<li>${escapeHtml(action)}</li>`).join("")}</ol></section>` : "";
     const saved = state.savedResources[goalId] || [];
     const savedHtml = `<section class="goal-saved-shelf"><h4>${data.language === "ha" ? "Abubuwan da ka ajiye don wannan buri" : "Saved for this goal"} (${saved.length})</h4>${saved.map(item => `<article class="goal-saved-item"><strong>${escapeHtml(item.username)}</strong><p>${escapeHtml(item.text || "")}</p>${item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Saved post">` : ""}<button class="goal-remove-resource" type="button" data-action="remove-resource" data-goal="${escapeHtml(goalId)}" data-resource="${escapeHtml(item.id)}">${data.language === "ha" ? "Cire" : "Remove"}</button></article>`).join("")}</section>`;
-    return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${creatorHtml}${actionHtml}<div class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</div>${savedHtml}</section>`;
+    return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${creatorHtml}${groupHtml}${actionHtml}<div class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</div>${savedHtml}</section>`;
   }
 
   function renderGoal(goal) {
@@ -269,6 +271,29 @@
     if (action === "create") return openGoalDialog();
     if (action === "reload") return loadGoals();
     if (action === "add-milestone") return openMilestoneDialog(goalId);
+    if (action === "join-goal-group") {
+      const key = String(goalId);
+      const group = (state.discoveries[key]?.groups || []).find(item => item.id === button.dataset.group);
+      if (group && group.isMember) {
+        location.href = "/group.html?id=" + encodeURIComponent(group.id);
+        return;
+      }
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/groups/join", {
+          method: "PUT",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ groupId: button.dataset.group })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.success === false) throw new Error(data.message || "Unable to join this group.");
+        if (group) group.isMember = true;
+        render();
+        toast(state.discoveries[key]?.language === "ha" ? "Ka shiga group ɗin. Danna Buɗe domin ka shiga." : "Joined the group. Tap Open to enter.");
+      } catch (error) { toast(error.message); }
+      finally { button.disabled = false; }
+      return;
+    }
     if (action === "follow-creator") {
       button.disabled = true;
       try {

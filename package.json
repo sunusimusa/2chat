@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "seed:coins": "node seed/coinPackages.js",
-    "test:goals": "node --test tests/goals-controller.test.js tests/goal-intent-matcher.test.js tests/goal-action-guide.test.js tests/goal-content-ranker.test.js tests/goal-creator-policy.test.js"
+    "test:goals": "node --test tests/goals-controller.test.js tests/goal-intent-matcher.test.js tests/goal-action-guide.test.js tests/goal-content-ranker.test.js tests/goal-creator-policy.test.js tests/goal-group-policy.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
