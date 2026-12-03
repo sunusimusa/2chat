@@ -195,7 +195,7 @@
     if (match) { const radio = document.querySelector(`input[name="category"][value="${match[0]}"]`); if (radio) radio.checked = true; }
   }
   function normalizeForIntent(value) {
-    return String(value || "").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+    return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   }
   $("goalTitle").addEventListener("input", suggestCategoryFromText);
   $("goalDescription").addEventListener("input", suggestCategoryFromText);
