@@ -269,6 +269,27 @@
     if (action === "create") return openGoalDialog();
     if (action === "reload") return loadGoals();
     if (action === "add-milestone") return openMilestoneDialog(goalId);
+    if (action === "follow-creator") {
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/users/follow", {
+          method: "PUT",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ targetUsername: button.dataset.username })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.success === false) throw new Error(data.message || "Unable to update follow status.");
+        const key = String(goalId);
+        const creator = (state.discoveries[key]?.creators || []).find(item => item.username === button.dataset.username);
+        if (creator) creator.isFollowing = data.action === "follow";
+        render();
+        toast(data.action === "follow"
+          ? (state.discoveries[key]?.language === "ha" ? "Ka fara bin wannan user." : "You are now following this user.")
+          : (state.discoveries[key]?.language === "ha" ? "Ka daina bin wannan user." : "You unfollowed this user."));
+      } catch (error) { toast(error.message); }
+      finally { button.disabled = false; }
+      return;
+    }
     if (action === "save-resource") {
       button.disabled = true;
       try {
