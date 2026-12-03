@@ -1,0 +1,52 @@
+name: 2Chat Goals Controller Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "controllers/goalController.js"
+      - "tests/goals-controller.test.js"
+      - "package.json"
+      - "server.js"
+      - "routes/goalRoutes.js"
+      - "models/Goal.js"
+      - "models/GoalMilestone.js"
+  pull_request:
+    branches: [main]
+    paths:
+      - "controllers/goalController.js"
+      - "tests/goals-controller.test.js"
+      - "package.json"
+      - "server.js"
+      - "routes/goalRoutes.js"
+      - "models/Goal.js"
+      - "models/GoalMilestone.js"
+
+permissions:
+  contents: read
+
+jobs:
+  goals-controller:
+    name: Validate Goals controller
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check controllers/goalController.js
+          node --check routes/goalRoutes.js
+          node --check models/Goal.js
+          node --check models/GoalMilestone.js
+          node --check public/js/goals.js
+          node --check tests/goals-controller.test.js
+
+      - name: Run Goals controller tests
+        run: npm run test:goals
