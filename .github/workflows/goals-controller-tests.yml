@@ -11,6 +11,7 @@ on:
       - "routes/goalRoutes.js"
       - "models/Goal.js"
       - "models/GoalMilestone.js"
+      - "models/GoalResource.js"
   pull_request:
     branches: [main]
     paths:
@@ -45,6 +46,7 @@ jobs:
           node --check routes/goalRoutes.js
           node --check models/Goal.js
           node --check models/GoalMilestone.js
+          node --check models/GoalResource.js
           node --check public/js/goals.js
           node --check tests/goals-controller.test.js
 

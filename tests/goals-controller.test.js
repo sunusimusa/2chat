@@ -17,6 +17,7 @@ function createHarness() {
   let nextId = 1;
   const goals = [];
   const milestones = [];
+  const resources = [];
   const makeId = () => String(nextId++).padStart(24, "0");
   const same = (left, right) => String(left) === String(right);
 
@@ -97,12 +98,38 @@ function createHarness() {
     }
   };
 
+  const GoalResource = {
+    async findOneAndUpdate(filter, update) {
+      let resource = resources.find(item => matches(item, filter));
+      if (!resource) {
+        resource = { _id: makeId(), ...update.$setOnInsert };
+        resources.push(resource);
+      }
+      return resource;
+    },
+    find(filter) {
+      const rows = resources.filter(item => matches(item, filter));
+      return { sort() { return this; }, async lean() { return rows.map(item => ({ ...item })); } };
+    },
+    async findOneAndDelete(filter) {
+      const index = resources.findIndex(item => matches(item, filter));
+      return index < 0 ? null : resources.splice(index, 1)[0];
+    }
+  };
+  const ContentModel = {
+    findOne(filter) {
+      return { async select() { return { _id: filter._id }; } };
+    }
+  };
+
   const mockRequire = name => {
     if (name === "mongoose") {
       return { Types: { ObjectId: { isValid: value => /^[a-f0-9]{24}$/i.test(String(value)) } } };
     }
     if (name === "../models/Goal") return Goal;
     if (name === "../models/GoalMilestone") return GoalMilestone;
+    if (name === "../models/GoalResource") return GoalResource;
+    if (name === "../models/Post" || name === "../models/ShortVideo") return ContentModel;
     throw new Error("Unexpected module requested by controller: " + name);
   };
 
@@ -113,7 +140,7 @@ function createHarness() {
     controllerModule.exports
   );
 
-  return { controller: controllerModule.exports, goals, milestones };
+  return { controller: controllerModule.exports, goals, milestones, resources };
 }
 
 function makeResponse() {
@@ -276,4 +303,39 @@ test("rejects malformed goal identifiers", async () => {
   }, response);
 
   assert.equal(response.statusCode, 400);
+});
+
+
+test("saves an approved public item to the owner's private goal shelf", async () => {
+  const { controller, goals, resources } = createHarness();
+  await controller.createGoal({
+    user: { _id: OWNER_A },
+    body: { category: "learn_skill", title: "Learn web development" }
+  }, makeResponse());
+  const response = makeResponse();
+  await controller.saveGoalResource({
+    user: { _id: OWNER_A },
+    params: { goalId: goals[0]._id },
+    body: { contentType: "post", contentId: "cccccccccccccccccccccccc" }
+  }, response);
+  assert.equal(response.statusCode, 201);
+  assert.equal(resources.length, 1);
+  assert.equal(String(resources[0].owner), OWNER_A);
+  assert.equal(String(resources[0].goal), String(goals[0]._id));
+});
+
+test("prevents a user from saving content to another owner's goal", async () => {
+  const { controller, goals, resources } = createHarness();
+  await controller.createGoal({
+    user: { _id: OWNER_B },
+    body: { category: "career", title: "Find a new job" }
+  }, makeResponse());
+  const response = makeResponse();
+  await controller.saveGoalResource({
+    user: { _id: OWNER_A },
+    params: { goalId: goals[0]._id },
+    body: { contentType: "short", contentId: "cccccccccccccccccccccccc" }
+  }, response);
+  assert.equal(response.statusCode, 404);
+  assert.equal(resources.length, 0);
 });
