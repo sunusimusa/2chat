@@ -22,27 +22,29 @@ exports.listMyGoals = async (req, res) => {
       .sort({ status: 1, updatedAt: -1 })
       .lean();
 
-    // Backfill explicitly labelled milestone lists for goals created before structured steps existed.
-    for (const goal of goals) {
-      const existingCount = await GoalMilestone.countDocuments({ goal: goal._id, owner: req.user._id });
-      if (existingCount === 0) {
-        const extracted = parseGoalMilestones(goal.description);
-        for (let index = 0; index < extracted.length; index++) {
-          await GoalMilestone.create({
-            goal: goal._id, owner: req.user._id,
-            title: extracted[index].title,
-            description: extracted[index].description,
-            order: index
-          });
-        }
-      }
-    }
-
     const ids = goals.map(goal => goal._id);
+    // Fetch existing steps once. This avoids one count query per goal and lets us
+    // backfill legacy descriptions without changing goals that already have steps.
     const milestones = ids.length
       ? await GoalMilestone.find({ goal: { $in: ids }, owner: req.user._id })
           .sort({ order: 1, createdAt: 1 }).lean()
       : [];
+    const goalsWithMilestones = new Set(milestones.map(item => String(item.goal)));
+
+    // Backfill only explicitly labelled milestone lists on legacy goals.
+    for (const goal of goals) {
+      if (goalsWithMilestones.has(String(goal._id))) continue;
+      const extracted = parseGoalMilestones(goal.description);
+      for (let index = 0; index < extracted.length; index++) {
+        const created = await GoalMilestone.create({
+          goal: goal._id, owner: req.user._id,
+          title: extracted[index].title,
+          description: extracted[index].description,
+          order: index
+        });
+        milestones.push(created.toObject ? created.toObject() : created);
+      }
+    }
 
     const byGoal = new Map();
     for (const milestone of milestones) {
