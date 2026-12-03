@@ -15,3 +15,11 @@
 .goal-result-item small{display:block;margin-top:6px;color:#6d7e9c;font-size:10px}
 .goal-result-video,.goal-result-image{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:11px;background:#101a33;margin-top:8px}
 @media(max-width:380px){.goal-discovery-panel{padding:10px}.goal-result-video,.goal-result-image{max-height:230px}}
+
+
+/* Action guidance keeps Goals focused on practical progress */
+.goal-action-guide{margin:10px 0 14px;padding:12px;border:1px solid #dbe7fb;border-radius:12px;background:#fff}
+.goal-action-guide h4,.goal-discovery-content h4{margin:0 0 8px;color:#30476b;font-size:12px;font-weight:800}
+.goal-action-guide ol{margin:0;padding-left:19px;color:#455675;font-size:11px;line-height:1.65}
+.goal-action-guide li{padding:3px 0}
+.goal-discovery-content{margin-top:12px}
