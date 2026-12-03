@@ -14,7 +14,7 @@
   };
 
   const $ = id => document.getElementById(id);
-  const state = { goals: [], filter: "all", activeGoalId: null, busy: false, discoveries: {}, savedResources: {}, openDiscovery: null };
+  const state = { goals: [], filter: "all", activeGoalId: null, busy: false, discoveries: {}, savedResources: {}, openDiscovery: null, externalSearches: {}, externalBusy: {} };
 
   function authHeaders(extra = {}) {
     const token = localStorage.getItem("token");
@@ -84,7 +84,12 @@
     const actionHtml = actions.length ? `<section class="goal-action-guide"><h4>${data.language === "ha" ? "Mataki na gaba da za ka ɗauka" : "Suggested next actions"}</h4><ol>${actions.map(action => `<li>${escapeHtml(action)}</li>`).join("")}</ol></section>` : "";
     const saved = state.savedResources[goalId] || [];
     const savedHtml = `<section class="goal-saved-shelf"><h4>${data.language === "ha" ? "Abubuwan da ka ajiye don wannan buri" : "Saved for this goal"} (${saved.length})</h4>${saved.map(item => `<article class="goal-saved-item"><strong>${escapeHtml(item.username)}</strong><p>${escapeHtml(item.text || "")}</p>${item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Saved post">` : ""}<button class="goal-remove-resource" type="button" data-action="remove-resource" data-goal="${escapeHtml(goalId)}" data-resource="${escapeHtml(item.id)}">${data.language === "ha" ? "Cire" : "Remove"}</button></article>`).join("")}</section>`;
-    return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${creatorHtml}${groupHtml}${actionHtml}<div class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</div>${savedHtml}</section>`;
+    const external = state.externalSearches[goalId];
+    const externalResults = external && Array.isArray(external.results) ? external.results : [];
+    const externalHtml = external ? `<section class="goal-external-results"><h4>${data.language === "ha" ? "Sakamakon binciken Internet" : "Web search results"}</h4>${externalResults.length ? externalResults.map(result => `<article class="goal-external-result"><a href="${escapeHtml(result.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(result.title)}</a><small>${escapeHtml(result.domain)}</small><p>${escapeHtml(result.snippet)}</p></article>`).join("") : `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba a samu sakamako ba." : "No web results found."}</p>`}</section>` : "";
+    const externalBusy = Boolean(state.externalBusy[goalId]);
+    const externalForm = `<section class="goal-external-search"><h4>${data.language === "ha" ? "Bincika a Internet" : "Search the Internet"}</h4><p>${data.language === "ha" ? "Rubuta tambayar binciken da kanka. Ba za mu aika bayanan burinka kai tsaye ba." : "Write your own search query. Your goal details are not sent automatically."}</p><form data-action="external-search-form" data-goal="${escapeHtml(goalId)}"><input name="query" type="search" minlength="3" maxlength="400" placeholder="${data.language === "ha" ? "Me kake son bincikawa?" : "What do you want to search for?"}" required><label><input name="consent" type="checkbox" required> ${data.language === "ha" ? "Na yarda a aika wannan tambayar zuwa Tavily domin binciken yanar gizo." : "I agree to send this query to Tavily for web search."}</label><button class="subtle-button" type="submit" ${externalBusy ? "disabled" : ""}>${externalBusy ? (data.language === "ha" ? "Ana bincike..." : "Searching...") : (data.language === "ha" ? "Bincika a yanar gizo" : "Search web")}</button></form><small>${data.language === "ha" ? "Izini na wannan bincike ne kawai. Kada ka saka bayanan sirri." : "Consent applies to this search only. Do not include sensitive personal information."}</small></section>${externalHtml}`;
+    return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${creatorHtml}${groupHtml}${actionHtml}<div class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</div>${externalForm}${savedHtml}</section>`;
   }
 
   function renderGoal(goal) {
@@ -261,6 +266,32 @@
       $("milestoneFormError").textContent = error.message;
     } finally {
       button.disabled = false;
+    }
+  });
+
+  $("goalsList").addEventListener("submit", async event => {
+    const form = event.target.closest('form[data-action="external-search-form"]');
+    if (!form) return;
+    event.preventDefault();
+    const goalId = form.dataset.goal;
+    const query = String(new FormData(form).get("query") || "").trim();
+    const consent = new FormData(form).get("consent") === "on";
+    if (!consent) { toast("Please confirm consent before searching."); return; }
+    if (query.length < 3 || query.length > 400) { toast("Enter a search query between 3 and 400 characters."); return; }
+    state.externalBusy[goalId] = true;
+    render();
+    try {
+      const data = await api("/" + encodeURIComponent(goalId) + "/external-search", {
+        method: "POST",
+        body: JSON.stringify({ query, consent: true })
+      });
+      state.externalSearches[goalId] = data;
+      toast("Web search completed.");
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      state.externalBusy[goalId] = false;
+      render();
     }
   });
 
