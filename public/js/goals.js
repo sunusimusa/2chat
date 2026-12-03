@@ -14,7 +14,7 @@
   };
 
   const $ = id => document.getElementById(id);
-  const state = { goals: [], filter: "all", activeGoalId: null, busy: false, discoveries: {}, savedResources: {}, openDiscovery: null, externalSearches: {}, externalBusy: {} };
+  const state = { goals: [], filter: "all", activeGoalId: null, busy: false, discoveries: {}, savedResources: {}, openDiscovery: null, externalSearches: {}, externalBusy: {}, externalQueries: {} };
 
   function authHeaders(extra = {}) {
     const token = localStorage.getItem("token");
@@ -87,6 +87,32 @@
     return state.savedResources[String(goalId)];
   }
 
+  function renderExternalSearch(goalId) {
+    const language = state.discoveries[goalId]?.language || "en";
+    const external = state.externalSearches[goalId];
+    const externalResults = external && Array.isArray(external.results) ? external.results : [];
+    const externalBusy = Boolean(state.externalBusy[goalId]);
+    const queryValue = state.externalQueries[goalId] || "";
+    const externalHtml = external ? '<section class="goal-external-results"><div class="goal-external-results-heading"><h4>' + (language === "ha" ? "Sakamakon binciken Internet" : "Web search results") + '</h4><span>' + externalResults.length + " " + (language === "ha" ? "sakamako" : "sources") + '</span></div><p class="goal-external-disclaimer">' + (language === "ha" ? "Waɗannan bayanai daga shafukan waje ne. Ka buɗe tushen ka tabbatar da muhimman bayanai kafin yanke shawara." : "These are excerpts from external websites, not verified facts. Open the original source and check important details before acting.") + '</p>' + (externalResults.length ? externalResults.map((result, index) => {
+      const url = externalResultUrl(result.url);
+      if (!url) return "";
+      const title = cleanExternalSnippet(result.title, 150) || externalResultDomain("", url);
+      const domain = externalResultDomain(result.domain, url);
+      const rawSnippet = String(result.snippet || "");
+      const snippet = cleanExternalSnippet(rawSnippet);
+      return `<article class="goal-external-result"><div class="goal-external-result-top"><span class="goal-external-result-number">${index + 1}</span><span class="goal-external-domain">${escapeHtml(domain)}</span></div><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a>${snippet ? `<p>${escapeHtml(snippet)}${rawSnippet.length > 420 ? "…" : ""}</p>` : ""}<div class="goal-external-actions"><a class="goal-external-open" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${language === "ha" ? "Buɗe asalin shafi" : "Open original source"} ↗</a><button type="button" class="goal-save-resource" data-action="save-external-resource" data-goal="${escapeHtml(goalId)}" data-url="${escapeHtml(url)}" data-title="${escapeHtml(title)}" data-domain="${escapeHtml(domain)}" data-snippet="${escapeHtml(snippet)}">${language === "ha" ? "Ajiye a burina" : "Save to this goal"}</button></div></article>`;
+    }).join("") : '<p class="goal-discovery-empty">' + (language === "ha" ? "Ba a samu ingantaccen sakamako ba." : "No valid web results were returned.") + '</p>') + '</section>' : "";
+    const externalForm = '<section class="goal-external-search"><h4>' + (language === "ha" ? "Bincika a Internet" : "Search the Internet") + '</h4><p>' + (language === "ha" ? "Rubuta tambayar binciken da kanka. Ba za mu aika bayanan burinka kai tsaye ba." : "Write your own search query. Your goal details are not sent automatically.") + '</p><form data-action="external-search-form" data-goal="' + escapeHtml(goalId) + '"><input name="query" type="search" value="' + escapeHtml(queryValue) + '" minlength="3" maxlength="400" placeholder="' + (language === "ha" ? "Me kake son bincikawa?" : "What do you want to search for?") + '" required><label><input name="consent" type="checkbox" required> ' + (language === "ha" ? "Na yarda a aika wannan tambayar zuwa Tavily domin binciken yanar gizo." : "I agree to send this query to Tavily for web search.") + '</label><button class="subtle-button" type="submit" ' + (externalBusy ? "disabled" : "") + '>' + (externalBusy ? (language === "ha" ? "Ana bincike..." : "Searching...") : (language === "ha" ? "Bincika a yanar gizo" : "Search web")) + '</button></form><small>' + (language === "ha" ? "Izini na wannan bincike ne kawai. Kada ka saka bayanan sirri." : "Consent applies to this search only. Do not include sensitive personal information.") + '</small></section>';
+    return externalForm + externalHtml;
+  }
+
+  function renderSavedShelf(goalId) {
+    const saved = state.savedResources[goalId] || [];
+    if (!saved.length) return "";
+    const language = state.discoveries[goalId]?.language || "en";
+    return `<section class="goal-saved-shelf"><h4>${language === "ha" ? "Abubuwan da ka ajiye don wannan buri" : "Saved for this goal"} (${saved.length})</h4>${saved.map(item => `<article class="goal-saved-item"><strong>${escapeHtml(item.type === "external" ? (item.domain || "Web source") : item.username)}</strong>${item.type === "external" ? `<p><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || item.url)}</a></p><p>${escapeHtml(item.text || "")}</p>` : `<p>${escapeHtml(item.text || "")}</p>`}${item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Saved post">` : ""}<button class="goal-remove-resource" type="button" data-action="remove-resource" data-goal="${escapeHtml(goalId)}" data-resource="${escapeHtml(item.id)}">${language === "ha" ? "Cire" : "Remove"}</button></article>`).join("")}</section>`;
+  }
+
   function renderDiscovery(goalId) {
     const data = state.discoveries[goalId];
     if (!data) return "";
@@ -102,22 +128,7 @@
     const groupHtml = groups.length ? `<section class="goal-related-groups"><h4>${data.language === "ha" ? "Groups masu alaƙa da burinka" : "Groups related to your goal"}</h4><p>${data.language === "ha" ? "Waɗannan public groups ne masu tattauna batutuwan da suka dace." : "These public groups discuss topics related to your goal."}</p>${groups.map(group => `<article class="goal-related-group"><a href="/group.html?id=${encodeURIComponent(group.id)}" class="goal-group-link">${group.avatar ? `<img src="${escapeHtml(group.avatar)}" alt="">` : `<span class="goal-group-avatar">#</span>`}<span><strong>${escapeHtml(group.name)}</strong><small>${escapeHtml(group.description || "")}</small><small>${Number(group.memberCount) || 0} ${data.language === "ha" ? "members" : "members"}</small></span></a><button type="button" class="goal-join-group" data-action="join-goal-group" data-goal="${escapeHtml(goalId)}" data-group="${escapeHtml(group.id)}">${group.isMember ? (data.language === "ha" ? "Buɗe" : "Open") : (data.language === "ha" ? "Shiga" : "Join")}</button></article>`).join("")}</section>` : "";
     const actions = data.actionGuide && Array.isArray(data.actionGuide.actions) ? data.actionGuide.actions : [];
     const actionHtml = actions.length ? `<section class="goal-action-guide"><h4>${data.language === "ha" ? "Mataki na gaba da za ka ɗauka" : "Suggested next actions"}</h4><ol>${actions.map(action => `<li>${escapeHtml(action)}</li>`).join("")}</ol></section>` : "";
-    const saved = state.savedResources[goalId] || [];
-    const savedHtml = `<section class="goal-saved-shelf"><h4>${data.language === "ha" ? "Abubuwan da ka ajiye don wannan buri" : "Saved for this goal"} (${saved.length})</h4>${saved.map(item => `<article class="goal-saved-item"><strong>${escapeHtml(item.username)}</strong><p>${escapeHtml(item.text || "")}</p>${item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Saved post">` : ""}<button class="goal-remove-resource" type="button" data-action="remove-resource" data-goal="${escapeHtml(goalId)}" data-resource="${escapeHtml(item.id)}">${data.language === "ha" ? "Cire" : "Remove"}</button></article>`).join("")}</section>`;
-    const external = state.externalSearches[goalId];
-    const externalResults = external && Array.isArray(external.results) ? external.results : [];
-    const externalHtml = external ? '<section class="goal-external-results"><div class="goal-external-results-heading"><h4>' + (data.language === "ha" ? "Sakamakon binciken Internet" : "Web search results") + '</h4><span>' + externalResults.length + " " + (data.language === "ha" ? "sakamako" : "sources") + '</span></div><p class="goal-external-disclaimer">' + (data.language === "ha" ? "Waɗannan bayanai daga shafukan waje ne. Ka buɗe tushen ka tabbatar da muhimman bayanai kafin yanke shawara." : "These are excerpts from external websites, not verified facts. Open the original source and check important details before acting.") + '</p>' + (externalResults.length ? externalResults.map((result, index) => {
-      const url = externalResultUrl(result.url);
-      if (!url) return "";
-      const title = cleanExternalSnippet(result.title, 150) || externalResultDomain("", url);
-      const domain = externalResultDomain(result.domain, url);
-      const rawSnippet = String(result.snippet || "");
-      const snippet = cleanExternalSnippet(rawSnippet);
-      return '<article class="goal-external-result"><div class="goal-external-result-top"><span class="goal-external-result-number">' + (index + 1) + '</span><span class="goal-external-domain">' + escapeHtml(domain) + '</span></div><a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a>' + (snippet ? '<p>' + escapeHtml(snippet) + (rawSnippet.length > 420 ? "…" : "") + '</p>' : "") + '<a class="goal-external-open" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + (data.language === "ha" ? "Buɗe asalin shafi" : "Open original source") + " ↗</a></article>";
-    }).join("") : '<p class="goal-discovery-empty">' + (data.language === "ha" ? "Ba a samu ingantaccen sakamako ba." : "No valid web results were returned.") + '</p>') + '</section>' : "";
-    const externalBusy = Boolean(state.externalBusy[goalId]);
-    const externalForm = `<section class="goal-external-search"><h4>${data.language === "ha" ? "Bincika a Internet" : "Search the Internet"}</h4><p>${data.language === "ha" ? "Rubuta tambayar binciken da kanka. Ba za mu aika bayanan burinka kai tsaye ba." : "Write your own search query. Your goal details are not sent automatically."}</p><form data-action="external-search-form" data-goal="${escapeHtml(goalId)}"><input name="query" type="search" minlength="3" maxlength="400" placeholder="${data.language === "ha" ? "Me kake son bincikawa?" : "What do you want to search for?"}" required><label><input name="consent" type="checkbox" required> ${data.language === "ha" ? "Na yarda a aika wannan tambayar zuwa Tavily domin binciken yanar gizo." : "I agree to send this query to Tavily for web search."}</label><button class="subtle-button" type="submit" ${externalBusy ? "disabled" : ""}>${externalBusy ? (data.language === "ha" ? "Ana bincike..." : "Searching...") : (data.language === "ha" ? "Bincika a yanar gizo" : "Search web")}</button></form><small>${data.language === "ha" ? "Izini na wannan bincike ne kawai. Kada ka saka bayanan sirri." : "Consent applies to this search only. Do not include sensitive personal information."}</small></section>${externalHtml}`;
-    return `<div class="goal-discovery-panel"><section class="goal-discovery-summary"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p></section>${creatorHtml}${groupHtml}${actionHtml}<section class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</section>${externalForm}${savedHtml}</div>`;
+    return `<div class="goal-discovery-panel"><section class="goal-discovery-summary"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p></section>${creatorHtml}${groupHtml}${actionHtml}<section class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</section></div>`;
   }
 
   function renderGoal(goal) {
@@ -160,6 +171,8 @@
           <button class="subtle-button discovery-button" type="button" data-action="discover" data-goal="${goal._id}">Find help / Nemo taimako</button>
           <button class="subtle-button danger" type="button" data-action="delete" data-goal="${goal._id}">Delete</button>
         </div>
+        ${renderExternalSearch(String(goal._id))}
+        ${renderSavedShelf(String(goal._id))}
         ${isDiscoveryOpen ? renderDiscovery(String(goal._id)) : ""}
       </article>`;
   }
@@ -178,6 +191,7 @@
     try {
       const data = await api();
       state.goals = data.goals || [];
+      await Promise.all(state.goals.map(goal => loadSavedResources(String(goal._id)).catch(() => [])));
       render();
     } catch (error) {
       $("goalsList").innerHTML = `<div class="empty-card"><h3>We couldn't load your goals</h3><p>${escapeHtml(error.message)}</p><button class="primary-button" type="button" data-action="reload">Try again</button></div>`;
@@ -301,6 +315,7 @@
     event.preventDefault();
     const goalId = form.dataset.goal;
     const query = String(new FormData(form).get("query") || "").trim();
+    state.externalQueries[goalId] = query;
     const consent = new FormData(form).get("consent") === "on";
     if (!consent) { toast("Please confirm consent before searching."); return; }
     if (query.length < 3 || query.length > 400) { toast("Enter a search query between 3 and 400 characters."); return; }
@@ -370,6 +385,17 @@
         toast(data.action === "follow"
           ? (state.discoveries[key]?.language === "ha" ? "Ka fara bin wannan user." : "You are now following this user.")
           : (state.discoveries[key]?.language === "ha" ? "Ka daina bin wannan user." : "You unfollowed this user."));
+      } catch (error) { toast(error.message); }
+      finally { button.disabled = false; }
+      return;
+    }
+    if (action === "save-external-resource") {
+      button.disabled = true;
+      try {
+        await api("/" + encodeURIComponent(goalId) + "/resources", { method: "POST", body: JSON.stringify({ contentType: "external", url: button.dataset.url, title: button.dataset.title, domain: button.dataset.domain, snippet: button.dataset.snippet }) });
+        await loadSavedResources(goalId);
+        render();
+        toast(state.discoveries[String(goalId)]?.language === "ha" ? "An ajiye wannan shafin a burinka." : "Source saved to your goal.");
       } catch (error) { toast(error.message); }
       finally { button.disabled = false; }
       return;

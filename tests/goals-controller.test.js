@@ -369,6 +369,33 @@ test("saves an approved public item to the owner's private goal shelf", async ()
   assert.equal(String(resources[0].goal), String(goals[0]._id));
 });
 
+test("saves a safe external HTTPS source privately to the owner's goal", async () => {
+  const { controller, goals, resources } = createHarness();
+  await controller.createGoal({ user: { _id: OWNER_A }, body: { category: "grow_business", title: "Grow my business" } }, makeResponse());
+  const response = makeResponse();
+  await controller.saveGoalResource({
+    user: { _id: OWNER_A }, params: { goalId: goals[0]._id },
+    body: { contentType: "external", url: "https://example.com/business-guide", title: "Business guide", snippet: "A useful guide" }
+  }, response);
+  assert.equal(response.statusCode, 201);
+  assert.equal(resources.length, 1);
+  assert.equal(resources[0].contentType, "external");
+  assert.equal(resources[0].externalUrl, "https://example.com/business-guide");
+  assert.equal(String(resources[0].owner), OWNER_A);
+});
+
+test("rejects non-HTTPS external sources", async () => {
+  const { controller, goals, resources } = createHarness();
+  await controller.createGoal({ user: { _id: OWNER_A }, body: { category: "grow_business", title: "Grow my business" } }, makeResponse());
+  const response = makeResponse();
+  await controller.saveGoalResource({
+    user: { _id: OWNER_A }, params: { goalId: goals[0]._id },
+    body: { contentType: "external", url: "http://example.com/" }
+  }, response);
+  assert.equal(response.statusCode, 400);
+  assert.equal(resources.length, 0);
+});
+
 test("prevents a user from saving content to another owner's goal", async () => {
   const { controller, goals, resources } = createHarness();
   await controller.createGoal({

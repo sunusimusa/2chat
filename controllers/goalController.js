@@ -391,19 +391,30 @@ exports.saveGoalResource = async (req, res) => {
     const ShortVideo = require("../models/ShortVideo");
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
     const { contentType, contentId } = req.body || {};
-    if (!["post", "short"].includes(contentType) || !validObjectId(contentId)) {
-      return fail(res, 400, "Choose a valid public Post or Short.");
-    }
     const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
 
+    if (contentType === "external") {
+      const rawUrl = typeof req.body.url === "string" ? req.body.url.trim() : "";
+      let parsed;
+      try { parsed = new URL(rawUrl); } catch (_) { return fail(res, 400, "Choose a valid external source URL."); }
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || rawUrl.length > 2048) return fail(res, 400, "Only safe HTTPS source URLs can be saved.");
+      const externalUrl = parsed.toString();
+      const externalTitle = typeof req.body.title === "string" ? req.body.title.trim().slice(0, 200) : "";
+      const externalSnippet = typeof req.body.snippet === "string" ? req.body.snippet.trim().slice(0, 600) : "";
+      const externalDomain = parsed.hostname.toLowerCase().slice(0, 253);
+      const resource = await GoalResource.findOneAndUpdate(
+        { owner: req.user._id, goal: goal._id, contentType: "external", externalUrl },
+        { $setOnInsert: { owner: req.user._id, goal: goal._id, contentType: "external", externalUrl, externalTitle, externalSnippet, externalDomain } },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+      return res.status(201).json({ success: true, resource, message: "External source saved to your private Goal shelf." });
+    }
+    if (!["post", "short"].includes(contentType) || !validObjectId(contentId)) return fail(res, 400, "Choose a valid public Post or Short.");
     const contentModel = contentType === "post" ? Post : ShortVideo;
-    const contentFilter = contentType === "post"
-      ? { _id: contentId, moderationStatus: "approved", isRemoved: { $ne: true } }
-      : { _id: contentId, moderationStatus: "approved" };
+    const contentFilter = contentType === "post" ? { _id: contentId, moderationStatus: "approved", isRemoved: { $ne: true } } : { _id: contentId, moderationStatus: "approved" };
     const content = await contentModel.findOne(contentFilter).select("_id");
     if (!content) return fail(res, 404, "This content is no longer available.");
-
     const resource = await GoalResource.findOneAndUpdate(
       { owner: req.user._id, goal: goal._id, contentType, contentId },
       { $setOnInsert: { owner: req.user._id, goal: goal._id, contentType, contentId } },
@@ -438,6 +449,11 @@ exports.listGoalResources = async (req, res) => {
     const postMap = new Map(posts.map(item => [String(item._id), item]));
     const shortMap = new Map(shorts.map(item => [String(item._id), item]));
     const saved = resources.map(resource => {
+      if (resource.contentType === "external") return {
+        id: String(resource._id), type: "external", username: resource.externalDomain || "Web source",
+        text: resource.externalSnippet || "", title: resource.externalTitle || "", url: resource.externalUrl || "",
+        domain: resource.externalDomain || "", savedAt: resource.createdAt
+      };
       const content = resource.contentType === "post" ? postMap.get(String(resource.contentId)) : shortMap.get(String(resource.contentId));
       if (!content) return null;
       return {
