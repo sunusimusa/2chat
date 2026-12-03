@@ -271,6 +271,29 @@
     if (action === "create") return openGoalDialog();
     if (action === "reload") return loadGoals();
     if (action === "add-milestone") return openMilestoneDialog(goalId);
+    if (action === "join-goal-group") {
+      const key = String(goalId);
+      const group = (state.discoveries[key]?.groups || []).find(item => item.id === button.dataset.group);
+      if (group && group.isMember) {
+        location.href = "/group.html?id=" + encodeURIComponent(group.id);
+        return;
+      }
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/groups/join", {
+          method: "PUT",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ groupId: button.dataset.group })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.success === false) throw new Error(data.message || "Unable to join this group.");
+        if (group) group.isMember = true;
+        render();
+        toast(state.discoveries[key]?.language === "ha" ? "Ka shiga group ɗin. Danna Buɗe domin ka shiga." : "Joined the group. Tap Open to enter.");
+      } catch (error) { toast(error.message); }
+      finally { button.disabled = false; }
+      return;
+    }
     if (action === "follow-creator") {
       button.disabled = true;
       try {
