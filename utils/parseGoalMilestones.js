@@ -3,10 +3,10 @@
 // Extract explicitly labelled milestone lists from goal descriptions.
 function parseGoalMilestones(description) {
   const text = String(description || "");
-  const label = /\\bmilestones?\\s*:/i.exec(text);
+  const label = /\bmilestones?\s*:/i.exec(text);
   if (!label) return [];
   const list = text.slice(label.index + label[0].length).trim();
-  const marker = /(?:^|\\s)(\\d{1,2})[.)]\\s+/g;
+  const marker = /(?:^|\s)(\d{1,2})[.)]\s+/g;
   const matches = [];
   let match;
   while ((match = marker.exec(list)) && matches.length < 30) {
