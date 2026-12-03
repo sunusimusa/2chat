@@ -128,6 +128,7 @@ function createHarness() {
     }
     if (name === "../models/Goal") return Goal;
     if (name === "../models/GoalMilestone") return GoalMilestone;
+    if (name === "../utils/parseGoalMilestones") return require("../utils/parseGoalMilestones");
     if (name === "../models/GoalResource") return GoalResource;
     if (name === "../models/Post" || name === "../models/ShortVideo") return ContentModel;
     throw new Error("Unexpected module requested by controller: " + name);
@@ -290,6 +291,50 @@ test("deletes a goal and its milestones for the owner", async () => {
   assert.equal(response.statusCode, 200);
   assert.equal(goals.length, 0);
   assert.equal(milestones.length, 0);
+});
+
+
+test("turns explicitly numbered milestones in a new goal description into separate steps", async () => {
+  const { controller, goals, milestones } = createHarness();
+  const response = makeResponse();
+  await controller.createGoal({
+    user: { _id: OWNER_A },
+    body: {
+      category: "learn_skill",
+      title: "Learn Web Development",
+      description: "I want to improve my web development skills. Milestones: 1. Learn HTML basics 2. Learn CSS and responsive design 3. Learn JavaScript fundamentals 4. Build a small website 5. Test and publish the website"
+    }
+  }, response);
+
+  assert.equal(response.statusCode, 201);
+  assert.equal(goals.length, 1);
+  assert.equal(milestones.length, 5);
+  assert.deepEqual(milestones.map(item => item.title), [
+    "Learn HTML basics",
+    "Learn CSS and responsive design",
+    "Learn JavaScript fundamentals",
+    "Build a small website",
+    "Test and publish the website"
+  ]);
+});
+
+test("backfills numbered milestones for an existing goal with no structured steps", async () => {
+  const { controller, goals, milestones } = createHarness();
+  await controller.createGoal({
+    user: { _id: OWNER_A },
+    body: {
+      category: "learn_skill",
+      title: "Learn Web Development",
+      description: "Milestones: 1. Learn HTML basics 2. Learn CSS 3. Build a website"
+    }
+  }, makeResponse());
+  // Simulate a legacy goal whose description has a milestone list but no step documents.
+  milestones.splice(0, milestones.length);
+  const response = makeResponse();
+  await controller.listMyGoals({ user: { _id: OWNER_A } }, response);
+
+  assert.equal(response.data.goals[0].totalMilestones, 3);
+  assert.equal(response.data.goals[0].progress, 0);
 });
 
 test("rejects malformed goal identifiers", async () => {

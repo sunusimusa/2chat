@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Goal = require("../models/Goal");
 const GoalMilestone = require("../models/GoalMilestone");
+const { parseGoalMilestones } = require("../utils/parseGoalMilestones");
 
 const CATEGORIES = new Set([
   "learn_skill", "grow_business", "learn_english", "become_creator",
@@ -20,6 +21,22 @@ exports.listMyGoals = async (req, res) => {
     const goals = await Goal.find({ owner: req.user._id })
       .sort({ status: 1, updatedAt: -1 })
       .lean();
+
+    // Backfill explicitly labelled milestone lists for goals created before structured steps existed.
+    for (const goal of goals) {
+      const existingCount = await GoalMilestone.countDocuments({ goal: goal._id, owner: req.user._id });
+      if (existingCount === 0) {
+        const extracted = parseGoalMilestones(goal.description);
+        for (let index = 0; index < extracted.length; index++) {
+          await GoalMilestone.create({
+            goal: goal._id, owner: req.user._id,
+            title: extracted[index].title,
+            description: extracted[index].description,
+            order: index
+          });
+        }
+      }
+    }
 
     const ids = goals.map(goal => goal._id);
     const milestones = ids.length
@@ -88,6 +105,15 @@ exports.createGoal = async (req, res) => {
     const goal = await Goal.create({
       owner: req.user._id, category, title, description, visibility, targetDate
     });
+    const extractedMilestones = parseGoalMilestones(description);
+    for (let index = 0; index < extractedMilestones.length; index++) {
+      await GoalMilestone.create({
+        goal: goal._id, owner: req.user._id,
+        title: extractedMilestones[index].title,
+        description: extractedMilestones[index].description,
+        order: index
+      });
+    }
 
     return res.status(201).json({ success: true, goal });
   } catch (error) {
