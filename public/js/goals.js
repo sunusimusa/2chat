@@ -117,7 +117,7 @@
     }).join("") : '<p class="goal-discovery-empty">' + (data.language === "ha" ? "Ba a samu ingantaccen sakamako ba." : "No valid web results were returned.") + '</p>') + '</section>' : "";
     const externalBusy = Boolean(state.externalBusy[goalId]);
     const externalForm = `<section class="goal-external-search"><h4>${data.language === "ha" ? "Bincika a Internet" : "Search the Internet"}</h4><p>${data.language === "ha" ? "Rubuta tambayar binciken da kanka. Ba za mu aika bayanan burinka kai tsaye ba." : "Write your own search query. Your goal details are not sent automatically."}</p><form data-action="external-search-form" data-goal="${escapeHtml(goalId)}"><input name="query" type="search" minlength="3" maxlength="400" placeholder="${data.language === "ha" ? "Me kake son bincikawa?" : "What do you want to search for?"}" required><label><input name="consent" type="checkbox" required> ${data.language === "ha" ? "Na yarda a aika wannan tambayar zuwa Tavily domin binciken yanar gizo." : "I agree to send this query to Tavily for web search."}</label><button class="subtle-button" type="submit" ${externalBusy ? "disabled" : ""}>${externalBusy ? (data.language === "ha" ? "Ana bincike..." : "Searching...") : (data.language === "ha" ? "Bincika a yanar gizo" : "Search web")}</button></form><small>${data.language === "ha" ? "Izini na wannan bincike ne kawai. Kada ka saka bayanan sirri." : "Consent applies to this search only. Do not include sensitive personal information."}</small></section>${externalHtml}`;
-    return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${creatorHtml}${groupHtml}${actionHtml}<div class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</div>${externalForm}${savedHtml}</section>`;
+    return `<div class="goal-discovery-panel"><section class="goal-discovery-summary"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p></section>${creatorHtml}${groupHtml}${actionHtml}<section class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</section>${externalForm}${externalHtml}${savedHtml}</div>`;
   }
 
   function renderGoal(goal) {
@@ -322,7 +322,7 @@
   });
 
   $("goalsList").addEventListener("click", async event => {
-    const button = event.target.closest("[data-action]");
+    const button = event.target.closest("button[data-action]");
     if (!button) return;
     const action = button.dataset.action;
     const goalId = button.dataset.goal;
