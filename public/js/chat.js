@@ -453,8 +453,9 @@ function renderMessage(msg) {
 
         else if (msg.delivered) {
 
+            // A normal message gets the double blue ticks only after it is seen.
             status =
-                '<i class="fa-solid fa-check-double"></i>';
+                '<i class="fa-solid fa-check"></i>';
 
         }
 
@@ -881,8 +882,9 @@ function updateMessageStatus(
 
     else if (type === "delivered") {
 
+        // One gray tick means sent/delivered; double blue ticks mean seen.
         status.innerHTML =
-            '<i class="fa-solid fa-check-double"></i>';
+            '<i class="fa-solid fa-check"></i>';
 
     }
 
