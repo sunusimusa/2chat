@@ -63,6 +63,7 @@ exports.createGoal = async (req, res) => {
     const title = String(req.body.title || "").trim();
     const description = String(req.body.description || "").trim();
     const visibility = String(req.body.visibility || "private");
+    if (visibility !== "private") return fail(res, 400, "Goals are private in this initial version.");
 
     if (!CATEGORIES.has(category)) return fail(res, 400, "Choose a valid goal category.");
     if (title.length < 3 || title.length > 80) return fail(res, 400, "Goal title must be between 3 and 80 characters.");
@@ -74,13 +75,6 @@ exports.createGoal = async (req, res) => {
       targetDate = new Date(req.body.targetDate);
       if (Number.isNaN(targetDate.getTime())) return fail(res, 400, "Target date is invalid.");
     }
-
-    // Count first, then rely on an atomic per-owner cap check before create.
-    const existingActive = await Goal.countDocuments({
-      owner: req.user._id,
-      status: { $in: ["active", "paused"] }
-    });
-    if (existingActive >= 5) return fail(res, 409, "You can have up to 5 active or paused goals at a time.");
 
     const goal = await Goal.create({
       owner: req.user._id, category, title, description, visibility, targetDate
@@ -95,6 +89,9 @@ exports.createGoal = async (req, res) => {
 
 exports.updateGoal = async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return fail(res, 400, "Invalid request body.");
+    }
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
 
     const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
@@ -117,14 +114,10 @@ exports.updateGoal = async (req, res) => {
         if (!CATEGORIES.has(value)) return fail(res, 400, "Choose a valid goal category.");
         goal.category = value;
       } else if (key === "visibility") {
-        if (!["private", "followers", "public"].includes(value)) return fail(res, 400, "Choose a valid visibility.");
-        goal.visibility = value;
+        if (value !== "private") return fail(res, 400, "Goals are private in this initial version.");
+        goal.visibility = "private";
       } else if (key === "status") {
         if (!["active", "paused", "completed", "archived"].includes(value)) return fail(res, 400, "Choose a valid goal status.");
-        if (value === "active" && goal.status !== "active") {
-          const count = await Goal.countDocuments({ owner: req.user._id, status: { $in: ["active", "paused"] }, _id: { $ne: goal._id } });
-          if (count >= 5) return fail(res, 409, "You can have up to 5 active or paused goals at a time.");
-        }
         goal.status = value;
         goal.completedAt = value === "completed" ? new Date() : null;
       } else if (key === "targetDate") {
@@ -160,6 +153,9 @@ exports.deleteGoal = async (req, res) => {
 
 exports.addMilestone = async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return fail(res, 400, "Invalid request body.");
+    }
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
     const title = String(req.body.title || "").trim();
     const description = String(req.body.description || "").trim();
