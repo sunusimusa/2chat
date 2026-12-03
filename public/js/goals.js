@@ -14,7 +14,7 @@
   };
 
   const $ = id => document.getElementById(id);
-  const state = { goals: [], filter: "all", activeGoalId: null, busy: false, discoveries: {}, openDiscovery: null };
+  const state = { goals: [], filter: "all", activeGoalId: null, busy: false, discoveries: {}, savedResources: {}, openDiscovery: null };
 
   function authHeaders(extra = {}) {
     const token = localStorage.getItem("token");
@@ -68,11 +68,11 @@
     const items = results.map(item => {
       const media = item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Post image">` : "";
       const tags = Array.isArray(item.hashtags) && item.hashtags.length ? `<small>${escapeHtml(item.hashtags.slice(0, 5).map(tag => "#" + tag).join(" "))}</small>` : "";
-      return `<article class="goal-result-item"><div class="goal-result-byline"><strong>${escapeHtml(item.username)}</strong><span>${item.type === "short" ? "Short" : "Post"}</span></div><small class="goal-result-relevance">${data.language === "ha" ? "Ya dace da burinka" : "Relevant to your goal"}</small>${item.text ? `<p>${escapeHtml(item.text)}</p>` : ""}${media}${tags}</article>`;
+      return `<article class="goal-result-item"><div class="goal-result-byline"><strong>${escapeHtml(item.username)}</strong><span>${item.type === "short" ? "Short" : "Post"}</span></div><small class="goal-result-relevance">${data.language === "ha" ? "Ya dace da burinka" : "Relevant to your goal"}</small>${item.text ? `<p>${escapeHtml(item.text)}</p>` : ""}${media}${tags}<button class="goal-save-resource" type="button" data-action="save-resource" data-goal="${escapeHtml(goalId)}" data-type="${escapeHtml(item.type)}" data-content="${escapeHtml(item.id)}">${data.language === "ha" ? "Ajiye a burina" : "Save to this goal"}</button></article>`;
     }).join("");
     const actions = data.actionGuide && Array.isArray(data.actionGuide.actions) ? data.actionGuide.actions : [];
     const actionHtml = actions.length ? `<section class="goal-action-guide"><h4>${data.language === "ha" ? "Mataki na gaba da za ka ɗauka" : "Suggested next actions"}</h4><ol>${actions.map(action => `<li>${escapeHtml(action)}</li>`).join("")}</ol></section>` : "";
-    return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${actionHtml}<div class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</div></section>`;
+    const saved = state.savedResources[goalId] || [];\n    const savedHtml = `<section class="goal-saved-shelf"><h4>${data.language === "ha" ? "Abubuwan da ka ajiye don wannan buri" : "Saved for this goal"} (${saved.length})</h4>${saved.map(item => `<article class="goal-saved-item"><strong>${escapeHtml(item.username)}</strong><p>${escapeHtml(item.text || "")}</p>${item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Saved post">` : ""}<button class="goal-remove-resource" type="button" data-action="remove-resource" data-goal="${escapeHtml(goalId)}" data-resource="${escapeHtml(item.id)}">${data.language === "ha" ? "Cire" : "Remove"}</button></article>`).join("")}</section>`;\n    return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${actionHtml}<div class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</div>${savedHtml}</section>`;
   }
 
   function renderGoal(goal) {
