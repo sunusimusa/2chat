@@ -106,6 +106,13 @@
     return externalForm + externalHtml;
   }
 
+  function renderSavedShelf(goalId) {
+    const saved = state.savedResources[goalId] || [];
+    if (!saved.length) return "";
+    const language = state.discoveries[goalId]?.language || "en";
+    return `<section class="goal-saved-shelf"><h4>${language === "ha" ? "Abubuwan da ka ajiye don wannan buri" : "Saved for this goal"} (${saved.length})</h4>${saved.map(item => `<article class="goal-saved-item"><strong>${escapeHtml(item.type === "external" ? (item.domain || "Web source") : item.username)}</strong>${item.type === "external" ? `<p><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || item.url)}</a></p><p>${escapeHtml(item.text || "")}</p>` : `<p>${escapeHtml(item.text || "")}</p>`}${item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Saved post">` : ""}<button class="goal-remove-resource" type="button" data-action="remove-resource" data-goal="${escapeHtml(goalId)}" data-resource="${escapeHtml(item.id)}">${language === "ha" ? "Cire" : "Remove"}</button></article>`).join("")}</section>`;
+  }
+
   function renderDiscovery(goalId) {
     const data = state.discoveries[goalId];
     if (!data) return "";
@@ -121,9 +128,7 @@
     const groupHtml = groups.length ? `<section class="goal-related-groups"><h4>${data.language === "ha" ? "Groups masu alaƙa da burinka" : "Groups related to your goal"}</h4><p>${data.language === "ha" ? "Waɗannan public groups ne masu tattauna batutuwan da suka dace." : "These public groups discuss topics related to your goal."}</p>${groups.map(group => `<article class="goal-related-group"><a href="/group.html?id=${encodeURIComponent(group.id)}" class="goal-group-link">${group.avatar ? `<img src="${escapeHtml(group.avatar)}" alt="">` : `<span class="goal-group-avatar">#</span>`}<span><strong>${escapeHtml(group.name)}</strong><small>${escapeHtml(group.description || "")}</small><small>${Number(group.memberCount) || 0} ${data.language === "ha" ? "members" : "members"}</small></span></a><button type="button" class="goal-join-group" data-action="join-goal-group" data-goal="${escapeHtml(goalId)}" data-group="${escapeHtml(group.id)}">${group.isMember ? (data.language === "ha" ? "Buɗe" : "Open") : (data.language === "ha" ? "Shiga" : "Join")}</button></article>`).join("")}</section>` : "";
     const actions = data.actionGuide && Array.isArray(data.actionGuide.actions) ? data.actionGuide.actions : [];
     const actionHtml = actions.length ? `<section class="goal-action-guide"><h4>${data.language === "ha" ? "Mataki na gaba da za ka ɗauka" : "Suggested next actions"}</h4><ol>${actions.map(action => `<li>${escapeHtml(action)}</li>`).join("")}</ol></section>` : "";
-    const saved = state.savedResources[goalId] || [];
-    const savedHtml = `<section class="goal-saved-shelf"><h4>${data.language === "ha" ? "Abubuwan da ka ajiye don wannan buri" : "Saved for this goal"} (${saved.length})</h4>${saved.map(item => `<article class="goal-saved-item"><strong>${escapeHtml(item.type === "external" ? (item.domain || "Web source") : item.username)}</strong>${item.type === "external" ? `<p><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || item.url)}</a></p>` : `<p>${escapeHtml(item.text || "")}</p>`}${item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Saved post">` : ""}<button class="goal-remove-resource" type="button" data-action="remove-resource" data-goal="${escapeHtml(goalId)}" data-resource="${escapeHtml(item.id)}">${data.language === "ha" ? "Cire" : "Remove"}</button></article>`).join("")}</section>`;
-    return `<div class="goal-discovery-panel"><section class="goal-discovery-summary"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p></section>${creatorHtml}${groupHtml}${actionHtml}<section class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</section>${savedHtml}</div>`;
+    return `<div class="goal-discovery-panel"><section class="goal-discovery-summary"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p></section>${creatorHtml}${groupHtml}${actionHtml}<section class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</section></div>`;
   }
 
   function renderGoal(goal) {
@@ -167,6 +172,7 @@
           <button class="subtle-button danger" type="button" data-action="delete" data-goal="${goal._id}">Delete</button>
         </div>
         ${renderExternalSearch(String(goal._id))}
+        ${renderSavedShelf(String(goal._id))}
         ${isDiscoveryOpen ? renderDiscovery(String(goal._id)) : ""}
       </article>`;
   }
@@ -185,6 +191,7 @@
     try {
       const data = await api();
       state.goals = data.goals || [];
+      await Promise.all(state.goals.map(goal => loadSavedResources(String(goal._id)).catch(() => [])));
       render();
     } catch (error) {
       $("goalsList").innerHTML = `<div class="empty-card"><h3>We couldn't load your goals</h3><p>${escapeHtml(error.message)}</p><button class="primary-button" type="button" data-action="reload">Try again</button></div>`;
