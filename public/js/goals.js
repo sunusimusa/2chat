@@ -88,8 +88,11 @@
   }
 
   function renderExternalSearch(goalId) {
+    const language = state.discoveries[goalId]?.language || "en";
     const external = state.externalSearches[goalId];
     const externalResults = external && Array.isArray(external.results) ? external.results : [];
+    const externalBusy = Boolean(state.externalBusy[goalId]);
+    const queryValue = state.externalQueries[goalId] || "";
     const externalHtml = external ? '<section class="goal-external-results"><div class="goal-external-results-heading"><h4>' + (language === "ha" ? "Sakamakon binciken Internet" : "Web search results") + '</h4><span>' + externalResults.length + " " + (language === "ha" ? "sakamako" : "sources") + '</span></div><p class="goal-external-disclaimer">' + (language === "ha" ? "Waɗannan bayanai daga shafukan waje ne. Ka buɗe tushen ka tabbatar da muhimman bayanai kafin yanke shawara." : "These are excerpts from external websites, not verified facts. Open the original source and check important details before acting.") + '</p>' + (externalResults.length ? externalResults.map((result, index) => {
       const url = externalResultUrl(result.url);
       if (!url) return "";
@@ -97,7 +100,10 @@
       const domain = externalResultDomain(result.domain, url);
       const rawSnippet = String(result.snippet || "");
       const snippet = cleanExternalSnippet(rawSnippet);
-      return externalForm;
+      return '<article class="goal-external-result"><div class="goal-external-result-top"><span class="goal-external-result-number">' + (index + 1) + '</span><span class="goal-external-domain">' + escapeHtml(domain) + '</span></div><a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a>' + (snippet ? '<p>' + escapeHtml(snippet) + (rawSnippet.length > 420 ? "…" : "") + '</p>' : "") + '<a class="goal-external-open" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + (language === "ha" ? "Buɗe asalin shafi" : "Open original source") + " ↗</a></article>";
+    }).join("") : '<p class="goal-discovery-empty">' + (language === "ha" ? "Ba a samu ingantaccen sakamako ba." : "No valid web results were returned.") + '</p>') + '</section>' : "";
+    const externalForm = '<section class="goal-external-search"><h4>' + (language === "ha" ? "Bincika a Internet" : "Search the Internet") + '</h4><p>' + (language === "ha" ? "Rubuta tambayar binciken da kanka. Ba za mu aika bayanan burinka kai tsaye ba." : "Write your own search query. Your goal details are not sent automatically.") + '</p><form data-action="external-search-form" data-goal="' + escapeHtml(goalId) + '"><input name="query" type="search" value="' + escapeHtml(queryValue) + '" minlength="3" maxlength="400" placeholder="' + (language === "ha" ? "Me kake son bincikawa?" : "What do you want to search for?") + '" required><label><input name="consent" type="checkbox" required> ' + (language === "ha" ? "Na yarda a aika wannan tambayar zuwa Tavily domin binciken yanar gizo." : "I agree to send this query to Tavily for web search.") + '</label><button class="subtle-button" type="submit" ' + (externalBusy ? "disabled" : "") + '>' + (externalBusy ? (language === "ha" ? "Ana bincike..." : "Searching...") : (language === "ha" ? "Bincika a yanar gizo" : "Search web")) + '</button></form><small>' + (language === "ha" ? "Izini na wannan bincike ne kawai. Kada ka saka bayanan sirri." : "Consent applies to this search only. Do not include sensitive personal information.") + '</small></section>';
+    return externalForm + externalHtml;
   }
 
   function renderDiscovery(goalId) {
