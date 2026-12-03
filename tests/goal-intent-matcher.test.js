@@ -35,3 +35,19 @@ test("keeps English goal language and keywords", () => {
   assert.ok(terms.includes("web"));
   assert.ok(terms.includes("programming"));
 });
+
+
+test("understands common Hausa business wording such as opening a shop", () => {
+  const text = "Zan bude shago in fara sayar da kaya";
+  assert.equal(detectGoalLanguage(text), "ha");
+  const terms = buildGoalSearchTerms(text, "other");
+  assert.ok(terms.includes("business"));
+  assert.ok(terms.includes("marketing"));
+  assert.ok(terms.includes("shago"));
+});
+
+test("understands Hausa job-seeking and fitness phrases", () => {
+  assert.equal(detectGoalLanguage("Ina neman aiki"), "ha");
+  assert.ok(buildGoalSearchTerms("Ina neman aiki", "career").includes("job"));
+  assert.ok(buildGoalSearchTerms("Ina son rage nauyi", "fitness").includes("workout"));
+});
