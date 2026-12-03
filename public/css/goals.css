@@ -36,3 +36,15 @@
 .goal-saved-item strong{font-size:11px;color:#4b5b76}
 .goal-saved-item p{margin:6px 0;color:#35445e;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .goal-remove-resource{color:#7c5360;border-color:#f0dce2}
+
+
+.goal-creators{margin:10px 0 14px;padding:12px;border:1px solid #e0e8f6;border-radius:12px;background:#fff}
+.goal-creators h4{margin:0 0 5px;color:#30476b;font-size:12px;font-weight:800}
+.goal-creators>p{margin:0 0 9px;color:#77849b;font-size:10px;line-height:1.5}
+.goal-creator-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #edf0f6}
+.goal-creator-profile{display:flex;align-items:center;gap:8px;min-width:0;color:inherit;text-decoration:none}
+.goal-creator-profile img,.goal-creator-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;background:#eaf0ff;color:#4168b5;display:grid;place-items:center;font-size:13px;font-weight:800}
+.goal-creator-info{display:flex;flex-direction:column;min-width:0;gap:2px}
+.goal-creator-info strong{color:#35445e;font-size:11px;overflow-wrap:anywhere}
+.goal-creator-info small{color:#78869c;font-size:9px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.goal-follow-creator{flex:0 0 auto;padding:7px 10px;border:1px solid #dce5f6;border-radius:20px;background:#f5f8ff;color:#3f65b6;font-size:10px;font-weight:800}
