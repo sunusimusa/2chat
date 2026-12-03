@@ -224,6 +224,7 @@ exports.discoverGoalContent = async (req, res) => {
     const { detectGoalLanguage, buildGoalSearchTerms } = require("../utils/goalIntentMatcher");
     const { getGoalActionGuide } = require("../utils/goalActionGuide");
     const { rankGoalContent } = require("../utils/goalContentRanker");
+    const { buildGoalCreatorFilter, isFollowingCreator } = require("../utils/goalCreatorPolicy");
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
     const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
@@ -282,13 +283,8 @@ exports.discoverGoalContent = async (req, res) => {
     const creatorIds = [...creatorScores.keys()].filter(id => !blockedIds.includes(id));
     let creators = [];
     if (creatorIds.length) {
-      const creatorUsers = await User.find({
-        _id: { $in: creatorIds, $nin: blockedIds, $ne: req.user._id },
-        blockedUsers: { $ne: req.user._id },
-        isSuspended: { $ne: true },
-        deletionScheduledFor: null
-      }).select("username avatar bio isCreator creatorBadge");
-      const following = new Set((req.user.following || []).map(name => String(name).toLowerCase()));
+      const creatorUsers = await User.find(buildGoalCreatorFilter(creatorIds, req.user))
+        .select("username avatar bio isCreator creatorBadge");
       creators = creatorUsers.map(user => {
         const match = creatorScores.get(String(user._id)) || { score: 0 };
         return {
@@ -299,7 +295,7 @@ exports.discoverGoalContent = async (req, res) => {
           creatorBadge: user.isCreator ? (user.creatorBadge || "") : "",
           matchedContentCount: rankedResults.filter(item => item.creatorId === String(user._id)).length,
           relevanceScore: match.score,
-          isFollowing: following.has(String(user.username).toLowerCase())
+          isFollowing: isFollowingCreator(user.username, req.user.following)
         };
       }).sort((a, b) => b.relevanceScore - a.relevanceScore || b.matchedContentCount - a.matchedContentCount).slice(0, 5);
     }
