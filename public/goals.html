@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a33">
+  <title>2Chat Goals</title>
+  <link rel="stylesheet" href="/css/goals.css">
+  <script defer src="/js/goals.js"></script>
+</head>
+<body>
+  <main class="goals-shell">
+    <header class="goals-header">
+      <a class="back-link" href="/home.html" aria-label="Back to 2Chat home">←</a>
+      <div><span class="eyebrow">YOUR NEXT CHAPTER</span><h1>2Chat Goals</h1></div>
+      <span class="header-mark" aria-hidden="true">2C</span>
+    </header>
+
+    <section class="intro-card">
+      <div class="intro-copy">
+        <span class="eyebrow light">MAKE PROGRESS, TOGETHER</span>
+        <h2>Turn what matters to you into a plan.</h2>
+        <p>Choose a goal, break it into small steps, and track the progress you make.</p>
+      </div>
+      <div class="orbit-art" aria-hidden="true"><span>✦</span><i></i><b></b></div>
+    </section>
+
+    <section class="goal-toolbar">
+      <div><span class="eyebrow">YOUR JOURNEY</span><h2>My goals</h2></div>
+      <button class="primary-button" id="openCreateGoal" type="button">＋ New goal</button>
+    </section>
+
+    <div class="filter-row" role="group" aria-label="Filter goals">
+      <button class="filter-chip active" data-filter="all" type="button">All</button>
+      <button class="filter-chip" data-filter="active" type="button">In progress</button>
+      <button class="filter-chip" data-filter="paused" type="button">Paused</button>
+      <button class="filter-chip" data-filter="completed" type="button">Completed</button>
+    </div>
+
+    <section id="goalsList" class="goals-list" aria-live="polite">
+      <div class="loading-card"><span class="spinner"></span><p>Loading your goals…</p></div>
+    </section>
+
+    <p class="privacy-note"><span aria-hidden="true">◈</span> New goals are private by default. You control what you share.</p>
+  </main>
+
+  <dialog id="goalDialog" class="goal-dialog">
+    <form id="goalForm" method="dialog">
+      <div class="dialog-heading"><div><span class="eyebrow">START SMALL, GO FAR</span><h2>Create a goal</h2></div><button class="icon-button" id="closeGoalDialog" type="button" aria-label="Close">×</button></div>
+      <label for="goalCategory">What do you want to focus on?</label>
+      <div class="category-grid">
+        <label class="category-option"><input type="radio" name="category" value="learn_skill" checked><span>✧</span><b>Learn a skill</b></label>
+        <label class="category-option"><input type="radio" name="category" value="grow_business"><span>↗</span><b>Grow a business</b></label>
+        <label class="category-option"><input type="radio" name="category" value="learn_english"><span>文</span><b>Learn English</b></label>
+        <label class="category-option"><input type="radio" name="category" value="become_creator"><span>◉</span><b>Become a creator</b></label>
+        <label class="category-option"><input type="radio" name="category" value="fitness"><span>⌁</span><b>Health & fitness</b></label>
+        <label class="category-option"><input type="radio" name="category" value="career"><span>▤</span><b>Career growth</b></label>
+        <label class="category-option"><input type="radio" name="category" value="personal_growth"><span>✦</span><b>Personal growth</b></label>
+        <label class="category-option"><input type="radio" name="category" value="other"><span>＋</span><b>Something else</b></label>
+      </div>
+      <label for="goalTitle">Give your goal a clear name</label>
+      <input id="goalTitle" name="title" maxlength="80" minlength="3" placeholder="e.g. Launch my online store" required>
+      <label for="goalDescription">Why does this matter? <small>Optional</small></label>
+      <textarea id="goalDescription" name="description" maxlength="500" rows="3" placeholder="Write a little about what you want to achieve…"></textarea>
+      <label for="goalTargetDate">Target date <small>Optional</small></label>
+      <input id="goalTargetDate" name="targetDate" type="date">
+      <button class="primary-button submit-goal" id="saveGoalButton" type="submit">Create my goal <span>→</span></button>
+      <p class="form-error" id="goalFormError" role="alert"></p>
+    </form>
+  </dialog>
+
+  <dialog id="milestoneDialog" class="goal-dialog compact-dialog">
+    <form id="milestoneForm" method="dialog">
+      <div class="dialog-heading"><div><span class="eyebrow">ONE STEP AT A TIME</span><h2>Add a milestone</h2></div><button class="icon-button" id="closeMilestoneDialog" type="button" aria-label="Close">×</button></div>
+      <label for="milestoneTitle">What is the next step?</label>
+      <input id="milestoneTitle" maxlength="120" minlength="2" placeholder="e.g. Research my first 3 products" required>
+      <label for="milestoneDescription">A little detail <small>Optional</small></label>
+      <textarea id="milestoneDescription" maxlength="300" rows="2" placeholder="What does completing this step look like?"></textarea>
+      <p class="form-error" id="milestoneFormError" role="alert"></p>
+      <button class="primary-button submit-goal" type="submit">Add step <span>→</span></button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="goalsToast" role="status" aria-live="polite"></div>
+</body>
+</html>
