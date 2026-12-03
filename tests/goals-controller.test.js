@@ -304,3 +304,38 @@ test("rejects malformed goal identifiers", async () => {
 
   assert.equal(response.statusCode, 400);
 });
+
+
+test("saves an approved public item to the owner's private goal shelf", async () => {
+  const { controller, goals, resources } = createHarness();
+  await controller.createGoal({
+    user: { _id: OWNER_A },
+    body: { category: "learn_skill", title: "Learn web development" }
+  }, makeResponse());
+  const response = makeResponse();
+  await controller.saveGoalResource({
+    user: { _id: OWNER_A },
+    params: { goalId: goals[0]._id },
+    body: { contentType: "post", contentId: "cccccccccccccccccccccccc" }
+  }, response);
+  assert.equal(response.statusCode, 201);
+  assert.equal(resources.length, 1);
+  assert.equal(String(resources[0].owner), OWNER_A);
+  assert.equal(String(resources[0].goal), String(goals[0]._id));
+});
+
+test("prevents a user from saving content to another owner's goal", async () => {
+  const { controller, goals, resources } = createHarness();
+  await controller.createGoal({
+    user: { _id: OWNER_B },
+    body: { category: "career", title: "Find a new job" }
+  }, makeResponse());
+  const response = makeResponse();
+  await controller.saveGoalResource({
+    user: { _id: OWNER_A },
+    params: { goalId: goals[0]._id },
+    body: { contentType: "short", contentId: "cccccccccccccccccccccccc" }
+  }, response);
+  assert.equal(response.statusCode, 404);
+  assert.equal(resources.length, 0);
+});
