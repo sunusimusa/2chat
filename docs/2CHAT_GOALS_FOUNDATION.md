@@ -15,6 +15,9 @@ This branch adds an isolated Goals feature foundation. It does not modify the ex
 - `public/css/goals.css`: isolated page styling.
 - `public/js/goals.js`: isolated client behavior using the existing Bearer token in localStorage.
 - `docs/2CHAT_GOALS_FOUNDATION.md`: scope and integration notes.
+- `tests/goals-controller.test.js`: isolated controller regression tests using model mocks.
+- `.github/workflows/goals-controller-tests.yml`: syntax and controller test workflow.
+- `package.json`: additive `test:goals` script; existing scripts and dependencies are preserved.
 
 ## API
 All endpoints require the repository's existing `middleware/auth.js` Bearer-token middleware.
