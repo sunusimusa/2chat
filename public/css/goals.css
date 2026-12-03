@@ -59,3 +59,17 @@
 .goal-group-link strong{color:#35445e;font-size:11px;overflow-wrap:anywhere}
 .goal-group-link small{color:#78869c;font-size:9px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 .goal-join-group{flex:0 0 auto;padding:7px 10px;border:1px solid #dce5f6;border-radius:20px;background:#f5f8ff;color:#3f65b6;font-size:10px;font-weight:800}
+
+/* Privacy-gated Tavily web search in Goal discovery */
+.goal-external-search,.goal-external-results{margin-top:14px;padding:12px;border:1px solid #dfe7f7;border-radius:12px;background:#fff}
+.goal-external-search h4,.goal-external-results h4{margin:0 0 6px;color:#30476b;font-size:12px}
+.goal-external-search p,.goal-external-search>small{display:block;margin:0 0 9px;color:#77849b;font-size:10px;line-height:1.5}
+.goal-external-search form{display:grid;gap:9px}
+.goal-external-search input[type=search]{width:100%;min-height:40px;padding:9px 11px;border:1px solid #dfe5ef;border-radius:9px;font:inherit;font-size:11px}
+.goal-external-search label{display:flex;align-items:flex-start;gap:7px;color:#53627c;font-size:10px;line-height:1.5}
+.goal-external-search label input{margin:1px 0 0;flex:0 0 auto}
+.goal-external-search button{justify-self:start}
+.goal-external-result{padding:9px 0;border-top:1px solid #edf0f6}
+.goal-external-result>a{color:#315fbd;font-size:11px;font-weight:800;overflow-wrap:anywhere}
+.goal-external-result>small{display:block;margin-top:3px;color:#8994a6;font-size:9px}
+.goal-external-result p{margin:5px 0 0;color:#53627c;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
