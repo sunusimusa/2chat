@@ -1,6 +1,9 @@
 const mongoose = require("mongoose");
 const Goal = require("../models/Goal");
 const GoalMilestone = require("../models/GoalMilestone");
+const Post = require("../models/Post");
+const ShortVideo = require("../models/ShortVideo");
+const { detectGoalLanguage, buildGoalSearchTerms } = require("../utils/goalIntentMatcher");
 
 const CATEGORIES = new Set([
   "learn_skill", "grow_business", "learn_english", "become_creator",
@@ -210,5 +213,72 @@ exports.toggleMilestone = async (req, res) => {
   } catch (error) {
     console.error("GOAL MILESTONE UPDATE ERROR:", error.message);
     return fail(res, 500, "Unable to update this milestone.");
+  }
+};
+
+ 
+// Discover approved public Posts and Shorts relevant to a member's own goal.
+// Goal data remains private; only the authenticated owner's goal is read.
+exports.discoverGoalContent = async (req, res) => {
+  try {
+    if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
+    const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id }).lean();
+    if (!goal) return fail(res, 404, "Goal not found.");
+
+    const milestones = await GoalMilestone.find({
+      goal: goal._id, owner: req.user._id
+    }).sort({ order: 1, createdAt: 1 }).select("title description").lean();
+
+    const intentText = [
+      goal.title,
+      goal.description,
+      ...milestones.flatMap(item => [item.title, item.description || ""])
+    ].filter(Boolean).join(" ");
+    const language = detectGoalLanguage(intentText);
+    const terms = buildGoalSearchTerms(intentText, goal.category);
+    const regexes = terms.map(term => new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"));
+    const textQuery = regexes.length ? { $or: [
+      ...regexes.map(regex => ({ text: regex })),
+      ...regexes.map(regex => ({ caption: regex })),
+      ...regexes.map(regex => ({ hashtags: regex }))
+    ] } : {};
+
+    const [posts, shorts] = await Promise.all([
+      Post.find({
+        moderationStatus: "approved",
+        isRemoved: { $ne: true },
+        ...textQuery
+      }).select("username avatar text image video createdAt").sort({ createdAt: -1 }).limit(8).lean(),
+      ShortVideo.find({
+        moderationStatus: "approved",
+        ...textQuery
+      }).select("username avatar caption category hashtags video createdAt").sort({ createdAt: -1 }).limit(8).lean()
+    ]);
+
+    const postItems = posts.map(item => ({
+      id: String(item._id), type: "post", username: item.username || "2Chat user",
+      avatar: item.avatar || "", text: item.text || "", image: item.image || "",
+      video: item.video || "", createdAt: item.createdAt
+    }));
+    const shortItems = shorts.map(item => ({
+      id: String(item._id), type: "short", username: item.username || "2Chat creator",
+      avatar: item.avatar || "", text: item.caption || "", video: item.video || "",
+      category: item.category || "general", hashtags: item.hashtags || [],
+      createdAt: item.createdAt
+    }));
+
+    return res.json({
+      success: true,
+      language,
+      category: goal.category,
+      searchTerms: terms.slice(0, 12),
+      results: [...postItems, ...shortItems].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 12),
+      message: language === "ha"
+        ? "Mun fahimci burinka ta hanyar kalmomin Hausa da Turanci. Ga abubuwan da suka dace da shi."
+        : "We matched your goal with relevant approved Posts and Shorts."
+    });
+  } catch (error) {
+    console.error("GOAL DISCOVERY ERROR:", error.message);
+    return fail(res, 500, "Unable to find content for this goal.");
   }
 };
