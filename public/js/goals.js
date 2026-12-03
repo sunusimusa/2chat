@@ -60,11 +60,11 @@
   function cleanExternalSnippet(value, maxLength = 420) {
     return String(value ?? "")
       .replace(/<[^>]*>/g, " ")
-      .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '" '.trim())
+      .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
       .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-      .replace(/^\\s{0,3}#{1,6}\\s*/gm, "")
-      .replace(/\\*\\*(.*?)\\*\\*/g, "$1").replace(/__(.*?)__/g, "$1")
-      .replace(/\\s+/g, " ").trim().slice(0, maxLength).trim();
+      .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+      .replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1")
+      .replace(/\s+/g, " ").trim().slice(0, maxLength).trim();
   }
 
   function externalResultUrl(value) {
@@ -75,7 +75,7 @@
   function externalResultDomain(value, safeUrl) {
     const supplied = cleanExternalSnippet(value, 100);
     if (supplied) return supplied;
-    try { return new URL(safeUrl).hostname.replace(/^www\\./, ""); } catch { return "External source"; }
+    try { return new URL(safeUrl).hostname.replace(/^www\./, ""); } catch { return "External source"; }
   }
   function statusLabel(status) {
     return ({ active: "In progress", paused: "Paused", completed: "Completed", archived: "Archived" })[status] || status;
