@@ -1,7 +1,6 @@
 "use strict";
 
-// Extract explicitly labelled milestone lists from older/free-form goal descriptions.
-// Only text after a "Milestones:" label is considered; ordinary numbered prose is untouched.
+// Extract explicitly labelled milestone lists from goal descriptions.
 function parseGoalMilestones(description) {
   const text = String(description || "");
   const label = /\\bmilestones?\\s*:/i.exec(text);
@@ -11,19 +10,14 @@ function parseGoalMilestones(description) {
   const matches = [];
   let match;
   while ((match = marker.exec(list)) && matches.length < 30) {
-    matches.push({ index: marker.lastIndex, number: Number(match[1]) });
+    matches.push({ start: marker.lastIndex, markerStart: match.index });
   }
   if (!matches.length) return [];
-  const items = [];
-  for (let i = 0; i < matches.length; i++) {
-    const start = matches[i].index;
-    const end = i + 1 < matches.length
-      ? list.lastIndexOf(matches[i + 1].number + ".", matches[i + 1].index)
-      : list.length;
-    const title = list.slice(start, end).trim().replace(/[;,]+$/, "").trim();
-    if (title.length >= 2) items.push({ title: title.slice(0, 120), description: "" });
-  }
-  return items;
+  return matches.map((item, index) => {
+    const end = index + 1 < matches.length ? matches[index + 1].markerStart : list.length;
+    const title = list.slice(item.start, end).trim().replace(/[;,]+$/, "").trim();
+    return title.length >= 2 ? { title: title.slice(0, 120), description: "" } : null;
+  }).filter(Boolean);
 }
 
 module.exports = { parseGoalMilestones };
