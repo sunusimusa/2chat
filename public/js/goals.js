@@ -66,8 +66,8 @@
       <div class="milestone-list">
         ${milestones.map(item => {
           const done = Boolean(item.completedAt);
-          return `<div class="milestone-row ${done ? "done" : ""}">
-            <button class="milestone-toggle ${done ? "done" : ""}" type="button" data-action="toggle-milestone" data-goal="${goal._id}" data-milestone="${item._id}" aria-label="${done ? "Mark incomplete" : "Mark complete"}">${done ? "✓" : ""}</button>
+          return `<div class="milestone-row ${done ? 'done' : ''}">
+            <button class="milestone-toggle ${done ? 'done' : ''}" type="button" data-action="toggle-milestone" data-goal="${goal._id}" data-milestone="${item._id}" aria-label="${done ? 'Mark incomplete' : 'Mark complete'}">${done ? '✓' : ''}</button>
             <div><span class="milestone-title">${escapeHtml(item.title)}</span>${item.description ? `<span class="milestone-description">${escapeHtml(item.description)}</span>` : ""}</div>
           </div>`;
         }).join("")}
