@@ -57,6 +57,26 @@
     })[char]);
   }
 
+  function cleanExternalSnippet(value, maxLength = 420) {
+    return String(value ?? "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+      .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+      .replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1")
+      .replace(/\s+/g, " ").trim().slice(0, maxLength).trim();
+  }
+
+  function externalResultUrl(value) {
+    try { const url = new URL(String(value || "")); return url.protocol === "https:" ? url.href : ""; }
+    catch { return ""; }
+  }
+
+  function externalResultDomain(value, safeUrl) {
+    const supplied = cleanExternalSnippet(value, 100);
+    if (supplied) return supplied;
+    try { return new URL(safeUrl).hostname.replace(/^www\./, ""); } catch { return "External source"; }
+  }
   function statusLabel(status) {
     return ({ active: "In progress", paused: "Paused", completed: "Completed", archived: "Archived" })[status] || status;
   }
@@ -86,7 +106,15 @@
     const savedHtml = `<section class="goal-saved-shelf"><h4>${data.language === "ha" ? "Abubuwan da ka ajiye don wannan buri" : "Saved for this goal"} (${saved.length})</h4>${saved.map(item => `<article class="goal-saved-item"><strong>${escapeHtml(item.username)}</strong><p>${escapeHtml(item.text || "")}</p>${item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Saved post">` : ""}<button class="goal-remove-resource" type="button" data-action="remove-resource" data-goal="${escapeHtml(goalId)}" data-resource="${escapeHtml(item.id)}">${data.language === "ha" ? "Cire" : "Remove"}</button></article>`).join("")}</section>`;
     const external = state.externalSearches[goalId];
     const externalResults = external && Array.isArray(external.results) ? external.results : [];
-    const externalHtml = external ? `<section class="goal-external-results"><h4>${data.language === "ha" ? "Sakamakon binciken Internet" : "Web search results"}</h4>${externalResults.length ? externalResults.map(result => `<article class="goal-external-result"><a href="${escapeHtml(result.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(result.title)}</a><small>${escapeHtml(result.domain)}</small><p>${escapeHtml(result.snippet)}</p></article>`).join("") : `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba a samu sakamako ba." : "No web results found."}</p>`}</section>` : "";
+    const externalHtml = external ? '<section class="goal-external-results"><div class="goal-external-results-heading"><h4>' + (data.language === "ha" ? "Sakamakon binciken Internet" : "Web search results") + '</h4><span>' + externalResults.length + " " + (data.language === "ha" ? "sakamako" : "sources") + '</span></div><p class="goal-external-disclaimer">' + (data.language === "ha" ? "Waɗannan bayanai daga shafukan waje ne. Ka buɗe tushen ka tabbatar da muhimman bayanai kafin yanke shawara." : "These are excerpts from external websites, not verified facts. Open the original source and check important details before acting.") + '</p>' + (externalResults.length ? externalResults.map((result, index) => {
+      const url = externalResultUrl(result.url);
+      if (!url) return "";
+      const title = cleanExternalSnippet(result.title, 150) || externalResultDomain("", url);
+      const domain = externalResultDomain(result.domain, url);
+      const rawSnippet = String(result.snippet || "");
+      const snippet = cleanExternalSnippet(rawSnippet);
+      return '<article class="goal-external-result"><div class="goal-external-result-top"><span class="goal-external-result-number">' + (index + 1) + '</span><span class="goal-external-domain">' + escapeHtml(domain) + '</span></div><a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a>' + (snippet ? '<p>' + escapeHtml(snippet) + (rawSnippet.length > 420 ? "…" : "") + '</p>' : "") + '<a class="goal-external-open" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + (data.language === "ha" ? "Buɗe asalin shafi" : "Open original source") + " ↗</a></article>";
+    }).join("") : '<p class="goal-discovery-empty">' + (data.language === "ha" ? "Ba a samu ingantaccen sakamako ba." : "No valid web results were returned.") + '</p>') + '</section>' : "";
     const externalBusy = Boolean(state.externalBusy[goalId]);
     const externalForm = `<section class="goal-external-search"><h4>${data.language === "ha" ? "Bincika a Internet" : "Search the Internet"}</h4><p>${data.language === "ha" ? "Rubuta tambayar binciken da kanka. Ba za mu aika bayanan burinka kai tsaye ba." : "Write your own search query. Your goal details are not sent automatically."}</p><form data-action="external-search-form" data-goal="${escapeHtml(goalId)}"><input name="query" type="search" minlength="3" maxlength="400" placeholder="${data.language === "ha" ? "Me kake son bincikawa?" : "What do you want to search for?"}" required><label><input name="consent" type="checkbox" required> ${data.language === "ha" ? "Na yarda a aika wannan tambayar zuwa Tavily domin binciken yanar gizo." : "I agree to send this query to Tavily for web search."}</label><button class="subtle-button" type="submit" ${externalBusy ? "disabled" : ""}>${externalBusy ? (data.language === "ha" ? "Ana bincike..." : "Searching...") : (data.language === "ha" ? "Bincika a yanar gizo" : "Search web")}</button></form><small>${data.language === "ha" ? "Izini na wannan bincike ne kawai. Kada ka saka bayanan sirri." : "Consent applies to this search only. Do not include sensitive personal information."}</small></section>${externalHtml}`;
     return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${creatorHtml}${groupHtml}${actionHtml}<div class="goal-discovery-content"><h4>${data.language === "ha" ? "Abubuwan da za su taimaka" : "Helpful content"}</h4>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</div>${externalForm}${savedHtml}</section>`;
