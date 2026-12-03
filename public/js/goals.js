@@ -18,7 +18,11 @@
 
   function authHeaders(extra = {}) {
     const token = localStorage.getItem("token");
-    return { ...extra, ...(token ? { Authorization: "Bearer " + token } : {}) };
+    if (!token) {
+      location.href = "/login.html";
+      throw new Error("Please log in to view your goals.");
+    }
+    return { ...extra, Authorization: "Bearer " + token };
   }
 
   async function api(path = "", options = {}) {
