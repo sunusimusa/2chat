@@ -221,6 +221,7 @@ exports.discoverGoalContent = async (req, res) => {
     const Post = require("../models/Post");
     const ShortVideo = require("../models/ShortVideo");
     const { detectGoalLanguage, buildGoalSearchTerms } = require("../utils/goalIntentMatcher");
+    const { getGoalActionGuide } = require("../utils/goalActionGuide");
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
     const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
@@ -271,6 +272,7 @@ exports.discoverGoalContent = async (req, res) => {
       success: true,
       language,
       category: goal.category,
+      actionGuide: getGoalActionGuide(goal.category, language),
       searchTerms: terms.slice(0, 12),
       results: [...postItems, ...shortItems].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 12),
       message: language === "ha"
