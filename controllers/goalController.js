@@ -220,9 +220,11 @@ exports.discoverGoalContent = async (req, res) => {
   try {
     const Post = require("../models/Post");
     const ShortVideo = require("../models/ShortVideo");
+    const User = require("../models/User");
     const { detectGoalLanguage, buildGoalSearchTerms } = require("../utils/goalIntentMatcher");
     const { getGoalActionGuide } = require("../utils/goalActionGuide");
     const { rankGoalContent } = require("../utils/goalContentRanker");
+    const { buildGoalCreatorFilter, isFollowingCreator } = require("../utils/goalCreatorPolicy");
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
     const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
@@ -250,24 +252,53 @@ exports.discoverGoalContent = async (req, res) => {
         moderationStatus: "approved",
         isRemoved: { $ne: true },
         ...textQuery
-      }).select("username avatar text image video createdAt").sort({ createdAt: -1 }).limit(8).lean(),
+      }).select("userId username avatar text image video createdAt").sort({ createdAt: -1 }).limit(8).lean(),
       ShortVideo.find({
         moderationStatus: "approved",
         ...textQuery
-      }).select("username avatar caption category hashtags video createdAt").sort({ createdAt: -1 }).limit(8).lean()
+      }).select("userId username avatar caption category hashtags video createdAt").sort({ createdAt: -1 }).limit(8).lean()
     ]);
 
     const postItems = posts.map(item => ({
-      id: String(item._id), type: "post", username: item.username || "2Chat user",
+      id: String(item._id), creatorId: item.userId ? String(item.userId) : "", type: "post", username: item.username || "2Chat user",
       avatar: item.avatar || "", text: item.text || "", image: item.image || "",
       video: item.video || "", createdAt: item.createdAt
     }));
     const shortItems = shorts.map(item => ({
-      id: String(item._id), type: "short", username: item.username || "2Chat creator",
+      id: String(item._id), creatorId: item.userId ? String(item.userId) : "", type: "short", username: item.username || "2Chat creator",
       avatar: item.avatar || "", text: item.caption || "", video: item.video || "",
       category: item.category || "general", hashtags: item.hashtags || [],
       createdAt: item.createdAt
     }));
+
+    const rankedResults = rankGoalContent([...postItems, ...shortItems], terms, goal.category).slice(0, 12);
+    const creatorScores = new Map();
+    for (const item of rankedResults) {
+      if (!item.creatorId || item.creatorId === String(req.user._id)) continue;
+      const current = creatorScores.get(item.creatorId) || { score: 0 };
+      current.score += Number(item.relevanceScore) || 0;
+      creatorScores.set(item.creatorId, current);
+    }
+    const blockedIds = (req.user.blockedUsers || []).map(id => String(id));
+    const creatorIds = [...creatorScores.keys()].filter(id => !blockedIds.includes(id));
+    let creators = [];
+    if (creatorIds.length) {
+      const creatorUsers = await User.find(buildGoalCreatorFilter(creatorIds, req.user))
+        .select("username avatar bio isCreator creatorBadge");
+      creators = creatorUsers.map(user => {
+        const match = creatorScores.get(String(user._id)) || { score: 0 };
+        return {
+          username: user.username,
+          avatar: user.avatar || "",
+          bio: user.bio || "",
+          isCreator: Boolean(user.isCreator),
+          creatorBadge: user.isCreator ? (user.creatorBadge || "") : "",
+          matchedContentCount: rankedResults.filter(item => item.creatorId === String(user._id)).length,
+          relevanceScore: match.score,
+          isFollowing: isFollowingCreator(user.username, req.user.following)
+        };
+      }).sort((a, b) => b.relevanceScore - a.relevanceScore || b.matchedContentCount - a.matchedContentCount).slice(0, 5);
+    }
 
     return res.json({
       success: true,
@@ -275,11 +306,13 @@ exports.discoverGoalContent = async (req, res) => {
       category: goal.category,
       actionGuide: getGoalActionGuide(goal.category, language),
       searchTerms: terms.slice(0, 12),
-      results: rankGoalContent([...postItems, ...shortItems], terms, goal.category).slice(0, 12),
+      results: rankedResults.map(({ creatorId, ...item }) => item),
+      creators,
       message: language === "ha"
         ? "Mun fahimci burinka ta hanyar kalmomin Hausa da Turanci. Ga abubuwan da suka dace da shi."
         : "We matched your goal with relevant approved Posts and Shorts."
     });
+
   } catch (error) {
     console.error("GOAL DISCOVERY ERROR:", error.message);
     return fail(res, 500, "Unable to find content for this goal.");
