@@ -61,6 +61,12 @@
     return ({ active: "In progress", paused: "Paused", completed: "Completed", archived: "Archived" })[status] || status;
   }
 
+  async function loadSavedResources(goalId) {
+    const data = await api("/" + encodeURIComponent(goalId) + "/resources");
+    state.savedResources[String(goalId)] = data.resources || [];
+    return state.savedResources[String(goalId)];
+  }
+
   function renderDiscovery(goalId) {
     const data = state.discoveries[goalId];
     if (!data) return "";
@@ -261,6 +267,31 @@
     if (action === "create") return openGoalDialog();
     if (action === "reload") return loadGoals();
     if (action === "add-milestone") return openMilestoneDialog(goalId);
+    if (action === "save-resource") {
+      button.disabled = true;
+      try {
+        await api("/" + encodeURIComponent(goalId) + "/resources", {
+          method: "POST",
+          body: JSON.stringify({ contentType: button.dataset.type, contentId: button.dataset.content })
+        });
+        await loadSavedResources(goalId);
+        render();
+        toast(state.discoveries[String(goalId)]?.language === "ha" ? "An ajiye wannan abu a burinka." : "Saved to your goal.");
+      } catch (error) { toast(error.message); }
+      finally { button.disabled = false; }
+      return;
+    }
+    if (action === "remove-resource") {
+      button.disabled = true;
+      try {
+        await api("/" + encodeURIComponent(goalId) + "/resources/" + encodeURIComponent(button.dataset.resource), { method: "DELETE" });
+        await loadSavedResources(goalId);
+        render();
+        toast(state.discoveries[String(goalId)]?.language === "ha" ? "An cire daga burinka." : "Removed from your goal.");
+      } catch (error) { toast(error.message); }
+      finally { button.disabled = false; }
+      return;
+    }
     if (action === "discover") {
       const key = String(goalId);
       if (state.openDiscovery === key) { state.openDiscovery = null; render(); return; }
@@ -268,7 +299,7 @@
       if (state.discoveries[key]) { render(); return; }
       button.disabled = true;
       try {
-        const data = await api("/" + encodeURIComponent(goalId) + "/discover");
+        const [data] = await Promise.all([api("/" + encodeURIComponent(goalId) + "/discover"), loadSavedResources(key)]);
         state.discoveries[key] = data;
         render();
         toast(data.message || "Relevant content found.");
