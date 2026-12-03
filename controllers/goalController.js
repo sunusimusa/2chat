@@ -59,16 +59,25 @@ exports.createGoal = async (req, res) => {
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
       return fail(res, 400, "Invalid request body.");
     }
-    const category = String(req.body.category || "");
-    const title = String(req.body.title || "").trim();
-    const description = String(req.body.description || "").trim();
-    const visibility = String(req.body.visibility || "private");
+    if (typeof req.body.category !== "string" || typeof req.body.title !== "string") {
+      return fail(res, 400, "Goal category and title must be text.");
+    }
+    if (req.body.description !== undefined && typeof req.body.description !== "string") {
+      return fail(res, 400, "Goal description must be text.");
+    }
+    if (req.body.visibility !== undefined && typeof req.body.visibility !== "string") {
+      return fail(res, 400, "Goal visibility must be text.");
+    }
+    const category = req.body.category;
+    const title = req.body.title.trim();
+    const description = (req.body.description || "").trim();
+    const visibility = req.body.visibility || "private";
     if (visibility !== "private") return fail(res, 400, "Goals are private in this initial version.");
 
     if (!CATEGORIES.has(category)) return fail(res, 400, "Choose a valid goal category.");
     if (title.length < 3 || title.length > 80) return fail(res, 400, "Goal title must be between 3 and 80 characters.");
     if (description.length > 500) return fail(res, 400, "Goal description is too long.");
-    if (!["private", "followers", "public"].includes(visibility)) return fail(res, 400, "Choose a valid visibility.");
+    if (visibility !== "private") return fail(res, 400, "Goals are private in this initial version.");
 
     let targetDate = null;
     if (req.body.targetDate) {
@@ -103,21 +112,23 @@ exports.updateGoal = async (req, res) => {
       const value = req.body[key];
 
       if (key === "title") {
-        const title = String(value || "").trim();
+        if (typeof value !== "string") return fail(res, 400, "Goal title must be text.");
+        const title = value.trim();
         if (title.length < 3 || title.length > 80) return fail(res, 400, "Goal title must be between 3 and 80 characters.");
         goal.title = title;
       } else if (key === "description") {
-        const description = String(value || "").trim();
+        if (typeof value !== "string") return fail(res, 400, "Goal description must be text.");
+        const description = value.trim();
         if (description.length > 500) return fail(res, 400, "Goal description is too long.");
         goal.description = description;
       } else if (key === "category") {
-        if (!CATEGORIES.has(value)) return fail(res, 400, "Choose a valid goal category.");
+        if (typeof value !== "string" || !CATEGORIES.has(value)) return fail(res, 400, "Choose a valid goal category.");
         goal.category = value;
       } else if (key === "visibility") {
-        if (value !== "private") return fail(res, 400, "Goals are private in this initial version.");
+        if (typeof value !== "string" || value !== "private") return fail(res, 400, "Goals are private in this initial version.");
         goal.visibility = "private";
       } else if (key === "status") {
-        if (!["active", "paused", "completed", "archived"].includes(value)) return fail(res, 400, "Choose a valid goal status.");
+        if (typeof value !== "string" || !["active", "paused", "completed", "archived"].includes(value)) return fail(res, 400, "Choose a valid goal status.");
         goal.status = value;
         goal.completedAt = value === "completed" ? new Date() : null;
       } else if (key === "targetDate") {
@@ -157,8 +168,10 @@ exports.addMilestone = async (req, res) => {
       return fail(res, 400, "Invalid request body.");
     }
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
-    const title = String(req.body.title || "").trim();
-    const description = String(req.body.description || "").trim();
+    if (typeof req.body.title !== "string") return fail(res, 400, "Milestone title must be text.");
+    if (req.body.description !== undefined && typeof req.body.description !== "string") return fail(res, 400, "Milestone description must be text.");
+    const title = req.body.title.trim();
+    const description = (req.body.description || "").trim();
     if (title.length < 2 || title.length > 120) return fail(res, 400, "Milestone title must be between 2 and 120 characters.");
     if (description.length > 300) return fail(res, 400, "Milestone description is too long.");
 
