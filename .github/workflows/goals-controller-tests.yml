@@ -12,6 +12,18 @@ on:
       - "models/Goal.js"
       - "models/GoalMilestone.js"
       - "models/GoalResource.js"
+      - "public/js/goals.js"
+      - "public/css/goals.css"
+      - "utils/goalIntentMatcher.js"
+      - "utils/goalActionGuide.js"
+      - "utils/goalContentRanker.js"
+      - "utils/goalCreatorPolicy.js"
+      - "utils/goalGroupPolicy.js"
+      - "tests/goal-intent-matcher.test.js"
+      - "tests/goal-action-guide.test.js"
+      - "tests/goal-content-ranker.test.js"
+      - "tests/goal-creator-policy.test.js"
+      - "tests/goal-group-policy.test.js"
   pull_request:
     branches: [main]
     paths:
@@ -47,6 +59,11 @@ jobs:
           node --check models/Goal.js
           node --check models/GoalMilestone.js
           node --check models/GoalResource.js
+          node --check utils/goalIntentMatcher.js
+          node --check utils/goalActionGuide.js
+          node --check utils/goalContentRanker.js
+          node --check utils/goalCreatorPolicy.js
+          node --check utils/goalGroupPolicy.js
           node --check public/js/goals.js
           node --check tests/goals-controller.test.js
 
