@@ -13,7 +13,8 @@ This branch adds an isolated Goals feature foundation. It does not modify the ex
 - `routes/goalRoutes.js`: authenticated API routes.
 - `public/goals.html`: standalone responsive page.
 - `public/css/goals.css`: isolated page styling.
-- `public/js/goals.js`: isolated client behavior using the existing Bearer token in localStorage, bilingual category hints, and discovery previews.\n- `utils/goalIntentMatcher.js`: Hausa/English normalization and keyword/synonym expansion (deterministic; no external AI service).
+- `public/js/goals.js`: isolated client behavior using the existing Bearer token in localStorage, bilingual category hints, and discovery previews.
+- `utils/goalIntentMatcher.js`: Hausa/English normalization and keyword/synonym expansion (deterministic; no external AI service).
 - `docs/2CHAT_GOALS_FOUNDATION.md`: scope and integration notes.
 - `tests/goals-controller.test.js`: isolated controller regression tests using model mocks.
 - `.github/workflows/goals-controller-tests.yml`: syntax and controller test workflow.
@@ -27,7 +28,8 @@ All endpoints require the repository's existing `middleware/auth.js` Bearer-toke
 - `PATCH /api/goals/:goalId` — update goal metadata/status.
 - `DELETE /api/goals/:goalId` — delete a goal and its milestones.
 - `POST /api/goals/:goalId/milestones` — add a step.
-- `PATCH /api/goals/:goalId/milestones/:milestoneId/toggle` — toggle step completion.\n- `GET /api/goals/:goalId/discover` — find approved public Posts and Shorts relevant to the authenticated owner's goal.
+- `PATCH /api/goals/:goalId/milestones/:milestoneId/toggle` — toggle step completion.
+- `GET /api/goals/:goalId/discover` — find approved public Posts and Shorts relevant to the authenticated owner's goal.
 
 Initial-version constraints:
 - Goals are private only; public/follower visibility is not enabled.
