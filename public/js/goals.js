@@ -14,7 +14,7 @@
   };
 
   const $ = id => document.getElementById(id);
-  const state = { goals: [], filter: "all", activeGoalId: null, busy: false };
+  const state = { goals: [], filter: "all", activeGoalId: null, busy: false, discoveries: {}, openDiscovery: null };
 
   function authHeaders(extra = {}) {
     const token = localStorage.getItem("token");
@@ -61,6 +61,18 @@
     return ({ active: "In progress", paused: "Paused", completed: "Completed", archived: "Archived" })[status] || status;
   }
 
+  function renderDiscovery(goalId) {
+    const data = state.discoveries[goalId];
+    if (!data) return "";
+    const results = Array.isArray(data.results) ? data.results : [];
+    const items = results.map(item => {
+      const media = item.video ? `<video class="goal-result-video" controls playsinline preload="metadata" src="${escapeHtml(item.video)}"></video>` : item.image ? `<img class="goal-result-image" loading="lazy" src="${escapeHtml(item.image)}" alt="Post image">` : "";
+      const tags = Array.isArray(item.hashtags) && item.hashtags.length ? `<small>${escapeHtml(item.hashtags.slice(0, 5).map(tag => "#" + tag).join(" "))}</small>` : "";
+      return `<article class="goal-result-item"><div class="goal-result-byline"><strong>${escapeHtml(item.username)}</strong><span>${item.type === "short" ? "Short" : "Post"}</span></div>${item.text ? `<p>${escapeHtml(item.text)}</p>` : ""}${media}${tags}</article>`;
+    }).join("");
+    return `<section class="goal-discovery-panel"><p class="goal-discovery-message">${escapeHtml(data.message || "")}</p>${items || `<p class="goal-discovery-empty">${data.language === "ha" ? "Ba mu sami post ko Short da ya dace ba tukuna. Gwada ƙara ƙarin bayani ko milestones." : "No matching Posts or Shorts found yet. Add more detail or milestones and try again."}</p>`}</section>`;
+  }
+
   function renderGoal(goal) {
     const category = CATEGORY[goal.category] || CATEGORY.other;
     const milestones = Array.isArray(goal.milestones) ? goal.milestones : [];
@@ -78,6 +90,7 @@
       </div>` : "";
 
     const canEdit = ["active", "paused"].includes(goal.status);
+    const isDiscoveryOpen = state.openDiscovery === String(goal._id);
     return `
       <article class="goal-card">
         <div class="goal-card-top">
@@ -166,6 +179,27 @@
     });
   });
 
+  // Offer bilingual category hints while users type a goal in Hausa or English.
+  function suggestCategoryFromText() {
+    const text = normalizeForIntent($("goalTitle").value + " " + $("goalDescription").value);
+    const groups = [
+      ["grow_business", ["kasuwanci", "sana", "tallace", "business", "shop", "store", "fara kasuwanci"]],
+      ["learn_english", ["turanci", "english", "ingilishi"]],
+      ["fitness", ["motsa jiki", "lafiya", "rage kiba", "fitness", "workout"]],
+      ["become_creator", ["bidiyo", "creator", "youtube", "tiktok", "content", "kirkira"]],
+      ["career", ["samu aiki", "aiki", "career", "job", "cv"]],
+      ["personal_growth", ["karfin gwiwa", "inganta kaina", "personal growth", "confidence"]],
+      ["learn_skill", ["koyon", "koyi", "coding", "programming", "website", "skill", "learn"]]
+    ];
+    const match = groups.find(([key, words]) => words.some(word => text.includes(normalizeForIntent(word))));
+    if (match) { const radio = document.querySelector(`input[name="category"][value="${match[0]}"]`); if (radio) radio.checked = true; }
+  }
+  function normalizeForIntent(value) {
+    return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  $("goalTitle").addEventListener("input", suggestCategoryFromText);
+  $("goalDescription").addEventListener("input", suggestCategoryFromText);
+
   $("goalForm").addEventListener("submit", async event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -223,6 +257,21 @@
     if (action === "create") return openGoalDialog();
     if (action === "reload") return loadGoals();
     if (action === "add-milestone") return openMilestoneDialog(goalId);
+    if (action === "discover") {
+      const key = String(goalId);
+      if (state.openDiscovery === key) { state.openDiscovery = null; render(); return; }
+      state.openDiscovery = key;
+      if (state.discoveries[key]) { render(); return; }
+      button.disabled = true;
+      try {
+        const data = await api("/" + encodeURIComponent(goalId) + "/discover");
+        state.discoveries[key] = data;
+        render();
+        toast(data.message || "Relevant content found.");
+      } catch (error) { toast(error.message); state.openDiscovery = null; }
+      finally { button.disabled = false; }
+      return;
+    }
 
     if (action === "delete" && !window.confirm("Delete this goal and all its steps? This cannot be undone.")) return;
     if (action === "complete" && !window.confirm("Mark this goal as completed?")) return;
