@@ -197,11 +197,11 @@
   function suggestCategoryFromText() {
     const text = normalizeForIntent($("goalTitle").value + " " + $("goalDescription").value);
     const groups = [
-      ["grow_business", ["kasuwanci", "sana", "tallace", "business", "shop", "store", "fara kasuwanci"]],
+      ["grow_business", ["kasuwanci", "sana", "tallace", "business", "shop", "store", "fara kasuwanci", "shago", "sayar", "kasuwa", "jari", "sayarda"]],
       ["learn_english", ["turanci", "english", "ingilishi"]],
-      ["fitness", ["motsa jiki", "lafiya", "rage kiba", "fitness", "workout"]],
-      ["become_creator", ["bidiyo", "creator", "youtube", "tiktok", "content", "kirkira"]],
-      ["career", ["samu aiki", "aiki", "career", "job", "cv"]],
+      ["fitness", ["motsa jiki", "lafiya", "rage kiba", "rage nauyi", "fitness", "workout"]],
+      ["become_creator", ["bidiyo", "creator", "youtube", "tiktok", "content", "kirkira", "yin bidiyo"]],
+      ["career", ["samu aiki", "neman aiki", "aiki", "career", "job", "cv"]],
       ["personal_growth", ["karfin gwiwa", "inganta kaina", "personal growth", "confidence"]],
       ["learn_skill", ["koyon", "koyi", "coding", "programming", "website", "skill", "learn"]]
     ];
