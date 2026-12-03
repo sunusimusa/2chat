@@ -298,7 +298,7 @@ exports.saveGoalResource = async (req, res) => {
     if (!["post", "short"].includes(contentType) || !validObjectId(contentId)) {
       return fail(res, 400, "Choose a valid public Post or Short.");
     }
-    const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id }).select("_id");
+    const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
 
     const contentModel = contentType === "post" ? Post : ShortVideo;
