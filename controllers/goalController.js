@@ -285,3 +285,95 @@ exports.discoverGoalContent = async (req, res) => {
     return fail(res, 500, "Unable to find content for this goal.");
   }
 };
+
+
+// Save public, approved Posts or Shorts to the signed-in owner's private Goal shelf.
+exports.saveGoalResource = async (req, res) => {
+  try {
+    const GoalResource = require("../models/GoalResource");
+    const Post = require("../models/Post");
+    const ShortVideo = require("../models/ShortVideo");
+    if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
+    const { contentType, contentId } = req.body || {};
+    if (!["post", "short"].includes(contentType) || !validObjectId(contentId)) {
+      return fail(res, 400, "Choose a valid public Post or Short.");
+    }
+    const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id }).select("_id");
+    if (!goal) return fail(res, 404, "Goal not found.");
+
+    const contentModel = contentType === "post" ? Post : ShortVideo;
+    const contentFilter = contentType === "post"
+      ? { _id: contentId, moderationStatus: "approved", isRemoved: { $ne: true } }
+      : { _id: contentId, moderationStatus: "approved" };
+    const content = await contentModel.findOne(contentFilter).select("_id");
+    if (!content) return fail(res, 404, "This content is no longer available.");
+
+    const resource = await GoalResource.findOneAndUpdate(
+      { owner: req.user._id, goal: goal._id, contentType, contentId },
+      { $setOnInsert: { owner: req.user._id, goal: goal._id, contentType, contentId } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return res.status(201).json({ success: true, resource, message: "Saved to your private Goal shelf." });
+  } catch (error) {
+    console.error("GOAL RESOURCE SAVE ERROR:", error.message);
+    return fail(res, 500, "Unable to save this content to your goal.");
+  }
+};
+
+exports.listGoalResources = async (req, res) => {
+  try {
+    const GoalResource = require("../models/GoalResource");
+    const Post = require("../models/Post");
+    const ShortVideo = require("../models/ShortVideo");
+    if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
+    const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id }).select("_id");
+    if (!goal) return fail(res, 404, "Goal not found.");
+
+    const resources = await GoalResource.find({ owner: req.user._id, goal: goal._id })
+      .sort({ createdAt: -1 }).lean();
+    const postIds = resources.filter(item => item.contentType === "post").map(item => item.contentId);
+    const shortIds = resources.filter(item => item.contentType === "short").map(item => item.contentId);
+    const [posts, shorts] = await Promise.all([
+      postIds.length ? Post.find({ _id: { $in: postIds }, moderationStatus: "approved", isRemoved: { $ne: true } })
+        .select("username avatar text image video createdAt").lean() : [],
+      shortIds.length ? ShortVideo.find({ _id: { $in: shortIds }, moderationStatus: "approved" })
+        .select("username avatar caption video category hashtags createdAt").lean() : []
+    ]);
+    const postMap = new Map(posts.map(item => [String(item._id), item]));
+    const shortMap = new Map(shorts.map(item => [String(item._id), item]));
+    const saved = resources.map(resource => {
+      const content = resource.contentType === "post" ? postMap.get(String(resource.contentId)) : shortMap.get(String(resource.contentId));
+      if (!content) return null;
+      return {
+        id: String(resource._id), contentId: String(resource.contentId), type: resource.contentType,
+        username: content.username || "2Chat user", avatar: content.avatar || "",
+        text: content.text || content.caption || "", image: content.image || "",
+        video: content.video || "", category: content.category || "",
+        hashtags: content.hashtags || [], savedAt: resource.createdAt
+      };
+    }).filter(Boolean);
+    return res.json({ success: true, resources: saved });
+  } catch (error) {
+    console.error("GOAL RESOURCE LIST ERROR:", error.message);
+    return fail(res, 500, "Unable to load saved goal resources.");
+  }
+};
+
+exports.deleteGoalResource = async (req, res) => {
+  try {
+    const GoalResource = require("../models/GoalResource");
+    if (!validObjectId(req.params.goalId) || !validObjectId(req.params.resourceId)) {
+      return fail(res, 400, "Invalid goal or resource ID.");
+    }
+    const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id }).select("_id");
+    if (!goal) return fail(res, 404, "Goal not found.");
+    const resource = await GoalResource.findOneAndDelete({
+      _id: req.params.resourceId, owner: req.user._id, goal: goal._id
+    });
+    if (!resource) return fail(res, 404, "Saved item not found.");
+    return res.json({ success: true, message: "Removed from your goal shelf." });
+  } catch (error) {
+    console.error("GOAL RESOURCE DELETE ERROR:", error.message);
+    return fail(res, 500, "Unable to remove this saved item.");
+  }
+};
