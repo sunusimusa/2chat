@@ -34,6 +34,19 @@ on:
       - "routes/goalRoutes.js"
       - "models/Goal.js"
       - "models/GoalMilestone.js"
+      - "models/GoalResource.js"
+      - "public/js/goals.js"
+      - "public/css/goals.css"
+      - "utils/goalIntentMatcher.js"
+      - "utils/goalActionGuide.js"
+      - "utils/goalContentRanker.js"
+      - "utils/goalCreatorPolicy.js"
+      - "utils/goalGroupPolicy.js"
+      - "tests/goal-intent-matcher.test.js"
+      - "tests/goal-action-guide.test.js"
+      - "tests/goal-content-ranker.test.js"
+      - "tests/goal-creator-policy.test.js"
+      - "tests/goal-group-policy.test.js"
 
 permissions:
   contents: read
