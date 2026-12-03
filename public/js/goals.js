@@ -203,7 +203,6 @@
     $("goalForm").reset();
     $("goalFormError").textContent = "";
     $("goalDialog").showModal();
-    $("goalTitle").focus();
   }
 
   function openMilestoneDialog(goalId) {
@@ -211,7 +210,6 @@
     $("milestoneForm").reset();
     $("milestoneFormError").textContent = "";
     $("milestoneDialog").showModal();
-    $("milestoneTitle").focus();
   }
 
   $("openCreateGoal").addEventListener("click", openGoalDialog);
