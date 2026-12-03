@@ -107,3 +107,58 @@
   .goal-external-result>a:not(.goal-external-open){font-size:12px}
   .goal-external-result p{-webkit-line-clamp:4}
 }
+
+/* Mobile dialog sizing and stable text entry */
+.goal-dialog{
+  box-sizing:border-box;
+  width:min(520px,calc(100% - 24px));
+  max-width:calc(100% - 24px);
+  max-height:calc(100vh - 32px);
+  max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin:auto;
+  padding:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-padding-block:18px;
+}
+.goal-dialog form{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  padding:clamp(16px,4vw,23px);
+}
+.goal-dialog input:not([type=radio]),
+.goal-dialog textarea{
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  scroll-margin-block:20px;
+  font-size:16px;
+}
+.goal-dialog textarea{
+  min-height:104px;
+  max-height:32vh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.goal-dialog .category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.goal-dialog .dialog-heading{position:sticky;top:-1px;z-index:2;padding:2px 0 10px;background:#fff}
+.goal-dialog button,.goal-dialog input,.goal-dialog textarea{touch-action:manipulation}
+@media(max-width:480px){
+  .goal-dialog{
+    width:calc(100% - 20px);
+    max-width:calc(100% - 20px);
+    max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border-radius:20px;
+  }
+  .goal-dialog form{padding:17px}
+  .dialog-heading{margin-bottom:14px}
+  .dialog-heading h2{font-size:21px}
+  .goal-dialog form>label{margin:13px 0 7px;line-height:1.45}
+  .category-grid{gap:7px}
+  .category-option{min-height:48px;padding:8px}
+}
