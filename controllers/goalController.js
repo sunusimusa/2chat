@@ -56,6 +56,9 @@ exports.listMyGoals = async (req, res) => {
 
 exports.createGoal = async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return fail(res, 400, "Invalid request body.");
+    }
     const category = String(req.body.category || "");
     const title = String(req.body.title || "").trim();
     const description = String(req.body.description || "").trim();
@@ -72,6 +75,7 @@ exports.createGoal = async (req, res) => {
       if (Number.isNaN(targetDate.getTime())) return fail(res, 400, "Target date is invalid.");
     }
 
+    // Count first, then rely on an atomic per-owner cap check before create.
     const existingActive = await Goal.countDocuments({
       owner: req.user._id,
       status: { $in: ["active", "paused"] }
