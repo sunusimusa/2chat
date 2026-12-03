@@ -162,3 +162,65 @@
   .category-grid{gap:7px}
   .category-option{min-height:48px;padding:8px}
 }
+
+/* Goal discovery uses the same separate, white card rhythm as the Home feed */
+.goal-discovery-panel{
+  display:grid;
+  gap:12px;
+  margin-top:14px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+.goal-discovery-summary,
+.goal-discovery-content,
+.goal-external-search,
+.goal-external-results,
+.goal-action-guide,
+.goal-creators,
+.goal-related-groups,
+.goal-saved-shelf{
+  min-width:0;
+  margin:0;
+  padding:15px;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 5px 17px rgba(29,45,76,.045);
+}
+.goal-discovery-message{margin:0;color:#53627c;font-size:12px;line-height:1.6}
+.goal-discovery-content{display:grid;gap:10px;margin:0}
+.goal-discovery-content h4,
+.goal-action-guide h4,
+.goal-creators h4,
+.goal-related-groups h4,
+.goal-external-search h4,
+.goal-external-results h4,
+.goal-saved-shelf h4{margin:0 0 8px;color:#30476b;font-size:13px;font-weight:850}
+.goal-result-item{
+  margin:0;
+  padding:12px;
+  border:1px solid #edf0f5;
+  border-radius:13px;
+  background:#fff;
+}
+.goal-result-item+.goal-result-item{margin-top:2px}
+.goal-action-guide{margin:0;padding:15px}
+.goal-creators,.goal-related-groups{margin:0;padding:15px}
+.goal-external-search,.goal-external-results{margin:0;padding:15px}
+.goal-external-search form{gap:11px}
+.goal-external-search input[type=search]{box-sizing:border-box;min-width:0;width:100%;min-height:48px;padding:12px 13px;border-radius:12px;font-size:16px}
+.goal-external-search label{display:flex;align-items:flex-start;gap:9px;padding:5px 2px;font-size:12px;line-height:1.5;cursor:pointer}
+.goal-external-search label input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;min-width:20px;min-height:20px;margin:0;accent-color:var(--blue);cursor:pointer}
+.goal-external-search button{min-height:42px}
+.goal-external-results{display:grid;gap:10px}
+.goal-external-result{margin:0;padding:13px;border:1px solid #edf0f5;border-radius:13px;background:#fff}
+.goal-external-result+.goal-external-result{margin-top:0}
+.goal-saved-shelf{margin:0;padding:15px;border-top:1px solid var(--line)}
+.goal-saved-item{padding:12px 0;border-top:1px solid #edf0f5}
+@media(max-width:480px){
+  .goal-discovery-panel{gap:11px}
+  .goal-discovery-summary,.goal-discovery-content,.goal-external-search,.goal-external-results,.goal-action-guide,.goal-creators,.goal-related-groups,.goal-saved-shelf{padding:13px;border-radius:16px}
+  .goal-external-search input[type=search]{font-size:16px}
+}
