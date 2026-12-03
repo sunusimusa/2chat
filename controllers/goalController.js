@@ -270,13 +270,7 @@ exports.discoverGoalContent = async (req, res) => {
       createdAt: item.createdAt
     }));
 
-    return res.json({
-      success: true,
-      language,
-      category: goal.category,
-      actionGuide: getGoalActionGuide(goal.category, language),
-      searchTerms: terms.slice(0, 12),
-      results: const rankedResults = rankGoalContent([...postItems, ...shortItems], terms, goal.category).slice(0, 12);
+    const rankedResults = rankGoalContent([...postItems, ...shortItems], terms, goal.category).slice(0, 12);
     const creatorScores = new Map();
     for (const item of rankedResults) {
       if (!item.creatorId || item.creatorId === String(req.user._id)) continue;
@@ -308,11 +302,21 @@ exports.discoverGoalContent = async (req, res) => {
           isFollowing: following.has(String(user.username).toLowerCase())
         };
       }).sort((a, b) => b.relevanceScore - a.relevanceScore || b.matchedContentCount - a.matchedContentCount).slice(0, 5);
-    },
+    }
+
+    return res.json({
+      success: true,
+      language,
+      category: goal.category,
+      actionGuide: getGoalActionGuide(goal.category, language),
+      searchTerms: terms.slice(0, 12),
+      results: rankedResults.map(({ creatorId, ...item }) => item),
+      creators,
       message: language === "ha"
         ? "Mun fahimci burinka ta hanyar kalmomin Hausa da Turanci. Ga abubuwan da suka dace da shi."
         : "We matched your goal with relevant approved Posts and Shorts."
     });
+
   } catch (error) {
     console.error("GOAL DISCOVERY ERROR:", error.message);
     return fail(res, 500, "Unable to find content for this goal.");
