@@ -94,6 +94,9 @@ const reportRoutes =
 const dataRewardRoutes =
     require("./routes/dataRewardRoutes");
 
+const goalRoutes =
+    require("./routes/goalRoutes");
+
 
 // =====================================================
 // MODELS
@@ -478,6 +481,11 @@ app.use(
 app.use(
     "/api/data-rewards",
     dataRewardRoutes
+);
+
+app.use(
+    "/api/goals",
+    goalRoutes
 );
 
 
