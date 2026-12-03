@@ -26,13 +26,15 @@ All endpoints require the repository's existing `middleware/auth.js` Bearer-toke
 - `POST /api/goals/:goalId/milestones` — add a step.
 - `PATCH /api/goals/:goalId/milestones/:milestoneId/toggle` — toggle step completion.
 
-Business constraints:
-- Maximum 5 active/paused goals per member.
+Initial-version constraints:
+- Goals are private only; public/follower visibility is not enabled.
 - Maximum 30 milestones per goal.
+- There is no artificial goal-count cap in this foundation; adding a hard quota safely requires a concurrency-aware quota design.
 - Goal titles: 3–80 characters; descriptions: up to 500.
 - Milestone titles: 2–120 characters; descriptions: up to 300.
 - Every query is scoped to the authenticated user.
 - New goals default to private visibility.
+- Goal ownership is enforced on every read/write query.
 
 ## Integration intentionally not performed
 To protect the current Play Store testing build, `server.js` has not been modified to mount `goalRoutes`. The production server will not load or expose these API endpoints until a later, reviewed integration change. The static page is accessible as `/goals.html` when served from the existing public directory, but it is not linked from Home, the side menu, or bottom navigation.
