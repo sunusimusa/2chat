@@ -124,8 +124,10 @@
           ${goal.status === "active" ? `<button class="subtle-button" type="button" data-action="pause" data-goal="${goal._id}">Pause</button>` : ""}
           ${goal.status === "paused" ? `<button class="subtle-button" type="button" data-action="resume" data-goal="${goal._id}">Resume</button>` : ""}
           ${goal.status !== "completed" && goal.status !== "archived" ? `<button class="subtle-button" type="button" data-action="complete" data-goal="${goal._id}">Mark complete</button>` : ""}
+          <button class="subtle-button discovery-button" type="button" data-action="discover" data-goal="${goal._id}">Find help / Nemo taimako</button>
           <button class="subtle-button danger" type="button" data-action="delete" data-goal="${goal._id}">Delete</button>
         </div>
+        ${isDiscoveryOpen ? renderDiscovery(String(goal._id)) : ""}
       </article>`;
   }
 
