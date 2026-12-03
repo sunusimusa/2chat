@@ -62,9 +62,9 @@
       .replace(/<[^>]*>/g, " ")
       .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
       .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-      .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+      .replace(/(^|\s)#{1,6}\s*/g, "$1")
       .replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1")
-      .replace(/\s+/g, " ").trim().slice(0, maxLength).trim();
+      .replace(/\s*\[\.\.\.\]\s*/g, " … ").replace(/\s+/g, " ").trim().slice(0, maxLength).trim();
   }
 
   function externalResultUrl(value) {
