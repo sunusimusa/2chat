@@ -222,7 +222,7 @@ exports.toggleMilestone = async (req, res) => {
 exports.discoverGoalContent = async (req, res) => {
   try {
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
-    const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id }).lean();
+    const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
 
     const milestones = await GoalMilestone.find({
