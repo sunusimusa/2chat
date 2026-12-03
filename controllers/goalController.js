@@ -1,9 +1,6 @@
 const mongoose = require("mongoose");
 const Goal = require("../models/Goal");
 const GoalMilestone = require("../models/GoalMilestone");
-const Post = require("../models/Post");
-const ShortVideo = require("../models/ShortVideo");
-const { detectGoalLanguage, buildGoalSearchTerms } = require("../utils/goalIntentMatcher");
 
 const CATEGORIES = new Set([
   "learn_skill", "grow_business", "learn_english", "become_creator",
@@ -221,6 +218,9 @@ exports.toggleMilestone = async (req, res) => {
 // Goal data remains private; only the authenticated owner's goal is read.
 exports.discoverGoalContent = async (req, res) => {
   try {
+    const Post = require("../models/Post");
+    const ShortVideo = require("../models/ShortVideo");
+    const { detectGoalLanguage, buildGoalSearchTerms } = require("../utils/goalIntentMatcher");
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
     const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
