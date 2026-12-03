@@ -220,11 +220,13 @@ exports.discoverGoalContent = async (req, res) => {
   try {
     const Post = require("../models/Post");
     const ShortVideo = require("../models/ShortVideo");
+    const Group = require("../models/Group");
     const User = require("../models/User");
     const { detectGoalLanguage, buildGoalSearchTerms } = require("../utils/goalIntentMatcher");
     const { getGoalActionGuide } = require("../utils/goalActionGuide");
-    const { rankGoalContent } = require("../utils/goalContentRanker");
+    const { rankGoalContent, scoreGoalContent } = require("../utils/goalContentRanker");
     const { buildGoalCreatorFilter, isFollowingCreator } = require("../utils/goalCreatorPolicy");
+    const { isSafePublicGoalGroup } = require("../utils/goalGroupPolicy");
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
     const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
@@ -300,6 +302,38 @@ exports.discoverGoalContent = async (req, res) => {
       }).sort((a, b) => b.relevanceScore - a.relevanceScore || b.matchedContentCount - a.matchedContentCount).slice(0, 5);
     }
 
+    const publicGroups = await Group.find({ privacy: "public" })
+      .sort({ createdAt: -1 }).limit(80)
+      .select("name description avatar owner members memberCount privacy").lean();
+    const blockedIdsForGroups = (req.user.blockedUsers || []).map(id => String(id));
+    const memberNames = [...new Set(publicGroups.flatMap(group => group.members || []))].slice(0, 1500);
+    const ownerNames = [...new Set(publicGroups.map(group => group.owner).filter(Boolean))];
+    const [blockedUsers, ownersWhoBlockedMe, membersWhoBlockedMe] = await Promise.all([
+      blockedIdsForGroups.length ? User.find({ _id: { $in: blockedIdsForGroups } }).select("username").lean() : [],
+      ownerNames.length ? User.find({ username: { $in: ownerNames }, blockedUsers: req.user._id }).select("username").lean() : [],
+      memberNames.length ? User.find({ username: { $in: memberNames }, blockedUsers: req.user._id }).select("username").lean() : []
+    ]);
+    const blockedNames = new Set(blockedUsers.map(user => String(user.username).toLowerCase()));
+    const ownerBlockNames = new Set(ownersWhoBlockedMe.map(user => String(user.username).toLowerCase()));
+    const memberBlockNames = new Set(membersWhoBlockedMe.map(user => String(user.username).toLowerCase()));
+    const groups = publicGroups.filter(group =>
+      isSafePublicGoalGroup(group, blockedNames, ownerBlockNames, memberBlockNames)
+    ).map(group => {
+      const relevance = scoreGoalContent({ text: [group.name, group.description].filter(Boolean).join(" ") }, terms, "");
+      return {
+        id: String(group._id),
+        name: group.name,
+        description: group.description || "",
+        avatar: group.avatar || "",
+        owner: group.owner || "",
+        memberCount: Number(group.memberCount) || (group.members || []).length,
+        isMember: (group.members || []).includes(req.user.username),
+        relevanceScore: relevance.score
+      };
+    }).filter(group => group.relevanceScore > 0)
+      .sort((a, b) => b.relevanceScore - a.relevanceScore || b.memberCount - a.memberCount)
+      .slice(0, 5);
+
     return res.json({
       success: true,
       language,
@@ -308,6 +342,7 @@ exports.discoverGoalContent = async (req, res) => {
       searchTerms: terms.slice(0, 12),
       results: rankedResults.map(({ creatorId, ...item }) => item),
       creators,
+      groups,
       message: language === "ha"
         ? "Mun fahimci burinka ta hanyar kalmomin Hausa da Turanci. Ga abubuwan da suka dace da shi."
         : "We matched your goal with relevant approved Posts and Shorts."
