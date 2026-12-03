@@ -1989,7 +1989,7 @@ html, body { background:#efeae2; color:#111b21; }
 /* Voice-note avatar microphone badge and listened-state colors */
 .voice-avatar-wrap{position:relative!important;display:inline-flex!important;flex:0 0 44px!important;width:44px!important;height:44px!important;align-items:center!important;justify-content:center!important}
 .voice-message-bubble .voice-avatar-wrap .voice-sender-avatar{width:44px!important;height:44px!important;flex:0 0 44px!important;max-width:44px!important}
-.voice-avatar-mic{position:absolute!important;right:-2px!important;bottom:-2px!important;width:16px!important;height:16px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:2px solid #fff!important;border-radius:50%!important;background:#25d366!important;color:#fff!important;font-size:8px!important;line-height:1!important;z-index:2!important}
+.voice-avatar-mic{position:absolute!important;right:-2px!important;bottom:-2px!important;width:16px!important;height:16px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:2px solid #fff!important;border-radius:50%!important;background:#e5e7eb!important;color:#6b7280!important;font-size:8px!important;line-height:1!important;z-index:2!important}
 .voice-player.voice-listening .voice-wave>span,.voice-player.voice-played .voice-wave>span{background:#168c61!important}
 .voice-player.voice-listening .voice-progress{background:rgba(22,140,97,.30)!important}
 .voice-player.voice-played .voice-progress{background:rgba(22,140,97,.16)!important}
@@ -2055,4 +2055,4 @@ html, body { background:#efeae2; color:#111b21; }
 .voice-message-bubble.voice-played .voice-avatar-mic,
 .voice-message-bubble.voice-played .message-status i,
 .voice-message-bubble .message-status i.voice-listened-status{color:#00b7ff!important}
-.voice-message-bubble.voice-played .voice-avatar-mic{background:rgba(255,255,255,.92)!important}
+.voice-message-bubble.voice-played .voice-avatar-mic{background:rgba(255,255,255,.92)!important;color:#00b7ff!important}
