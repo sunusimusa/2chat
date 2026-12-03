@@ -1604,6 +1604,22 @@ socket.on(
                 return;
             }
 
+            // Persist read receipts for newly delivered messages as well as
+            // messages marked seen when the chat history is first loaded.
+            await Message.updateOne(
+                {
+                    _id: message._id,
+                    receiver: socket.username,
+                    sender: data.sender
+                },
+                {
+                    $set: {
+                        seen: true,
+                        seenAt: message.seenAt || new Date()
+                    }
+                }
+            );
+
             io
                 .to(message.sender)
                 .emit(
