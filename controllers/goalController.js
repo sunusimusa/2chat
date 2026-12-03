@@ -226,6 +226,7 @@ exports.discoverGoalContent = async (req, res) => {
     const { getGoalActionGuide } = require("../utils/goalActionGuide");
     const { rankGoalContent, scoreGoalContent } = require("../utils/goalContentRanker");
     const { buildGoalCreatorFilter, isFollowingCreator } = require("../utils/goalCreatorPolicy");
+    const { isSafePublicGoalGroup } = require("../utils/goalGroupPolicy");
     if (!validObjectId(req.params.goalId)) return fail(res, 400, "Invalid goal ID.");
     const goal = await Goal.findOne({ _id: req.params.goalId, owner: req.user._id });
     if (!goal) return fail(res, 404, "Goal not found.");
@@ -315,14 +316,9 @@ exports.discoverGoalContent = async (req, res) => {
     const blockedNames = new Set(blockedUsers.map(user => String(user.username).toLowerCase()));
     const ownerBlockNames = new Set(ownersWhoBlockedMe.map(user => String(user.username).toLowerCase()));
     const memberBlockNames = new Set(membersWhoBlockedMe.map(user => String(user.username).toLowerCase()));
-    const groups = publicGroups.filter(group => {
-      const ownerName = String(group.owner || "").toLowerCase();
-      if (blockedNames.has(ownerName) || ownerBlockNames.has(ownerName)) return false;
-      return !(group.members || []).some(name => {
-        const normalized = String(name).toLowerCase();
-        return blockedNames.has(normalized) || memberBlockNames.has(normalized);
-      });
-    }).map(group => {
+    const groups = publicGroups.filter(group =>
+      isSafePublicGoalGroup(group, blockedNames, ownerBlockNames, memberBlockNames)
+    ).map(group => {
       const relevance = scoreGoalContent({ text: [group.name, group.description].filter(Boolean).join(" ") }, terms, "");
       return {
         id: String(group._id),
