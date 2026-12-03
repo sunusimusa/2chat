@@ -123,6 +123,42 @@ video {
     transform: scale(.92);
 }
 
+/* Direct Goals shortcut in the Home header */
+.header-actions .header-goals-btn {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f0f2f5;
+    color: var(--text);
+    font-size: 18px;
+    text-decoration: none;
+    transition: .2s;
+}
+.header-actions .header-goals-btn:hover {
+    background: #e4e6eb;
+    color: var(--primary);
+}
+.header-actions .header-goals-btn:active {
+    transform: scale(.92);
+}
+
+@media (max-width: 380px) {
+    .app-header { padding: 0 9px; }
+    .header-actions { gap: 6px; }
+    .header-actions button,
+    .header-actions .header-goals-btn {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+        font-size: 16px;
+    }
+    .header-logo { font-size: 27px; }
+}
+
 /* =====================================================
    QUICK NAVIGATION
 ===================================================== */
