@@ -9,6 +9,7 @@ const goalResourceSchema = new mongoose.Schema({
   externalSnippet: { type: String, trim: true, maxlength: 600 },
   externalDomain: { type: String, trim: true, maxlength: 253 }
 }, { timestamps: true });
-goalResourceSchema.index({ owner: 1, goal: 1, contentType: 1, contentId: 1 }, { unique: true, partialFilterExpression: { contentType: { $in: ["post", "short"] } } });
+goalResourceSchema.index({ owner: 1, goal: 1, contentId: 1 }, { unique: true, partialFilterExpression: { contentType: "post" } });
+goalResourceSchema.index({ owner: 1, goal: 1, contentId: 1 }, { unique: true, partialFilterExpression: { contentType: "short" } });
 goalResourceSchema.index({ owner: 1, goal: 1, externalUrl: 1 }, { unique: true, partialFilterExpression: { contentType: "external" } });
 module.exports = mongoose.model("GoalResource", goalResourceSchema);
