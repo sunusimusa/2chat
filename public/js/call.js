@@ -595,10 +595,25 @@
         return null;
     }
 
-    // Bind the phone and call-history controls in the one-to-one chat header.
+    // Own both chat-header controls here so the call button has exactly one handler.
     const receiver = getCallQueryParam("user");
     const headerActions = document.querySelector(".chat-header .header-actions");
     if (receiver && headerActions) {
+        const callButton = document.getElementById("twochat-call-button");
+        if (callButton && callButton.dataset.callBound !== "true") {
+            callButton.dataset.callBound = "true";
+            callButton.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (typeof window.start2ChatVoiceCall !== "function") {
+                    console.error("2Chat voice call module did not initialize.");
+                    alert(window.twoChatCallInitError || "Voice calling could not initialize. Please refresh the page and try again.");
+                    return;
+                }
+                window.start2ChatVoiceCall(receiver);
+            });
+        }
+
         let historyLink = document.getElementById("twochat-call-history-button");
         if (!historyLink) {
             historyLink = document.createElement("button");
@@ -608,15 +623,13 @@
             historyLink.id = "twochat-call-history-button";
             historyLink.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i>';
             historyLink.className = "header-btn";
-            const callButton = document.getElementById("twochat-call-button");
-            if (callButton && callButton.parentNode === headerActions) {
-                headerActions.insertBefore(historyLink, callButton.nextSibling);
-            } else {
-                headerActions.appendChild(historyLink);
-            }
+            headerActions.insertBefore(historyLink, callButton && callButton.parentNode === headerActions ? callButton.nextSibling : headerActions.firstChild);
         }
-        historyLink.addEventListener("click", () => {
-            location.href = "/call-history.html";
-        });
+        if (historyLink.dataset.historyBound !== "true") {
+            historyLink.dataset.historyBound = "true";
+            historyLink.addEventListener("click", () => {
+                location.href = "/call-history.html";
+            });
+        }
     }
 })();
