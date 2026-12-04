@@ -494,6 +494,33 @@ video {
     gap: 12px;
 }
 
+.post-input-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.post-input-caret {
+    position: absolute;
+    top: 17px;
+    left: 26px;
+    width: 2px;
+    height: 21px;
+    border-radius: 2px;
+    background: #1877f2;
+    pointer-events: none;
+    animation: postInputCaretBlink 1s steps(2, start) infinite;
+}
+
+.post-input-wrap:has(#postText:focus) .post-input-caret,
+.post-input-wrap:has(#postText:not(:placeholder-shown)) .post-input-caret {
+    display: none;
+}
+
+@keyframes postInputCaretBlink {
+    to { visibility: hidden; }
+}
+
 .create-avatar {
     flex: none;
 
