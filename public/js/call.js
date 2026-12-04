@@ -88,8 +88,10 @@
         status.textContent = message || "";
         const initials = String(name || "2Chat").trim().split(/\\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
         avatar.textContent = initials || "2C";
-        const safeImage = typeof profileImage === "string" && (/^https?:\\/\\//i.test(profileImage) || profileImage.startsWith("/")) ? profileImage : "";
-        layer.style.backgroundImage = safeImage ? `url("${safeImage.replace(/["\\\\]/g, "")}")` : "none";
+        if (typeof profileImage === "string") {
+            const safeImage = (/^https?:\\/\\//i.test(profileImage) || profileImage.startsWith("/")) ? profileImage : "";
+            layer.style.backgroundImage = safeImage ? `url("${safeImage.replace(/["\\\\]/g, "")}")` : "none";
+        }
         actions.innerHTML = "";
         buttons.forEach(item => {
             const button = document.createElement("button");
