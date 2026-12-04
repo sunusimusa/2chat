@@ -194,6 +194,9 @@
             { icon: speakerEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>', text: "Speaker", label: speakerEnabled ? "Turn speaker off" : "Turn speaker on", active: speakerEnabled, action: () => {
                 speakerEnabled = !speakerEnabled;
                 remoteAudio.volume = speakerEnabled ? 1 : 0;
+                if (window.AndroidVoiceRecorder && typeof window.AndroidVoiceRecorder.setCallSpeakerphone === "function") {
+                    window.AndroidVoiceRecorder.setCallSpeakerphone(speakerEnabled);
+                }
                 showActiveCall("Call connected");
             }},
             { icon: '<i class="fa-solid fa-user-plus"></i>', text: "Add call", label: "Add another call", disabled: true },
@@ -365,6 +368,9 @@
         microphoneMuted = false;
         speakerEnabled = true;
         remoteAudio.volume = 1;
+        if (window.AndroidVoiceRecorder && typeof window.AndroidVoiceRecorder.setCallSpeakerphone === "function") {
+            window.AndroidVoiceRecorder.setCallSpeakerphone(false);
+        }
         layer.style.backgroundImage = "none";
         activeCallId = null;
         callState = "idle";
