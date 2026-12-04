@@ -503,7 +503,7 @@ video {
 .post-input-caret {
     position: absolute;
     top: 17px;
-    left: 26px;
+    left: 17px;
     width: 2px;
     height: 21px;
     border-radius: 2px;
@@ -557,7 +557,7 @@ video {
 
     resize: vertical;
 
-    padding: 15px 17px;
+    padding: 15px 17px 15px 26px;
 
     border: 1px solid transparent;
     outline: none;
