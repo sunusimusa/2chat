@@ -387,7 +387,18 @@
             throw new Error("Please allow microphone permission for 2Chat in Android Settings, then try again.");
         }
 
-        var constraints = { audio: true, video: false };
+        // Enable browser/WebRTC voice processing to reduce echo, background noise,
+        // and uneven microphone levels during calls. Unsupported options are ignored
+        // by the browser rather than preventing microphone access.
+        var constraints = {
+            audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+                channelCount: 1
+            },
+            video: false
+        };
 
         if (navigator.mediaDevices &&
                 typeof navigator.mediaDevices.getUserMedia === "function") {
@@ -437,8 +448,31 @@
         });
         localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
         peerConnection.ontrack = event => {
-            remoteAudio.srcObject = event.streams[0];
-            remoteAudio.play().catch(() => {});
+            // Keep one clean remote audio stream attached to the call output.
+            const incomingStream = event.streams && event.streams[0]
+                ? event.streams[0]
+                : new MediaStream([event.track]);
+
+            remoteAudio.autoplay = true;
+            remoteAudio.playsInline = true;
+            remoteAudio.muted = false;
+            remoteAudio.volume = 1;
+
+            if (remoteAudio.srcObject !== incomingStream) {
+                remoteAudio.srcObject = incomingStream;
+            }
+
+            const playRemoteAudio = () => {
+                remoteAudio.play().catch(error => {
+                    console.warn("2Chat remote call audio could not start:", error);
+                });
+            };
+
+            if (event.track && event.track.muted) {
+                event.track.onunmute = playRemoteAudio;
+            } else {
+                playRemoteAudio();
+            }
         };
         peerConnection.onicecandidate = event => {
             if (event.candidate && activeCallId) {
