@@ -1,6 +1,15 @@
 (() => {
     "use strict";
 
+    // Capture synchronous initialization failures so the call button can report
+    // the real cause instead of silently appearing inactive.
+    window.twoChatCallInitError = "Voice call setup stopped before it finished. Please refresh and try again.";
+    window.addEventListener("error", event => {
+        const message = event && event.message ? event.message : "Unknown JavaScript error";
+        window.twoChatCallInitError = "Voice call setup error: " + message;
+        console.error("2Chat voice call initialization error:", event.error || message);
+    });
+
     // Register the call-button tap handler before initializing sockets/UI.
     // This ensures the button never appears completely dead if later setup fails.
     document.addEventListener("click", event => {
@@ -440,6 +449,7 @@
         });
     }
 
+    window.twoChatCallInitError = "";
     window.start2ChatVoiceCall = async receiver => {
         if (!receiver || callState !== "idle") return;
         if (!token) {
