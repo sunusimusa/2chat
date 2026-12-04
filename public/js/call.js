@@ -260,7 +260,7 @@
                 remoteAudio.volume = callHeld ? 0 : 1;
                 showActiveCall(callHeld ? "Call on hold" : "Call connected");
             }},
-            { icon: '<i class="fa-solid fa-phone-slash"></i>', text: "End call", label: "End call", end: true, action: () => cleanup(true) }
+            { icon: '<i class="fa-solid fa-phone"></i>', text: "End call", label: "End call", end: true, action: () => cleanup(true) }
         ];
     }
 
