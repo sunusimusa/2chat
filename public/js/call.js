@@ -479,10 +479,16 @@
         callState = "connecting";
         const outgoingAvatar = document.getElementById("chatAvatar");
         const outgoingImage = outgoingAvatar && outgoingAvatar.getAttribute("src");
-        show(receiver, "Connecting...", [{ text: "✕", label: "Cancel call", end: true, action: () => {
-            callState = "idle";
-            cleanup(false);
-        }}], outgoingImage);
+        show(receiver, "Connecting...", [{
+            icon: '<i class="fa-solid fa-phone"></i>',
+            text: "Cancel call",
+            label: "Cancel call setup",
+            end: true,
+            action: () => {
+                callState = "idle";
+                cleanup(false);
+            }
+        }], outgoingImage);
 
         const connected = await waitForCallSocket();
         if (!connected || !socket.connected) {
@@ -573,7 +579,7 @@
                     alert("Could not access microphone: " + reason);
                 }
             }},
-            { text: "✕", label: "Decline call", end: true, action: async () => {
+            { icon: '<i class="fa-solid fa-phone"></i>', text: "Decline", label: "Decline call", end: true, action: async () => {
                 socket.emit("call:decline", { callId: activeCallId });
                 await cleanup(false);
             }}
