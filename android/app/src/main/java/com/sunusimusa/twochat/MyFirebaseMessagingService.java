@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.media.RingtoneManager;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
@@ -14,7 +15,7 @@ import com.google.firebase.messaging.RemoteMessage;
 public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
     private static final String MESSAGE_CHANNEL_ID = "2chat_messages";
-    private static final String CALL_CHANNEL_ID = "2chat_calls";
+    private static final String CALL_CHANNEL_ID = "2chat_calls_v2";
 
     // FLAG_IMMUTABLE was introduced in Android 6. Use it only where supported.
     private int getPendingIntentFlags() {
@@ -100,9 +101,14 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 .setContentTitle("Incoming 2Chat call")
                 .setContentText(caller + " is calling you")
                 .setCategory(Notification.CATEGORY_CALL)
-                .setPriority(Notification.PRIORITY_HIGH)
+                .setPriority(Notification.PRIORITY_MAX)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setAutoCancel(true)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setTimeoutAfter(30000)
+                .setVibrate(new long[]{0, 700, 500, 700, 500, 700})
+                .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
+                .setFullScreenIntent(pendingIntent, true)
                 .setContentIntent(pendingIntent)
                 .build();
 
