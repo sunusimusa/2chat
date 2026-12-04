@@ -1,6 +1,35 @@
 (() => {
     "use strict";
 
+    // Register the call-button tap handler before initializing sockets/UI.
+    // This ensures the button never appears completely dead if later setup fails.
+    document.addEventListener("click", event => {
+        const target = event.target;
+        const callButton = target && typeof target.closest === "function"
+            ? target.closest("#twochat-call-button")
+            : null;
+
+        if (!callButton) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const receiver = getCallQueryParam("user");
+        if (!receiver) {
+            console.error("2Chat voice call: missing ?user= receiver in chat URL.");
+            alert("The chat recipient could not be identified. Reopen this chat and try again.");
+            return;
+        }
+
+        if (typeof window.start2ChatVoiceCall !== "function") {
+            console.error("2Chat voice call module is not ready.", window.twoChatCallInitError || "");
+            alert(window.twoChatCallInitError || "Voice calling did not initialize. Please refresh 2Chat.");
+            return;
+        }
+
+        window.start2ChatVoiceCall(receiver);
+    }, true);
+
     const token = localStorage.getItem("token");
     if (typeof io !== "function") {
         console.error("2Chat voice call: Socket.IO client is unavailable.");
@@ -611,35 +640,6 @@
 
         return null;
     }
-
-    // Use delegated click handling so the call control still works if
-    // chat.js or another UI routine replaces the header button after load.
-    document.addEventListener("click", event => {
-        const target = event.target;
-        const callButton = target && typeof target.closest === "function"
-            ? target.closest("#twochat-call-button")
-            : null;
-
-        if (!callButton) return;
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        const receiver = getCallQueryParam("user");
-        if (!receiver) {
-            console.error("2Chat voice call: missing ?user= receiver in chat URL.");
-            alert("Cannot start this call because the chat recipient could not be identified. Please reopen this chat and try again.");
-            return;
-        }
-
-        if (typeof window.start2ChatVoiceCall !== "function") {
-            console.error("2Chat voice call module did not initialize.");
-            alert(window.twoChatCallInitError || "Voice calling could not initialize. Please refresh the page and try again.");
-            return;
-        }
-
-        window.start2ChatVoiceCall(receiver);
-    }, true);
 
     // Add call history beside the call control when the chat header exists.
     const headerActions = document.querySelector(".chat-header .header-actions");
