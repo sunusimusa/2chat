@@ -575,37 +575,28 @@
         return null;
     }
 
-    // Add the call control only on a one-to-one chat page.
+    // Bind the phone and call-history controls in the one-to-one chat header.
     const receiver = getCallQueryParam("user");
     const headerActions = document.querySelector(".chat-header .header-actions");
     if (receiver && headerActions) {
-        const button = document.createElement("button");
-        button.id = "twochat-call-button";
-        button.type = "button";
-        button.title = "Voice call";
-        button.setAttribute("aria-label", "Start voice call");
-        button.innerHTML = '<i class="fa-solid fa-phone"></i>';
-        button.addEventListener("click", () => window.start2ChatVoiceCall(receiver));
-        if (headerActions.firstChild) {
-            headerActions.insertBefore(button, headerActions.firstChild);
-        } else {
-            headerActions.appendChild(button);
+        const button = document.getElementById("twochat-call-button");
+        if (button) {
+            button.addEventListener("click", () => window.start2ChatVoiceCall(receiver));
         }
 
-        const historyLink = document.createElement("button");
-        historyLink.type = "button";
-        historyLink.title = "Call history";
-        historyLink.setAttribute("aria-label", "Call history");
-        historyLink.id = "twochat-call-history-button";
-        historyLink.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i>';
-        historyLink.style.cssText = "border:0;background:transparent;color:inherit;font-size:18px;padding:8px;cursor:pointer";
+        let historyLink = document.getElementById("twochat-call-history-button");
+        if (!historyLink) {
+            historyLink = document.createElement("button");
+            historyLink.type = "button";
+            historyLink.title = "Call history";
+            historyLink.setAttribute("aria-label", "Call history");
+            historyLink.id = "twochat-call-history-button";
+            historyLink.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i>';
+            historyLink.className = "header-btn";
+            headerActions.insertBefore(historyLink, button ? button.nextSibling : headerActions.firstChild);
+        }
         historyLink.addEventListener("click", () => {
             location.href = "/call-history.html";
         });
-        if (headerActions.firstChild) {
-            headerActions.insertBefore(historyLink, headerActions.firstChild);
-        } else {
-            headerActions.appendChild(historyLink);
-        }
     }
 })();
