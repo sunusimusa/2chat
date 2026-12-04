@@ -170,12 +170,12 @@
     function show(name, message, buttons, profileImage) {
         title.textContent = name || "Voice Call";
         status.textContent = message || "";
-        const initials = String(name || "2Chat").trim().split(/\\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
+        const initials = String(name || "2Chat").trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
         if (typeof profileImage === "string") currentProfileImage = profileImage;
         avatar.textContent = initials || "2C";
         avatar.style.backgroundImage = "";
-        if (currentProfileImage && (/^https?:\\/\\//i.test(currentProfileImage) || currentProfileImage.startsWith("/"))) {
-            avatar.style.backgroundImage = 'url("' + currentProfileImage.replace(/["\\\\]/g, "") + '")';
+        if (currentProfileImage && (/^https?:\/\//i.test(currentProfileImage) || currentProfileImage.startsWith("/"))) {
+            avatar.style.backgroundImage = 'url("' + currentProfileImage.replace(/["\\]/g, "") + '")';
             avatar.textContent = "";
         }
         keypad.classList.remove("is-visible");
