@@ -1,12 +1,28 @@
 (() => {
     "use strict";
 
-    const user = JSON.parse(localStorage.getItem("user") || "null");
     const token = localStorage.getItem("token");
-    if (!user || typeof io !== "function") return;
+    if (typeof io !== "function") {
+        console.error("2Chat voice call: Socket.IO client is unavailable.");
+        window.twoChatCallInitError = "The call service could not load. Refresh the page and try again.";
+        return;
+    }
 
     const socket = window.twoChatCallSocket = io({
-        auth: { token }
+        auth: { token: token || "" },
+        reconnection: true,
+        reconnectionAttempts: 8,
+        reconnectionDelay: 1000,
+        timeout: 15000
+    });
+
+    socket.on("connect_error", error => {
+        console.error("2Chat voice call socket connection failed:", error && error.message);
+        window.twoChatCallInitError = "The call service could not authenticate. Please sign in again.";
+    });
+
+    socket.on("connect", () => {
+        window.twoChatCallInitError = "";
     });
 
     let activeCallId = null;
@@ -583,11 +599,6 @@
     const receiver = getCallQueryParam("user");
     const headerActions = document.querySelector(".chat-header .header-actions");
     if (receiver && headerActions) {
-        const button = document.getElementById("twochat-call-button");
-        if (button) {
-            button.addEventListener("click", () => window.start2ChatVoiceCall(receiver));
-        }
-
         let historyLink = document.getElementById("twochat-call-history-button");
         if (!historyLink) {
             historyLink = document.createElement("button");
