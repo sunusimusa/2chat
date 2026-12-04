@@ -44,7 +44,23 @@ function getChatQueryParam(name) {
 
 const receiver = getChatQueryParam("user");
 
-// Voice-call button binding is owned by call.js to avoid duplicate handlers.
+// Keep the chat header action bound here so it remains responsive even if
+// the call module reports an initialization/authentication failure.
+const voiceCallButton = document.getElementById("twochat-call-button");
+if (voiceCallButton) {
+    voiceCallButton.addEventListener("click", event => {
+        event.preventDefault();
+        if (!receiver) {
+            alert("The recipient username is missing. Reopen this conversation and try again.");
+            return;
+        }
+        if (typeof window.start2ChatVoiceCall !== "function") {
+            alert(window.twoChatCallInitError || "The call service is not ready. Refresh the page and try again.");
+            return;
+        }
+        window.start2ChatVoiceCall(receiver);
+    });
+}
 
 let receiverUserId = null;
 let receiverAvatar = "/images/default.png";
