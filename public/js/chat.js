@@ -58,7 +58,7 @@ const receiver = getChatQueryParam("user");
         }
         if (typeof window.start2ChatVoiceCall !== "function") {
             console.error("2Chat voice call module did not initialize.");
-            alert("Voice calling is temporarily unavailable. Please refresh the page and try again.");
+            alert(window.twoChatCallInitError || "Voice calling could not initialize. Please refresh the page and try again.");
             return;
         }
         window.start2ChatVoiceCall(receiver);
