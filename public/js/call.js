@@ -291,26 +291,68 @@
         }
     }
 
-    function ring() {
+    function ring(type) {
         stopRingtone();
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
         try {
-            ringtoneContext = new AudioContext();
-            const beep = () => {
-                if (!ringtoneContext) return;
-                const oscillator = ringtoneContext.createOscillator();
-                const gain = ringtoneContext.createGain();
-                oscillator.frequency.value = 740;
-                gain.gain.value = 0.08;
-                oscillator.connect(gain);
-                gain.connect(ringtoneContext.destination);
-                oscillator.start();
-                oscillator.stop(ringtoneContext.currentTime + 0.35);
+            ringtoneContext = new AudioContextClass();
+
+            const incomingPattern = [
+                { frequency: 659.25, start: 0, duration: 0.22 },
+                { frequency: 783.99, start: 0.27, duration: 0.22 },
+                { frequency: 987.77, start: 0.54, duration: 0.38 },
+                { frequency: 783.99, start: 1.02, duration: 0.22 },
+                { frequency: 987.77, start: 1.29, duration: 0.38 }
+            ];
+
+            const outgoingPattern = [
+                { frequency: 440, start: 0, duration: 0.42 },
+                { frequency: 480, start: 0, duration: 0.42 }
+            ];
+
+            const pattern = type === "outgoing" ? outgoingPattern : incomingPattern;
+            const cycleDuration = type === "outgoing" ? 2.8 : 2.5;
+
+            const playPattern = () => {
+                if (!ringtoneContext || ringtoneContext.state === "closed") return;
+
+                const baseTime = ringtoneContext.currentTime + 0.04;
+
+                pattern.forEach(note => {
+                    const oscillator = ringtoneContext.createOscillator();
+                    const gain = ringtoneContext.createGain();
+                    const startAt = baseTime + note.start;
+                    const endAt = startAt + note.duration;
+
+                    oscillator.type = "sine";
+                    oscillator.frequency.setValueAtTime(note.frequency, startAt);
+
+                    gain.gain.setValueAtTime(0.0001, startAt);
+                    gain.gain.linearRampToValueAtTime(0.075, startAt + 0.035);
+                    gain.gain.setValueAtTime(0.075, Math.max(startAt + 0.04, endAt - 0.06));
+                    gain.gain.exponentialRampToValueAtTime(0.0001, endAt);
+
+                    oscillator.connect(gain);
+                    gain.connect(ringtoneContext.destination);
+                    oscillator.start(startAt);
+                    oscillator.stop(endAt + 0.02);
+                });
             };
-            beep();
-            ringInterval = setInterval(beep, 1100);
-        } catch (_) {}
+
+            playPattern();
+            ringInterval = setInterval(playPattern, cycleDuration * 1000);
+
+            if (ringtoneContext.state === "suspended") {
+                ringtoneContext.resume().catch(error => {
+                    console.warn("2Chat ringtone audio could not resume:", error);
+                });
+            }
+        } catch (error) {
+            console.warn("2Chat ringtone could not start:", error);
+        }
     }
 
     function requestNativeCallMicrophonePermission() {
@@ -498,7 +540,7 @@
         }
 
         callState = "outgoing";
-        ring();
+        ring("outgoing");
         show(receiver, "Ringing...", [{
             icon: '<i class="fa-solid fa-phone"></i>',
             text: "Cancel call",
@@ -561,7 +603,7 @@
         }
         activeCallId = data.callId;
         callState = "incoming";
-        ring();
+        ring("incoming");
         const incomingAvatar = await loadCallAvatar(data.caller);
         if (callState !== "incoming" || activeCallId !== data.callId) return;
         show(data.caller, "Incoming voice call", [
