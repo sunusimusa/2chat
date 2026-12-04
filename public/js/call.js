@@ -435,7 +435,13 @@
     }
 
     function endButton() {
-        return [{ text: "✕", label: "End call", end: true, action: () => cleanup(true) }];
+        return [{
+            icon: '<i class="fa-solid fa-phone"></i>',
+            text: "End call",
+            label: "End call",
+            end: true,
+            action: () => cleanup(true)
+        }];
     }
 
     function waitForCallSocket(timeoutMs = 10000) {
@@ -481,10 +487,16 @@
 
         callState = "outgoing";
         ring();
-        show(receiver, "Ringing...", [{ text: "✕", label: "Cancel call", end: true, action: () => {
-            if (activeCallId) socket.emit("call:cancel", { callId: activeCallId });
-            cleanup(false);
-        }}], outgoingImage);
+        show(receiver, "Ringing...", [{
+            icon: '<i class="fa-solid fa-phone"></i>',
+            text: "Cancel call",
+            label: "Cancel outgoing call",
+            end: true,
+            action: () => {
+                if (activeCallId) socket.emit("call:cancel", { callId: activeCallId });
+                cleanup(false);
+            }
+        }], outgoingImage);
         socket.emit("call:start", { receiver });
     };
 
