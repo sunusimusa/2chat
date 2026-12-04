@@ -86,37 +86,38 @@
 
     const style = document.createElement("style");
     style.textContent = `
-      #twochat-call-layer{position:fixed;inset:0;z-index:2147483000;display:none;align-items:stretch;justify-content:center;overflow:auto;background:#f7f8fc;color:#172033;font-family:Inter,Arial,sans-serif;padding:0;box-sizing:border-box}
-      #twochat-call-layer:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 15%,#fff 0,#f7f8fc 58%,#edf1f8 100%)}
-      #twochat-call-card{position:relative;z-index:1;width:100%;max-width:520px;min-height:100dvh;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:22px;padding:clamp(42px,8vh,76px) 28px max(34px,env(safe-area-inset-bottom));box-sizing:border-box;background:transparent;text-align:center}
-      .twochat-call-top{width:100%;display:flex;justify-content:center;align-items:center;min-height:26px}
-      .twochat-call-label{font-size:11px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#8290a6}
-      .twochat-call-profile{display:flex;flex-direction:column;align-items:center;gap:13px;width:100%;margin:auto 0}
-      #twochat-call-avatar{width:116px;height:116px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#e7efff,#dce7ff);color:#3268d8;font-size:42px;font-weight:700;overflow:hidden;box-shadow:0 10px 30px rgba(42,91,180,.12);background-position:center;background-size:cover;border:4px solid #fff}
-      #twochat-call-title{font-size:clamp(28px,7vw,36px);font-weight:700;line-height:1.2;margin:8px 0 0;color:#172033;overflow-wrap:anywhere}
-      #twochat-call-status{font-size:17px;color:#778399;margin:0;min-height:25px}
-      #twochat-call-timer{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:1px;color:#68758a;min-height:20px}
-      .twochat-call-wave{height:20px;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.8}
-      .twochat-call-wave span{display:block;width:3px;height:6px;border-radius:5px;background:#3975e8;animation:twochat-wave .85s ease-in-out infinite alternate}
+      #twochat-call-layer{position:fixed;inset:0;z-index:2147483000;display:none;align-items:stretch;justify-content:center;overflow-y:auto;overflow-x:hidden;background:#050505;color:#fff;font-family:Inter,Roboto,Arial,sans-serif;padding:0;box-sizing:border-box}
+      #twochat-call-layer:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 28%,rgba(45,45,45,.42),transparent 48%)}
+      #twochat-call-card{position:relative;z-index:1;width:100%;max-width:520px;min-height:100vh;min-height:100dvh;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:max(42px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));box-sizing:border-box;background:transparent;text-align:center}
+      .twochat-call-top{width:100%;display:flex;justify-content:center;align-items:center;min-height:24px}
+      .twochat-call-label{font-size:10px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:#858585}
+      .twochat-call-profile{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;margin:auto 0 36px}
+      #twochat-call-avatar{width:104px;height:104px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#383838,#202020);color:#fff;font-size:38px;font-weight:600;overflow:hidden;box-shadow:0 12px 36px rgba(0,0,0,.5);background-position:center;background-size:cover;border:1px solid rgba(255,255,255,.12)}
+      #twochat-call-title{font-size:clamp(25px,6.5vw,32px);font-weight:600;line-height:1.2;margin:8px 0 0;color:#fff;overflow-wrap:anywhere}
+      #twochat-call-status{font-size:15px;color:#b8b8b8;margin:0;min-height:21px}
+      #twochat-call-timer{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:1.3px;color:#c7c7c7;min-height:20px}
+      .twochat-call-wave{height:18px;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.8;margin-top:4px}
+      .twochat-call-wave span{display:block;width:3px;height:6px;border-radius:5px;background:#d4d4d4;animation:twochat-wave .85s ease-in-out infinite alternate}
       .twochat-call-wave span:nth-child(2n){animation-delay:.18s}.twochat-call-wave span:nth-child(3n){animation-delay:.34s}.twochat-call-wave span:nth-child(4n){animation-delay:.5s}
-      #twochat-call-layer:not(.is-active) .twochat-call-wave span{animation-play-state:paused;opacity:.3}
-      @keyframes twochat-wave{from{height:5px}to{height:18px}}
-      .twochat-call-actions{width:min(100%,370px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;justify-items:center;column-gap:12px;row-gap:25px;margin:auto 0 0}
-      .twochat-call-action{width:100%;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;border:0!important;background:transparent!important;color:#566176!important;box-shadow:none!important;padding:0!important;cursor:pointer}
-      .twochat-call-action .twochat-call-icon{width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#eaf0fb;color:#315fae;font-size:22px;box-shadow:0 4px 14px rgba(35,75,140,.08)}
-      .twochat-call-action .twochat-call-action-label{font-size:13px;font-weight:600;color:#6c778a}
-      .twochat-call-action:active .twochat-call-icon{transform:scale(.94)}
-      .twochat-call-action:disabled{opacity:.38;cursor:not-allowed}
-      .twochat-call-action.is-active .twochat-call-icon{background:#dce8ff;color:#245ac4}
-      .twochat-call-action.end{grid-column:2;grid-row:auto}
-      .twochat-call-action.end .twochat-call-icon{width:70px;height:70px;background:#e54855;color:#fff;font-size:25px}
-      .twochat-call-action.end .twochat-call-action-label{color:#d33e4b}
+      #twochat-call-layer:not(.is-active) .twochat-call-wave span{animation-play-state:paused;opacity:.25}
+      @keyframes twochat-wave{from{height:5px}to{height:17px}}
+      .twochat-call-actions{width:min(100%,360px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;justify-items:center;column-gap:14px;row-gap:27px;margin:0 auto 28px}
+      .twochat-call-action{width:100%;min-width:0;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;border:0!important;background:transparent!important;color:#fff!important;box-shadow:none!important;padding:0!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .twochat-call-action .twochat-call-icon{width:60px;height:60px;display:grid;place-items:center;border-radius:50%;background:#292929;color:#f5f5f5;font-size:21px;box-shadow:none}
+      .twochat-call-action .twochat-call-action-label{font-size:12px;font-weight:500;color:#d0d0d0;line-height:1.2}
+      .twochat-call-action:active .twochat-call-icon{transform:scale(.94);background:#414141}
+      .twochat-call-action:disabled{opacity:.35;cursor:not-allowed}
+      .twochat-call-action.is-active .twochat-call-icon{background:#484848;color:#fff;outline:1px solid rgba(255,255,255,.22)}
+      .twochat-call-action.end{grid-column:2;grid-row:auto;margin-top:3px}
+      .twochat-call-action.end .twochat-call-icon{width:68px;height:68px;background:#e94343;color:#fff;font-size:25px;transform:rotate(135deg)}
+      .twochat-call-action.end:active .twochat-call-icon{background:#c92f2f;transform:rotate(135deg) scale(.94)}
+      .twochat-call-action.end .twochat-call-action-label{color:#f0b0b0}
       .twochat-call-action.accept .twochat-call-icon{background:#20ae70;color:#fff}
       #twochat-call-audio{display:none}
-      #twochat-call-keypad{width:min(100%,320px);display:none;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 auto}
+      #twochat-call-keypad{width:min(100%,320px);display:none;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 auto 22px}
       #twochat-call-keypad.is-visible{display:grid}
-      #twochat-call-keypad button{height:48px;border:1px solid #e0e6f0;border-radius:14px;background:#fff;color:#26354d;font-size:19px;font-weight:650}
-      @media(max-height:650px){#twochat-call-card{padding:24px 20px max(20px,env(safe-area-inset-bottom));gap:12px}#twochat-call-avatar{width:86px;height:86px;font-size:32px}.twochat-call-actions{row-gap:12px}.twochat-call-action .twochat-call-icon{width:52px;height:52px}}
+      #twochat-call-keypad button{height:48px;border:1px solid #454545;border-radius:14px;background:#242424;color:#fff;font-size:19px;font-weight:650}
+      @media(max-height:700px){#twochat-call-card{padding:24px 20px max(20px,env(safe-area-inset-bottom))}.twochat-call-profile{margin:36px 0 24px}#twochat-call-avatar{width:82px;height:82px;font-size:30px}.twochat-call-actions{row-gap:16px;margin-bottom:18px}.twochat-call-action .twochat-call-icon{width:54px;height:54px}.twochat-call-action.end .twochat-call-icon{width:62px;height:62px}}
       @media(prefers-reduced-motion:reduce){.twochat-call-wave span{animation:none}}
     `;
     document.head.appendChild(style);
@@ -155,6 +156,7 @@
     let callStartedAt = null;
     let callTimerInterval = null;
     let microphoneMuted = false;
+    let currentProfileImage = "";
 
     async function loadCallAvatar(username) {
         try {
@@ -169,10 +171,11 @@
         title.textContent = name || "Voice Call";
         status.textContent = message || "";
         const initials = String(name || "2Chat").trim().split(/\\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
+        if (typeof profileImage === "string") currentProfileImage = profileImage;
         avatar.textContent = initials || "2C";
         avatar.style.backgroundImage = "";
-        if (typeof profileImage === "string" && (/^https?:\\/\\//i.test(profileImage) || profileImage.startsWith("/"))) {
-            avatar.style.backgroundImage = 'url("' + profileImage.replace(/["\\\\]/g, "") + '")';
+        if (currentProfileImage && (/^https?:\\/\\//i.test(currentProfileImage) || currentProfileImage.startsWith("/"))) {
+            avatar.style.backgroundImage = 'url("' + currentProfileImage.replace(/["\\\\]/g, "") + '")';
             avatar.textContent = "";
         }
         keypad.classList.remove("is-visible");
@@ -228,7 +231,7 @@
         callTimerInterval = setInterval(tick, 1000);
     }
 
-    let speakerEnabled = true;
+    let speakerEnabled = false;
 
     function activeCallButtons() {
         return [
@@ -242,7 +245,8 @@
             }},
             { icon: speakerEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>', text: "Speaker", label: speakerEnabled ? "Turn speaker off" : "Turn speaker on", active: speakerEnabled, action: () => {
                 speakerEnabled = !speakerEnabled;
-                remoteAudio.volume = speakerEnabled ? 1 : 0;
+                // Speaker routing is handled by the Android bridge. Do not set
+                // remoteAudio.volume to zero: that would mute the call entirely.
                 if (window.AndroidVoiceRecorder && typeof window.AndroidVoiceRecorder.setCallSpeakerphone === "function") {
                     window.AndroidVoiceRecorder.setCallSpeakerphone(speakerEnabled);
                 }
@@ -253,7 +257,7 @@
             { icon: '<i class="fa-solid fa-pause"></i>', text: callHeld ? "Resume" : "Hold", label: callHeld ? "Resume call" : "Hold call", active: callHeld, action: () => {
                 callHeld = !callHeld;
                 if (localStream) localStream.getAudioTracks().forEach(track => { track.enabled = !callHeld && !microphoneMuted; });
-                remoteAudio.volume = callHeld ? 0 : (speakerEnabled ? 1 : 0);
+                remoteAudio.volume = callHeld ? 0 : 1;
                 showActiveCall(callHeld ? "Call on hold" : "Call connected");
             }},
             { icon: '<i class="fa-solid fa-phone-slash"></i>', text: "End call", label: "End call", end: true, action: () => cleanup(true) }
@@ -364,6 +368,10 @@
         if (iceConfigPromise) await iceConfigPromise;
 
         localStream = await getMicrophoneStream();
+        speakerEnabled = false;
+        if (window.AndroidVoiceRecorder && typeof window.AndroidVoiceRecorder.setCallSpeakerphone === "function") {
+            window.AndroidVoiceRecorder.setCallSpeakerphone(false);
+        }
 
         var PeerConnectionClass = window.RTCPeerConnection ||
             window.webkitRTCPeerConnection;
