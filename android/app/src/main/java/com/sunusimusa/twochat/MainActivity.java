@@ -87,6 +87,12 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Incoming-call notifications may launch this activity over the lock screen.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        }
+
         swipeRefreshLayout = new SwipeRefreshLayout(this);
         webView = new WebView(this);
 
