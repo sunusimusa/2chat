@@ -4,7 +4,18 @@
     const token = localStorage.getItem("token");
     if (typeof io !== "function") {
         console.error("2Chat voice call: Socket.IO client is unavailable.");
-        window.twoChatCallInitError = "The call service could not load. Refresh the page and try again.";
+        window.twoChatCallInitError = "The call service could not load. Socket.IO did not initialize.";
+
+        // Never leave the visible call button silently inactive when the
+        // Socket.IO client fails to load.
+        const unavailableCallButton = document.getElementById("twochat-call-button");
+        if (unavailableCallButton && unavailableCallButton.dataset.callInitFallback !== "true") {
+            unavailableCallButton.dataset.callInitFallback = "true";
+            unavailableCallButton.addEventListener("click", event => {
+                event.preventDefault();
+                alert(window.twoChatCallInitError + " Please refresh 2Chat and try again.");
+            });
+        }
         return;
     }
 
