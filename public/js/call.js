@@ -3,7 +3,7 @@
 
     const user = JSON.parse(localStorage.getItem("user") || "null");
     const token = localStorage.getItem("token");
-    if (!user || !token || typeof io !== "function") return;
+    if (!user || typeof io !== "function") return;
 
     const socket = window.twoChatCallSocket = io({
         auth: { token }
@@ -380,6 +380,10 @@
 
     window.start2ChatVoiceCall = async receiver => {
         if (!receiver || callState !== "idle") return;
+        if (!token) {
+            alert("Your session has expired. Please sign in again before making a call.");
+            return;
+        }
         callState = "connecting";
         const outgoingAvatar = document.getElementById("chatAvatar");
         const outgoingImage = outgoingAvatar && outgoingAvatar.getAttribute("src");
