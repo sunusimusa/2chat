@@ -69,7 +69,18 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     private void createChannel(NotificationManager manager, String channelId, String name, int importance) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(channelId, name, importance);
-            channel.setDescription("2Chat notifications");
+            channel.setDescription("Incoming 2Chat voice calls");
+            if (CALL_CHANNEL_ID.equals(channelId)) {
+                channel.enableVibration(true);
+                channel.setVibrationPattern(new long[]{0, 700, 500, 700, 500, 700});
+                channel.setSound(
+                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+                        new android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                );
+            }
             manager.createNotificationChannel(channel);
         }
     }
