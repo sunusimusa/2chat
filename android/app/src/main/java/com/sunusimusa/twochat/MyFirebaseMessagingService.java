@@ -100,10 +100,13 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 .setContentTitle("Incoming 2Chat call")
                 .setContentText(caller + " is calling you")
                 .setCategory(Notification.CATEGORY_CALL)
-                .setPriority(Notification.PRIORITY_HIGH)
+                .setPriority(Notification.PRIORITY_MAX)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setAutoCancel(true)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setFullScreenIntent(pendingIntent, true)
                 .setContentIntent(pendingIntent)
+                .setVibrate(new long[]{0, 500, 250, 500, 250, 700})
                 .build();
 
         manager.notify(callId.hashCode(), notification);
