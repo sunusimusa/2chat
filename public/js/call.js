@@ -86,40 +86,46 @@
 
     const style = document.createElement("style");
     style.textContent = `
-      #twochat-call-layer{position:fixed;inset:0;z-index:2147483000;display:none;align-items:stretch;justify-content:center;overflow-y:auto;overflow-x:hidden;background:#050505;color:#fff;font-family:Inter,Roboto,Arial,sans-serif;padding:0;box-sizing:border-box}
-      #twochat-call-layer:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 28%,rgba(45,45,45,.42),transparent 48%)}
-      #twochat-call-card{position:relative;z-index:1;width:100%;max-width:520px;min-height:100vh;min-height:100dvh;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:max(42px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));box-sizing:border-box;background:transparent;text-align:center}
-      .twochat-call-top{width:100%;display:flex;justify-content:center;align-items:center;min-height:24px}
-      .twochat-call-label{font-size:10px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:#858585}
-      .twochat-call-profile{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;margin:auto 0 36px}
-      #twochat-call-avatar{width:104px;height:104px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#383838,#202020);color:#fff;font-size:38px;font-weight:600;overflow:hidden;box-shadow:0 12px 36px rgba(0,0,0,.5);background-position:center;background-size:cover;border:1px solid rgba(255,255,255,.12)}
-      #twochat-call-title{font-size:clamp(25px,6.5vw,32px);font-weight:600;line-height:1.2;margin:8px 0 0;color:#fff;overflow-wrap:anywhere}
-      #twochat-call-status{font-size:15px;color:#b8b8b8;margin:0;min-height:21px}
-      #twochat-call-timer{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:1.3px;color:#c7c7c7;min-height:20px}
-      .twochat-call-wave{height:18px;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.8;margin-top:4px}
-      .twochat-call-wave span{display:block;width:3px;height:6px;border-radius:5px;background:#d4d4d4;animation:twochat-wave .85s ease-in-out infinite alternate}
+      #twochat-call-layer{position:fixed;inset:0;z-index:2147483000;display:none;align-items:stretch;justify-content:center;overflow-y:auto;overflow-x:hidden;background:radial-gradient(ellipse at 50% 8%,#263d80 0%,#17275b 34%,#101936 70%,#0a1228 100%);color:#fff;font-family:Inter,Roboto,Arial,sans-serif;padding:0;box-sizing:border-box}
+      #twochat-call-layer:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 30%,rgba(0,224,255,.16),transparent 32%),radial-gradient(circle at 88% 58%,rgba(177,92,255,.18),transparent 34%),linear-gradient(145deg,rgba(255,255,255,.035),transparent 48%)}
+      #twochat-call-card{position:relative;z-index:1;width:100%;max-width:520px;min-height:100vh;min-height:100dvh;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:max(38px,env(safe-area-inset-top)) 22px max(26px,env(safe-area-inset-bottom));box-sizing:border-box;background:transparent;text-align:center}
+      .twochat-call-top{width:100%;display:flex;justify-content:center;align-items:center;min-height:28px}
+      .twochat-call-label{font-size:11px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#7cecff;text-shadow:0 0 18px rgba(65,218,255,.4)}
+      .twochat-call-profile{display:flex;flex-direction:column;align-items:center;gap:13px;width:100%;margin:auto 0 34px}
+      #twochat-call-avatar{width:116px;height:116px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#21d4fd,#6a5cff 55%,#d65bff);color:#fff;font-size:38px;font-weight:700;overflow:hidden;box-shadow:0 0 0 5px rgba(115,229,255,.13),0 0 32px rgba(68,180,255,.38);background-position:center;background-size:cover;border:3px solid rgba(255,255,255,.9)}
+      #twochat-call-title{font-size:clamp(26px,6.5vw,34px);font-weight:750;line-height:1.2;margin:8px 0 0;color:#fff;overflow-wrap:anywhere;text-shadow:0 3px 18px rgba(0,0,0,.25)}
+      #twochat-call-status{font-size:16px;font-weight:550;color:#c9e8ff;margin:0;min-height:22px}
+      #twochat-call-timer{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1.5px;color:#7cecff;min-height:21px}
+      .twochat-call-wave{height:20px;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.95;margin-top:8px}
+      .twochat-call-wave span{display:block;width:4px;height:6px;border-radius:5px;background:linear-gradient(180deg,#75f3ff,#a58bff);box-shadow:0 0 8px rgba(91,221,255,.35);animation:twochat-wave .85s ease-in-out infinite alternate}
       .twochat-call-wave span:nth-child(2n){animation-delay:.18s}.twochat-call-wave span:nth-child(3n){animation-delay:.34s}.twochat-call-wave span:nth-child(4n){animation-delay:.5s}
-      #twochat-call-layer:not(.is-active) .twochat-call-wave span{animation-play-state:paused;opacity:.25}
-      @keyframes twochat-wave{from{height:5px}to{height:17px}}
-      .twochat-call-actions{width:min(100%,360px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;justify-items:center;column-gap:14px;row-gap:27px;margin:0 auto 28px}
+      #twochat-call-layer:not(.is-active) .twochat-call-wave span{animation-play-state:paused;opacity:.35}
+      @keyframes twochat-wave{from{height:5px}to{height:19px}}
+      .twochat-call-actions{width:min(100%,370px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;justify-items:center;column-gap:14px;row-gap:24px;margin:0 auto 28px}
       .twochat-call-action{width:100%;min-width:0;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;border:0!important;background:transparent!important;color:#fff!important;box-shadow:none!important;padding:0!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
-      .twochat-call-action .twochat-call-icon{width:60px;height:60px;display:grid;place-items:center;border-radius:50%;background:#292929;color:#f5f5f5;font-size:21px;box-shadow:none}
-      .twochat-call-action .twochat-call-action-label{font-size:12px;font-weight:500;color:#d0d0d0;line-height:1.2}
-      .twochat-call-action:active .twochat-call-icon{transform:scale(.94);background:#414141}
-      .twochat-call-action:disabled{opacity:.35;cursor:not-allowed}
-      .twochat-call-action.is-active .twochat-call-icon{background:#484848;color:#fff;outline:1px solid rgba(255,255,255,.22)}
-      .twochat-call-action.end{grid-column:2;grid-row:auto;margin-top:3px}
-      .twochat-call-action.end .twochat-call-icon{width:68px;height:68px;background:#e94343;color:#fff;font-size:25px;transform:rotate(135deg)}
-      .twochat-call-action.end:active .twochat-call-icon{background:#c92f2f;transform:rotate(135deg) scale(.94)}
-      .twochat-call-action.end .twochat-call-action-label{color:#f0b0b0}
-      .twochat-call-action.accept .twochat-call-icon{background:#20ae70;color:#fff}
+      .twochat-call-action .twochat-call-icon{width:64px;height:64px;display:grid;place-items:center;border-radius:22px;background:linear-gradient(145deg,#19c7e8,#2875e8);color:#fff;font-size:22px;box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .16s ease,filter .16s ease}
+      .twochat-call-action .twochat-call-action-label{font-size:12px;font-weight:650;color:#eaf4ff;line-height:1.2;text-shadow:0 1px 5px rgba(0,0,0,.3)}
+      .twochat-call-action:nth-child(2) .twochat-call-icon{background:linear-gradient(145deg,#a66bff,#6945dc)}
+      .twochat-call-action:nth-child(3) .twochat-call-icon{background:linear-gradient(145deg,#ffb64d,#f07828)}
+      .twochat-call-action:nth-child(4) .twochat-call-icon{background:linear-gradient(145deg,#39d9a5,#079b83)}
+      .twochat-call-action:nth-child(5) .twochat-call-icon{background:linear-gradient(145deg,#ff83c5,#e34b91)}
+      .twochat-call-action:nth-child(6) .twochat-call-icon{background:linear-gradient(145deg,#5e9bff,#4164db)}
+      .twochat-call-action:active .twochat-call-icon{transform:scale(.93);filter:brightness(1.12)}
+      .twochat-call-action:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.55)}
+      .twochat-call-action.is-active .twochat-call-icon{outline:3px solid rgba(255,255,255,.9);outline-offset:3px;filter:brightness(1.14)}
+      .twochat-call-action.end{grid-column:2;grid-row:auto;margin-top:4px}
+      .twochat-call-action.end .twochat-call-icon{width:72px;height:72px;border-radius:50%;background:linear-gradient(145deg,#ff626e,#ed234c);color:#fff;font-size:27px;transform:rotate(135deg);box-shadow:0 10px 26px rgba(237,35,76,.38),inset 0 1px 0 rgba(255,255,255,.35)}
+      .twochat-call-action.end:active .twochat-call-icon{background:linear-gradient(145deg,#f34c5e,#d71943);transform:rotate(135deg) scale(.94)}
+      .twochat-call-action.end .twochat-call-action-label{color:#ffc2ce}
+      .twochat-call-action.accept .twochat-call-icon{background:linear-gradient(145deg,#4be5a4,#0aa96d);color:#fff;box-shadow:0 10px 26px rgba(10,169,109,.3)}
       #twochat-call-audio{display:none}
       #twochat-call-keypad{width:min(100%,320px);display:none;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 auto 22px}
       #twochat-call-keypad.is-visible{display:grid}
-      #twochat-call-keypad button{height:48px;border:1px solid #454545;border-radius:14px;background:#242424;color:#fff;font-size:19px;font-weight:650}
-      @media(max-height:700px){#twochat-call-card{padding:24px 20px max(20px,env(safe-area-inset-bottom))}.twochat-call-profile{margin:36px 0 24px}#twochat-call-avatar{width:82px;height:82px;font-size:30px}.twochat-call-actions{row-gap:16px;margin-bottom:18px}.twochat-call-action .twochat-call-icon{width:54px;height:54px}.twochat-call-action.end .twochat-call-icon{width:62px;height:62px}}
-      @media(prefers-reduced-motion:reduce){.twochat-call-wave span{animation:none}}
+      #twochat-call-keypad button{height:50px;border:1px solid rgba(147,207,255,.35);border-radius:16px;background:linear-gradient(145deg,rgba(57,99,177,.95),rgba(38,58,119,.95));color:#fff;font-size:19px;font-weight:750;box-shadow:0 5px 14px rgba(0,0,0,.18)}
+      @media(max-height:700px){#twochat-call-card{padding:22px 18px max(18px,env(safe-area-inset-bottom))}.twochat-call-profile{margin:28px 0 22px;gap:9px}#twochat-call-avatar{width:88px;height:88px;font-size:30px}.twochat-call-actions{row-gap:15px;margin-bottom:18px}.twochat-call-action .twochat-call-icon{width:56px;height:56px;border-radius:18px}.twochat-call-action.end .twochat-call-icon{width:64px;height:64px}}
+      @media(prefers-reduced-motion:reduce){.twochat-call-wave span{animation:none}.twochat-call-action .twochat-call-icon{transition:none}}
     `;
+
     document.head.appendChild(style);
 
     const layer = document.createElement("div");
