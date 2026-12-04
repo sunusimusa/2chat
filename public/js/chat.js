@@ -44,25 +44,7 @@ function getChatQueryParam(name) {
 
 const receiver = getChatQueryParam("user");
 
-// Bind the voice-call control from the chat page, after both scripts load.
-document.addEventListener("DOMContentLoaded", () => {
-    const callButton = document.getElementById("twochat-call-button");
-    if (!callButton) return;
-    callButton.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!receiver) {
-            alert("Ba a gano username na mutumin da za a kira ba. Ka koma chat ka sake buɗewa.");
-            return;
-        }
-        if (typeof window.start2ChatVoiceCall !== "function") {
-            alert("Voice call bai gama loduwa ba. Ka sabunta shafin ka sake gwadawa.");
-            console.error("2Chat voice call module is not available.");
-            return;
-        }
-        window.start2ChatVoiceCall(receiver);
-    });
-}, { once: true });
+// Voice-call button binding is owned by call.js to avoid duplicate handlers.
 
 let receiverUserId = null;
 let receiverAvatar = "/images/default.png";
