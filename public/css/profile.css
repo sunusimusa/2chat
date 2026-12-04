@@ -89,16 +89,29 @@ button:active {
 
 .cover-btn {
     position: absolute;
+    top: 18px;
     right: 16px;
-    bottom: 16px;
+    bottom: auto;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
     width: auto;
-    padding: 10px 15px;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, .3);
     border-radius: 12px;
-    background: rgba(16, 24, 39, .75);
-    color: white;
-    font-size: 13px;
-    font-weight: 600;
+    background: rgba(10, 20, 40, .88);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .28);
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .cover-btn:hover {
