@@ -368,8 +368,8 @@
         microphoneMuted = false;
         speakerEnabled = true;
         remoteAudio.volume = 1;
-        if (window.AndroidVoiceRecorder && typeof window.AndroidVoiceRecorder.setCallSpeakerphone === "function") {
-            window.AndroidVoiceRecorder.setCallSpeakerphone(false);
+        if (window.AndroidVoiceRecorder && typeof window.AndroidVoiceRecorder.resetCallAudioMode === "function") {
+            window.AndroidVoiceRecorder.resetCallAudioMode();
         }
         layer.style.backgroundImage = "none";
         activeCallId = null;
