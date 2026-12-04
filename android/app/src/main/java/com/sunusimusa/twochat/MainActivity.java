@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.media.MediaRecorder;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
@@ -644,6 +645,36 @@ private void deliverFcmToken() {
         @JavascriptInterface
         public void requestContacts() {
             runOnUiThread(() -> requestDeviceContacts());
+        }
+
+        @JavascriptInterface
+        public void setCallSpeakerphone(boolean enabled) {
+            runOnUiThread(() -> {
+                try {
+                    AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    if (audioManager != null) {
+                        audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                        audioManager.setSpeakerphoneOn(enabled);
+                    }
+                } catch (Exception error) {
+                    android.util.Log.e("2ChatCallAudio", "Could not change call audio route.", error);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void resetCallAudioMode() {
+            runOnUiThread(() -> {
+                try {
+                    AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    if (audioManager != null) {
+                        audioManager.setSpeakerphoneOn(false);
+                        audioManager.setMode(AudioManager.MODE_NORMAL);
+                    }
+                } catch (Exception error) {
+                    android.util.Log.e("2ChatCallAudio", "Could not reset call audio mode.", error);
+                }
+            });
         }
 
         @JavascriptInterface
