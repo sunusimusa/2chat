@@ -14,6 +14,7 @@
             });
             const data = await response.json();
             if (!response.ok || !data.success) throw new Error(data.message || "Load failed");
+            if (!Array.isArray(data.calls)) throw new Error("Call history response is invalid.");
             if (!data.calls.length) {
                 root.innerHTML = '<div class="empty"><i class="fa-solid fa-phone-slash" style="font-size:32px"></i><p>No calls yet</p></div>';
                 return;
@@ -37,7 +38,7 @@
                 row.querySelector(".name").textContent = other;
                 row.querySelector(".meta").textContent = new Date(call.createdAt).toLocaleString();
                 row.querySelector(".status").textContent = (call.status === "missed" ? "Missed call" : call.status.charAt(0).toUpperCase() + call.status.slice(1)) + (call.durationSeconds ? " · " + Math.floor(call.durationSeconds / 60) + ":" + String(call.durationSeconds % 60).padStart(2,"0") : "");
-                row.classList.toggle("missed-call", call.status === "missed" && !outgoing);
+                row.classList.toggle("missed-call", call.status === "missed" && call.receiver === user.username);
                 row.querySelector("button").addEventListener("click", () => {
                     location.href = "/chat.html?user=" + encodeURIComponent(other);
                 });
