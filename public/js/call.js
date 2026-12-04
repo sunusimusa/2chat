@@ -37,7 +37,7 @@
 
     const style = document.createElement("style");
     style.textContent = `
-      #twochat-call-layer{position:fixed;inset:0;z-index:2147483000;display:none;align-items:stretch;justify-content:center;overflow:auto;background:#f7f8fc;color:#172033;font-family:Inter,Arial,sans-serif;padding:0;box-sizing:border-box}
+      #twochat-call-layer{pointer-events:auto;position:fixed;inset:0;z-index:2147483000;display:none;align-items:stretch;justify-content:center;overflow:auto;background:#f7f8fc;color:#172033;font-family:Inter,Arial,sans-serif;padding:0;box-sizing:border-box}
       #twochat-call-layer:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 15%,#fff 0,#f7f8fc 58%,#edf1f8 100%)}
       #twochat-call-card{position:relative;z-index:1;width:100%;max-width:520px;min-height:100dvh;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:22px;padding:clamp(42px,8vh,76px) 28px max(34px,env(safe-area-inset-bottom));box-sizing:border-box;background:transparent;text-align:center}
       .twochat-call-top{width:100%;display:flex;justify-content:center;align-items:center;min-height:26px}
@@ -52,8 +52,8 @@
       .twochat-call-wave span:nth-child(2n){animation-delay:.18s}.twochat-call-wave span:nth-child(3n){animation-delay:.34s}.twochat-call-wave span:nth-child(4n){animation-delay:.5s}
       #twochat-call-layer:not(.is-active) .twochat-call-wave span{animation-play-state:paused;opacity:.3}
       @keyframes twochat-wave{from{height:5px}to{height:18px}}
-      .twochat-call-actions{width:min(100%,370px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;justify-items:center;column-gap:12px;row-gap:25px;margin:auto 0 0}
-      .twochat-call-action{width:100%;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;border:0!important;background:transparent!important;color:#566176!important;box-shadow:none!important;padding:0!important;cursor:pointer}
+      .twochat-call-actions{position:relative;z-index:2;pointer-events:auto;width:min(100%,370px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;justify-items:center;column-gap:12px;row-gap:25px;margin:auto 0 0}
+      .twochat-call-action{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation;width:100%;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;border:0!important;background:transparent!important;color:#566176!important;box-shadow:none!important;padding:0!important;cursor:pointer}
       .twochat-call-action .twochat-call-icon{width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#eaf0fb;color:#315fae;font-size:22px;box-shadow:0 4px 14px rgba(35,75,140,.08)}
       .twochat-call-action .twochat-call-action-label{font-size:13px;font-weight:600;color:#6c778a}
       .twochat-call-action:active .twochat-call-icon{transform:scale(.94)}
@@ -116,6 +116,20 @@
             return typeof image === "string" ? image : "";
         } catch (_) { return ""; }
     }
+    // Keep action callbacks in one delegated registry. This survives button
+    // redraws when call state changes and avoids stale/inert bottom controls.
+    let callActionRegistry = [];
+
+    actions.addEventListener("click", event => {
+        const button = event.target.closest("button[data-call-action]");
+        if (!button || !actions.contains(button) || button.disabled) return;
+        const action = callActionRegistry[Number(button.dataset.callAction)];
+        if (typeof action === "function") {
+            try { action(); }
+            catch (error) { console.error("2Chat call control failed:", error); }
+        }
+    });
+
     function show(name, message, buttons, profileImage) {
         title.textContent = name || "Voice Call";
         status.textContent = message || "";
@@ -128,8 +142,10 @@
         }
         keypad.classList.remove("is-visible");
         actions.innerHTML = "";
-        buttons.forEach(item => {
+        callActionRegistry = [];
+        buttons.forEach((item, index) => {
             const button = document.createElement("button");
+            button.dataset.callAction = String(index);
             button.type = "button";
             button.className = "twochat-call-action" + (item.end ? " end" : "") + (item.accept ? " accept" : "") + (item.active ? " is-active" : "");
             button.disabled = item.disabled === true;
@@ -141,7 +157,7 @@
             label.className = "twochat-call-action-label";
             label.textContent = item.text || "";
             button.append(icon, label);
-            if (typeof item.action === "function") button.addEventListener("click", item.action);
+            callActionRegistry[index] = typeof item.action === "function" ? item.action : null;
             actions.appendChild(button);
         });
         layer.style.display = "flex";
