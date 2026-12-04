@@ -608,7 +608,12 @@
             historyLink.id = "twochat-call-history-button";
             historyLink.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i>';
             historyLink.className = "header-btn";
-            headerActions.insertBefore(historyLink, button ? button.nextSibling : headerActions.firstChild);
+            const callButton = document.getElementById("twochat-call-button");
+            if (callButton && callButton.parentNode === headerActions) {
+                headerActions.insertBefore(historyLink, callButton.nextSibling);
+            } else {
+                headerActions.appendChild(historyLink);
+            }
         }
         historyLink.addEventListener("click", () => {
             location.href = "/call-history.html";
