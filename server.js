@@ -556,27 +556,47 @@ function clearPendingCallTimer(callId) {
 
 async function markCallMissed(call) {
     if (!call || call.status !== "ringing") return;
-    call.status = "missed";
-    call.endedAt = new Date();
-    await call.save();
-    clearPendingCallTimer(call._id);
+
+    // Atomically transition once so overlapping timeout/presence handlers
+    // cannot create duplicate missed-call notifications.
+    const missedCall = await Call.findOneAndUpdate(
+        { _id: call._id, status: "ringing" },
+        { $set: { status: "missed", endedAt: new Date() } },
+        { new: true }
+    );
+    if (!missedCall) return;
+
+    clearPendingCallTimer(missedCall._id);
 
     const Notification = mongoose.model("Notification");
     await Notification.create({
-        receiver: call.receiver,
-        sender: call.caller,
+        receiver: missedCall.receiver,
+        sender: missedCall.caller,
         type: "missed_call",
-        text: "Missed voice call from " + call.caller
+        text: "Missed voice call from " + missedCall.caller
     });
 
-    io.to(call.receiver).emit("call:missed", {
-        callId: String(call._id),
-        caller: call.caller
+    // Deliver a device notification as well as the in-app notification.
+    // The notification service respects each user's notification preference.
+    await sendPushNotification({
+        recipientUsername: missedCall.receiver,
+        title: "Missed voice call",
+        body: "You missed a voice call from " + missedCall.caller,
+        data: {
+            type: "missed_call",
+            sender: missedCall.caller,
+            callId: String(missedCall._id)
+        }
     });
-    io.to(call.receiver).emit("call:no-answer", {
+
+    io.to(missedCall.receiver).emit("call:missed", {
+        callId: String(missedCall._id),
+        caller: missedCall.caller
+    });
+    io.to(missedCall.receiver).emit("call:no-answer", {
         callId: String(call._id)
     });
-    io.to(call.caller).emit("call:no-answer", {
+    io.to(missedCall.caller).emit("call:no-answer", {
         callId: String(call._id)
     });
 }
