@@ -44,6 +44,27 @@ function getChatQueryParam(name) {
 
 const receiver = getChatQueryParam("user");
 
+// Keep the chat header call control bound to the call module.
+(function bindChatVoiceCallButton() {
+    const button = document.getElementById("twochat-call-button");
+    if (!button || button.dataset.callBound === "true") return;
+    button.dataset.callBound = "true";
+    button.addEventListener("click", function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!receiver) {
+            alert("Unable to identify this chat recipient. Please reopen the conversation.");
+            return;
+        }
+        if (typeof window.start2ChatVoiceCall !== "function") {
+            console.error("2Chat voice call module did not initialize.");
+            alert("Voice calling is temporarily unavailable. Please refresh the page and try again.");
+            return;
+        }
+        window.start2ChatVoiceCall(receiver);
+    });
+})();
+
 // Voice-call button binding is owned by call.js to avoid duplicate handlers.
 
 let receiverUserId = null;
