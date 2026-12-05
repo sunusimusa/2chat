@@ -3034,3 +3034,78 @@ body.bottom-nav-hidden .bottom-nav {
 @media (prefers-reduced-motion: reduce) {
     .bottom-nav { transition: none; }
 }
+
+
+/* =====================================================
+   2CHAT HYBRID DESIGN SYSTEM — FOUNDATION
+   Shared visual tokens and accessible interaction states.
+   Existing page structure, handlers and API behavior remain unchanged.
+===================================================== */
+:root {
+    --2c-primary: #2868d9;
+    --2c-primary-strong: #1f56bd;
+    --2c-primary-soft: #edf4ff;
+    --2c-success: #16845b;
+    --2c-success-soft: #edf8f2;
+    --2c-warning: #a96b13;
+    --2c-warning-soft: #fff7e8;
+    --2c-danger: #c43d50;
+    --2c-danger-soft: #fff1f2;
+    --2c-ink: #263349;
+    --2c-muted: #8995a7;
+    --2c-line: #e8edf5;
+    --2c-surface: #ffffff;
+    --2c-radius-card: 20px;
+    --2c-radius-control: 13px;
+    --2c-shadow-card: 0 6px 20px rgba(39,57,88,.055);
+    --2c-focus-ring: 0 0 0 3px rgba(40,104,217,.2);
+}
+
+/* Consistent focus visibility for keyboard and assistive navigation. */
+body :is(a,button,input,textarea,[role="button"],[tabindex]):focus-visible {
+    outline: 0;
+    box-shadow: var(--2c-focus-ring);
+}
+body button:disabled,
+body [aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: .58;
+}
+::selection {
+    color: #173b78;
+    background: #dce9ff;
+}
+
+/* Shared surface language for the main Home sections. */
+.home-welcome,
+.friends-status,
+#createPostSection,
+#feed .post-card {
+    border-color: var(--2c-line);
+}
+.home-welcome,
+#createPostSection,
+#feed .post-card {
+    box-shadow: var(--2c-shadow-card);
+}
+.home-welcome-links a:focus-visible,
+.quick-item:focus-visible,
+.bottom-nav a:focus-visible {
+    outline: 0;
+    background: var(--2c-primary-soft);
+    color: var(--2c-primary-strong);
+}
+#feed .post-card .post-actions button:focus-visible,
+#createPostSection .post-actions button:focus-visible,
+#createPostSection .post-actions label:focus-visible {
+    outline: 0;
+    box-shadow: var(--2c-focus-ring);
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
