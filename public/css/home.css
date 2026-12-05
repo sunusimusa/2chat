@@ -2752,7 +2752,7 @@ body.edit-post-modal-open{overflow:hidden}
     border-radius:22px; background:#fff; box-shadow:0 6px 20px rgba(39,57,88,.055);
 }
 #feed .post-header { min-height:76px; padding:15px 17px 12px; gap:10px; }
-#feed .post-user { gap:11px; }
+
 #feed .post-avatar {
     width:47px; height:47px; border:2px solid #edf2fa;
     box-shadow:0 2px 7px rgba(40,65,105,.07);
