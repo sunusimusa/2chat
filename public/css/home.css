@@ -2834,3 +2834,184 @@ body.edit-post-modal-open{overflow:hidden}
     #feed .comment-body { padding:9px 10px; }
 }
 @media (prefers-reduced-motion:reduce) { #feed .post-menu button { transition:none; } }
+
+
+/* =====================================================
+   2CHAT STATUS + NAVIGATION — SOFT CONSISTENT UI
+   Visual-only overrides; status and navigation behavior unchanged.
+===================================================== */
+
+/* Stories / Status strip */
+.friends-status {
+    width:calc(100% - 24px);
+    max-width:720px;
+    margin:14px auto 12px;
+    padding:15px 15px 12px;
+    border:1px solid #e9edf5;
+    border-radius:22px;
+    background:linear-gradient(145deg,#fff 0%,#fbfcff 100%);
+    box-shadow:0 5px 18px rgba(44,62,92,.05);
+}
+.home-status-heading {
+    gap:9px;
+    margin:0 1px 13px;
+    color:#344258;
+}
+.home-status-heading strong {
+    font-size:14px;
+    font-weight:850;
+    letter-spacing:-.2px;
+}
+.home-status-heading > span {
+    color:#98a3b3;
+    font-size:10px;
+}
+.home-status-add-button {
+    flex-basis:36px;
+    width:36px;
+    height:36px;
+    border:1px solid #e6edf8;
+    background:#f2f6fd;
+    color:#6485b8;
+    box-shadow:none;
+    transition:background .18s ease,transform .18s ease;
+}
+.home-status-add-button:active { transform:scale(.94); }
+.home-status-list {
+    gap:13px;
+    padding:2px 1px 8px;
+}
+.home-status-item {
+    flex-basis:66px;
+    width:66px;
+    min-width:66px;
+    gap:6px;
+    color:#47556c;
+}
+.home-status-avatar {
+    width:60px;
+    height:60px;
+    padding:3px;
+    border:1.5px solid #e1e7f0;
+    background:#fff;
+    box-shadow:0 2px 7px rgba(40,65,105,.045);
+}
+.home-status-avatar.has-status {
+    padding:2px;
+    border:2px solid #6f91c8;
+    background:#fff;
+}
+.home-status-name {
+    color:#59677c;
+    font-size:10px;
+    font-weight:750;
+}
+.home-status-caption {
+    color:#a0a9b7;
+    font-size:9px;
+}
+.home-status-add {
+    width:22px;
+    height:22px;
+    right:-2px;
+    bottom:-2px;
+    border:2px solid #fff;
+    background:#6f91c8;
+    box-shadow:0 2px 5px rgba(70,100,150,.15);
+}
+
+/* Top quick navigation */
+.quick-nav {
+    width:100%;
+    max-width:720px;
+    height:58px;
+    margin:0 auto;
+    padding:0 7px;
+    border:1px solid #edf0f5;
+    border-top:0;
+    border-radius:0 0 20px 20px;
+    background:rgba(255,255,255,.97);
+    box-shadow:0 5px 15px rgba(39,57,88,.045);
+}
+.quick-item {
+    height:58px;
+    color:#9aa4b2;
+    font-size:20px;
+    transition:color .18s ease,background .18s ease;
+}
+.quick-item:hover { background:#f7f9fd; }
+.quick-item.active { color:#2868d9; }
+.quick-item.active::after {
+    width:34%;
+    height:3px;
+    background:#6f91c8;
+    border-radius:5px 5px 0 0;
+}
+#notificationCount {
+    top:5px;
+    right:22%;
+    min-width:18px;
+    height:18px;
+    border:2px solid #fff;
+    font-size:9px;
+}
+
+/* Bottom navigation */
+.bottom-nav {
+    min-height:68px;
+    height:calc(68px + env(safe-area-inset-bottom));
+    padding:5px 8px env(safe-area-inset-bottom);
+    border-top:1px solid #e9edf4;
+    background:rgba(255,255,255,.97);
+    box-shadow:0 -5px 18px rgba(39,57,88,.055);
+    backdrop-filter:blur(12px);
+}
+.bottom-nav a {
+    min-width:0;
+    min-height:54px;
+    gap:4px;
+    padding:5px 3px 3px;
+    border-radius:13px;
+    color:#98a2b1;
+    transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.bottom-nav a i { font-size:20px; }
+.bottom-nav a span {
+    font-size:10px;
+    line-height:1.2;
+    font-weight:650;
+}
+.bottom-nav a.active {
+    color:#2868d9;
+    background:#f1f5fc;
+}
+.bottom-nav a:active { transform:scale(.96); }
+@media(max-width:600px) {
+    .friends-status {
+        width:calc(100% - 20px);
+        margin:11px 10px 10px;
+        padding:13px 12px 10px;
+        border-radius:20px;
+    }
+    .home-status-list { gap:11px; }
+    .home-status-item { flex-basis:63px; width:63px; min-width:63px; }
+    .home-status-avatar { width:57px; height:57px; }
+    .quick-nav {
+        width:100%;
+        height:56px;
+        border-radius:0 0 18px 18px;
+        padding:0 5px;
+    }
+    .quick-item { height:56px; font-size:19px; }
+    .bottom-nav {
+        min-height:66px;
+        height:calc(66px + env(safe-area-inset-bottom));
+        padding:4px 5px env(safe-area-inset-bottom);
+    }
+    .bottom-nav a { min-height:53px; border-radius:12px; }
+    .bottom-nav a i { font-size:19px; }
+    .bottom-nav a span { font-size:9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .home-status-add-button,.quick-item,.bottom-nav a { transition:none; }
+}
