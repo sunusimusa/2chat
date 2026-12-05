@@ -2164,3 +2164,93 @@ body.edit-post-modal-open{overflow:hidden}
   z-index: 4;
 }
 .nav-unread-badge[hidden] { display: none !important; }
+
+/* =====================================================
+   2CHAT GOALS ROTATING HOME-HEADER PROMPT
+   Lives in the gap between the logo and header actions.
+===================================================== */
+.goals-prompt {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 230px;
+    margin: 0 10px 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+    text-decoration: none;
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 1;
+    transition: opacity .28s ease, transform .28s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.goals-prompt.is-changing {
+    opacity: 0;
+    transform: translateY(3px);
+}
+.goals-prompt:active {
+    opacity: .72;
+}
+#goalsPromptText {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 420px) {
+    .app-header {
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+    .header-logo {
+        flex: 0 0 auto;
+        font-size: 25px;
+        letter-spacing: -1.3px;
+    }
+    .goals-prompt {
+        margin-left: 5px;
+        margin-right: 5px;
+        max-width: none;
+        font-size: 9px;
+        letter-spacing: -.15px;
+    }
+    .header-actions {
+        flex: 0 0 auto;
+        gap: 5px;
+    }
+    .header-actions button,
+    .header-actions .header-goals-btn {
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 350px) {
+    .header-logo { font-size: 23px; }
+    .goals-prompt {
+        font-size: 8px;
+        margin-left: 3px;
+        margin-right: 3px;
+    }
+    .header-actions { gap: 3px; }
+    .header-actions button,
+    .header-actions .header-goals-btn {
+        width: 31px;
+        height: 31px;
+        flex-basis: 31px;
+        font-size: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .goals-prompt { transition: none; }
+}
