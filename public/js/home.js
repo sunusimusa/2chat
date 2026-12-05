@@ -2055,7 +2055,7 @@ function chooseHomeStatusFile() {
 function pickHomeStatus() {
     const ownStatus = document.querySelector(".home-my-status");
     const statuses = window.homeStatuses || [];
-    const latestOwn = statuses.find(status => status.username === user.username);
+    const latestOwn = statuses.filter(status => status.username === user.username).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))[0];
     if (latestOwn) {
         openHomeStatus(latestOwn._id);
         return;
