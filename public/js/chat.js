@@ -123,11 +123,50 @@ const voiceActionIcon =
    HELPERS
 ========================================================== */
 
+async function copyMessageLink(button) {
+    const value = button && button.getAttribute("data-copy");
+    if (!value) return;
+
+    const showCopied = () => {
+        const original = button.innerHTML;
+        button.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Copied';
+        button.classList.add("copied");
+        window.setTimeout(() => {
+            button.innerHTML = original;
+            button.classList.remove("copied");
+        }, 1600);
+    };
+
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(value);
+        } else {
+            const field = document.createElement("textarea");
+            field.value = value;
+            field.setAttribute("readonly", "");
+            field.style.position = "fixed";
+            field.style.opacity = "0";
+            document.body.appendChild(field);
+            field.select();
+            const copied = document.execCommand("copy");
+            field.remove();
+            if (!copied) throw new Error("Copy command was not available");
+        }
+        showCopied();
+    } catch (error) {
+        console.error("Could not copy chat link:", error);
+        button.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Copy failed';
+        window.setTimeout(() => {
+            button.innerHTML = '<i class="fa-regular fa-copy" aria-hidden="true"></i> Copy link';
+        }, 1600);
+    }
+}
+
 function formatMessageText(raw) {
     const escaped = escapeHTML(raw || "");
     const linked = escaped.replace(
         /(https?:\/\/[^\s<]+)/g,
-        (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="message-link">${url}</a>`
+        (url) => `<span class="message-link-row"><a href="${url}" target="_blank" rel="noopener noreferrer" class="message-link">${url}</a><button type="button" class="copy-message-link" data-copy="${url}" onclick="copyMessageLink(this)" aria-label="Copy link" title="Copy link"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy link</span></button></span>`
     );
 
     function inlineFormat(line) {
