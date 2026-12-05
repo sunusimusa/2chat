@@ -1920,7 +1920,7 @@ async function loadStatusBar() {
         const latestByUser = new Map();
         activeStatuses.forEach(status => {
             const previous = latestByUser.get(status.username);
-            if (!previous || new Date(status.createdAt) > new Date(previous.createdAt)) {
+            if (!previous || new Date(status.createdAt) < new Date(previous.createdAt)) {
                 latestByUser.set(status.username, status);
             }
         });
