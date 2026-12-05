@@ -2081,3 +2081,14 @@ html, body { background:#efeae2; color:#111b21; }
 #twochat-call-button {
     cursor: pointer !important;
 }
+
+
+/* Copy action for clickable URLs inside chat messages */
+.message-link-row{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%;vertical-align:middle}
+.message-link-row .message-link{overflow-wrap:anywhere;word-break:break-word}
+.copy-message-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;padding:4px 8px;border:1px solid rgba(100,116,139,.35);border-radius:14px;background:rgba(148,163,184,.13);color:inherit;font:inherit;font-size:11px;line-height:1.2;cursor:pointer;white-space:nowrap}
+.copy-message-link:active{transform:scale(.97)}
+.copy-message-link.copied{border-color:#16a36a;color:#128052;background:rgba(22,163,106,.12)}
+.bubble-me .copy-message-link{border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:inherit}
+.bubble-me .copy-message-link.copied{border-color:rgba(255,255,255,.7);color:#fff}
+@media(max-width:420px){.copy-message-link{padding:4px 7px;font-size:10px}}
