@@ -1843,7 +1843,7 @@ body {
         font-size: 15px;
     }
 
-    #createPostSection .post-actions { gap: 7px; }
+    
 
     #createPostSection .post-actions label,
     #createPostSection .post-actions .data-btn,
@@ -2731,13 +2731,8 @@ body.edit-post-modal-open{overflow:hidden}
     }
 }
 @media (max-width: 350px) {
-    #createPostSection .post-actions { gap: 5px; }
-    #createPostSection .post-actions label,
-    #createPostSection .post-actions .data-btn,
-    #createPostSection .post-actions #postBtn {
-        font-size: 10px;
-        gap: 4px;
-    }
+    
+    
 }
 @media (prefers-reduced-motion: reduce) {
     #createPostSection #postText,
