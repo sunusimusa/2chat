@@ -14,6 +14,26 @@ exports.createStatus = async (req, res) => {
             background
         } = req.body;
 
+        if (!username || (!media && !(mediaType === "text" && String(text || "").trim()))) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid username and status content are required."
+            });
+        }
+
+        // Keep the limit per account within the active 24-hour status window.
+        const activeCount = await Status.countDocuments({
+            username,
+            expiresAt: { $gt: new Date() }
+        });
+
+        if (activeCount >= 20) {
+            return res.status(429).json({
+                success: false,
+                message: "You have reached the limit of 20 active statuses. Try again when an older status expires."
+            });
+        }
+
         const status = await Status.create({
             username,
             avatar,
