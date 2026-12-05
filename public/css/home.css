@@ -3219,3 +3219,213 @@ body [aria-disabled="true"] {
 @media(prefers-reduced-motion:reduce) {
     .home-welcome-links a { transition:none; }
 }
+
+
+/* =====================================================
+   2CHAT HYBRID HOME — CREATE POST COMPOSER POLISH
+   Visual-only refinement. Existing inputs, IDs and handlers stay intact.
+===================================================== */
+#createPostSection {
+    width: calc(100% - 24px);
+    max-width: 720px;
+    margin: 14px auto;
+    padding: 19px;
+    border: 1px solid #e3eaf4;
+    border-radius: 22px;
+    background: linear-gradient(145deg,#ffffff 0%,#fbfcff 100%);
+    box-shadow: 0 7px 22px rgba(39,57,88,.06);
+}
+#createPostSection .composer-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0 0 16px;
+}
+#createPostSection .composer-heading-icon {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #dce8fb;
+    border-radius: 13px;
+    background: #eff5ff;
+    color: #2868d9;
+    font-size: 17px;
+}
+#createPostSection .composer-heading strong {
+    display: block;
+    color: #26364f;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+}
+#createPostSection .composer-heading span {
+    display: block;
+    margin-top: 3px;
+    color: #8290a4;
+    font-size: 11px;
+    line-height: 1.4;
+}
+#createPostSection .create-user-row {
+    align-items: flex-start;
+    gap: 11px;
+}
+#createPostSection .create-avatar {
+    width: 44px;
+    height: 44px;
+    margin-top: 3px;
+    border: 2px solid #e1ebfb;
+    box-shadow: 0 0 0 3px #f5f8fe;
+}
+#createPostSection #postText {
+    display: block;
+    min-height: 92px;
+    max-height: 190px;
+    padding: 14px 15px;
+    border: 1px solid #e7edf6;
+    border-radius: 16px;
+    background: #f7f9fc;
+    color: #263349;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+}
+#createPostSection #postText::placeholder {
+    color: #8996a8;
+}
+#createPostSection #postText:focus {
+    border-color: #a9c5f1;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(40,104,217,.09);
+}
+#createPostSection .post-input-caret {
+    top: 16px;
+    left: 15px;
+}
+#createPostSection .post-input-wrap:has(#postText:focus) .post-input-caret,
+#createPostSection .post-input-wrap:has(#postText:not(:placeholder-shown)) .post-input-caret {
+    display: none;
+}
+#createPostSection .post-actions {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    align-items: stretch;
+    gap: 9px;
+    margin-top: 15px;
+    padding-top: 13px;
+    border-top: 1px solid #edf1f7;
+}
+#createPostSection .post-actions label,
+#createPostSection .post-actions .data-btn,
+#createPostSection .post-actions #postBtn {
+    min-width: 0;
+    min-height: 46px;
+    margin: 0;
+    padding: 10px 7px;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+#createPostSection .post-actions .image-btn {
+    border-color: #dcefe5;
+    background: #f0f9f4;
+    color: #16845b;
+}
+#createPostSection .post-actions .image-btn:hover {
+    border-color: #bfe3cf;
+    background: #e7f6ed;
+}
+#createPostSection .post-actions .data-btn {
+    border-color: #dce8fb;
+    background: #f0f5ff;
+    color: #2868d9;
+}
+#createPostSection .post-actions .data-btn:hover {
+    border-color: #c5d9f8;
+    background: #e8f0ff;
+}
+#createPostSection .post-actions #postBtn {
+    border-color: #2868d9;
+    background: linear-gradient(135deg,#3479e5,#245fc7);
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(40,104,217,.18);
+}
+#createPostSection .post-actions #postBtn:hover {
+    background: #1f56bd;
+    box-shadow: 0 5px 12px rgba(40,104,217,.22);
+}
+#createPostSection .post-actions label:active,
+#createPostSection .post-actions .data-btn:active,
+#createPostSection .post-actions #postBtn:active {
+    transform: scale(.97);
+}
+#createPostSection .post-actions label i,
+#createPostSection .post-actions .data-btn i,
+#createPostSection .post-actions #postBtn i {
+    font-size: 14px;
+}
+#createPostSection .data-reward-badge {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+}
+#createPostSection .post-actions label:focus-visible,
+#createPostSection .post-actions .data-btn:focus-visible,
+#createPostSection .post-actions #postBtn:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(40,104,217,.18);
+}
+@media (max-width: 600px) {
+    #createPostSection {
+        width: calc(100% - 20px);
+        margin: 12px 10px;
+        padding: 16px 13px;
+        border-radius: 19px;
+    }
+    #createPostSection .composer-heading { margin-bottom: 14px; }
+    #createPostSection .create-avatar {
+        width: 40px;
+        height: 40px;
+        flex-basis: 40px;
+    }
+    #createPostSection #postText {
+        min-height: 88px;
+        padding: 13px;
+        font-size: 14px;
+    }
+    #createPostSection .post-actions { gap: 7px; }
+    #createPostSection .post-actions label,
+    #createPostSection .post-actions .data-btn,
+    #createPostSection .post-actions #postBtn {
+        min-height: 44px;
+        padding: 9px 4px;
+        gap: 5px;
+        font-size: 11px;
+    }
+    #createPostSection .post-actions label i,
+    #createPostSection .post-actions .data-btn i,
+    #createPostSection .post-actions #postBtn i { font-size: 13px; }
+}
+@media (max-width: 350px) {
+    #createPostSection .post-actions { gap: 5px; }
+    #createPostSection .post-actions label,
+    #createPostSection .post-actions .data-btn,
+    #createPostSection .post-actions #postBtn {
+        font-size: 10px;
+        gap: 4px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #createPostSection .post-actions label,
+    #createPostSection .post-actions .data-btn,
+    #createPostSection .post-actions #postBtn { transition: none; }
+}
