@@ -2596,10 +2596,7 @@ body.edit-post-modal-open{overflow:hidden}
     font-size: 11px;
     line-height: 1.3;
 }
-#createPostSection .create-user-row {
-    align-items: flex-start;
-    gap: 11px;
-}
+
 #createPostSection .create-avatar {
     width: 43px;
     height: 43px;
@@ -2680,11 +2677,7 @@ body.edit-post-modal-open{overflow:hidden}
     background: #6f91c8;
     box-shadow: 0 3px 9px rgba(90, 123, 174, .13);
 }
-#createPostSection .post-actions label i,
-#createPostSection .post-actions .data-btn i,
-#createPostSection .post-actions #postBtn i {
-    font-size: 14px;
-}
+
 #createPostSection .post-actions label:hover,
 #createPostSection .post-actions .data-btn:hover {
     background: #eef3fb;
@@ -2693,11 +2686,7 @@ body.edit-post-modal-open{overflow:hidden}
 #createPostSection .post-actions #postBtn:hover {
     background: #607fae;
 }
-#createPostSection .post-actions label:active,
-#createPostSection .post-actions .data-btn:active,
-#createPostSection .post-actions #postBtn:active {
-    transform: scale(.97);
-}
+
 #createPostSection .post-actions .data-btn::before {
     top: -19px;
     color: #7f98bd;
