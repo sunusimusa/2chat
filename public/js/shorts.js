@@ -162,26 +162,47 @@ setupShortsMenuActions();
             
 async function getCreator(username){
 
+    if(!username){
+        return null;
+    }
+
     if(creatorCache[username]){
         return creatorCache[username];
     }
 
     try{
 
+        const token = localStorage.getItem("token");
+
+        if(!token){
+            console.warn("Creator lookup skipped: login token is missing.");
+            return null;
+        }
+
         const res = await fetch(
             "/api/users/profile/" +
-            encodeURIComponent(username)
+            encodeURIComponent(username),
+            {
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
         );
 
         const data = await res.json();
 
-        if(data.success && data.user){
+        if(res.ok && data.success && data.user && data.user._id){
 
             creatorCache[username] = data.user;
 
             return data.user;
 
         }
+
+        console.warn(
+            "Creator profile lookup failed:",
+            data.message || res.status
+        );
 
     }catch(err){
 
@@ -1574,24 +1595,38 @@ function openShortProfile(username){
         username;
 }
 
-function openShortGift(username, videoId) {
+async function openShortGift(username, videoId) {
 
-    if (!username) {
+    if (!username || !videoId) {
         alert("Creator information is missing.");
         return;
     }
 
-    const creator =
-        creatorCache[username];
+    // Use the creator ID already attached to this Short first.
+    // This avoids depending on a separate profile lookup.
+    const video = (window.videos || []).find(
+        item => String(item._id) === String(videoId)
+    );
 
-    if (!creator || !creator._id) {
-        alert("Unable to find creator ID.");
+    let creatorId = video && video.userId
+        ? (video.userId._id || video.userId)
+        : null;
+
+    // Older Shorts may not have userId saved; resolve it securely
+    // through the authenticated profile endpoint as a fallback.
+    if (!creatorId) {
+        const creator = await getCreator(username);
+        creatorId = creator && creator._id;
+    }
+
+    if (!creatorId) {
+        alert("Unable to find this creator. Please refresh the Shorts page and try again.");
         return;
     }
 
     window.location.href =
         "/gifts.html?receiverId=" +
-        encodeURIComponent(creator._id) +
+        encodeURIComponent(String(creatorId)) +
         "&fromShort=" +
         encodeURIComponent(videoId);
 }
