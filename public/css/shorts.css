@@ -328,24 +328,25 @@ body {
 }
 
 .uploadBtn {
-    width: 48px;
-    height: 43px;
-    min-width: 48px;
-    min-height: 43px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
     margin: 0;
     padding: 0;
-    border: none;
-    border-radius: 0;
+    border: 1.5px solid #fff;
+    border-radius: 50%;
     outline: none;
     background: transparent;
     color: #fff;
-    font-size: 34px;
+    font-size: 27px;
+    line-height: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     box-shadow: none;
-    text-shadow: 0 2px 7px rgba(0,0,0,.75);
+    text-shadow: none;
     transition: color .18s ease, transform .18s ease;
     -webkit-tap-highlight-color: transparent;
 }
