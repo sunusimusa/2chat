@@ -1215,11 +1215,11 @@ body {
     position: absolute;
     left: 12px;
     right: 78px;
-    bottom: 190px;
+    bottom: 160px;
     z-index: 2500;
-    padding: 10px;
-    border-radius: 12px;
-    background: rgba(0, 0, 0, 0.55);
+    padding: 10px 0;
+    border-radius: 0;
+    background: transparent;
     color: #fff;
 }
 
