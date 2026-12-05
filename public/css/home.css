@@ -2279,3 +2279,93 @@ body.edit-post-modal-open{overflow:hidden}
 .post-image-viewer-close{align-self:flex-end;width:42px;height:42px;border:0;border-radius:50%;color:#fff;background:rgba(255,255,255,.16);font-size:30px;line-height:1;cursor:pointer}
 .post-image-download{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 22px;border-radius:24px;background:#1877f2;color:#fff;text-decoration:none;font-size:14px;font-weight:700;-webkit-tap-highlight-color:transparent}
 .post-image-download:active{transform:scale(.97)}
+
+
+/* =====================================================
+   2CHAT HOME WELCOME — CHATGPT-INSPIRED VISUAL HIERARCHY
+   Adds a clear welcome area without changing existing feed behavior.
+===================================================== */
+.home-welcome {
+    width: calc(100% - 24px);
+    max-width: 720px;
+    margin: 18px auto 14px;
+    padding: 23px 22px 18px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid #e2e9f5;
+    border-radius: 23px;
+    background:
+        radial-gradient(circle at 92% 8%, rgba(76,130,235,.16), transparent 34%),
+        linear-gradient(135deg, #ffffff 0%, #f6f9ff 100%);
+    box-shadow: 0 9px 26px rgba(35,55,90,.075);
+}
+.home-welcome-copy { position: relative; z-index: 1; }
+.home-welcome-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #2868d9;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 900;
+    letter-spacing: 1.35px;
+}
+.home-welcome h1 {
+    margin: 11px 0 7px;
+    color: #202b3c;
+    font-size: clamp(22px, 5vw, 29px);
+    line-height: 1.15;
+    font-weight: 850;
+    letter-spacing: -.8px;
+}
+.home-welcome p {
+    max-width: 490px;
+    margin: 0;
+    color: #788397;
+    font-size: 13px;
+    line-height: 1.55;
+}
+.home-welcome-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 18px;
+}
+.home-welcome-links a {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 13px;
+    border: 1px solid #e5ebf5;
+    border-radius: 12px;
+    background: rgba(255,255,255,.88);
+    color: #40516d;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 800;
+    transition: background .18s ease, transform .18s ease, border-color .18s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.home-welcome-links a i { color: #2868d9; font-size: 13px; }
+.home-welcome-links a:hover {
+    background: #edf4ff;
+    border-color: #cbdcf8;
+    transform: translateY(-1px);
+}
+.home-welcome-links a:active { transform: scale(.97); }
+@media (max-width: 600px) {
+    .home-welcome {
+        width: calc(100% - 20px);
+        margin: 13px 10px 11px;
+        padding: 20px 17px 16px;
+        border-radius: 20px;
+    }
+    .home-welcome h1 { margin-top: 9px; }
+    .home-welcome-links { gap: 7px; margin-top: 15px; }
+    .home-welcome-links a { min-height: 36px; padding: 0 11px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .home-welcome-links a { transition: none; }
+}
