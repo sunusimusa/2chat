@@ -896,3 +896,56 @@ body {
     }
 
       }
+
+
+/* 2CHAT COIN STORE — MODERN BLUE / GOLD UI (visual-only) */
+:root{--coin-blue:#2563eb;--coin-ink:#17243a;--coin-muted:#78869a;--coin-line:#e8edf5}
+body{background:#f4f7fc;color:var(--coin-ink)}
+.page-header{height:76px;padding:0 20px;background:linear-gradient(115deg,#173b78,#2563eb 58%,#4388f4);box-shadow:0 5px 20px rgba(30,75,145,.16)}
+.back-btn{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);transition:.18s}
+.back-btn:active{transform:scale(.95)}
+.header-title{gap:12px;margin-left:13px}
+.header-title i{color:#ffe19a;font-size:23px}
+.header-title h1{font-size:21px;font-weight:800;letter-spacing:-.35px}
+.coin-page{max-width:760px;padding:23px 16px 42px}
+.intro{gap:17px;padding:22px;margin-bottom:20px;border:1px solid var(--coin-line);border-radius:23px;background:linear-gradient(135deg,#fff,#f8fbff);box-shadow:0 8px 26px rgba(34,62,105,.055)}
+.intro-icon{width:62px;height:62px;border-radius:19px;background:#edf4ff;color:var(--coin-blue);font-size:26px}
+.intro h2{color:var(--coin-ink);font-size:20px;font-weight:850;letter-spacing:-.45px}
+.intro p{color:var(--coin-muted);font-size:13px;line-height:1.6}
+.packages{grid-template-columns:1fr;gap:13px}
+.coin-package{grid-template-columns:56px minmax(0,1fr) auto;column-gap:14px;row-gap:12px;padding:17px;border:1px solid var(--coin-line);border-radius:21px;background:#fff;box-shadow:0 5px 18px rgba(34,62,105,.045);transition:border-color .18s,box-shadow .18s,transform .18s}
+.coin-package:hover{transform:translateY(-2px);border-color:#d7e5fb;box-shadow:0 10px 25px rgba(34,82,155,.09)}
+.package-icon{grid-column:1;grid-row:1/span 2;align-self:center;width:56px;height:56px;border-radius:18px;background:linear-gradient(145deg,#fff8e6,#fff1c8);color:#d99a19;font-size:23px}
+.package-info{grid-column:2;grid-row:1;align-self:end}
+.package-info h3{color:var(--coin-ink);font-size:16px;font-weight:850;letter-spacing:-.2px}
+.package-info p{margin-top:4px;color:var(--coin-muted);font-size:11px}
+.package-price{grid-column:3;grid-row:1;align-self:center;margin:0;gap:4px}
+.package-price strong{color:var(--coin-ink);font-size:17px;font-weight:850;white-space:nowrap}
+.package-price span{color:#9aa5b5;font-size:9px;white-space:nowrap}
+.buy-btn{grid-column:2/4;grid-row:2;justify-self:stretch;min-height:43px;padding:10px 16px;border:1px solid #cfe0ff;border-radius:13px;background:linear-gradient(110deg,#2563eb,#397df0);color:#fff;font-size:14px;font-weight:800;box-shadow:0 5px 12px rgba(37,99,235,.15);transition:filter .18s,transform .18s,box-shadow .18s}
+.buy-btn:hover{opacity:1;filter:brightness(1.04);transform:translateY(-1px)}
+.buy-btn:active{transform:scale(.985);box-shadow:none}
+.message{border:1px solid var(--coin-line);border-radius:18px;background:#fff;color:var(--coin-muted)}
+.modal{background:rgba(15,28,48,.58);backdrop-filter:blur(5px)}
+.modal-box{border:1px solid var(--coin-line);border-radius:24px;padding:27px 23px 23px;box-shadow:0 22px 65px rgba(12,30,60,.22)}
+.close-btn{background:#f1f5fb;color:#607089}
+.modal-icon,.selected-icon{background:#edf4ff;color:var(--coin-blue)}
+.selected-package{border:1px solid var(--coin-line);background:#f7faff}
+.selected-package strong{color:var(--coin-ink)}
+.selected-package span{color:var(--coin-blue);font-weight:800}
+.payment-info{color:var(--coin-muted)}
+.continue-btn{border-radius:13px;background:linear-gradient(110deg,#2563eb,#397df0);color:#fff;cursor:pointer}
+.continue-btn:disabled{background:#dbe4f2;color:#8795aa;cursor:not-allowed}
+@media(max-width:480px){
+.page-header{height:70px;padding:0 15px}.header-title h1{font-size:20px}
+.coin-page{padding:16px 11px 30px}
+.intro{gap:13px;padding:17px;border-radius:20px}
+.intro-icon{width:54px;height:54px;border-radius:17px;font-size:23px}
+.intro h2{font-size:17px}.intro p{font-size:12px}
+.coin-package{grid-template-columns:50px minmax(0,1fr) auto;gap:10px;padding:14px;border-radius:19px}
+.package-icon{width:50px;height:50px;border-radius:16px;font-size:21px}
+.package-info h3{font-size:14px}.package-info p{font-size:10px}
+.package-price strong{font-size:15px}.package-price span{font-size:8px}
+.buy-btn{min-height:41px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.back-btn,.coin-package,.buy-btn{transition:none}}
