@@ -1450,7 +1450,7 @@ async function loadPosts() {
                                 <img
                                     src="${imageURL}"
                                     alt="Post image"
-                                    onclick="window.open('${imageURL}','_blank')">
+                                    onclick="openPostImage(this.dataset.imageUrl)" data-image-url="${escapeHTML(imageURL)}">
 
                             </div>
 
@@ -2590,3 +2590,30 @@ function removePostMedia() {
 
     startRotation();
 })();
+
+// POST IMAGE VIEWER + SAVE TO DEVICE
+function openPostImage(src) {
+    if (!src) return;
+    let viewer = document.getElementById("postImageViewer");
+    if (!viewer) {
+        viewer = document.createElement("div");
+        viewer.id = "postImageViewer";
+        viewer.className = "post-image-viewer";
+        viewer.innerHTML = '<div class="post-image-viewer-backdrop" onclick="closePostImageViewer()"></div><div class="post-image-viewer-panel" role="dialog" aria-modal="true" aria-label="Photo viewer"><button type="button" class="post-image-viewer-close" onclick="closePostImageViewer()" aria-label="Close photo">&times;</button><img class="post-image-viewer-full" alt="Post photo"><a class="post-image-download" target="_blank" rel="noopener" aria-label="Save photo to device"><i class="fa-solid fa-download"></i> Save photo</a></div>';
+        document.body.appendChild(viewer);
+    }
+    viewer.querySelector(".post-image-viewer-full").src = src;
+    let downloadUrl = src;
+    if (/res\.cloudinary\.com\//i.test(src) && /\/image\/upload\//i.test(src)) downloadUrl = src.replace(/\/image\/upload\//i, "/image/upload/fl_attachment/");
+    const save = viewer.querySelector(".post-image-download");
+    save.href = downloadUrl;
+    if (!/res\.cloudinary\.com\//i.test(src)) save.setAttribute("download", "2chat-photo"); else save.removeAttribute("download");
+    viewer.classList.add("active");
+    document.body.style.overflow = "hidden";
+}
+function closePostImageViewer() {
+    const viewer = document.getElementById("postImageViewer");
+    if (viewer) viewer.classList.remove("active");
+    document.body.style.overflow = "";
+}
+document.addEventListener("keydown", function(event) { if (event.key === "Escape") closePostImageViewer(); });
