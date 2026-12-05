@@ -2270,3 +2270,12 @@ body.edit-post-modal-open{overflow:hidden}
     white-space: nowrap;
     pointer-events: none;
 }
+/* POST PHOTO VIEWER + SAVE CONTROL */
+.post-image-viewer{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px}
+.post-image-viewer.active{display:flex}
+.post-image-viewer-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.94)}
+.post-image-viewer-panel{position:relative;z-index:1;width:min(100%,760px);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:16px}
+.post-image-viewer-full{display:block;max-width:100%;max-height:calc(100dvh - 115px);object-fit:contain;border-radius:8px}
+.post-image-viewer-close{align-self:flex-end;width:42px;height:42px;border:0;border-radius:50%;color:#fff;background:rgba(255,255,255,.16);font-size:30px;line-height:1;cursor:pointer}
+.post-image-download{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 22px;border-radius:24px;background:#1877f2;color:#fff;text-decoration:none;font-size:14px;font-weight:700;-webkit-tap-highlight-color:transparent}
+.post-image-download:active{transform:scale(.97)}
