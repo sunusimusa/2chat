@@ -2254,3 +2254,19 @@ body.edit-post-modal-open{overflow:hidden}
 @media (prefers-reduced-motion: reduce) {
     .goals-prompt { transition: none; }
 }
+
+/* Small Free Data label above the DATA action */
+#createPostSection .post-actions .data-btn::before {
+    content: "Free Data";
+    position: absolute;
+    left: 50%;
+    top: -17px;
+    transform: translateX(-50%);
+    color: #1877f2;
+    font-size: 10px;
+    line-height: 12px;
+    font-weight: 800;
+    letter-spacing: .1px;
+    white-space: nowrap;
+    pointer-events: none;
+}
