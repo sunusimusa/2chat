@@ -1416,3 +1416,18 @@ body {
     cursor: pointer;
 }
 .short-share-options button:active { transform: scale(.97); }
+
+/* =========================================================
+   HIDE THE LARGE NATIVE MOBILE VIDEO PLAY OVERLAY
+   Keep the app's own small player controls working.
+========================================================= */
+.short video::-webkit-media-controls-start-playback-button,
+.short video::-webkit-media-controls-overlay-play-button {
+    display: none !important;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.short video::-webkit-media-controls {
+    display: none !important;
+}
