@@ -2369,3 +2369,46 @@ body.edit-post-modal-open{overflow:hidden}
 @media (prefers-reduced-motion: reduce) {
     .home-welcome-links a { transition: none; }
 }
+
+
+/* Community feed section heading */
+.home-feed-heading {
+    width: calc(100% - 24px);
+    max-width: 720px;
+    margin: 19px auto 8px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 2px 3px;
+}
+.home-feed-heading-icon {
+    flex: 0 0 39px;
+    width: 39px;
+    height: 39px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #e8f0ff;
+    color: #2868d9;
+    font-size: 16px;
+}
+.home-feed-heading h2 {
+    margin: 0;
+    color: #263349;
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 850;
+    letter-spacing: -.2px;
+}
+.home-feed-heading p {
+    margin: 3px 0 0;
+    color: #8993a4;
+    font-size: 11px;
+    line-height: 1.35;
+}
+@media (max-width: 600px) {
+    .home-feed-heading {
+        width: calc(100% - 20px);
+        margin: 16px 10px 7px;
+    }
+}
