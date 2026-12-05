@@ -2540,3 +2540,53 @@ function removePostMedia() {
     }
 
 }
+
+// =====================================================
+// 2CHAT GOALS PROMPT — ENGLISH / HAUSA ROTATION
+// Switches language every 30 seconds without moving the header.
+// =====================================================
+(function initGoalsHeaderPrompt() {
+    const prompt = document.getElementById("goalsPrompt");
+    const text = document.getElementById("goalsPromptText");
+    if (!prompt || !text || prompt.dataset.initialized === "true") return;
+
+    prompt.dataset.initialized = "true";
+    const messages = [
+        "What do you want to achieve?",
+        "Me kake son cimmawa?"
+    ];
+    let current = 0;
+    let rotationTimer = null;
+
+    function rotateGoalsPrompt() {
+        prompt.classList.add("is-changing");
+        window.setTimeout(() => {
+            current = (current + 1) % messages.length;
+            text.textContent = messages[current];
+            prompt.setAttribute("aria-label", messages[current]);
+            prompt.classList.remove("is-changing");
+        }, 280);
+    }
+
+    function startRotation() {
+        if (rotationTimer !== null) return;
+        rotationTimer = window.setInterval(rotateGoalsPrompt, 30000);
+    }
+
+    function stopRotation() {
+        if (rotationTimer === null) return;
+        window.clearInterval(rotationTimer);
+        rotationTimer = null;
+    }
+
+    // Avoid changing the prompt while the page is hidden.
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+            stopRotation();
+        } else {
+            startRotation();
+        }
+    });
+
+    startRotation();
+})();
