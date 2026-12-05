@@ -3631,3 +3631,239 @@ body [aria-disabled="true"] {
     #friendsStatus .home-status-add-button,
     #friendsStatus .home-status-item { transition: none; }
 }
+
+
+/* =====================================================
+   2CHAT HYBRID HOME — FEED CARD POLISH
+   Visual-only: post rendering, IDs and action handlers are unchanged.
+===================================================== */
+#feed {
+    width: calc(100% - 24px);
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 0 22px;
+}
+#feed .post-card {
+    margin: 13px 0;
+    overflow: hidden;
+    border: 1px solid #e5ebf3;
+    border-radius: 21px;
+    background: #ffffff;
+    box-shadow: 0 7px 22px rgba(39,57,88,.055);
+}
+#feed .post-header {
+    min-height: 70px;
+    padding: 14px 16px 12px;
+}
+#feed .post-user { gap: 11px; }
+#feed .post-avatar {
+    width: 46px;
+    height: 46px;
+    border: 2px solid #e3edfc;
+    box-shadow: 0 0 0 3px #f6f9fe;
+}
+#feed .post-user h4 {
+    color: #26364f;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -.1px;
+}
+#feed .post-user small {
+    margin-top: 4px;
+    color: #8996a8;
+    font-size: 10px;
+}
+#feed .post-menu { gap: 4px; }
+#feed .post-menu button {
+    width: 35px;
+    height: 35px;
+    border: 1px solid #edf1f6;
+    background: #f8fafd;
+    color: #78869a;
+}
+#feed .post-menu button:hover {
+    border-color: #dce8fa;
+    background: #eff5ff;
+    color: #2868d9;
+}
+#feed .post-text {
+    padding: 1px 16px 15px;
+    color: #344258;
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+#feed .post-text a.post-link {
+    color: #2868d9;
+    font-weight: 600;
+}
+#feed .post-image,
+#feed .post-video {
+    margin: 0;
+    background: #f3f5f8;
+}
+#feed .post-image img {
+    width: 100%;
+    max-height: 620px;
+    object-fit: contain;
+    background: #f3f5f8;
+}
+#feed .post-video video {
+    width: 100%;
+    max-height: 72vh;
+    background: #101318;
+}
+#feed .post-stats {
+    min-height: 42px;
+    padding: 10px 16px;
+    color: #8793a5;
+    font-size: 11px;
+    border-bottom: 1px solid #edf1f6;
+}
+#feed .post-card .post-actions {
+    gap: 7px;
+    padding: 8px 11px;
+    background: #ffffff;
+}
+#feed .post-card .post-actions button {
+    min-height: 43px;
+    gap: 8px;
+    padding: 10px 6px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: #6d7b90;
+    font-size: 12px;
+    font-weight: 800;
+    transition: background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+}
+#feed .post-card .post-actions button i {
+    font-size: 15px;
+}
+#feed .post-card .post-actions button:hover {
+    border-color: #e5edf9;
+    background: #f4f7fc;
+    color: #2868d9;
+}
+#feed .post-card .post-actions button:has(.fa-heart.fa-solid) {
+    color: #d9435a;
+}
+#feed .post-card .post-actions button:has(.fa-heart.fa-solid):hover {
+    border-color: #f5dce1;
+    background: #fff3f5;
+    color: #c72f49;
+}
+#feed .post-card .post-actions button:active {
+    transform: scale(.97);
+}
+#feed .comment-box {
+    gap: 9px;
+    padding: 12px 15px;
+    border-top: 1px solid #edf1f6;
+    background: #fbfcfe;
+}
+#feed .comment-box input {
+    height: 43px;
+    padding: 10px 15px;
+    border: 1px solid #e7edf5;
+    background: #f4f6fa;
+    color: #263349;
+    font-size: 13px;
+}
+#feed .comment-box input:focus {
+    border-color: #a9c5f1;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(40,104,217,.08);
+}
+#feed .comment-box button {
+    width: 43px;
+    height: 43px;
+    box-shadow: 0 3px 8px rgba(40,104,217,.17);
+}
+#feed .comments-list {
+    padding: 5px 15px 15px;
+    background: #fbfcfe;
+}
+#feed .comment-item {
+    gap: 10px;
+    margin-top: 12px;
+}
+#feed .comment-avatar {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #e5ebf3;
+    border-radius: 50%;
+    object-fit: cover;
+}
+#feed .comment-body {
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid #edf1f6;
+    border-radius: 4px 14px 14px 14px;
+    background: #ffffff;
+}
+#feed .comment-body b {
+    color: #344258;
+    font-size: 11px;
+}
+#feed .comment-body p {
+    margin-top: 4px;
+    color: #526176;
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+#feed .no-comment {
+    display: block;
+    padding: 10px 2px;
+    color: #929daf;
+    font-size: 11px;
+}
+#feed .comment-count {
+    border-radius: 8px;
+    cursor: pointer;
+}
+#feed .comment-count:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(40,104,217,.15);
+}
+@media (max-width: 600px) {
+    #feed {
+        width: calc(100% - 20px);
+        padding-bottom: 18px;
+    }
+    #feed .post-card {
+        margin: 11px 0;
+        border-radius: 18px;
+    }
+    #feed .post-header { padding: 13px 13px 11px; }
+    #feed .post-avatar {
+        width: 43px;
+        height: 43px;
+    }
+    #feed .post-text {
+        padding: 1px 13px 13px;
+        font-size: 13px;
+        line-height: 1.65;
+    }
+    #feed .post-stats { padding: 9px 13px; }
+    #feed .post-card .post-actions {
+        gap: 5px;
+        padding: 7px 8px;
+    }
+    #feed .post-card .post-actions button {
+        min-height: 42px;
+        gap: 6px;
+        padding: 9px 3px;
+        font-size: 11px;
+    }
+    #feed .post-card .post-actions button i { font-size: 14px; }
+    #feed .comment-box { padding: 10px 12px; }
+    #feed .comments-list { padding: 4px 12px 13px; }
+}
+@media (max-width: 350px) {
+    #feed .post-card .post-actions { gap: 3px; padding-inline: 5px; }
+    #feed .post-card .post-actions button { gap: 4px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #feed .post-card .post-actions button { transition: none; }
+}
