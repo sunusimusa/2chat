@@ -457,7 +457,7 @@ onended="playNextVideo('${video._id}')">
 
             <button class="uploadBtn"
             onclick="location.href='/upload-short.html'">
-                ➕
+                +
             </button>
 
             <button
