@@ -2591,6 +2591,50 @@ function removePostMedia() {
     startRotation();
 })();
 
+// =====================================================
+// AUTO-HIDE BOTTOM NAVIGATION ON DOWN SCROLL
+// Reveal it on upward scroll or when the page returns to the top.
+// =====================================================
+(function initSmartBottomNavigation() {
+    const nav = document.querySelector(".bottom-nav");
+    if (!nav || nav.dataset.smartScrollReady === "true") return;
+
+    nav.dataset.smartScrollReady = "true";
+    let lastScrollY = Math.max(0, window.scrollY || 0);
+    let ticking = false;
+    const movementThreshold = 8;
+
+    function updateNavigation() {
+        const currentY = Math.max(0, window.scrollY || 0);
+        const difference = currentY - lastScrollY;
+
+        if (currentY <= 24) {
+            document.body.classList.remove("bottom-nav-hidden");
+        } else if (difference > movementThreshold) {
+            document.body.classList.add("bottom-nav-hidden");
+        } else if (difference < -movementThreshold) {
+            document.body.classList.remove("bottom-nav-hidden");
+        }
+
+        lastScrollY = currentY;
+        ticking = false;
+    }
+
+    window.addEventListener("scroll", function () {
+        if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(updateNavigation);
+        }
+    }, { passive: true });
+
+    window.addEventListener("pageshow", function () {
+        lastScrollY = Math.max(0, window.scrollY || 0);
+        if (lastScrollY <= 24) {
+            document.body.classList.remove("bottom-nav-hidden");
+        }
+    });
+})();
+
 // POST IMAGE VIEWER + SAVE TO DEVICE
 function openPostImage(src) {
     if (!src) return;
