@@ -2551,3 +2551,209 @@ body.edit-post-modal-open{overflow:hidden}
     .post-card .post-actions button i,
     .post-card .post-stats .comment-count { transition: none; }
 }
+
+
+/* =====================================================
+   SOFT 2CHAT POST COMPOSER — REFINED LAYOUT
+   Visual-only update. Existing file inputs and button handlers remain intact.
+===================================================== */
+#createPostSection.create-post {
+    max-width: 720px;
+    margin: 15px auto 13px;
+    padding: 17px;
+    border: 1px solid #e9edf5;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #ffffff 0%, #fbfcff 100%);
+    box-shadow: 0 5px 18px rgba(44, 62, 92, .055);
+}
+.composer-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 1px 15px;
+}
+.composer-heading-icon {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #f0f4fc;
+    color: #6684b7;
+    font-size: 15px;
+}
+.composer-heading strong {
+    display: block;
+    color: #344258;
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 800;
+}
+.composer-heading span {
+    display: block;
+    margin-top: 2px;
+    color: #9aa4b4;
+    font-size: 11px;
+    line-height: 1.3;
+}
+#createPostSection .create-user-row {
+    align-items: flex-start;
+    gap: 11px;
+}
+#createPostSection .create-avatar {
+    width: 43px;
+    height: 43px;
+    margin-top: 4px;
+    padding: 2px;
+    border: 1px solid #e8edf6;
+    background: #f4f7fc;
+    box-shadow: none;
+}
+#createPostSection #postText {
+    min-height: 94px;
+    max-height: 180px;
+    padding: 15px 16px;
+    border: 1px solid #edf1f7;
+    border-radius: 17px;
+    background: #f7f9fd;
+    color: #344258;
+    font-size: 15px;
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+#createPostSection #postText:focus {
+    border-color: #d7e2f4;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(91, 128, 184, .07);
+}
+#createPostSection #postText::placeholder {
+    color: #a0aaba;
+}
+#createPostSection .post-input-caret {
+    top: 17px;
+    left: 16px;
+    background: #6e91c8;
+}
+#createPostSection .post-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 9px;
+    margin-top: 13px;
+    padding-top: 13px;
+    border-top: 1px solid #eff2f7;
+}
+#createPostSection .post-actions label,
+#createPostSection .post-actions .data-btn,
+#createPostSection .post-actions #postBtn {
+    position: relative;
+    min-width: 0;
+    min-height: 43px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 7px;
+    border: 1px solid #e9eef6;
+    border-radius: 13px;
+    background: #f7f9fd;
+    color: #687b99;
+    box-shadow: none;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+#createPostSection .post-actions .image-btn {
+    color: #5d9b7c;
+    background: #f5faf7;
+    border-color: #e6f1ea;
+}
+#createPostSection .post-actions .data-btn {
+    color: #6885b4;
+    background: #f5f8fd;
+}
+#createPostSection .post-actions #postBtn {
+    color: #fff;
+    border-color: #6f91c8;
+    background: #6f91c8;
+    box-shadow: 0 3px 9px rgba(90, 123, 174, .13);
+}
+#createPostSection .post-actions label i,
+#createPostSection .post-actions .data-btn i,
+#createPostSection .post-actions #postBtn i {
+    font-size: 14px;
+}
+#createPostSection .post-actions label:hover,
+#createPostSection .post-actions .data-btn:hover {
+    background: #eef3fb;
+    border-color: #dce6f4;
+}
+#createPostSection .post-actions #postBtn:hover {
+    background: #607fae;
+}
+#createPostSection .post-actions label:active,
+#createPostSection .post-actions .data-btn:active,
+#createPostSection .post-actions #postBtn:active {
+    transform: scale(.97);
+}
+#createPostSection .post-actions .data-btn::before {
+    top: -19px;
+    color: #7f98bd;
+    font-size: 9px;
+    font-weight: 700;
+}
+#createPostSection .data-reward-badge {
+    top: -5px;
+    right: -4px;
+}
+@media (max-width: 600px) {
+    #createPostSection.create-post {
+        width: calc(100% - 20px);
+        margin: 12px 10px 11px;
+        padding: 15px 13px;
+        border-radius: 21px;
+    }
+    .composer-heading { margin-bottom: 12px; }
+    #createPostSection .create-avatar {
+        width: 40px;
+        height: 40px;
+    }
+    #createPostSection #postText {
+        min-height: 88px;
+        padding: 13px 14px;
+        font-size: 14px;
+        border-radius: 15px;
+    }
+    #createPostSection .post-actions {
+        gap: 7px;
+        margin-top: 11px;
+        padding-top: 12px;
+    }
+    #createPostSection .post-actions label,
+    #createPostSection .post-actions .data-btn,
+    #createPostSection .post-actions #postBtn {
+        min-height: 41px;
+        gap: 5px;
+        padding: 8px 4px;
+        border-radius: 12px;
+        font-size: 11px;
+    }
+}
+@media (max-width: 350px) {
+    #createPostSection .post-actions { gap: 5px; }
+    #createPostSection .post-actions label,
+    #createPostSection .post-actions .data-btn,
+    #createPostSection .post-actions #postBtn {
+        font-size: 10px;
+        gap: 4px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #createPostSection #postText,
+    #createPostSection .post-actions label,
+    #createPostSection .post-actions .data-btn,
+    #createPostSection .post-actions #postBtn { transition: none; }
+}
