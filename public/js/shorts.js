@@ -362,6 +362,7 @@ videos.forEach(video => {
 id="video-${video._id}"
 src="${video.video}"
 playsinline
+muted
 preload="metadata"
 ondblclick="doubleLike('${video._id}')"
 onclick="togglePlay('${video._id}')"
@@ -740,6 +741,14 @@ function togglePlay(id) {
     const video = document.getElementById("video-" + id);
 
     if (!video) return;
+
+    // First user tap turns sound on for a muted autoplaying Short.
+    // A later tap keeps the normal play/pause behavior.
+    if (!video.paused && video.muted) {
+        video.muted = false;
+        updateShortPlayIcon(id);
+        return;
+    }
 
     if (video.paused) {
         video.play().catch(error => console.log(error));
