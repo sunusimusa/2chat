@@ -1330,7 +1330,9 @@ function removeImage() {
     updateSendButton();
 }
 
-NATIVE ANDROID VOICE CALLBACKS
+
+/* ==========================================================
+   NATIVE ANDROID VOICE CALLBACKS
 ========================================================== */
 
 window.onNativeVoiceRecordingStarted = function () {
