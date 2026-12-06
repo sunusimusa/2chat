@@ -1633,6 +1633,9 @@ async function loadPosts() {
 
     } finally {
 
+        // Record the refresh attempt so the periodic refresh does not
+        // repeatedly reload the feed when a request fails.
+        lastHomePostsRefresh = Date.now();
         homePostsLoading = false;
 
         if (homePostsReloadQueued) {
