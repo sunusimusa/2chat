@@ -81,6 +81,8 @@ let recordSeconds = 0;
 let recordTimer = null;
 
 let loadingMessages = false;
+let selectedChatImage = null;
+let imagePreparing = false;
 let loadingOlderMessages = false;
 let hasOlderMessages = false;
 let oldestMessageCursor = null;
@@ -943,11 +945,11 @@ async function sendMessage() {
     const text =
         messageInput.value.trim();
 
-    const image =
-        imageInput.files &&
-        imageInput.files.length
+    const image = selectedChatImage || (
+        imageInput.files && imageInput.files.length
             ? imageInput.files[0]
-            : null;
+            : null
+    );
 
 
     if (
@@ -1069,6 +1071,8 @@ async function sendMessage() {
         messageInput.value = "";
 
         imageInput.value = "";
+        selectedChatImage = null;
+        imagePreparing = false;
 
 
         replyMessage = null;
@@ -1120,6 +1124,8 @@ function handleSendAction() {
             : null;
 
 
+    if (imagePreparing) return;
+
     if (text || image) {
 
         sendMessage();
@@ -1146,11 +1152,17 @@ function updateSendButton() {
     const hasText =
         messageInput.value.trim() !== "";
 
-    const hasImage =
-        imageInput.files &&
-        imageInput.files.length > 0;
+    const hasImage = !!selectedChatImage || !!(
+        imageInput.files && imageInput.files.length > 0
+    );
 
+    if (imagePreparing) {
+        sendIcon.className = "fa-solid fa-spinner fa-spin";
+        if (sendBtn) sendBtn.disabled = true;
+        return;
+    }
 
+    if (sendBtn) sendBtn.disabled = false;
     sendIcon.className =
         hasText || hasImage
             ? "fa-solid fa-paper-plane"
@@ -1224,58 +1236,82 @@ messageInput && messageInput.addEventListener(
    IMAGE INPUT
 ========================================================== */
 
-imageInput && imageInput.addEventListener(
-    "change",
-    function() {
+async function compressChatImage(file) {
+    if (!file || !file.type || !file.type.startsWith("image/")) return file;
+    if (file.size <= 450 * 1024) return file;
 
-        const file =
-            (imageInput.files && imageInput.files[0]);
-
-        if (!file) {
-            updateSendButton();
-            return;
+    let bitmap;
+    let objectUrl;
+    try {
+        if (typeof createImageBitmap === "function") {
+            bitmap = await createImageBitmap(file);
+        } else {
+            objectUrl = URL.createObjectURL(file);
+            bitmap = await new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = reject;
+                image.src = objectUrl;
+            });
         }
 
+        const maxSide = 1600;
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) return file;
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-        const reader =
-            new FileReader();
+        const blob = await new Promise(resolve =>
+            canvas.toBlob(resolve, "image/webp", 0.82)
+        );
+        if (!blob || blob.size >= file.size) return file;
 
-
-        reader.onload =
-            function(e) {
-
-                const img =
-                    document.getElementById(
-                        "previewImage"
-                    );
-
-                const box =
-                    document.getElementById(
-                        "previewBox"
-                    );
-
-
-                if (img) {
-                    img.src =
-                        e.target.result;
-                }
-
-
-                if (box) {
-                    box.style.display =
-                        "block";
-                }
-
-
-                updateSendButton();
-
-            };
-
-
-        reader.readAsDataURL(file);
-
+        const baseName = file.name.replace(/\.[^.]+$/, "") || "chat-image";
+        return new File([blob], baseName + ".webp", {
+            type: "image/webp",
+            lastModified: Date.now()
+        });
+    } catch (error) {
+        console.warn("Chat image compression skipped:", error);
+        return file;
+    } finally {
+        if (bitmap && typeof bitmap.close === "function") bitmap.close();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
     }
-);
+}
+
+imageInput && imageInput.addEventListener("change", async function() {
+    const file = imageInput.files && imageInput.files[0];
+    selectedChatImage = null;
+
+    if (!file) {
+        imagePreparing = false;
+        updateSendButton();
+        return;
+    }
+
+    imagePreparing = true;
+    updateSendButton();
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = document.getElementById("previewImage");
+        const box = document.getElementById("previewBox");
+        if (img) img.src = e.target.result;
+        if (box) box.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+
+    try {
+        selectedChatImage = await compressChatImage(file);
+    } finally {
+        imagePreparing = false;
+        updateSendButton();
+    }
+});
 
 
 /* ==========================================================
@@ -1283,33 +1319,18 @@ imageInput && imageInput.addEventListener(
 ========================================================== */
 
 function removeImage() {
+    if (imageInput) imageInput.value = "";
+    selectedChatImage = null;
+    imagePreparing = false;
+    hideElement("previewBox");
 
-    if (imageInput) {
-        imageInput.value = "";
-    }
-
-
-    hideElement(
-        "previewBox"
-    );
-
-
-    const img =
-        document.getElementById(
-            "previewImage"
-        );
-
-    if (img) {
-        img.removeAttribute("src");
-    }
-
+    const img = document.getElementById("previewImage");
+    if (img) img.removeAttribute("src");
 
     updateSendButton();
-
 }
 
-/* ==========================================================
-   NATIVE ANDROID VOICE CALLBACKS
+NATIVE ANDROID VOICE CALLBACKS
 ========================================================== */
 
 window.onNativeVoiceRecordingStarted = function () {
