@@ -283,6 +283,16 @@ function startShortPlayback(videoElement) {
     const id = videoElement.id.replace("video-", "");
     const hlsUrl = videoElement.dataset.hlsSrc;
 
+    if (videoElement.dataset.deliveryMode === "progressive" &&
+        videoElement.dataset.preloadedProgressive === "true") {
+        // Upgrade the metadata-preloaded next Short to adaptive HLS when it becomes active.
+        videoElement.pause();
+        videoElement.removeAttribute("src");
+        videoElement.load();
+        videoElement.dataset.deliveryMode = "";
+        videoElement.dataset.preloadedProgressive = "false";
+    }
+
     if (videoElement.dataset.deliveryMode) {
         if (videoElement.dataset.deliveryMode === "progressive" && videoElement.paused) {
             videoElement.play().catch(err => console.warn("Short playback error:", err));
@@ -361,6 +371,7 @@ function preloadNextShort(currentVideo) {
     if (source && !next.src) {
         next.src = source;
         next.dataset.deliveryMode = "progressive";
+        next.dataset.preloadedProgressive = "true";
         next.load();
     }
 }
