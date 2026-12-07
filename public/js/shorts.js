@@ -316,11 +316,16 @@ window.videos = videos;
     )
 ];
 
-await Promise.all(
-    creatorUsernames.map(username =>
-        getCreator(username)
-    )
-);
+// Load creator profiles in the background. Do not block the Shorts feed.
+Promise.all(
+    creatorUsernames.map(username => getCreator(username))
+).then(() => {
+    document.querySelectorAll(".short-avatar").forEach(img => {
+        const username = img.dataset.username;
+        const creator = username && creatorCache[username];
+        if (creator && creator.avatar) img.src = creator.avatar;
+    });
+}).catch(err => console.warn("Background creator loading failed:", err));
 
 if(currentTab === "following"){
 
@@ -436,6 +441,7 @@ onended="playNextVideo('${video._id}')">
                 || "/images/default.png"
             }"
             class="short-avatar"
+            data-username="${video.username}"
             onclick="openShortProfile('${encodeURIComponent(video.username)}')"
             onerror="this.src='/images/default.png'"
         >
@@ -631,6 +637,18 @@ function autoPlayVideos() {
 
             if (entry.isIntersecting) {
 
+                videoElement.dataset.shortVisible = "true";
+                videoElement.preload = "auto";
+
+                // Start playback as soon as the browser has enough data.
+                if (videoElement.readyState >= 3) {
+                    videoElement.play().catch(err => {
+                        console.warn("Short playback could not start:", err);
+                    });
+                } else {
+                    videoElement.load();
+                }
+
             // Ajiye ID na Short da ake kallo
              currentVisibleVideoId = id;
 
@@ -638,11 +656,6 @@ function autoPlayVideos() {
               updateShortOwnerMenu();
 
     
-                // Kunna video
-                videoElement.play().catch(err => {
-                    console.log("Video autoplay error:", err);
-                });
-
                 // Fara lissafin lokacin kallo
                 if (!watchStart[id]) {
                     watchStart[id] = Date.now();
@@ -655,6 +668,8 @@ function autoPlayVideos() {
                 }
 
             } else {
+
+                videoElement.dataset.shortVisible = "false";
 
                 // Tsayar da video
                 videoElement.pause();
@@ -841,6 +856,23 @@ function setupShortPlayerControls() {
 
         video.addEventListener("durationchange", () => {
             updateShortPlayer(id);
+        });
+
+        video.addEventListener("canplay", () => {
+            if (video.dataset.shortVisible === "true" && video.paused) {
+                video.play().catch(err => {
+                    console.warn("Short playback retry failed:", err);
+                });
+            }
+        });
+
+        video.addEventListener("error", () => {
+            console.error("Short video failed to load:", {
+                id,
+                code: video.error && video.error.code,
+                message: video.error && video.error.message,
+                source: video.currentSrc || video.src
+            });
         });
 
         video.addEventListener("play", () => {
