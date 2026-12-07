@@ -1011,6 +1011,14 @@ function setupShortPlayerControls() {
                 message: video.error && video.error.message,
                 source: video.currentSrc || video.src
             });
+
+            // Native HLS can fail on some Android WebViews; recover with optimized MP4.
+            if (video.dataset.deliveryMode === "native-hls") {
+                useProgressiveShort(video);
+                if (video.dataset.shortVisible === "true") {
+                    video.play().catch(err => console.warn("Native HLS fallback failed:", err));
+                }
+            }
         });
 
         video.addEventListener("play", () => {
