@@ -1431,3 +1431,22 @@ body {
 .short video::-webkit-media-controls {
     display: none !important;
 }
+
+
+/* Use inline autoplay instead of the Android/WebView native center play overlay. */
+.short video {
+    controls: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.short video::-webkit-media-controls,
+.short video::-webkit-media-controls-enclosure,
+.short video::-webkit-media-controls-panel,
+.short video::-webkit-media-controls-overlay-play-button,
+.short video::-webkit-media-controls-start-playback-button,
+.short video::-webkit-media-controls-play-button {
+    display: none !important;
+    opacity: 0 !important;
+    -webkit-appearance: none !important;
+}
