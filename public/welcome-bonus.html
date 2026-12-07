@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2Chat Launch Promotion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Arial,sans-serif;background:linear-gradient(145deg,#071b3a,#0755a5);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px}.wrap{width:100%;max-width:440px;background:#fff;color:#172033;border-radius:24px;padding:28px 22px;box-shadow:0 18px 55px #00142e66;text-align:center}.brand{font-size:14px;font-weight:800;letter-spacing:2px;color:#1672d4}.gift{font-size:52px;margin:18px 0 8px}.amount{font-size:54px;font-weight:900;color:#0875df;margin:8px 0}.sub{color:#637083;line-height:1.55}.slots{margin:22px 0 18px;background:#eef5ff;border-radius:12px;padding:12px;color:#164d8d;font-weight:700}.field{text-align:left;margin:18px 0 8px}label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}select{width:100%;padding:15px;border:1px solid #d7dfeb;border-radius:12px;background:#fff;font-size:16px}.claim{width:100%;border:0;border-radius:13px;padding:16px;background:#0875df;color:white;font-size:16px;font-weight:800;cursor:pointer;margin-top:16px}.claim:disabled{opacity:.55;cursor:not-allowed}.note{font-size:12px;color:#778397;line-height:1.5;margin-top:15px}.msg{min-height:22px;margin-top:14px;color:#b42318;font-size:14px}.spinner{display:inline-block;width:15px;height:15px;border:2px solid #ffffff80;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">2CHAT LAUNCH PROMOTION</div>
+  <div class="gift">🎁</div>
+  <h1>Welcome to 2Chat!</h1>
+  <div class="amount">500 MB</div>
+  <p class="sub">Claim your free launch data. This special offer is available to the first 50 eligible new users.</p>
+  <div class="slots" id="slots">Checking promotion availability...</div>
+  <div class="field">
+    <label for="network">SELECT YOUR MOBILE NETWORK</label>
+    <select id="network">
+      <option value="">Choose network</option>
+      <option value="MTN">MTN</option>
+      <option value="Airtel">Airtel</option>
+      <option value="Glo">Glo</option>
+      <option value="9mobile">9mobile</option>
+    </select>
+  </div>
+  <button class="claim" id="claimButton" type="button" disabled>CLAIM 500 MB</button>
+  <p class="note">The claim uses the phone number you entered during registration. Data delivery will remain pending until 2Chat's data provider is connected. Do not submit more than once.</p>
+  <p class="msg" id="message" role="status" aria-live="polite"></p>
+</main>
+<script>
+const token = localStorage.getItem("token");
+const button = document.getElementById("claimButton");
+const message = document.getElementById("message");
+const slots = document.getElementById("slots");
+let submitting = false;
+
+async function request(path, method = "GET", body) {
+  const response = await fetch("/api/welcome-bonus/" + path, {
+    method,
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    const error = new Error(data.message || "Request failed.");
+    error.data = data;
+    throw error;
+  }
+  return data;
+}
+
+async function init() {
+  if (!token) { location.replace("/login.html"); return; }
+  try {
+    const status = await request("status");
+    if (status.mode === "claimed") { location.replace("/home.html"); return; }
+    if (status.mode === "rewards") { location.replace("/data-rewards.html"); return; }
+    slots.textContent = (status.capacity - status.claimedCount) + " of 50 launch bonuses remaining";
+    button.disabled = false;
+  } catch (error) {
+    slots.textContent = "Unable to check promotion availability.";
+    message.textContent = error.message;
+  }
+}
+
+button.addEventListener("click", async () => {
+  if (submitting) return;
+  const network = document.getElementById("network").value;
+  if (!network) { message.textContent = "Please select your mobile network."; return; }
+
+  submitting = true;
+  button.disabled = true;
+  button.innerHTML = '<span class="spinner"></span>Submitting claim...';
+  message.textContent = "";
+
+  try {
+    const result = await request("claim", "POST", { network });
+    message.style.color = "#087443";
+    message.textContent = result.message;
+    button.textContent = "CLAIM SUBMITTED";
+    setTimeout(() => location.replace("/home.html"), 1200);
+  } catch (error) {
+    if (error.data?.campaignFull) {
+      location.replace("/data-rewards.html");
+      return;
+    }
+    if (error.data?.alreadyClaimed) {
+      location.replace("/home.html");
+      return;
+    }
+    message.style.color = "#b42318";
+    message.textContent = error.message;
+    submitting = false;
+    button.disabled = false;
+    button.textContent = "CLAIM 500 MB";
+  }
+});
+
+init();
+</script>
+</body>
+</html>
