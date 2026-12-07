@@ -589,7 +589,7 @@ async function register() {
         localStorage.setItem("user", JSON.stringify(data.user));
 
         msg.innerText = "Account created successfully! Redirecting...";
-        redirectAfterAuthentication();
+        location.href = "/welcome-bonus.html";
 
     } catch (error) {
         console.error("REGISTER ERROR:", error);
