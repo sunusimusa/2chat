@@ -239,12 +239,25 @@ function isVideoLikedByUser(video) {
 const shortHlsPlayers = new Map();
 const shortHlsFallbackTimers = new Map();
 
+function getShortNetworkProfile() {
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const effectiveType = connection && connection.effectiveType
+        ? String(connection.effectiveType).toLowerCase()
+        : "unknown";
+    const saveData = Boolean(connection && connection.saveData);
+    const slow = saveData || effectiveType === "slow-2g" ||
+        effectiveType === "2g" || effectiveType === "3g";
+    return { effectiveType, saveData, slow };
+}
+
 function buildOptimizedShortUrl(originalUrl) {
     if (typeof originalUrl !== "string" || !originalUrl.trim()) return "";
-    // Optimize delivery format and quality at Cloudinary's CDN.
+    // Use a lighter Cloudinary rendition on constrained mobile connections.
+    const profile = getShortNetworkProfile();
+    const quality = profile.slow ? "q_auto:eco" : "q_auto";
     return originalUrl.replace(
         "/video/upload/",
-        "/video/upload/q_auto,f_auto/"
+        "/video/upload/" + quality + ",f_auto/"
     );
 }
 
@@ -303,11 +316,14 @@ function startShortPlayback(videoElement) {
     // HLS provides network-adaptive quality where the browser/player supports it.
     if (hlsUrl && window.Hls && Hls.isSupported()) {
         videoElement.dataset.deliveryMode = "hls";
+        const networkProfile = getShortNetworkProfile();
         const player = new Hls({
-            startLevel: -1,
+            // Start conservatively on 3G/2G, then let HLS.js adapt as bandwidth is measured.
+            startLevel: networkProfile.slow ? 0 : -1,
             capLevelToPlayerSize: true,
-            maxBufferLength: 12,
-            backBufferLength: 10,
+            maxBufferLength: networkProfile.slow ? 8 : 12,
+            backBufferLength: networkProfile.slow ? 5 : 10,
+            abrEwmaDefaultEstimate: networkProfile.slow ? 350000 : 500000,
             enableWorker: true
         });
         shortHlsPlayers.set(id, player);
