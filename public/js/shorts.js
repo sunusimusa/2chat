@@ -509,10 +509,13 @@ videos.forEach(video => {
 id="video-${video._id}"
 data-progressive-src="${buildOptimizedShortUrl(video.video)}"
 data-hls-src="${buildShortHlsUrl(video.video)}"
+autoplay
 playsinline
 webkit-playsinline
 muted
 preload="none"
+disablepictureinpicture
+disableremoteplayback
 poster=""
 ondblclick="doubleLike('${video._id}')"
 onclick="togglePlay('${video._id}')"
@@ -783,6 +786,9 @@ function autoPlayVideos() {
             if (entry.isIntersecting) {
 
                 videoElement.dataset.shortVisible = "true";
+                videoElement.autoplay = true;
+                videoElement.muted = true;
+                videoElement.playsInline = true;
                 videoElement.preload = "auto";
                 startShortPlayback(videoElement);
                 preloadNextShort(videoElement);
