@@ -105,6 +105,9 @@ const goalRoutes =
 const CoinPackage =
     require("./models/CoinPackage");
 
+const Post =
+    require("./models/Post");
+
 
 // =====================================================
 // APP
@@ -209,6 +212,81 @@ app.use(
     cors()
 );
 
+
+// =====================================================
+// DYNAMIC SOCIAL SHARE PREVIEW
+// Return post-specific Open Graph metadata before static
+// file serving so WhatsApp/Facebook crawlers can read it.
+// =====================================================
+
+function escapeShareMeta(value) {
+    return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
+function getShareImage(post) {
+    const image = String(post.image || "").trim();
+    if (/^https?:\/\//i.test(image)) return image;
+
+    const video = String(post.video || "").trim();
+    if (/^https?:\/\//i.test(video) && /res\.cloudinary\.com\/.+\/video\/upload\//i.test(video)) {
+        return video.replace("/video/upload/", "/video/upload/so_0/").replace(/\.(mp4|webm|mov)(\?.*)?$/i, ".jpg$2");
+    }
+
+    return "";
+}
+
+app.get("/post.html", async (req, res) => {
+    try {
+        const postId = String(req.query.id || "").trim();
+
+        if (!/^[a-fA-F0-9]{24}$/.test(postId)) {
+            return res.status(400).send("Invalid post link.");
+        }
+
+        const post = await Post.findById(postId).select("username text image video isRemoved moderationStatus").lean();
+
+        if (!post || post.isRemoved === true || ["rejected", "removed"].includes(post.moderationStatus)) {
+            return res.status(404).send("This post is unavailable.");
+        }
+
+        const pageUrl = req.protocol + "://" + req.get("host") + "/post.html?id=" + encodeURIComponent(postId);
+        const title = (post.username || "2Chat user") + " shared a post on 2Chat";
+        const plainText = String(post.text || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        const description = (plainText || "View this post, photo or video on 2Chat.").slice(0, 200);
+        const image = getShareImage(post);
+
+        const fs = require("fs");
+        const filePath = path.join(__dirname, "public", "post.html");
+        let page = await fs.promises.readFile(filePath, "utf8");
+
+        const metadata = [
+            '<meta property="og:type" content="article">',
+            '<meta property="og:site_name" content="2Chat">',
+            '<meta property="og:title" content="' + escapeShareMeta(title) + '">',
+            '<meta property="og:description" content="' + escapeShareMeta(description) + '">',
+            '<meta property="og:url" content="' + escapeShareMeta(pageUrl) + '">',
+            '<meta name="twitter:card" content="' + (image ? "summary_large_image" : "summary") + '">',
+            '<meta name="twitter:title" content="' + escapeShareMeta(title) + '">',
+            '<meta name="twitter:description" content="' + escapeShareMeta(description) + '">'
+        ];
+
+        if (image) {
+            metadata.push('<meta property="og:image" content="' + escapeShareMeta(image) + '">');
+            metadata.push('<meta name="twitter:image" content="' + escapeShareMeta(image) + '">');
+        }
+
+        page = page.replace("</head>", metadata.join("\n    ") + "\n</head>");
+        res.set("Cache-Control", "public, max-age=300, s-maxage=300");
+        return res.type("html").send(page);
+    } catch (error) {
+        console.error("POST SHARE PREVIEW ERROR:", error.message);
+        return res.status(500).send("Unable to load this post.");
+    }
+});
 
 // =====================================================
 // STATIC PUBLIC FILES
