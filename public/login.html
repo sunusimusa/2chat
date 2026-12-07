@@ -338,6 +338,23 @@ async function login() {
             return;
         }
 
+        // Resume an unfinished first-time launch promotion before normal navigation.
+        try {
+            const bonusResponse = await fetch("/api/welcome-bonus/status", {
+                headers: { "Authorization": "Bearer " + data.token }
+            });
+            const bonusStatus = await bonusResponse.json();
+            if (bonusResponse.ok && bonusStatus.success &&
+                ["promotion", "rewards"].includes(bonusStatus.mode)) {
+                location.href = bonusStatus.mode === "promotion"
+                    ? "/welcome-bonus.html"
+                    : "/data-rewards.html";
+                return;
+            }
+        } catch (bonusError) {
+            console.warn("WELCOME BONUS STATUS CHECK:", bonusError.message);
+        }
+
         // GROUP REDIRECT
         const afterAuthRedirect =
             localStorage.getItem("afterAuthRedirect");
