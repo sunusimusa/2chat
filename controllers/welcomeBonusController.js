@@ -4,6 +4,7 @@ const WelcomeBonusClaim = require("../models/WelcomeBonusClaim");
 const CAPACITY = 50;
 const AMOUNT_MB = 500;
 const ACTIVE = process.env.WELCOME_BONUS_ACTIVE === "true";
+const START_AT = process.env.WELCOME_BONUS_START_AT ? new Date(process.env.WELCOME_BONUS_START_AT) : null;
 
 async function getCampaign() {
     let campaign = await WelcomeBonusCampaign.findById("launch-promotion");
@@ -25,8 +26,11 @@ exports.getStatus = async (req, res) => {
             return res.json({ success: true, mode: "claimed", claimStatus: existing.status });
         }
 
-        if (!ACTIVE) {
-            return res.json({ success: true, mode: "rewards", reason: "promotion_inactive" });
+        if (!ACTIVE || !START_AT || Number.isNaN(START_AT.getTime())) {
+            return res.json({ success: true, mode: "home", reason: "promotion_inactive" });
+        }
+        if (req.user.createdAt && new Date(req.user.createdAt) < START_AT) {
+            return res.json({ success: true, mode: "home", reason: "registered_before_campaign" });
         }
 
         const campaign = await getCampaign();
@@ -46,8 +50,9 @@ exports.getStatus = async (req, res) => {
 exports.claim = async (req, res) => {
     let reserved = false;
     try {
-        if (!ACTIVE) {
-            return res.status(403).json({ success: false, message: "The launch promotion is not active yet." });
+        if (!ACTIVE || !START_AT || Number.isNaN(START_AT.getTime()) ||
+            (req.user.createdAt && new Date(req.user.createdAt) < START_AT)) {
+            return res.status(403).json({ success: false, message: "You are not eligible for this launch promotion." });
         }
 
         const network = String(req.body.network || "");
