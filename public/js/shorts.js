@@ -253,8 +253,8 @@ function buildShortHlsUrl(originalUrl) {
     if (!originalUrl.includes("/video/upload/")) return "";
     const hlsUrl = originalUrl
         .replace("/video/upload/", "/video/upload/sp_auto/")
-        .replace(/\\.(mp4|mov|webm)(\\?.*)?$/i, ".m3u8$2");
-    return /\\.m3u8(\\?.*)?$/i.test(hlsUrl) ? hlsUrl : "";
+        .replace(/\.(mp4|mov|webm)(\?.*)?$/i, ".m3u8$2");
+    return /\.m3u8(\?.*)?$/i.test(hlsUrl) ? hlsUrl : "";
 }
 
 function useProgressiveShort(videoElement) {
