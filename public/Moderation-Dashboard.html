@@ -72,31 +72,61 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .meta{color:#667085;font-size:12px}
 .empty{text-align:center;padding:35px;color:#667085}
 .hidden{display:none}
-  .short-card{
-  border:1px solid #e5e7eb;
-  border-radius:10px;
-  padding:16px;
+  .shorts-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  align-items:start;
   margin-top:12px;
+}
+
+.short-card{
+  min-width:0;
+  border:1px solid #e5e7eb;
+  border-radius:12px;
+  padding:10px;
   background:#fff;
+  overflow:hidden;
 }
 
 .short-card video{
+  display:block;
   width:100%;
-  max-height:350px;
-  background:#000;
+  aspect-ratio:9 / 14;
+  max-height:230px;
+  object-fit:cover;
+  background:#101828;
   border-radius:8px;
-  margin-top:12px;
+  margin-top:9px;
+}
+
+.short-card p{
+  margin-top:7px;
+  font-size:12px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+
+.short-card .short-caption{
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  min-height:32px;
 }
 
 .short-actions{
   display:flex;
-  gap:10px;
-  margin-top:15px;
+  gap:7px;
+  margin-top:10px;
 }
 
 .short-actions button{
   flex:1;
+  min-width:0;
+  padding:10px 5px;
   margin:0;
+  font-size:12px;
 }
 
 .approve-btn{
@@ -114,9 +144,12 @@ button:disabled{opacity:.6;cursor:not-allowed}
 }
 
 @media(max-width:600px){
-  .short-actions{
-    flex-direction:column;
-  }
+  body{padding:10px}
+  .shorts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .short-card{padding:8px;border-radius:10px}
+  .short-card video{max-height:190px}
+  .short-actions{gap:6px}
+  .short-actions button{padding:9px 3px;font-size:11px}
 }
   
 @media(max-width:600px){
@@ -278,7 +311,7 @@ function renderPendingShorts(){
     return;
   }
 
-  pendingShortsList.innerHTML = pendingShorts.map(video => {
+  pendingShortsList.innerHTML = '<div class="shorts-grid">' + pendingShorts.map(video => {
     const date = video.createdAt
       ? new Date(video.createdAt).toLocaleString()
       : "Unknown date";
@@ -290,7 +323,7 @@ function renderPendingShorts(){
           <span class="tag">pending</span>
         </div>
 
-        <p>${escapeHTML(video.caption || "No caption")}</p>
+        <p class="short-caption">${escapeHTML(video.caption || "No caption")}</p>
 
         <p class="short-meta">
           Category: ${escapeHTML(video.category || "General")}
@@ -319,7 +352,7 @@ function renderPendingShorts(){
         </div>
       </article>
     `;
-  }).join("");
+  }).join("") + '</div>';
 }
 
 pendingShortsList.addEventListener("click", async function(e){
