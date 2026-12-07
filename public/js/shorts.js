@@ -234,6 +234,137 @@ function isVideoLikedByUser(video) {
 }
 
 
+// ================= SMART VIDEO DELIVERY =================
+
+const shortHlsPlayers = new Map();
+const shortHlsFallbackTimers = new Map();
+
+function buildOptimizedShortUrl(originalUrl) {
+    if (typeof originalUrl !== "string" || !originalUrl.trim()) return "";
+    // Optimize delivery format and quality at Cloudinary's CDN.
+    return originalUrl.replace(
+        "/video/upload/",
+        "/video/upload/q_auto,f_auto/"
+    );
+}
+
+function buildShortHlsUrl(originalUrl) {
+    if (typeof originalUrl !== "string" || !originalUrl.trim()) return "";
+    if (!originalUrl.includes("/video/upload/")) return "";
+    const hlsUrl = originalUrl
+        .replace("/video/upload/", "/video/upload/sp_auto/")
+        .replace(/\\.(mp4|mov|webm)(\\?.*)?$/i, ".m3u8$2");
+    return /\\.m3u8(\\?.*)?$/i.test(hlsUrl) ? hlsUrl : "";
+}
+
+function useProgressiveShort(videoElement) {
+    if (!videoElement || videoElement.dataset.deliveryMode === "progressive") return;
+    const id = videoElement.id.replace("video-", "");
+    const oldPlayer = shortHlsPlayers.get(id);
+    if (oldPlayer) {
+        oldPlayer.destroy();
+        shortHlsPlayers.delete(id);
+    }
+    const timer = shortHlsFallbackTimers.get(id);
+    if (timer) {
+        clearTimeout(timer);
+        shortHlsFallbackTimers.delete(id);
+    }
+    videoElement.dataset.deliveryMode = "progressive";
+    const source = videoElement.dataset.progressiveSrc;
+    if (source && videoElement.src !== source) {
+        videoElement.src = source;
+        videoElement.load();
+    }
+}
+
+function startShortPlayback(videoElement) {
+    if (!videoElement) return;
+    const id = videoElement.id.replace("video-", "");
+    const hlsUrl = videoElement.dataset.hlsSrc;
+
+    if (videoElement.dataset.deliveryMode) {
+        if (videoElement.dataset.deliveryMode === "progressive" && videoElement.paused) {
+            videoElement.play().catch(err => console.warn("Short playback error:", err));
+        }
+        return;
+    }
+
+    // HLS provides network-adaptive quality where the browser/player supports it.
+    if (hlsUrl && window.Hls && Hls.isSupported()) {
+        videoElement.dataset.deliveryMode = "hls";
+        const player = new Hls({
+            startLevel: -1,
+            capLevelToPlayerSize: true,
+            maxBufferLength: 12,
+            backBufferLength: 10,
+            enableWorker: true
+        });
+        shortHlsPlayers.set(id, player);
+
+        player.on(Hls.Events.MEDIA_ATTACHED, () => {
+            player.loadSource(hlsUrl);
+        });
+
+        player.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (videoElement.dataset.shortVisible === "true") {
+                videoElement.play().catch(err => console.warn("HLS autoplay error:", err));
+            }
+        });
+
+        player.on(Hls.Events.ERROR, (event, data) => {
+            if (data && data.fatal) {
+                console.warn("HLS failed; falling back to optimized progressive video:", data);
+                useProgressiveShort(videoElement);
+                if (videoElement.dataset.shortVisible === "true") {
+                    videoElement.play().catch(err => console.warn("Progressive fallback error:", err));
+                }
+            }
+        });
+
+        player.attachMedia(videoElement);
+
+        // Do not leave the viewer staring at a blank frame if HLS takes too long.
+        shortHlsFallbackTimers.set(id, setTimeout(() => {
+            if (videoElement.dataset.shortVisible === "true" &&
+                videoElement.readyState < 2 &&
+                videoElement.dataset.deliveryMode === "hls") {
+                console.warn("HLS startup timeout; using progressive delivery.");
+                useProgressiveShort(videoElement);
+                videoElement.play().catch(err => console.warn("Progressive fallback error:", err));
+            }
+        }, 7000));
+        return;
+    }
+
+    // Native HLS is available on some browsers; otherwise use progressive delivery.
+    if (hlsUrl && videoElement.canPlayType("application/vnd.apple.mpegurl")) {
+        videoElement.dataset.deliveryMode = "native-hls";
+        videoElement.src = hlsUrl;
+        videoElement.load();
+        return;
+    }
+
+    useProgressiveShort(videoElement);
+    videoElement.play().catch(err => console.warn("Short autoplay error:", err));
+}
+
+function preloadNextShort(currentVideo) {
+    const all = Array.from(document.querySelectorAll("#shortsContainer video"));
+    const index = all.indexOf(currentVideo);
+    const next = all[index + 1];
+    if (!next || next.dataset.deliveryMode) return;
+
+    // Preload metadata only: avoid downloading several full videos in the background.
+    next.preload = "metadata";
+    const source = next.dataset.progressiveSrc;
+    if (source && !next.src) {
+        next.src = source;
+        next.dataset.deliveryMode = "progressive";
+        next.load();
+    }
+}
+
 // ================= LOAD VIDEOS =================
 
 async function loadVideos() {
@@ -365,10 +496,13 @@ videos.forEach(video => {
 
 <video
 id="video-${video._id}"
-src="${video.video}"
+data-progressive-src="${buildOptimizedShortUrl(video.video)}"
+data-hls-src="${buildShortHlsUrl(video.video)}"
 playsinline
+webkit-playsinline
 muted
-preload="metadata"
+preload="none"
+poster=""
 ondblclick="doubleLike('${video._id}')"
 onclick="togglePlay('${video._id}')"
 onended="playNextVideo('${video._id}')">
@@ -639,15 +773,8 @@ function autoPlayVideos() {
 
                 videoElement.dataset.shortVisible = "true";
                 videoElement.preload = "auto";
-
-                // Start playback as soon as the browser has enough data.
-                if (videoElement.readyState >= 3) {
-                    videoElement.play().catch(err => {
-                        console.warn("Short playback could not start:", err);
-                    });
-                } else {
-                    videoElement.load();
-                }
+                startShortPlayback(videoElement);
+                preloadNextShort(videoElement);
 
             // Ajiye ID na Short da ake kallo
              currentVisibleVideoId = id;
