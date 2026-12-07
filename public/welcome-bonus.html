@@ -56,7 +56,7 @@ async function init() {
   if (!token) { location.replace("/login.html"); return; }
   try {
     const status = await request("status");
-    if (status.mode === "claimed") { location.replace("/home.html"); return; }
+    if (status.mode === "claimed" || status.mode === "home") { location.replace("/home.html"); return; }
     if (status.mode === "rewards") { location.replace("/data-rewards.html"); return; }
     slots.textContent = (status.capacity - status.claimedCount) + " of 50 launch bonuses remaining";
     button.disabled = false;
