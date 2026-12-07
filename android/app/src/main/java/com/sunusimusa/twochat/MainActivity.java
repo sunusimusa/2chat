@@ -107,6 +107,11 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
                 "AndroidVoiceRecorder"
         );
 
+        webView.addJavascriptInterface(
+                new OfflineBridge(),
+                "AndroidOfflineBridge"
+        );
+
         webView.setWebViewClient(new WebViewClient() {
 
             @Override
@@ -196,6 +201,32 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
 
             fcmRetryCount = 0;
             deliverFcmToken();
+        }
+
+        @Override
+        public void onReceivedError(
+                WebView view,
+                WebResourceRequest request,
+                android.webkit.WebResourceError error
+        ) {
+            super.onReceivedError(view, request, error);
+            if (request != null && request.isForMainFrame()) {
+                showOfflinePage();
+            }
+        }
+
+        @SuppressWarnings("deprecation")
+        @Override
+        public void onReceivedError(
+                WebView view,
+                int errorCode,
+                String description,
+                String failingUrl
+        ) {
+            super.onReceivedError(view, errorCode, description, failingUrl);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                showOfflinePage();
+            }
         }
             
         });
@@ -639,6 +670,46 @@ private void deliverFcmToken() {
     // ==========================================
     // NATIVE VOICE RECORDER
     // ==========================================
+
+    private void showOfflinePage() {
+        if (webView == null || isFinishing()) return;
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setRefreshing(false);
+        }
+
+        String offlineHtml =
+                "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+                "<meta name='theme-color' content='#07152f'><style>" +
+                "*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;" +
+                "padding:24px;background:#07152f;color:#fff;font-family:Arial,sans-serif;text-align:center}" +
+                ".card{width:100%;max-width:360px}.symbol{font-size:54px;margin-bottom:18px}" +
+                "h1{font-size:25px;margin:0 0 12px}p{color:#cbd5e1;line-height:1.6;font-size:15px}" +
+                "button{margin-top:18px;width:100%;padding:15px;border:0;border-radius:12px;background:#168bff;" +
+                "color:white;font-size:16px;font-weight:700}small{display:block;color:#94a3b8;margin-top:14px}" +
+                "</style></head><body><main class='card'><div class='symbol'>📡</div>" +
+                "<h1>You're offline</h1><p>2Chat couldn't connect. Check your mobile data or Wi-Fi, then try again.</p>" +
+                "<button onclick='AndroidOfflineBridge.retry()'>Try again</button>" +
+                "<small>Your chats and account are safe. Reconnect to continue.</small></main></body></html>";
+
+        webView.loadDataWithBaseURL(
+                APP_URL + "/",
+                offlineHtml,
+                "text/html",
+                "UTF-8",
+                null
+        );
+    }
+
+    private class OfflineBridge {
+        @JavascriptInterface
+        public void retry() {
+            runOnUiThread(() -> {
+                if (webView != null) {
+                    webView.loadUrl(APP_URL + "/home.html");
+                }
+            });
+        }
+    }
 
     private class NativeVoiceBridge {
 
