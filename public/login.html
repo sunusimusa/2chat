@@ -345,10 +345,8 @@ async function login() {
             });
             const bonusStatus = await bonusResponse.json();
             if (bonusResponse.ok && bonusStatus.success &&
-                ["promotion", "rewards"].includes(bonusStatus.mode)) {
-                location.href = bonusStatus.mode === "promotion"
-                    ? "/welcome-bonus.html"
-                    : "/data-rewards.html";
+                bonusStatus.mode === "promotion") {
+                location.href = "/welcome-bonus.html";
                 return;
             }
         } catch (bonusError) {
