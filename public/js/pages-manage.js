@@ -64,7 +64,8 @@ function buildCreateForm(){
   imageInputs[item.key]=input;imagePreviews[item.key]=preview;
   group.append(label,input,preview,helpText);imageSection.append(group);
  });
-\n const hint=el("small","Your Page username will be public and must be unique. You can own up to five Pages.");
+
+ const hint=el("small","Your Page username will be public and must be unique. You can own up to five Pages.");
  const actions=el("div",undefined,"form-actions");
  const cancel=el("button","Cancel","secondary-button");cancel.type="button";cancel.addEventListener("click",()=>{createWrap.hidden=true;Object.values(imageObjectUrls).forEach(url=>{if(url)URL.revokeObjectURL(url);});createWrap.replaceChildren();createButton.focus();});
  const submit=el("button","Create Page","primary-button");submit.type="submit";
@@ -75,8 +76,24 @@ function buildCreateForm(){
   submit.disabled=true;cancel.disabled=true;notice.textContent="Creating your Page…";
   try{
    const result=await api("/api/pages",{method:"POST",body:JSON.stringify(payload)});
+   const pageId=result.page&&result.page.id;
+   if(!pageId)throw new Error("Page was created, but its ID was not returned. Refresh My Pages before retrying.");
+   const uploadErrors=[];
+   for(const field of ["avatar","cover"]){
+    const file=imageInputs[field].files&&imageInputs[field].files[0];
+    if(!file)continue;
+    const uploadBody=new FormData();uploadBody.append("image",file);
+    try{
+     await api("/api/pages/"+encodeURIComponent(pageId)+"/media/"+field,{method:"POST",body:uploadBody});
+    }catch(uploadError){
+     uploadErrors.push((field==="avatar"?"Avatar":"Banner")+": "+uploadError.message);
+    }
+   }
+   Object.values(imageObjectUrls).forEach(url=>{if(url)URL.revokeObjectURL(url);});
    createWrap.hidden=true;createWrap.replaceChildren();
-   notice.textContent=result.message||"Your Page has been created.";
+   notice.textContent=uploadErrors.length
+    ?"Page created. "+uploadErrors.join(" ")+" You can retry the image upload later."
+    :(result.message||"Your Page has been created.");
    await load();
   }catch(error){notice.textContent=error.message;submit.disabled=false;cancel.disabled=false;}
  });
