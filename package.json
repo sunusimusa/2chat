@@ -9,7 +9,7 @@
     "test:admin": "node --test tests/admin-center.test.js tests/admin-center.integration.test.js",
     "test:goals": "node --test tests/goals-controller.test.js tests/goal-intent-matcher.test.js tests/goal-action-guide.test.js tests/goal-content-ranker.test.js tests/goal-creator-policy.test.js tests/goal-group-policy.test.js tests/goal-external-search.test.js",
     "test:goals:hausa": "node --test tests/goal-intent-matcher.test.js",
-    "test:pages": "node --test tests/page-models.test.js tests/page-controller.test.js tests/page-verification-flow.test.js tests/page-verification-http.integration.test.js tests/page-admin-ui.test.js"
+    "test:pages": "node --test tests/page-models.test.js tests/page-controller.test.js tests/page-verification-flow.test.js tests/page-verification-http.integration.test.js tests/page-admin-ui.test.js tests/page-studio-owner.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
