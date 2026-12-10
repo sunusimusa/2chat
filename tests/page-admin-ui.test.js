@@ -30,13 +30,20 @@ test("Page Verification UI uses protected endpoints and JSON review payloads", (
     assert.ok(routes.includes('router.put("/admin/verification/:pageId", protect, adminAuth,'));
 });
 
-test("Page owner verification form loads owned Pages and submits to owner-scoped API", () => {
+test("Page owner UI exposes Page creation and posts the validated fields to the create API", () => {
     const ui = read("public/js/pages-manage.js");
     const html = read("public/pages/manage.html");
-    const home = read("public/home.html");
+    const routes = read("routes/pageRoutes.js");
+    assert.ok(html.includes('id="createPageBtn"'));
+    assert.ok(html.includes('id="createPageFormWrap"'));
+    assert.ok(ui.includes('api("/api/pages",{method:"POST",body:JSON.stringify(payload)})'));
+    assert.ok(ui.includes('name:controls.name.value.trim()'));
+    assert.ok(ui.includes('username:controls.username.value.trim().toLowerCase()'));
+    assert.ok(ui.includes('category:controls.category.value.trim()'));
+    assert.ok(ui.includes('description:description.value.trim()'));
+    assert.ok(ui.includes("updateCreateAvailability(ownedCount)"));
     assert.ok(ui.includes("/api/pages/mine"));
     assert.ok(ui.includes("/verification/apply"));
-    assert.ok(ui.includes("JSON.stringify({reason:reason.value.trim(),publicLinks})"));
+    assert.ok(routes.includes('router.post("/", protect, createLimiter, controller.createPage)'));
     assert.ok(html.includes("/js/pages-manage.js"));
-    assert.ok(home.includes("/pages/manage.html"));
 });
