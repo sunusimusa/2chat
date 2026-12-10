@@ -104,6 +104,9 @@ exports.initializePayment = async (req, res) => {
             return res.status(409).json({ success: false, message: "Your verified badge subscription is already active.", expiresAt: user.verifiedBadgeExpiresAt });
         }
         if (!user.email) return res.status(400).json({ success: false, message: "A verified account email is required for Paystack." });
+        if (!process.env.VERIFIED_BADGE_CALLBACK_URL) {
+            return res.status(503).json({ success: false, message: "Verified Badge payment callback is not configured yet." });
+        }
 
         const reference = "2CHAT-VERIFIED-" + Date.now() + "-" + crypto.randomBytes(5).toString("hex").toUpperCase();
         const payment = await Payment.create({ userId: user._id, reference, amount: MONTHLY_PRICE, currency: "NGN", status: "pending" });
@@ -112,6 +115,7 @@ exports.initializePayment = async (req, res) => {
             amount: MONTHLY_PRICE,
             currency: "NGN",
             reference,
+            callbackUrl: process.env.VERIFIED_BADGE_CALLBACK_URL,
             metadata: { purpose: "verified_badge_subscription", userId: String(user._id), paymentId: String(payment._id) }
         });
         payment.authorizationUrl = checkout.authorization_url;
@@ -145,17 +149,46 @@ exports.verifyPayment = async (req, res) => {
         if (!user || !application || application.status !== "approved" || user.verifiedBadgeStatus !== "approved") {
             return res.status(403).json({ success: false, message: "Identity verification is not approved. Contact 2Chat support." });
         }
+        // Claim this payment atomically. Concurrent verification requests must
+        // never extend the same 30-day subscription more than once.
+        const claimedPayment = await Payment.findOneAndUpdate(
+            { _id: payment._id, status: "pending" },
+            { $set: { status: "processing" } },
+            { new: true }
+        );
+        if (!claimedPayment) {
+            const latestPayment = await Payment.findById(payment._id).lean();
+            if (latestPayment?.status === "paid") {
+                return res.json({ success: true, message: "Payment already verified.", expiresAt: latestPayment.periodEndsAt });
+            }
+            return res.status(409).json({ success: false, message: "This payment is already being processed. Please check again shortly." });
+        }
+
         const now = new Date();
         const startsAt = user.verifiedBadgeExpiresAt && user.verifiedBadgeExpiresAt > now ? user.verifiedBadgeExpiresAt : now;
         const endsAt = new Date(startsAt.getTime() + 30 * 24 * 60 * 60 * 1000);
-        payment.status = "paid";
-        payment.transactionId = String(transaction.id || "");
-        payment.paidAt = transaction.paid_at ? new Date(transaction.paid_at) : now;
-        payment.periodStartsAt = startsAt;
-        payment.periodEndsAt = endsAt;
-        await payment.save();
-        user.verifiedBadgeExpiresAt = endsAt;
-        await user.save();
+
+        try {
+            user.verifiedBadgeExpiresAt = endsAt;
+            await user.save();
+
+            claimedPayment.status = "paid";
+            claimedPayment.transactionId = String(transaction.id || "");
+            claimedPayment.paidAt = transaction.paid_at ? new Date(transaction.paid_at) : now;
+            claimedPayment.periodStartsAt = startsAt;
+            claimedPayment.periodEndsAt = endsAt;
+            await claimedPayment.save();
+        } catch (activationError) {
+            // Release the claim only if it is still processing. If the user
+            // update succeeded but payment persistence failed, support must
+            // reconcile this payment before another verification attempt.
+            await Payment.updateOne(
+                { _id: claimedPayment._id, status: "processing" },
+                { $set: { status: "failed" } }
+            );
+            throw activationError;
+        }
+
         return res.json({ success: true, message: "Paystack payment verified and verified badge subscription activated.", expiresAt: endsAt });
     } catch (error) {
         console.error("VERIFIED BADGE PAYMENT VERIFY ERROR:", error);

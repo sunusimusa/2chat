@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>2Chat | Verified Badge</title>
+<link rel="stylesheet" href="/css/verified-badge.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+</head>
+<body>
+<main class="vb-wrap">
+<a class="vb-back" href="/profile.html"><i class="fa-solid fa-arrow-left"></i> Back to Profile</a>
+<header class="vb-head"><div class="vb-icon"><i class="fa-solid fa-circle-check"></i></div><h1>2Chat Verified Badge</h1><p>Confirm your identity and help people recognize the authentic account behind your profile.</p></header>
+<section class="vb-card">
+<div class="vb-status-line"><h2>Your verification status</h2><span id="vbStatus" class="vb-pill">Loading…</span></div>
+<p id="vbSummary" class="vb-muted">Checking your account…</p>
+<div id="vbPlan" class="vb-plan" hidden></div>
+<p id="vbReviewNote" class="vb-note" hidden></p>
+</section>
+<section id="vbApplicationCard" class="vb-card" hidden>
+<h2>Identity verification application</h2>
+<p class="vb-muted">Provide accurate information. Payment does not guarantee verification; 2Chat reviews identity and authenticity separately.</p>
+<form id="vbApplicationForm">
+<label for="vbFullName">Full legal name</label>
+<input id="vbFullName" name="fullName" minlength="3" maxlength="120" required autocomplete="name" placeholder="Your full name">
+<label for="vbReason">Why should this account be verified?</label>
+<textarea id="vbReason" name="reason" minlength="20" maxlength="1000" required rows="5" placeholder="Explain your public identity, work, or notability…"></textarea>
+<label for="vbLinks">Public links (optional, one URL per line; maximum 5)</label>
+<textarea id="vbLinks" name="publicLinks" rows="3" placeholder="https://example.com/your-profile"></textarea>
+<button id="vbSubmit" type="submit">Submit for review</button>
+</form>
+</section>
+<section id="vbPaymentCard" class="vb-card" hidden>
+<h2>Verified Badge subscription</h2>
+<p class="vb-price">₦1,500 <small>/ 30 days</small></p>
+<p class="vb-muted">Payment is requested only after your identity application is approved. Secure checkout is handled by Paystack.</p>
+<button id="vbPay" type="button">Continue to Paystack</button>
+<p class="vb-small">Never share your password, PIN, or OTP with anyone claiming to verify your badge.</p>
+</section>
+<div id="vbMessage" class="vb-message" role="status" aria-live="polite"></div>
+</main>
+<script src="/js/verified-badge.js"></script>
+</body>
+</html>

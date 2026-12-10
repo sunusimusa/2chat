@@ -6,7 +6,7 @@ const verifiedBadgePaymentSchema = new mongoose.Schema({
     amount: { type: Number, required: true, default: 1500 },
     currency: { type: String, required: true, default: "NGN" },
     provider: { type: String, enum: ["paystack"], default: "paystack" },
-    status: { type: String, enum: ["pending", "paid", "failed"], default: "pending", index: true },
+    status: { type: String, enum: ["pending", "processing", "paid", "failed"], default: "pending", index: true },
     authorizationUrl: { type: String, default: "" },
     transactionId: { type: String, default: "" },
     paidAt: { type: Date, default: null },
