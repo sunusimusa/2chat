@@ -47,11 +47,22 @@ const pageSchema = new mongoose.Schema({
         maxlength: 2048,
         default: ""
     },
-    website: {
+    website: { type: String, trim: true, maxlength: 2048, default: "" },
+    contactEmail: { type: String, trim: true, lowercase: true, maxlength: 254, default: "" },
+    phone: { type: String, trim: true, maxlength: 40, default: "" },
+    country: { type: String, trim: true, maxlength: 80, default: "" },
+    city: { type: String, trim: true, maxlength: 100, default: "" },
+    address: { type: String, trim: true, maxlength: 250, default: "" },
+    socialLinks: {
+        facebook: { type: String, trim: true, maxlength: 2048, default: "" },
+        instagram: { type: String, trim: true, maxlength: 2048, default: "" },
+        tiktok: { type: String, trim: true, maxlength: 2048, default: "" },
+        youtube: { type: String, trim: true, maxlength: 2048, default: "" }
+    },
+    actionButton: {
         type: String,
-        trim: true,
-        maxlength: 2048,
-        default: ""
+        enum: ["none", "visit_website", "email", "call"],
+        default: "none"
     },
     pageStatus: {
         type: String,
