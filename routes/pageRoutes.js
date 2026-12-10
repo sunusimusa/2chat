@@ -31,9 +31,12 @@ router.delete("/:pageId/follow", protect, controller.unfollowPage);
 router.post("/:pageId/block/:userId", protect, controller.blockUserOnPage);
 router.delete("/:pageId/block/:userId", protect, controller.unblockUserOnPage);
 router.post("/:pageId/report", protect, reportLimiter, controller.reportPage);
+router.post("/:pageId/verification/apply", protect, controller.applyForPageVerification);
 
 router.get("/admin/pages", protect, adminAuth, controller.listAdminPages);
 router.put("/admin/pages/:pageId/status", protect, adminAuth, controller.adminUpdatePageStatus);
+router.get("/admin/verification", protect, adminAuth, controller.listPageVerificationApplications);
+router.put("/admin/verification/:pageId", protect, adminAuth, controller.reviewPageVerification);
 router.get("/admin/reports", protect, adminAuth, controller.listPageReports);
 router.put("/admin/reports/:reportId", protect, adminAuth, controller.moderatePageReport);
 
