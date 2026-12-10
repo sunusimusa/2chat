@@ -30,7 +30,7 @@ const reportLimiter = rateLimit({
 router.post("/", protect, createLimiter, controller.createPage);
 router.post("/:pageId/media/:field", protect, profileUpload.single("image"), validateProfileImage, controller.uploadPageImage);
 router.get("/mine", protect, controller.listMyPages);
-router.get("/username/:username", protect, controller.getPage);
+router.get("/username/:username", controller.getPage);
 router.patch("/:pageId", protect, controller.updatePage);
 router.delete("/:pageId", protect, controller.deletePage);
 router.get("/:pageId/followers", protect, controller.listPageFollowers);
