@@ -15,6 +15,7 @@ on:
       - "models/User.js"
       - "server.js"
       - "tests/page-models.test.js"
+      - "tests/page-controller.test.js"
       - "package.json"
       - ".github/workflows/pages-tests.yml"
 
@@ -42,3 +43,5 @@ jobs:
           node --check models/PageFollow.js
           node --check models/PageReport.js
           node --check server.js
+          node --check tests/page-models.test.js
+          node --check tests/page-controller.test.js
