@@ -1,6 +1,8 @@
 (async function(){
 "use strict";
 const root=document.getElementById("pagesList"),notice=document.getElementById("notice"),count=document.getElementById("pageCount");
+const createButton=document.getElementById("createPageBtn"),createWrap=document.getElementById("createPageFormWrap");
+let maxPages=5;
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function token(){return localStorage.getItem("token")||"";}
 async function api(url,options={}){
@@ -12,6 +14,49 @@ async function api(url,options={}){
  if(!response.ok||data.success===false)throw new Error(data.message||"Request failed.");
  return data;
 }
+function updateCreateAvailability(ownedCount){
+ const atLimit=ownedCount>=maxPages;
+ createButton.disabled=atLimit;
+ createButton.textContent=atLimit?"Page limit reached (5/5)":"＋ Create a Page";
+ createButton.setAttribute("aria-disabled",String(atLimit));
+}
+function buildCreateForm(){
+ if(!createWrap.hidden)return;
+ createWrap.replaceChildren();
+ const form=el("form",undefined,"create-form");
+ const fields=[
+  {key:"name",label:"Page name",placeholder:"e.g. Sunusi Digital Services",max:80,min:2,required:true},
+  {key:"username",label:"Page username",placeholder:"e.g. sunusidigital",max:30,min:3,required:true},
+  {key:"category",label:"Category",placeholder:"e.g. Business, Education, Community",max:60,min:2,required:true}
+ ];
+ const controls={};
+ fields.forEach(field=>{
+  const label=el("label",field.label);label.htmlFor="createPage_"+field.key;
+  const input=el("input");input.id=label.htmlFor;input.name=field.key;input.type="text";input.placeholder=field.placeholder;input.maxLength=field.max;input.minLength=field.min;input.required=field.required;input.autocomplete="off";
+  if(field.key==="username"){input.pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{1,28}[a-zA-Z0-9]";input.title="Use 3–30 letters, numbers, dots, underscores or hyphens. Start and end with a letter or number.";input.addEventListener("input",()=>{input.value=input.value.toLowerCase().replace(/\s+/g,"");});}
+  controls[field.key]=input;form.append(label,input);
+ });
+ const descLabel=el("label","Description (optional)");descLabel.htmlFor="createPage_description";
+ const description=el("textarea");description.id=descLabel.htmlFor;description.name="description";description.maxLength=2000;description.placeholder="Tell people what this Page is about.";description.rows=4;
+ const hint=el("small","Your Page username will be public and must be unique. You can own up to five Pages.");
+ const actions=el("div",undefined,"form-actions");
+ const cancel=el("button","Cancel","secondary-button");cancel.type="button";cancel.addEventListener("click",()=>{createWrap.hidden=true;createWrap.replaceChildren();createButton.focus();});
+ const submit=el("button","Create Page","primary-button");submit.type="submit";
+ actions.append(cancel,submit);form.append(descLabel,description,hint,actions);
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();if(!form.reportValidity())return;
+  const payload={name:controls.name.value.trim(),username:controls.username.value.trim().toLowerCase(),category:controls.category.value.trim(),description:description.value.trim()};
+  submit.disabled=true;cancel.disabled=true;notice.textContent="Creating your Page…";
+  try{
+   const result=await api("/api/pages",{method:"POST",body:JSON.stringify(payload)});
+   createWrap.hidden=true;createWrap.replaceChildren();
+   notice.textContent=result.message||"Your Page has been created.";
+   await load();
+  }catch(error){notice.textContent=error.message;submit.disabled=false;cancel.disabled=false;}
+ });
+ createWrap.append(form);createWrap.hidden=false;controls.name.focus();
+}
+createButton.addEventListener("click",buildCreateForm);
 function addApplicationForm(card,page){
  const form=el("form",undefined,"apply-form");
  const reasonLabel=el("label","Why should this Page receive verification?");const reason=el("textarea");reason.required=true;reason.minLength=20;reason.maxLength=1000;reason.placeholder="Explain what this Page represents and why it should be verified (at least 20 characters).";
@@ -38,13 +83,17 @@ async function load(){
  try{
   const data=await api("/api/pages/mine");
   const pages=Array.isArray(data.pages)?data.pages:[];
-  count.textContent=(data.pagesOwnedCount||0)+"/"+(data.maxPages||5)+" Pages";
+  maxPages=data.maxPages||5;
+  const ownedCount=Number(data.pagesOwnedCount)||0;
+  count.textContent=ownedCount+"/"+maxPages+" Pages";
+  updateCreateAvailability(ownedCount);
   root.replaceChildren();
-  if(!pages.length){root.append(el("div","You have not created a Page yet.","empty"));notice.textContent="Create a Page first, then return here to apply for verification.";return;}
+  if(!pages.length){root.append(el("div","You have not created a Page yet. Use Create a Page above to get started.","empty"));notice.textContent="Create your first Page to begin.";return;}
   pages.forEach(page=>{
    const card=el("article",undefined,"page-card");
    card.append(el("h3",page.name+" · @"+page.username));
    card.append(el("p",page.category||"Page"));
+   if(page.description)card.append(el("p",page.description));
    const status=page.pageStatus==="suspended"?"Page suspended":page.verificationStatus||"not_applied";
    const badge=el("span",status.replace("_"," "),"status "+(page.verificationStatus||""));
    if(page.pageStatus==="suspended")badge.className="status suspended";
