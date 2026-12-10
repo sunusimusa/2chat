@@ -25,7 +25,7 @@
     try {
       await api("/api/pages/admin/pages/" + encodeURIComponent(pageItem._id || pageItem.id) + "/status", {
         method: "PUT",
-        body: { action, reason: reason.trim() }
+        body: JSON.stringify({ action, reason: reason.trim() })
       });
       notice.textContent = "Page status updated.";
       await load();
