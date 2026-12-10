@@ -310,12 +310,9 @@ async function loadProfile() {
         // Verified badge is independent from the Creator Badge.
         const verifiedBadgeElement = get("verifiedBadge");
         if (verifiedBadgeElement) {
-            const verifiedExpiry = profile.verifiedBadgeExpiresAt
-                ? new Date(profile.verifiedBadgeExpiresAt)
-                : null;
-            const verifiedIsActive = profile.verifiedBadgeStatus === "approved" &&
-                (!verifiedExpiry || verifiedExpiry > new Date());
-            verifiedBadgeElement.hidden = !verifiedIsActive;
+            // Trust the backend's legacy/payment eligibility decision.
+            // A null expiry alone must never activate a paid subscription.
+            verifiedBadgeElement.hidden = profile.verifiedBadgeActive !== true;
         }
 
         // =================================
