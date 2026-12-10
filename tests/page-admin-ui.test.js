@@ -19,3 +19,13 @@ test("Page Management calls the protected Admin Page endpoints", () => {
     assert.ok(routes.includes('router.get("/admin/pages", protect, adminAuth,'));
     assert.ok(routes.includes('router.put("/admin/pages/:pageId/status", protect, adminAuth,'));
 });
+
+test("Page Verification UI uses protected endpoints and JSON review payloads", () => {
+    const ui = read("public/admin/page-verification/page-verification.js");
+    const routes = read("routes/pageRoutes.js");
+    assert.ok(ui.includes("/api/pages/admin/verification"));
+    assert.ok(ui.includes("/api/pages/admin/verification/"));
+    assert.ok(ui.includes("body: JSON.stringify({ status, reviewNote })"));
+    assert.ok(routes.includes('router.get("/admin/verification", protect, adminAuth,'));
+    assert.ok(routes.includes('router.put("/admin/verification/:pageId", protect, adminAuth,'));
+});
