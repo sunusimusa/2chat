@@ -106,7 +106,7 @@ function addOwnerStudio(card,page){
  const edit=el("button","Edit Page","secondary-button");edit.type="button";
  const followers=el("button","View followers ("+Number(page.followersCount||0)+")","secondary-button");followers.type="button";
  const blocked=el("button","Blocked users","secondary-button");blocked.type="button";
- const preview=el("a","Public data preview","studio-link");preview.href="/pages/view.html?username="+encodeURIComponent(page.username);preview.target="_blank";preview.rel="noopener";
+ const preview=el("a","Public Page preview","studio-link");preview.href="/pages/view.html?username="+encodeURIComponent(page.username);preview.target="_blank";preview.rel="noopener";
  const remove=el("button","Delete Page","danger-button");remove.type="button";
  tools.append(edit,followers,blocked,preview,remove);card.append(tools);
  edit.addEventListener("click",()=>{
