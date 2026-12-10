@@ -16,6 +16,7 @@ on:
       - "routes/verifiedBadgeRoutes.js"
       - "utils/adminAudit.js"
       - "tests/admin-center.test.js"
+      - "tests/admin-center.integration.test.js"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/admin-center-tests.yml"
