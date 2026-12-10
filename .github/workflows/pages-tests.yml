@@ -1,0 +1,37 @@
+name: 2Chat Pages Tests
+
+on:
+  push:
+    branches:
+      - feature/2chat-pages-foundation
+    paths:
+      - "models/Page.js"
+      - "models/PageBlock.js"
+      - "models/PageReport.js"
+      - "tests/page-models.test.js"
+      - "package.json"
+      - ".github/workflows/pages-tests.yml"
+  pull_request:
+    paths:
+      - "models/Page.js"
+      - "models/PageBlock.js"
+      - "models/PageReport.js"
+      - "tests/page-models.test.js"
+      - "package.json"
+      - ".github/workflows/pages-tests.yml"
+
+jobs:
+  page-model-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Page model tests
+        run: npm run test:pages
