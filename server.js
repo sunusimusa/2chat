@@ -100,6 +100,9 @@ const welcomeBonusRoutes =
 const goalRoutes =
     require("./routes/goalRoutes");
 
+const verifiedBadgeRoutes =
+    require("./routes/verifiedBadgeRoutes");
+
 
 // =====================================================
 // MODELS
@@ -572,6 +575,11 @@ app.use(
 app.use(
     "/api/goals",
     goalRoutes
+);
+
+app.use(
+    "/api/verified-badge",
+    verifiedBadgeRoutes
 );
 
 
