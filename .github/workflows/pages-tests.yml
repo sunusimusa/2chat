@@ -19,12 +19,16 @@ on:
       - "tests/page-verification-flow.test.js"
       - "tests/page-verification-http.integration.test.js"
       - "tests/page-admin-ui.test.js"
+      - "tests/page-studio-owner.test.js"
       - "public/admin/page-management/page-management.js"
       - "public/admin/shared/admin-auth.js"
       - "public/admin/page-verification/page-verification.js"
       - "public/pages/manage.html"
       - "public/css/pages-manage.css"
       - "public/js/pages-manage.js"
+      - "public/pages/view.html"
+      - "public/css/page-view.css"
+      - "public/js/page-view.js"
       - "public/home.html"
       - "package.json"
       - ".github/workflows/pages-tests.yml"
@@ -60,6 +64,8 @@ jobs:
           node --check tests/page-verification-flow.test.js
           node --check tests/page-verification-http.integration.test.js
           node --check tests/page-admin-ui.test.js
+          node --check tests/page-studio-owner.test.js
+          node --check public/js/page-view.js
           node --check public/admin/page-management/page-management.js
           node --check public/admin/page-verification/page-verification.js
           node --check public/js/pages-manage.js
