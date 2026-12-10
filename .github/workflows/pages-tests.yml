@@ -19,6 +19,7 @@ on:
       - "tests/page-admin-ui.test.js"
       - "public/admin/page-management/page-management.js"
       - "public/admin/shared/admin-auth.js"
+      - "public/admin/page-verification/page-verification.js"
       - "package.json"
       - ".github/workflows/pages-tests.yml"
 
@@ -52,3 +53,4 @@ jobs:
           node --check tests/page-controller.test.js
           node --check tests/page-admin-ui.test.js
           node --check public/admin/page-management/page-management.js
+          node --check public/admin/page-verification/page-verification.js
