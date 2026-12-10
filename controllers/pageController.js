@@ -34,6 +34,13 @@ function pagePublic(page) {
         avatar: page.avatar,
         cover: page.cover,
         website: page.website,
+        contactEmail: page.contactEmail || "",
+        phone: page.phone || "",
+        country: page.country || "",
+        city: page.city || "",
+        address: page.address || "",
+        socialLinks: page.socialLinks || { facebook: "", instagram: "", tiktok: "", youtube: "" },
+        actionButton: page.actionButton || "none",
         pageStatus: page.pageStatus,
         verificationStatus: page.verificationStatus,
         followersCount: page.followersCount,
@@ -185,35 +192,65 @@ exports.getPage = async (req, res) => {
 exports.updatePage = async (req, res) => {
     try {
         if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const allowed = new Set(["name", "username", "category", "description", "website", "contactEmail", "phone", "country", "city", "address", "socialLinks", "actionButton"]);
+        const unknown = Object.keys(req.body || {}).filter(key => !allowed.has(key));
+        if (unknown.length) return res.status(400).json({ success: false, message: "Unsupported Page fields: " + unknown.join(", ") });
         const updates = {};
-        if (typeof req.body.name === "string") {
+        if (Object.prototype.hasOwnProperty.call(req.body, "name")) {
             const value = cleanText(req.body.name, 80);
             if (value.length < 2) return res.status(400).json({ success: false, message: "Page name must contain at least two characters." });
             updates.name = value;
         }
-        if (typeof req.body.category === "string") {
+        if (Object.prototype.hasOwnProperty.call(req.body, "username")) {
+            const value = cleanText(req.body.username, 30).toLowerCase();
+            if (value.length < 3 || !HANDLE_RE.test(value) || RESERVED_HANDLES.has(value)) return res.status(400).json({ success: false, message: "Choose a valid Page username (3–30 characters); this username may be reserved." });
+            updates.username = value;
+        }
+        if (Object.prototype.hasOwnProperty.call(req.body, "category")) {
             const value = cleanText(req.body.category, 60);
             if (value.length < 2) return res.status(400).json({ success: false, message: "Page category is required." });
             updates.category = value;
         }
-        if (typeof req.body.description === "string") updates.description = cleanText(req.body.description, 2000);
-        if (typeof req.body.website === "string") {
-            const value = cleanText(req.body.website, 2048);
-            if (value && !/^https?:\/\//i.test(value)) return res.status(400).json({ success: false, message: "Website must start with http:// or https://." });
-            updates.website = value;
+        if (Object.prototype.hasOwnProperty.call(req.body, "description")) updates.description = cleanText(req.body.description, 2000);
+        for (const field of ["website", "contactEmail", "phone", "country", "city", "address"]) {
+            if (!Object.prototype.hasOwnProperty.call(req.body, field)) continue;
+            const limits = { website: 2048, contactEmail: 254, phone: 40, country: 80, city: 100, address: 250 };
+            const value = cleanText(req.body[field], limits[field]);
+            if (field === "website" && value && !/^https?:\/\//i.test(value)) return res.status(400).json({ success: false, message: "Website must start with http:// or https://." });
+            if (field === "contactEmail" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return res.status(400).json({ success: false, message: "Enter a valid contact email address." });
+            updates[field] = field === "contactEmail" ? value.toLowerCase() : value;
         }
-        if (typeof req.body.avatar === "string") updates.avatar = cleanText(req.body.avatar, 2048);
-        if (typeof req.body.cover === "string") updates.cover = cleanText(req.body.cover, 2048);
-        if (!Object.keys(updates).length) return res.status(400).json({ success: false, message: "No valid Page changes were provided." });
-
+        if (Object.prototype.hasOwnProperty.call(req.body, "socialLinks")) {
+            const links = req.body.socialLinks;
+            if (!links || typeof links !== "object" || Array.isArray(links)) return res.status(400).json({ success: false, message: "Social links must be an object." });
+            const allowedLinks = ["facebook", "instagram", "tiktok", "youtube"];
+            if (Object.keys(links).some(key => !allowedLinks.includes(key))) return res.status(400).json({ success: false, message: "Unsupported social link." });
+            const cleanLinks = {};
+            for (const key of allowedLinks) {
+                if (links[key] === undefined) continue;
+                const value = cleanText(links[key], 2048);
+                if (value && !/^https?:\/\//i.test(value)) return res.status(400).json({ success: false, message: key + " link must start with http:// or https://." });
+                cleanLinks[key] = value;
+            }
+            updates.socialLinks = cleanLinks;
+        }
+        if (Object.prototype.hasOwnProperty.call(req.body, "actionButton")) {
+            if (!["none", "visit_website", "email", "call"].includes(req.body.actionButton)) return res.status(400).json({ success: false, message: "Choose a valid Page action button." });
+            updates.actionButton = req.body.actionButton;
+        }
+        if (!Object.keys(updates).length) return res.status(400).json({ success: false, message: "No Page changes were provided." });
         const page = await Page.findOneAndUpdate(
             { _id: req.params.pageId, ownerId: req.user._id, pageStatus: "active" },
             { $set: updates },
             { new: true, runValidators: true }
         );
-        if (!page) return res.status(404).json({ success: false, message: "Page not found or you do not own it." });
+        if (!page) return res.status(404).json({ success: false, message: "Active Page not found or you do not own it." });
         return res.json({ success: true, page: pagePublic(page) });
     } catch (error) {
+        if (error && error.code === 11000 && error.keyPattern && error.keyPattern.username) {
+            return res.status(409).json({ success: false, code: "PAGE_USERNAME_TAKEN", message: "That Page username is already in use." });
+        }
+        if (error && error.name === "ValidationError") return res.status(400).json({ success: false, message: "Some Page details are invalid." });
         console.error("UPDATE PAGE ERROR:", error);
         return res.status(500).json({ success: false, message: "Could not update Page." });
     }
@@ -236,6 +273,47 @@ exports.deletePage = async (req, res) => {
     } catch (error) {
         console.error("DELETE PAGE ERROR:", error);
         return res.status(500).json({ success: false, message: "Could not delete Page." });
+    }
+};
+
+exports.listPageFollowers = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const page = await Page.findOne({ _id: req.params.pageId, ownerId: req.user._id });
+        if (!page) return res.status(404).json({ success: false, message: "Page not found or you do not own it." });
+        const pageNumber = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
+        const limit = Math.max(1, Math.min(50, Number.parseInt(req.query.limit, 10) || 25));
+        const [followers, total] = await Promise.all([
+            PageFollow.find({ pageId: page._id }).sort({ createdAt: -1 }).skip((pageNumber - 1) * limit).limit(limit)
+                .populate("userId", "name username avatar profilePicture").lean(),
+            PageFollow.countDocuments({ pageId: page._id })
+        ]);
+        return res.json({ success: true, followers: followers.filter(x => x.userId).map(x => ({
+            id: String(x.userId._id), name: x.userId.name || x.userId.username || "2Chat user",
+            username: x.userId.username || "", avatar: x.userId.avatar || x.userId.profilePicture || "",
+            followedAt: x.createdAt
+        })), total, page: pageNumber, limit });
+    } catch (error) {
+        console.error("LIST PAGE FOLLOWERS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page followers." });
+    }
+};
+
+exports.listPageBlocks = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const page = await Page.findOne({ _id: req.params.pageId, ownerId: req.user._id });
+        if (!page) return res.status(404).json({ success: false, message: "Page not found or you do not own it." });
+        const blocks = await PageBlock.find({ pageId: page._id, isActive: true }).sort({ blockedAt: -1 })
+            .populate("userId", "name username avatar profilePicture").lean();
+        return res.json({ success: true, blockedUsers: blocks.filter(x => x.userId).map(x => ({
+            id: String(x.userId._id), name: x.userId.name || x.userId.username || "2Chat user",
+            username: x.userId.username || "", avatar: x.userId.avatar || x.userId.profilePicture || "",
+            reason: x.reason || "", blockedAt: x.blockedAt
+        })) });
+    } catch (error) {
+        console.error("LIST PAGE BLOCKS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load blocked users." });
     }
 };
 
