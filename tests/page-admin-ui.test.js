@@ -42,7 +42,13 @@ test("Page owner UI exposes Page creation and posts the validated fields to the 
     assert.ok(ui.includes('category:controls.category.value.trim()'));
     assert.ok(ui.includes('description:description.value.trim()'));
     assert.ok(ui.includes("updateCreateAvailability(ownedCount)"));
-    assert.ok(ui.includes('input.accept="image/jpeg,image/png,image/webp"'));\n    assert.ok(ui.includes("new FormData()"));\n    assert.ok(ui.includes('"/media/"+field'));\n    assert.ok(ui.includes("URL.revokeObjectURL"));\n    assert.ok(routes.includes('router.post("/:pageId/media/:field", protect, profileUpload.single("image"), validateProfileImage, controller.uploadPageImage)'));\n    assert.ok(read("controllers/pageController.js").includes("exports.uploadPageImage"));\n    assert.ok(read("controllers/pageController.js").includes('["avatar", "cover"]'));
+    assert.ok(ui.includes('input.accept="image/jpeg,image/png,image/webp"'));
+    assert.ok(ui.includes("new FormData()"));
+    assert.ok(ui.includes('"/media/"+field'));
+    assert.ok(ui.includes("URL.revokeObjectURL"));
+    assert.ok(routes.includes('router.post("/:pageId/media/:field", protect, profileUpload.single("image"), validateProfileImage, controller.uploadPageImage)'));
+    assert.ok(read("controllers/pageController.js").includes("exports.uploadPageImage"));
+    assert.ok(read("controllers/pageController.js").includes('["avatar", "cover"]'));
     assert.ok(ui.includes("/api/pages/mine"));
     assert.ok(ui.includes("/verification/apply"));
     assert.ok(routes.includes('router.post("/", protect, createLimiter, controller.createPage)'));
