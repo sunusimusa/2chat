@@ -281,6 +281,80 @@ exports.reportPage = async (req, res) => {
     }
 };
 
+exports.listAdminPages = async (req, res) => {
+    try {
+        const pageNumber = Math.max(1, Math.min(Number.parseInt(req.query.page, 10) || 1, 100000));
+        const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 25, 100));
+        const query = cleanText(req.query.q, 60);
+        const status = cleanText(req.query.status, 20);
+        const filter = {};
+        if (["active", "suspended", "deleted"].includes(status)) filter.pageStatus = status;
+        if (query) {
+            const escaped = query.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\exports.listPageReports = async (req, res) => {");
+            filter.$or = [
+                { name: { $regex: escaped, $options: "i" } },
+                { username: { $regex: escaped, $options: "i" } }
+            ];
+        }
+        const [pages, total] = await Promise.all([
+            Page.find(filter)
+                .select("name username category ownerId pageStatus verificationStatus followersCount suspendedReason createdAt updatedAt")
+                .populate("ownerId", "username")
+                .sort({ createdAt: -1, _id: -1 })
+                .skip((pageNumber - 1) * limit)
+                .limit(limit)
+                .lean(),
+            Page.countDocuments(filter)
+        ]);
+        return res.json({
+            success: true,
+            pages,
+            pagination: { page: pageNumber, limit, total, pages: Math.ceil(total / limit) }
+        });
+    } catch (error) {
+        console.error("ADMIN PAGE LIST ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Pages." });
+    }
+};
+
+exports.adminUpdatePageStatus = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const { action } = req.body;
+        const reason = cleanText(req.body.reason, 1000);
+        if (!["suspend", "restore"].includes(action)) {
+            return res.status(400).json({ success: false, message: "Choose suspend or restore." });
+        }
+        if (reason.length < 10) {
+            return res.status(400).json({ success: false, message: "A reason of at least 10 characters is required." });
+        }
+        const filter = action === "suspend"
+            ? { _id: req.params.pageId, pageStatus: "active" }
+            : { _id: req.params.pageId, pageStatus: "suspended" };
+        const update = action === "suspend"
+            ? { $set: { pageStatus: "suspended", suspendedReason: reason, suspendedUntil: null } }
+            : { $set: { pageStatus: "active", suspendedReason: "", suspendedUntil: null } };
+        const page = await Page.findOneAndUpdate(filter, update, { new: true });
+        if (!page) {
+            const exists = await Page.findById(req.params.pageId).select("pageStatus").lean();
+            if (!exists) return res.status(404).json({ success: false, message: "Page not found." });
+            return res.status(409).json({ success: false, message: "Page status has changed. Refresh before trying again." });
+        }
+        await writeAdminAuditLog(req, {
+            action: "page_" + action,
+            targetType: "page",
+            targetId: page._id,
+            summary: "Admin " + action + "ed a Page",
+            reason,
+            metadata: { pageUsername: page.username, source: "page_management" }
+        });
+        return res.json({ success: true, page: pagePublic(page) });
+    } catch (error) {
+        console.error("ADMIN PAGE STATUS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not update Page status." });
+    }
+};
+
 exports.listPageReports = async (req, res) => {
     try {
         const reports = await PageReport.find({ status: { $in: ["pending", "reviewed"] } })
