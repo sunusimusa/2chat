@@ -19,10 +19,7 @@ function cleanText(value, max) {
 }
 
 function escapeRegex(value) {
-    return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\function cleanText(value, max) {
-    return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-");
+    return [...value].map(char => ".*+?^${}()|[]\\".includes(char) ? "\\" + char : char).join("");
 }
 
 function pagePublic(page) {
