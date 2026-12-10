@@ -11,6 +11,13 @@ const createLimiter = rateLimit({
     legacyHeaders: false,
     message: { success: false, message: "Too many Page creation attempts. Try again later." }
 });
+const verificationLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 3,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message: "Too many Page verification applications. Try again later." }
+});
 const reportLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: 10,
@@ -31,7 +38,7 @@ router.delete("/:pageId/follow", protect, controller.unfollowPage);
 router.post("/:pageId/block/:userId", protect, controller.blockUserOnPage);
 router.delete("/:pageId/block/:userId", protect, controller.unblockUserOnPage);
 router.post("/:pageId/report", protect, reportLimiter, controller.reportPage);
-router.post("/:pageId/verification/apply", protect, controller.applyForPageVerification);
+router.post("/:pageId/verification/apply", protect, verificationLimiter, controller.applyForPageVerification);
 
 router.get("/admin/pages", protect, adminAuth, controller.listAdminPages);
 router.put("/admin/pages/:pageId/status", protect, adminAuth, controller.adminUpdatePageStatus);
