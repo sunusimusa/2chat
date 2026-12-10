@@ -1,0 +1,65 @@
+name: 2Chat Pages Tests
+
+on:
+  push:
+    branches:
+      - feature/2chat-pages-foundation
+  pull_request:
+    paths:
+      - "models/Page.js"
+      - "models/PageBlock.js"
+      - "models/PageFollow.js"
+      - "models/PageReport.js"
+      - "controllers/pageController.js"
+      - "routes/pageRoutes.js"
+      - "models/User.js"
+      - "server.js"
+      - "tests/page-models.test.js"
+      - "tests/page-controller.test.js"
+      - "tests/page-verification-flow.test.js"
+      - "tests/page-verification-http.integration.test.js"
+      - "tests/page-admin-ui.test.js"
+      - "public/admin/page-management/page-management.js"
+      - "public/admin/shared/admin-auth.js"
+      - "public/admin/page-verification/page-verification.js"
+      - "public/pages/manage.html"
+      - "public/css/pages-manage.css"
+      - "public/js/pages-manage.js"
+      - "public/home.html"
+      - "package.json"
+      - ".github/workflows/pages-tests.yml"
+
+jobs:
+  page-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Page and controller tests
+        run: npm run test:pages
+      - name: Run Admin Center regression tests
+        run: npm run test:admin
+      - name: Check Page backend syntax
+        run: |
+          node --check controllers/pageController.js
+          node --check routes/pageRoutes.js
+          node --check models/Page.js
+          node --check models/PageBlock.js
+          node --check models/PageFollow.js
+          node --check models/PageReport.js
+          node --check server.js
+          node --check tests/page-models.test.js
+          node --check tests/page-controller.test.js
+          node --check tests/page-verification-flow.test.js
+          node --check tests/page-verification-http.integration.test.js
+          node --check tests/page-admin-ui.test.js
+          node --check public/admin/page-management/page-management.js
+          node --check public/admin/page-verification/page-verification.js
+          node --check public/js/pages-manage.js

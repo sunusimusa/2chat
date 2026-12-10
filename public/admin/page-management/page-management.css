@@ -1,1 +1,10 @@
-/* Page management module styles will be added after its API audit. */
+.page-search{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
+.page-search label{font-size:13px;font-weight:600}
+.page-search input,.page-search select{min-width:180px;max-width:360px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:var(--admin-surface,#fff);color:inherit}
+.page-search label:first-child{width:100%}
+.pages-table-wrap{overflow-x:auto}
+.pages-table{width:100%;border-collapse:collapse;min-width:900px}
+.pages-table th,.pages-table td{text-align:left;padding:11px 9px;border-bottom:1px solid #e2e8f0;font-size:13px;vertical-align:middle}
+.page-name-cell{font-weight:600}
+.pages-pagination{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:16px}
+.pages-table .admin-button{white-space:nowrap}

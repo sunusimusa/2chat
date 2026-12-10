@@ -1,1 +1,30 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2Chat Admin | Page Management</title><link rel="stylesheet" href="/admin/shared/admin-layout.css"></head><body class="admin-body"><div id="admin-shell"><h1 class="admin-page-title">Page Management</h1><p class="admin-subtitle">Manage 2Chat pages and page ownership.</p><section class="admin-card"><p>This module is scaffolded. A safe implementation requires the existing Page model, page-management routes, and permission rules to be audited before connecting controls.</p></section></div><script src="/admin/shared/admin-auth.js"></script><script src="/admin/shared/admin-layout.js"></script><script>TwoChatAdminAuth.requireAdmin();</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2Chat Admin | Page Management</title>
+<link rel="stylesheet" href="/admin/shared/admin-layout.css">
+<link rel="stylesheet" href="/admin/page-management/page-management.css">
+</head>
+<body class="admin-body">
+<div id="admin-shell">
+<h1 class="admin-page-title">Page Management</h1>
+<p class="admin-subtitle">Search Pages, inspect ownership and manage Page-level restrictions.</p>
+<section class="admin-card">
+<form id="pageSearch" class="page-search">
+<label for="pageQuery">Search Page name or username</label>
+<input id="pageQuery" maxlength="60" placeholder="Search Pages">
+<label for="pageStatus">Status</label>
+<select id="pageStatus"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="deleted">Deleted</option></select>
+<button class="admin-button" type="submit">Search</button>
+</form>
+<p id="pagesNotice" class="admin-muted" aria-live="polite">Loading Pages…</p>
+<div class="pages-table-wrap"><table class="pages-table"><thead><tr><th>Page</th><th>Owner</th><th>Status</th><th>Verification</th><th>Followers</th><th>Created</th><th>Action</th></tr></thead><tbody id="pagesRows"></tbody></table></div>
+<div class="pages-pagination"><button id="pagesPrevious" class="admin-button" disabled>Previous</button><span id="pagesPageInfo">Page 1</span><button id="pagesNext" class="admin-button" disabled>Next</button></div>
+<p class="admin-muted">Suspending a Page hides it from public lookup and prevents Page actions. It does not suspend the owner's personal 2Chat account.</p>
+</section>
+</div>
+<script src="/admin/shared/admin-auth.js"></script>
+<script src="/admin/shared/admin-layout.js"></script>
+<script src="/admin/page-management/page-management.js"></script>
+</body></html>
