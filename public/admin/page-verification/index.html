@@ -1,1 +1,22 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2Chat Admin | Page Verification</title><link rel="stylesheet" href="/admin/shared/admin-layout.css"></head><body class="admin-body"><div id="admin-shell"><h1 class="admin-page-title">Page Verification</h1><p class="admin-subtitle">Review verification requests submitted by public pages.</p><section class="admin-card"><p>This module is scaffolded. Page-verification data models and admin endpoints must be confirmed before applications can be reviewed.</p></section></div><script src="/admin/shared/admin-auth.js"></script><script src="/admin/shared/admin-layout.js"></script><script>TwoChatAdminAuth.requireAdmin();</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2Chat Admin | Page Verification</title>
+<link rel="stylesheet" href="/admin/shared/admin-layout.css">
+<link rel="stylesheet" href="/admin/page-verification/page-verification.css">
+</head>
+<body class="admin-body">
+<div id="admin-shell">
+<h1 class="admin-page-title">Page Verification</h1>
+<p class="admin-subtitle">Review public Page verification applications. Approval does not change Page lifecycle status.</p>
+<section class="admin-card">
+<p id="verificationNotice" class="admin-muted" aria-live="polite">Loading applications…</p>
+<div id="pageVerificationList"></div>
+</section>
+</div>
+<script src="/admin/shared/admin-auth.js"></script>
+<script src="/admin/shared/admin-layout.js"></script>
+<script src="/admin/page-verification/page-verification.js"></script>
+</body>
+</html>
