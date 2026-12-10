@@ -7,7 +7,8 @@ try{
  const response=await fetch("/api/pages/username/"+encodeURIComponent(username));
  const data=await response.json();
  if(!response.ok||!data.success||!data.page)throw new Error(data.message||"Page not found.");
- const p=data.page;\n const safeUrl=value=>typeof value==="string"&&/^https?:\\/\\//i.test(value)?value:"";
+ const p=data.page;
+ const safeUrl=value=>typeof value==="string"&&/^https?:\/\//i.test(value)?value:"";
  const card=document.createElement("article");card.className="page";
  const cover=document.createElement("img");cover.className="cover";cover.alt="Page cover";if(p.cover)cover.src=p.cover;else cover.hidden=true;
  const body=document.createElement("section");body.className="body";
