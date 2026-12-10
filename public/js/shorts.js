@@ -529,10 +529,10 @@ autoplay
 playsinline
 webkit-playsinline
 muted
+controls="false"
 preload="none"
 disablepictureinpicture
 disableremoteplayback
-poster=""
 ondblclick="doubleLike('${video._id}')"
 onclick="togglePlay('${video._id}')"
 onended="playNextVideo('${video._id}')">
