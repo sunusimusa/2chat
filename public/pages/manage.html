@@ -9,7 +9,12 @@
 <body>
 <header class="topbar"><a href="/home.html" aria-label="Back to 2Chat">← 2Chat</a><h1>My Pages</h1><span id="pageCount">Loading…</span></header>
 <main class="wrap">
-<section class="intro"><h2>Manage your Pages</h2><p>Apply for a Page verification badge when your Page is ready. Page verification is separate from your personal verified badge.</p></section>
+<section class="intro"><h2>Manage your Pages</h2><p>Create a Page for your business, community, creator identity or public presence. You can own up to five Pages. Apply for verification when your Page is ready; Page verification is separate from your personal verified badge.</p></section>
+<section class="create-panel" aria-labelledby="createPageHeading">
+ <div class="create-panel-copy"><h2 id="createPageHeading">Create a Page</h2><p>Set up your Page name and public username. You can update more details later.</p></div>
+ <button type="button" id="createPageBtn" class="primary-button">＋ Create a Page</button>
+ <div id="createPageFormWrap" hidden></div>
+</section>
 <p id="notice" class="notice" role="status" aria-live="polite">Loading your Pages…</p>
 <div id="pagesList"></div>
 </main>
