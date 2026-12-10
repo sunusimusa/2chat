@@ -359,6 +359,121 @@ exports.adminUpdatePageStatus = async (req, res) => {
     }
 };
 
+exports.applyForPageVerification = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const reason = cleanText(req.body.reason, 1000);
+        const links = Array.isArray(req.body.publicLinks)
+            ? req.body.publicLinks.map(value => cleanText(value, 2048)).filter(Boolean).slice(0, 5)
+            : [];
+        if (reason.length < 20) {
+            return res.status(400).json({ success: false, message: "Explain why this Page should be verified (at least 20 characters)." });
+        }
+        for (const link of links) {
+            let parsed;
+            try { parsed = new URL(link); } catch (_) {
+                return res.status(400).json({ success: false, message: "Each supporting link must be a valid URL." });
+            }
+            if (!["http:", "https:"].includes(parsed.protocol)) {
+                return res.status(400).json({ success: false, message: "Only HTTP or HTTPS supporting links are accepted." });
+            }
+        }
+        const page = await Page.findOneAndUpdate(
+            {
+                _id: req.params.pageId,
+                ownerId: req.user._id,
+                pageStatus: "active",
+                verificationStatus: { $in: ["not_applied", "rejected"] }
+            },
+            {
+                $set: {
+                    verificationStatus: "pending",
+                    verificationReason: reason,
+                    verificationLinks: links,
+                    verificationSubmittedAt: new Date(),
+                    verificationReviewedBy: null,
+                    verificationReviewedAt: null,
+                    verificationReviewNote: ""
+                }
+            },
+            { new: true, runValidators: true }
+        );
+        if (!page) {
+            const ownedPage = await Page.findOne({ _id: req.params.pageId, ownerId: req.user._id }).select("pageStatus verificationStatus").lean();
+            if (!ownedPage) return res.status(404).json({ success: false, message: "Page not found or you do not own it." });
+            if (ownedPage.pageStatus !== "active") return res.status(409).json({ success: false, message: "Only active Pages can apply for verification." });
+            return res.status(409).json({ success: false, message: "This Page already has a pending or approved verification status." });
+        }
+        return res.status(201).json({
+            success: true,
+            message: "Page verification application submitted for review.",
+            verificationStatus: page.verificationStatus,
+            submittedAt: page.verificationSubmittedAt
+        });
+    } catch (error) {
+        console.error("PAGE VERIFICATION APPLICATION ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not submit Page verification application." });
+    }
+};
+
+exports.listPageVerificationApplications = async (req, res) => {
+    try {
+        const applications = await Page.find({ verificationStatus: "pending", pageStatus: { $ne: "deleted" } })
+            .select("name username category description website ownerId verificationReason verificationLinks verificationStatus verificationSubmittedAt createdAt")
+            .populate("ownerId", "username email")
+            .sort({ verificationSubmittedAt: 1, _id: 1 })
+            .limit(100)
+            .lean();
+        return res.json({ success: true, applications });
+    } catch (error) {
+        console.error("ADMIN PAGE VERIFICATION LIST ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page verification applications." });
+    }
+};
+
+exports.reviewPageVerification = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const status = req.body.status;
+        const reviewNote = cleanText(req.body.reviewNote, 500);
+        if (!["approved", "rejected"].includes(status)) {
+            return res.status(400).json({ success: false, message: "Choose approved or rejected." });
+        }
+        if (reviewNote.length < 10) {
+            return res.status(400).json({ success: false, message: "A review explanation of at least 10 characters is required." });
+        }
+        const page = await Page.findOneAndUpdate(
+            { _id: req.params.pageId, pageStatus: { $ne: "deleted" }, verificationStatus: "pending" },
+            {
+                $set: {
+                    verificationStatus: status,
+                    verificationReviewedBy: req.admin._id,
+                    verificationReviewedAt: new Date(),
+                    verificationReviewNote: reviewNote
+                }
+            },
+            { new: true }
+        );
+        if (!page) {
+            const exists = await Page.findById(req.params.pageId).select("pageStatus verificationStatus").lean();
+            if (!exists) return res.status(404).json({ success: false, message: "Page not found." });
+            return res.status(409).json({ success: false, message: "This application is no longer pending. Refresh the list." });
+        }
+        await writeAdminAuditLog(req, {
+            action: "page_verification_" + status,
+            targetType: "page",
+            targetId: page._id,
+            summary: "Admin " + status + " a Page verification application",
+            reason: reviewNote,
+            metadata: { pageUsername: page.username, source: "page_verification" }
+        });
+        return res.json({ success: true, message: "Page verification " + status + ".", page: pagePublic(page) });
+    } catch (error) {
+        console.error("ADMIN PAGE VERIFICATION REVIEW ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not review Page verification application." });
+    }
+};
+
 exports.listPageReports = async (req, res) => {
     try {
         const reports = await PageReport.find({ status: { $in: ["pending", "reviewed"] } })
