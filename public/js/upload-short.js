@@ -3,16 +3,43 @@ const user = JSON.parse(localStorage.getItem("user"));
 const videoInput = document.getElementById("video");
 const preview = document.getElementById("preview");
 
+let previewObjectUrl = null;
+
 videoInput.addEventListener("change", () => {
 
     const file = videoInput.files[0];
 
     if (!file) return;
 
-    preview.src = URL.createObjectURL(file);
+    // Release the previous local preview before creating a new one.
+    if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+    }
 
+    previewObjectUrl = URL.createObjectURL(file);
+    preview.src = previewObjectUrl;
+    preview.muted = true;
+    preview.playsInline = true;
+    preview.autoplay = true;
+    preview.loop = true;
+    preview.controls = false;
     preview.style.display = "block";
 
+    // Start the preview automatically; no center Play button or native controls.
+    const playAttempt = preview.play();
+    if (playAttempt && typeof playAttempt.catch === "function") {
+        playAttempt.catch(error => {
+            console.warn("Short preview autoplay was blocked:", error);
+        });
+    }
+
+});
+
+window.addEventListener("beforeunload", () => {
+    if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+    }
 });
 
 let shortUploadInProgress = false;
