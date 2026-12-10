@@ -71,6 +71,15 @@ const pageSchema = new mongoose.Schema({
         maxlength: 1000,
         default: ""
     },
+    verificationLinks: {
+        type: [{ type: String, trim: true, maxlength: 2048 }],
+        default: [],
+        validate: value => value.length <= 5
+    },
+    verificationSubmittedAt: { type: Date, default: null },
+    verificationReviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    verificationReviewedAt: { type: Date, default: null },
+    verificationReviewNote: { type: String, trim: true, maxlength: 500, default: "" },
     suspendedReason: {
         type: String,
         trim: true,
