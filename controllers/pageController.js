@@ -31,7 +31,6 @@ function pagePublic(page) {
         pageStatus: page.pageStatus,
         verificationStatus: page.verificationStatus,
         followersCount: page.followersCount,
-        ownerId: String(page.ownerId),
         createdAt: page.createdAt
     };
 }
@@ -303,23 +302,41 @@ exports.moderatePageReport = async (req, res) => {
         if (!["dismiss", "warn", "suspend", "restore"].includes(action)) return res.status(400).json({ success: false, message: "Invalid moderation action." });
         if (note.length < 10) return res.status(400).json({ success: false, message: "A decision reason of at least 10 characters is required." });
 
-        const report = await PageReport.findById(req.params.reportId);
-        if (!report) return res.status(404).json({ success: false, message: "Report not found." });
-        const page = await Page.findById(report.pageId);
-        if (!page) return res.status(404).json({ success: false, message: "Page no longer exists." });
+        const report = await PageReport.findOne({ _id: req.params.reportId, isOpen: true });
+        if (!report) return res.status(404).json({ success: false, message: "Open report not found. It may already have been reviewed." });
+        let page = await Page.findById(report.pageId);
+        if (!page || page.pageStatus === "deleted") {
+            return res.status(409).json({ success: false, message: "This Page has been deleted and cannot be moderated." });
+        }
 
         let status = "reviewed";
-        let event = "report_reviewed";
-        if (action === "dismiss") { status = "dismissed"; event = "report_dismissed"; }
-        if (action === "warn") { status = "action_taken"; event = "page_warned"; }
-        if (action === "suspend") {
-            await Page.updateOne({ _id: page._id, pageStatus: { $ne: "deleted" } }, { $set: { pageStatus: "suspended", suspendedReason: note, suspendedUntil: null } });
-            status = "action_taken"; event = "page_suspended";
+        let event = "report_dismissed";
+        if (action === "dismiss") {
+            status = "dismissed";
+            event = "report_dismissed";
+        } else if (action === "warn") {
+            status = "action_taken";
+            event = "page_warned";
+        } else if (action === "suspend") {
+            page = await Page.findOneAndUpdate(
+                { _id: page._id, pageStatus: { $ne: "deleted" } },
+                { $set: { pageStatus: "suspended", suspendedReason: note, suspendedUntil: null } },
+                { new: true }
+            );
+            if (!page) return res.status(409).json({ success: false, message: "Page could not be suspended because its status changed." });
+            status = "action_taken";
+            event = "page_suspended";
+        } else if (action === "restore") {
+            page = await Page.findOneAndUpdate(
+                { _id: page._id, pageStatus: "suspended" },
+                { $set: { pageStatus: "active", suspendedReason: "", suspendedUntil: null } },
+                { new: true }
+            );
+            if (!page) return res.status(409).json({ success: false, message: "This Page is not currently suspended, so it cannot be restored." });
+            status = "action_taken";
+            event = "page_restored";
         }
-        if (action === "restore") {
-            await Page.updateOne({ _id: page._id, pageStatus: "suspended" }, { $set: { pageStatus: "active", suspendedReason: "", suspendedUntil: null } });
-            status = "action_taken"; event = "page_restored";
-        }
+
         report.status = status;
         report.isOpen = false;
         report.adminNote = note;
