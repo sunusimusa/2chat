@@ -267,7 +267,7 @@ function buildShortPosterUrl(originalUrl) {
     // Display the video's first frame while the actual video stream is loading.
     return originalUrl
         .replace("/video/upload/", "/video/upload/so_0,q_auto,f_jpg,w_720/")
-        .replace(/\\.(mp4|mov|webm)(\\?.*)?$/i, ".jpg$2");
+        .replace(/\.(mp4|mov|webm)(\?.*)?$/i, ".jpg$2");
 }
 
 function buildShortHlsUrl(originalUrl) {
