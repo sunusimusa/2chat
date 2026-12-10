@@ -221,7 +221,8 @@ async function load(){
     card.append(el("p","Your previous request was not approved."));
     if(page.verificationReviewNote)card.append(el("p","Review note: "+page.verificationReviewNote,"review-note"));
    }
-   if(page.pageStatus==="active")addOwnerStudio(card,page);\n   if(page.pageStatus!=="active")card.append(el("p","Only active Pages can apply for verification."));
+   if(page.pageStatus==="active")addOwnerStudio(card,page);
+   if(page.pageStatus!=="active")card.append(el("p","Only active Pages can apply for verification."));
    else if(["not_applied","rejected"].includes(page.verificationStatus||"not_applied"))addApplicationForm(card,page);
    root.append(card);
   });
