@@ -50,7 +50,7 @@
     }
     try {
       // This endpoint is protected by protect + a server-side admin-role check.
-      await adminRequest("/api/verified-badge/admin/applications");
+      await adminRequest("/api/admin-center/session");
       return true;
     } catch (error) {
       clearSession();
