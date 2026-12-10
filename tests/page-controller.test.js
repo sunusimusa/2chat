@@ -100,3 +100,41 @@ test("Admin Page status endpoint rejects unsupported actions", async () => {
     assert.equal(res.statusCode, 400);
     assert.equal(res.body.success, false);
 });
+
+test("Page verification application rejects non-HTTP supporting links", async () => {
+    const res = responseRecorder();
+    await controller.applyForPageVerification({
+        params: { pageId: new mongoose.Types.ObjectId().toString() },
+        body: { reason: "This Page represents our official public organization.", publicLinks: ["javascript:alert(1)"] },
+        user: { _id: new mongoose.Types.ObjectId() }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+});
+
+test("Page verification application requires a meaningful explanation", async () => {
+    const res = responseRecorder();
+    await controller.applyForPageVerification({
+        params: { pageId: new mongoose.Types.ObjectId().toString() },
+        body: { reason: "Too short", publicLinks: [] },
+        user: { _id: new mongoose.Types.ObjectId() }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+});
+
+test("Page verification review rejects unsupported status and short review note", async () => {
+    const pageId = new mongoose.Types.ObjectId().toString();
+    const admin = { _id: new mongoose.Types.ObjectId() };
+    const invalidStatus = responseRecorder();
+    await controller.reviewPageVerification({
+        params: { pageId }, body: { status: "suspended", reviewNote: "A detailed review explanation." }, admin
+    }, invalidStatus);
+    assert.equal(invalidStatus.statusCode, 400);
+
+    const shortNote = responseRecorder();
+    await controller.reviewPageVerification({
+        params: { pageId }, body: { status: "rejected", reviewNote: "No" }, admin
+    }, shortNote);
+    assert.equal(shortNote.statusCode, 400);
+});
