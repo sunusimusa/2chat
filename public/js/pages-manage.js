@@ -138,12 +138,12 @@ function addOwnerStudio(card,page){
   const actionLabel=el("label","Page action button");const action=el("select");action.name="actionButton";
   [["none","No button"],["visit_website","Visit website"],["email","Email"],["call","Call"]].forEach(([value,label])=>{const option=el("option",label);option.value=value;action.append(option);});
   action.value=page.actionButton||"none";actionLabel.append(action);form.append(actionLabel);
-  const imageWrap=el("div",undefined,"page-image-fields"),files={};
+  const imageWrap=el("div",undefined,"page-image-fields"),files={},previewUrls=[];
   ["avatar","cover"].forEach(key=>{
    const group=el("div",undefined,"image-field");const label=el("label",key==="avatar"?"Change avatar":"Change banner / cover");
    const input=el("input");input.type="file";input.accept="image/jpeg,image/png,image/webp";input.setAttribute("aria-label",label.textContent);
    const preview=el("img",undefined,"image-preview");preview.alt=label.textContent+" preview";preview.hidden=true;
-   input.addEventListener("change",()=>{const file=input.files&&input.files[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){input.value="";notice.textContent="Choose a JPG, PNG or WEBP image no larger than 5 MB.";return;}preview.src=URL.createObjectURL(file);preview.hidden=false;});
+   input.addEventListener("change",()=>{const file=input.files&&input.files[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){input.value="";notice.textContent="Choose a JPG, PNG or WEBP image no larger than 5 MB.";return;}if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);preview.dataset.objectUrl=URL.createObjectURL(file);previewUrls.push(preview.dataset.objectUrl);preview.src=preview.dataset.objectUrl;preview.hidden=false;});
    files[key]=input;group.append(label,input,preview);imageWrap.append(group);
   });
   form.append(imageWrap);
@@ -156,7 +156,7 @@ function addOwnerStudio(card,page){
    try{
     await api("/api/pages/"+encodeURIComponent(page.id),{method:"PATCH",body:JSON.stringify(payload)});
     for(const key of ["avatar","cover"]){const file=files[key].files&&files[key].files[0];if(file){const body=new FormData();body.append("image",file);await api("/api/pages/"+encodeURIComponent(page.id)+"/media/"+key,{method:"POST",body});}}
-    notice.textContent="Page details updated.";await load();
+    previewUrls.forEach(url=>URL.revokeObjectURL(url));notice.textContent="Page details updated.";await load();
    }catch(error){notice.textContent=error.message;save.disabled=false;}
   });
   card.append(form);
