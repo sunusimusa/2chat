@@ -32,6 +32,8 @@ router.post("/:pageId/block/:userId", protect, controller.blockUserOnPage);
 router.delete("/:pageId/block/:userId", protect, controller.unblockUserOnPage);
 router.post("/:pageId/report", protect, reportLimiter, controller.reportPage);
 
+router.get("/admin/pages", protect, adminAuth, controller.listAdminPages);
+router.put("/admin/pages/:pageId/status", protect, adminAuth, controller.adminUpdatePageStatus);
 router.get("/admin/reports", protect, adminAuth, controller.listPageReports);
 router.put("/admin/reports/:reportId", protect, adminAuth, controller.moderatePageReport);
 
