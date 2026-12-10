@@ -348,7 +348,7 @@ exports.adminUpdatePageStatus = async (req, res) => {
             action: "page_" + action,
             targetType: "page",
             targetId: page._id,
-            summary: "Admin " + action + "ed a Page",
+            summary: action === "suspend" ? "Admin suspended a Page" : "Admin restored a Page",
             reason,
             metadata: { pageUsername: page.username, source: "page_management" }
         });
