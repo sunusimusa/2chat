@@ -68,7 +68,8 @@ async function runVerificationFlow(t, finalStatus) {
     Page.findOneAndUpdate = async (filter, update) => {
         if (String(filter._id) !== String(pageId)) return null;
         if (filter.ownerId && String(filter.ownerId) !== String(ownerId)) return null;
-        if (filter.pageStatus && page.pageStatus !== filter.pageStatus) return null;
+        if (typeof filter.pageStatus === "string" && page.pageStatus !== filter.pageStatus) return null;
+        if (filter.pageStatus && filter.pageStatus.$ne && page.pageStatus === filter.pageStatus.$ne) return null;
         if (filter.verificationStatus === "pending" && page.verificationStatus !== "pending") return null;
         if (filter.verificationStatus && filter.verificationStatus.$in &&
             !filter.verificationStatus.$in.includes(page.verificationStatus)) return null;
