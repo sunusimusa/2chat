@@ -29,3 +29,14 @@ test("Page Verification UI uses protected endpoints and JSON review payloads", (
     assert.ok(routes.includes('router.get("/admin/verification", protect, adminAuth,'));
     assert.ok(routes.includes('router.put("/admin/verification/:pageId", protect, adminAuth,'));
 });
+
+test("Page owner verification form loads owned Pages and submits to owner-scoped API", () => {
+    const ui = read("public/js/pages-manage.js");
+    const html = read("public/pages/manage.html");
+    const home = read("public/home.html");
+    assert.ok(ui.includes("/api/pages/mine"));
+    assert.ok(ui.includes("/verification/apply"));
+    assert.ok(ui.includes("JSON.stringify({reason:reason.value.trim(),publicLinks})"));
+    assert.ok(html.includes("/js/pages-manage.js"));
+    assert.ok(home.includes("/pages/manage.html"));
+});
