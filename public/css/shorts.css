@@ -1450,3 +1450,12 @@ body {
     opacity: 0 !important;
     -webkit-appearance: none !important;
 }
+
+
+/* Shorts: remove the large native center Play overlay, while keeping our custom player controls. */
+#shortsContainer video::-webkit-media-controls-overlay-play-button,
+#shortsContainer video::-webkit-media-controls-start-playback-button {
+    display: none !important;
+    -webkit-appearance: none !important;
+    opacity: 0 !important;
+}
