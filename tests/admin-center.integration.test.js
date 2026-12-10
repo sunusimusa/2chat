@@ -39,7 +39,6 @@ async function withServer(t, run) {
         AdminAuditLog.create = originals.auditCreate;
         AdminAuditLog.find = originals.auditFind;
         AdminAuditLog.countDocuments = originals.auditCount;
-        delete process.env.JWT_SECRET;
     });
     const base = `http://127.0.0.1:${server.address().port}`;
     const token = id => jwt.sign({ id, tokenVersion: 0 }, JWT_SECRET);
