@@ -1,0 +1,79 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
+
+const Page = require("../models/Page");
+const PageReport = require("../models/PageReport");
+const controller = require("../controllers/pageController");
+
+function responseRecorder() {
+    return {
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.body = body; return this; }
+    };
+}
+
+test("restore action refuses to claim success when Page is not suspended", async (t) => {
+    const originalFindOne = PageReport.findOne;
+    const originalFindById = Page.findById;
+    const originalFindOneAndUpdate = Page.findOneAndUpdate;
+    let reportSaved = false;
+    const report = {
+        _id: new mongoose.Types.ObjectId(),
+        pageId: new mongoose.Types.ObjectId(),
+        status: "pending",
+        isOpen: true,
+        actionHistory: [],
+        async save() { reportSaved = true; }
+    };
+
+    PageReport.findOne = async () => report;
+    Page.findById = async () => ({ _id: report.pageId, pageStatus: "active", username: "example" });
+    Page.findOneAndUpdate = async () => null;
+
+    t.after(() => {
+        PageReport.findOne = originalFindOne;
+        Page.findById = originalFindById;
+        Page.findOneAndUpdate = originalFindOneAndUpdate;
+    });
+
+    const res = responseRecorder();
+    await controller.moderatePageReport({
+        params: { reportId: new mongoose.Types.ObjectId().toString() },
+        body: { action: "restore", reason: "A sufficiently detailed moderation reason." },
+        admin: { _id: new mongoose.Types.ObjectId() }
+    }, res);
+
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.success, false);
+    assert.equal(reportSaved, false);
+});
+
+test("moderation refuses reports for a deleted Page", async (t) => {
+    const originalFindOne = PageReport.findOne;
+    const originalFindById = Page.findById;
+    const report = {
+        _id: new mongoose.Types.ObjectId(),
+        pageId: new mongoose.Types.ObjectId()
+    };
+
+    PageReport.findOne = async () => report;
+    Page.findById = async () => ({ _id: report.pageId, pageStatus: "deleted" });
+
+    t.after(() => {
+        PageReport.findOne = originalFindOne;
+        Page.findById = originalFindById;
+    });
+
+    const res = responseRecorder();
+    await controller.moderatePageReport({
+        params: { reportId: new mongoose.Types.ObjectId().toString() },
+        body: { action: "suspend", reason: "A sufficiently detailed moderation reason." },
+        admin: { _id: new mongoose.Types.ObjectId() }
+    }, res);
+
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.success, false);
+});
