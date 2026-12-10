@@ -233,8 +233,10 @@ exports.blockUserOnPage = async (req, res) => {
             { $set: { blockedBy: req.user._id, reason: cleanText(req.body.reason, 500), isActive: true, blockedAt: new Date(), unblockedAt: null, unblockedBy: null } },
             { upsert: true, runValidators: true }
         );
-        await PageFollow.findOneAndDelete({ pageId: page._id, userId: target._id });
-        await Page.updateOne({ _id: page._id, followersCount: { $gt: 0 } }, { $inc: { followersCount: -1 } });
+        const removedFollow = await PageFollow.findOneAndDelete({ pageId: page._id, userId: target._id });
+        if (removedFollow) {
+            await Page.updateOne({ _id: page._id, followersCount: { $gt: 0 } }, { $inc: { followersCount: -1 } });
+        }
         return res.json({ success: true, message: "User blocked on this Page only." });
     } catch (error) {
         console.error("BLOCK USER ON PAGE ERROR:", error);
