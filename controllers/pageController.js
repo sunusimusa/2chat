@@ -1,0 +1,342 @@
+const mongoose = require("mongoose");
+const Page = require("../models/Page");
+const PageBlock = require("../models/PageBlock");
+const PageFollow = require("../models/PageFollow");
+const PageReport = require("../models/PageReport");
+const User = require("../models/User");
+const { writeAdminAuditLog } = require("../utils/adminAudit");
+
+const MAX_OWNED_PAGES = 5;
+const HANDLE_RE = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])$/;
+const RESERVED_HANDLES = new Set(["admin", "api", "support", "help", "settings", "login", "register", "pages", "page", "www", "2chat"]);
+
+function validId(value) {
+    return mongoose.isValidObjectId(value);
+}
+
+function cleanText(value, max) {
+    return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function pagePublic(page) {
+    return {
+        id: String(page._id),
+        name: page.name,
+        username: page.username,
+        category: page.category,
+        description: page.description,
+        avatar: page.avatar,
+        cover: page.cover,
+        website: page.website,
+        pageStatus: page.pageStatus,
+        verificationStatus: page.verificationStatus,
+        followersCount: page.followersCount,
+        ownerId: String(page.ownerId),
+        createdAt: page.createdAt
+    };
+}
+
+async function findActivePage(pageId) {
+    if (!validId(pageId)) return null;
+    return Page.findOne({ _id: pageId, pageStatus: "active" });
+}
+
+exports.createPage = async (req, res) => {
+    let reservedSlot = false;
+    try {
+        const name = cleanText(req.body.name, 80);
+        const username = cleanText(req.body.username, 30).toLowerCase();
+        const category = cleanText(req.body.category, 60);
+        const description = cleanText(req.body.description, 2000);
+
+        if (name.length < 2 || category.length < 2) {
+            return res.status(400).json({ success: false, message: "Page name and category are required." });
+        }
+        if (username.length < 3 || !HANDLE_RE.test(username) || RESERVED_HANDLES.has(username)) {
+            return res.status(400).json({ success: false, message: "Choose a valid Page username (3–30 letters, numbers, dots, underscores or hyphens). This username may be reserved." });
+        }
+
+        // Atomically reserve one of five Page slots. This prevents concurrent requests
+        // from creating a sixth Page. Missing counters on legacy users are treated as zero.
+        const slot = await User.findOneAndUpdate(
+            {
+                _id: req.user._id,
+                isSuspended: { $ne: true },
+                $or: [
+                    { pagesOwnedCount: { $lt: MAX_OWNED_PAGES } },
+                    { pagesOwnedCount: { $exists: false } }
+                ]
+            },
+            { $inc: { pagesOwnedCount: 1 } },
+            { new: true }
+        ).select("_id pagesOwnedCount");
+
+        if (!slot) {
+            return res.status(409).json({ success: false, code: "PAGE_LIMIT_REACHED", message: "You can own up to five Pages. Delete one of your Pages before creating another." });
+        }
+        reservedSlot = true;
+
+        const page = await Page.create({
+            ownerId: req.user._id,
+            name,
+            username,
+            category,
+            description,
+            avatar: "",
+            cover: "",
+            pageStatus: "active",
+            verificationStatus: "not_applied"
+        });
+
+        reservedSlot = false;
+        return res.status(201).json({
+            success: true,
+            message: "Your Page is active and ready.",
+            page: pagePublic(page),
+            pagesOwnedCount: slot.pagesOwnedCount
+        });
+    } catch (error) {
+        if (reservedSlot) {
+            await User.updateOne({ _id: req.user._id, pagesOwnedCount: { $gt: 0 } }, { $inc: { pagesOwnedCount: -1 } }).catch(() => {});
+        }
+        if (error && error.code === 11000) {
+            return res.status(409).json({ success: false, code: "PAGE_USERNAME_TAKEN", message: "That Page username is already in use." });
+        }
+        console.error("CREATE PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not create Page." });
+    }
+};
+
+exports.listMyPages = async (req, res) => {
+    try {
+        const pages = await Page.find({ ownerId: req.user._id, pageStatus: { $ne: "deleted" } }).sort({ createdAt: -1 }).lean();
+        const counter = await User.findById(req.user._id).select("pagesOwnedCount").lean();
+        return res.json({ success: true, pages: pages.map(pagePublic), pagesOwnedCount: counter?.pagesOwnedCount || 0, maxPages: MAX_OWNED_PAGES });
+    } catch (error) {
+        console.error("LIST MY PAGES ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load your Pages." });
+    }
+};
+
+exports.getPage = async (req, res) => {
+    try {
+        const handle = cleanText(req.params.username, 30).toLowerCase();
+        const page = await Page.findOne({ username: handle, pageStatus: "active" }).lean();
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        return res.json({ success: true, page: pagePublic(page) });
+    } catch (error) {
+        console.error("GET PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page." });
+    }
+};
+
+exports.updatePage = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const updates = {};
+        if (typeof req.body.name === "string") {
+            const value = cleanText(req.body.name, 80);
+            if (value.length < 2) return res.status(400).json({ success: false, message: "Page name must contain at least two characters." });
+            updates.name = value;
+        }
+        if (typeof req.body.category === "string") {
+            const value = cleanText(req.body.category, 60);
+            if (value.length < 2) return res.status(400).json({ success: false, message: "Page category is required." });
+            updates.category = value;
+        }
+        if (typeof req.body.description === "string") updates.description = cleanText(req.body.description, 2000);
+        if (typeof req.body.website === "string") {
+            const value = cleanText(req.body.website, 2048);
+            if (value && !/^https?:\/\//i.test(value)) return res.status(400).json({ success: false, message: "Website must start with http:// or https://." });
+            updates.website = value;
+        }
+        if (typeof req.body.avatar === "string") updates.avatar = cleanText(req.body.avatar, 2048);
+        if (typeof req.body.cover === "string") updates.cover = cleanText(req.body.cover, 2048);
+        if (!Object.keys(updates).length) return res.status(400).json({ success: false, message: "No valid Page changes were provided." });
+
+        const page = await Page.findOneAndUpdate(
+            { _id: req.params.pageId, ownerId: req.user._id, pageStatus: "active" },
+            { $set: updates },
+            { new: true, runValidators: true }
+        );
+        if (!page) return res.status(404).json({ success: false, message: "Page not found or you do not own it." });
+        return res.json({ success: true, page: pagePublic(page) });
+    } catch (error) {
+        console.error("UPDATE PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not update Page." });
+    }
+};
+
+exports.deletePage = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const page = await Page.findOneAndUpdate(
+            { _id: req.params.pageId, ownerId: req.user._id, pageStatus: { $ne: "deleted" } },
+            { $set: { pageStatus: "deleted", deletedAt: new Date() } },
+            { new: true }
+        );
+        if (!page) return res.status(404).json({ success: false, message: "Page not found or you do not own it." });
+
+        await User.updateOne({ _id: req.user._id, pagesOwnedCount: { $gt: 0 } }, { $inc: { pagesOwnedCount: -1 } });
+        await PageFollow.deleteMany({ pageId: page._id });
+        await PageBlock.updateMany({ pageId: page._id, isActive: true }, { $set: { isActive: false, unblockedAt: new Date(), unblockedBy: req.user._id } });
+        return res.json({ success: true, message: "Page deleted. You can now create another Page." });
+    } catch (error) {
+        console.error("DELETE PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not delete Page." });
+    }
+};
+
+exports.followPage = async (req, res) => {
+    try {
+        const page = await findActivePage(req.params.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        if (String(page.ownerId) === String(req.user._id)) return res.status(400).json({ success: false, message: "You cannot follow your own Page." });
+        const blocked = await PageBlock.exists({ pageId: page._id, userId: req.user._id, isActive: true });
+        if (blocked) return res.status(403).json({ success: false, message: "You cannot follow this Page." });
+        try {
+            await PageFollow.create({ pageId: page._id, userId: req.user._id });
+            await Page.updateOne({ _id: page._id }, { $inc: { followersCount: 1 } });
+        } catch (error) {
+            if (error.code !== 11000) throw error;
+        }
+        return res.json({ success: true, following: true });
+    } catch (error) {
+        console.error("FOLLOW PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not follow Page." });
+    }
+};
+
+exports.unfollowPage = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const removed = await PageFollow.findOneAndDelete({ pageId: req.params.pageId, userId: req.user._id });
+        if (removed) await Page.updateOne({ _id: req.params.pageId, followersCount: { $gt: 0 } }, { $inc: { followersCount: -1 } });
+        return res.json({ success: true, following: false });
+    } catch (error) {
+        console.error("UNFOLLOW PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not unfollow Page." });
+    }
+};
+
+exports.blockUserOnPage = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId) || !validId(req.params.userId)) return res.status(400).json({ success: false, message: "Invalid Page or user ID." });
+        if (String(req.user._id) === String(req.params.userId)) return res.status(400).json({ success: false, message: "You cannot block yourself on your Page." });
+        const page = await Page.findOne({ _id: req.params.pageId, ownerId: req.user._id, pageStatus: "active" });
+        if (!page) return res.status(404).json({ success: false, message: "Page not found or you do not own it." });
+        const target = await User.findById(req.params.userId).select("_id");
+        if (!target) return res.status(404).json({ success: false, message: "User not found." });
+
+        await PageBlock.updateOne(
+            { pageId: page._id, userId: target._id },
+            { $set: { blockedBy: req.user._id, reason: cleanText(req.body.reason, 500), isActive: true, blockedAt: new Date(), unblockedAt: null, unblockedBy: null } },
+            { upsert: true, runValidators: true }
+        );
+        await PageFollow.findOneAndDelete({ pageId: page._id, userId: target._id });
+        await Page.updateOne({ _id: page._id, followersCount: { $gt: 0 } }, { $inc: { followersCount: -1 } });
+        return res.json({ success: true, message: "User blocked on this Page only." });
+    } catch (error) {
+        console.error("BLOCK USER ON PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not block user on Page." });
+    }
+};
+
+exports.unblockUserOnPage = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId) || !validId(req.params.userId)) return res.status(400).json({ success: false, message: "Invalid Page or user ID." });
+        const page = await Page.findOne({ _id: req.params.pageId, ownerId: req.user._id });
+        if (!page) return res.status(404).json({ success: false, message: "Page not found or you do not own it." });
+        const result = await PageBlock.findOneAndUpdate(
+            { pageId: page._id, userId: req.params.userId, isActive: true },
+            { $set: { isActive: false, unblockedAt: new Date(), unblockedBy: req.user._id } },
+            { new: true }
+        );
+        return res.json({ success: true, unblocked: Boolean(result) });
+    } catch (error) {
+        console.error("UNBLOCK USER ON PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not unblock user on Page." });
+    }
+};
+
+exports.reportPage = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const page = await findActivePage(req.params.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        if (String(page.ownerId) === String(req.user._id)) return res.status(400).json({ success: false, message: "You cannot report your own Page." });
+        const reasons = ["impersonation", "scam_fraud", "harassment", "hate_speech", "spam", "sexual_content", "violence_threats", "child_safety", "copyright_trademark", "other"];
+        if (!reasons.includes(req.body.reason)) return res.status(400).json({ success: false, message: "Choose a valid report reason." });
+        const description = cleanText(req.body.description, 2000);
+        if (["child_safety", "copyright_trademark", "impersonation"].includes(req.body.reason) && description.length < 10) {
+            return res.status(400).json({ success: false, message: "Please provide at least 10 characters of detail for this report." });
+        }
+        const report = await PageReport.create({ pageId: page._id, reportedBy: req.user._id, reason: req.body.reason, description });
+        return res.status(201).json({ success: true, message: "Report submitted for review.", reportId: report._id });
+    } catch (error) {
+        if (error.code === 11000) return res.status(409).json({ success: false, message: "You already have an open report for this Page." });
+        console.error("REPORT PAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not submit Page report." });
+    }
+};
+
+exports.listPageReports = async (req, res) => {
+    try {
+        const reports = await PageReport.find({ status: { $in: ["pending", "reviewed"] } })
+            .populate("pageId", "name username pageStatus ownerId")
+            .populate("reportedBy", "username")
+            .sort({ createdAt: 1 }).limit(200).lean();
+        return res.json({ success: true, reports });
+    } catch (error) {
+        console.error("LIST PAGE REPORTS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page reports." });
+    }
+};
+
+exports.moderatePageReport = async (req, res) => {
+    try {
+        if (!validId(req.params.reportId)) return res.status(400).json({ success: false, message: "Invalid report ID." });
+        const { action } = req.body;
+        const note = cleanText(req.body.reason, 1000);
+        if (!["dismiss", "warn", "suspend", "restore"].includes(action)) return res.status(400).json({ success: false, message: "Invalid moderation action." });
+        if (note.length < 10) return res.status(400).json({ success: false, message: "A decision reason of at least 10 characters is required." });
+
+        const report = await PageReport.findById(req.params.reportId);
+        if (!report) return res.status(404).json({ success: false, message: "Report not found." });
+        const page = await Page.findById(report.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page no longer exists." });
+
+        let status = "reviewed";
+        let event = "report_reviewed";
+        if (action === "dismiss") { status = "dismissed"; event = "report_dismissed"; }
+        if (action === "warn") { status = "action_taken"; event = "page_warned"; }
+        if (action === "suspend") {
+            await Page.updateOne({ _id: page._id, pageStatus: { $ne: "deleted" } }, { $set: { pageStatus: "suspended", suspendedReason: note, suspendedUntil: null } });
+            status = "action_taken"; event = "page_suspended";
+        }
+        if (action === "restore") {
+            await Page.updateOne({ _id: page._id, pageStatus: "suspended" }, { $set: { pageStatus: "active", suspendedReason: "", suspendedUntil: null } });
+            status = "action_taken"; event = "page_restored";
+        }
+        report.status = status;
+        report.isOpen = false;
+        report.adminNote = note;
+        report.reviewedBy = req.admin._id;
+        report.reviewedAt = new Date();
+        report.actionHistory.push({ action: event, reason: note, performedBy: req.admin._id });
+        await report.save();
+
+        await writeAdminAuditLog(req, {
+            action: "page_" + action,
+            targetType: "page",
+            targetId: page._id,
+            summary: "Page moderation action: " + action,
+            reason: note,
+            metadata: { reportId: String(report._id), pageUsername: page.username }
+        });
+        return res.json({ success: true, message: "Page report reviewed.", reportStatus: report.status, pageStatus: page.pageStatus });
+    } catch (error) {
+        console.error("MODERATE PAGE REPORT ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not moderate Page report." });
+    }
+};
