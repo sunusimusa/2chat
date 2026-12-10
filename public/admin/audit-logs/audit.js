@@ -1,0 +1,1 @@
+(async function(){if(!await window.TwoChatAdminAuth.requireAdmin())return;})();
