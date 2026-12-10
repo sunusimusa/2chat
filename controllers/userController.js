@@ -327,7 +327,7 @@ exports.getUserProfile = async (req, res) => {
                 $options: "i"
             }
         }).select(
-            "username email phoneNumber phoneNumberVerified dateOfBirth avatar cover bio online lastSeen followers following isCreator creatorBadge accountType"
+            "username email phoneNumber phoneNumberVerified dateOfBirth avatar cover bio online lastSeen followers following isCreator creatorBadge accountType verifiedBadgeStatus verifiedBadgeExpiresAt"
         );
 
         if (!user) {
