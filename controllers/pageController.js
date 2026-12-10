@@ -442,8 +442,13 @@ exports.reviewPageVerification = async (req, res) => {
         if (reviewNote.length < 10) {
             return res.status(400).json({ success: false, message: "A review explanation of at least 10 characters is required." });
         }
+        const reviewFilter = {
+            _id: req.params.pageId,
+            pageStatus: status === "approved" ? "active" : { $ne: "deleted" },
+            verificationStatus: "pending"
+        };
         const page = await Page.findOneAndUpdate(
-            { _id: req.params.pageId, pageStatus: { $ne: "deleted" }, verificationStatus: "pending" },
+            reviewFilter,
             {
                 $set: {
                     verificationStatus: status,
