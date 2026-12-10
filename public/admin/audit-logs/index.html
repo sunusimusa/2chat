@@ -1,1 +1,25 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2Chat Admin | Audit Logs</title><link rel="stylesheet" href="/admin/shared/admin-layout.css"><link rel="stylesheet" href="/admin/audit-logs/audit.css"></head><body class="admin-body"><div id="admin-shell"><h1 class="admin-page-title">Audit Logs</h1><p class="admin-subtitle">Review administrative actions and accountability records.</p><section class="admin-card"><p>This module is scaffolded. A persistent audit-log model and protected read API are required before displaying records.</p></section></div><script src="/admin/shared/admin-auth.js"></script><script src="/admin/shared/admin-layout.js"></script><script src="/admin/audit-logs/audit.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2Chat Admin | Audit Logs</title>
+<link rel="stylesheet" href="/admin/shared/admin-layout.css">
+<link rel="stylesheet" href="/admin/audit-logs/audit.css">
+</head>
+<body class="admin-body">
+<div id="admin-shell">
+<h1 class="admin-page-title">Audit Logs</h1>
+<p class="admin-subtitle">Review administrative actions and accountability records.</p>
+<section class="admin-card">
+<div class="audit-filters">
+<label>Action <input id="actionFilter" type="text" maxlength="100" placeholder="e.g. short_remove"></label>
+<label>Target type <select id="targetFilter"><option value="">All targets</option><option value="short">Short</option><option value="user">User</option><option value="post">Post</option><option value="report">Report</option></select></label>
+<button id="applyFilters" class="admin-button">Apply filters</button>
+</div>
+<p id="auditNotice" class="admin-muted" aria-live="polite">Loading audit records…</p>
+<div class="audit-table-wrap"><table class="audit-table"><thead><tr><th>Date</th><th>Admin</th><th>Action</th><th>Target</th><th>Summary</th><th>Reason</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+<div class="audit-pagination"><button id="previousPage" class="admin-button" disabled>Previous</button><span id="pageInfo">Page 1</span><button id="nextPage" class="admin-button" disabled>Next</button></div>
+</section>
+</div>
+<script src="/admin/shared/admin-auth.js"></script><script src="/admin/shared/admin-layout.js"></script><script src="/admin/audit-logs/audit.js"></script>
+</body></html>
