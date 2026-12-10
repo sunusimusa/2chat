@@ -19,7 +19,7 @@ Target branch: feature/2chat-pages-foundation
 
 ## Data model boundaries
 
-- Page: Page identity, owner, public profile, lifecycle and verification state.
+- Page: Page identity, owner, public profile, lifecycle and verification state. Page verification evidence links and review notes are private moderation data, not public profile fields.
 - PageBlock: Page-scoped user restriction and its reversible history.
 - PageReport: user-submitted report about a Page and its moderation decision.
 - Existing User.blockedUsers remains the personal-account block system.
@@ -34,6 +34,8 @@ Target branch: feature/2chat-pages-foundation
 - Use unique indexes to prevent duplicate active handles, follows and blocks.
 - Treat suspended/deleted Pages as unavailable for normal public interactions.
 - Record moderator decisions with actor, timestamp, action and reason.
+- Page verification review must be separate from personal User verified-badge review. Only pending applications may be approved or rejected; review actions require an explanation and are audit logged.
+- Verification approval must never activate a suspended Page or change its pageStatus.
 - Do not expose reporter identity to Page owners.
 - Avoid automatic punitive action solely because a Page was reported.
 - Keep admin Page moderation behind existing server-side admin authorization.
@@ -58,7 +60,7 @@ This feature is not Google Play approval certification. Before release, verify:
 3. Add Page follow and Page-scoped block/unblock APIs.
 4. Add Page reports and admin moderation actions.
 5. Build public Page UI and Page owner dashboard.
-6. Integrate Page Management and Page Verification in Admin Center.
+6. Integrate Page Management and Page Verification in Admin Center (Page Management and the Admin Page Verification review UI/API are implemented on the feature branch; the Page-owner application form remains outstanding).
 7. Run regression, security, abuse-case and Android end-to-end tests.
 8. Open a pull request; merge and deploy only after review and explicit approval.
 
