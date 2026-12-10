@@ -219,6 +219,24 @@ moderationWarnings: [{
 }],
     
     // =========================================
+    // VERIFIED BADGE (SEPARATE FROM CREATOR BADGE)
+    // =========================================
+
+    verifiedBadgeStatus: {
+      type: String,
+      enum: ["not_applied", "pending", "approved", "rejected"],
+      default: "not_applied",
+      index: true
+    },
+
+    verifiedBadgeExpiresAt: {
+      type: Date,
+      default: null,
+      index: true
+    },
+
+
+    // =========================================
     // CREATOR SYSTEM
     // =========================================
 
