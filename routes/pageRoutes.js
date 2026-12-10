@@ -1,0 +1,38 @@
+const router = require("express").Router();
+const { rateLimit } = require("express-rate-limit");
+const protect = require("../middleware/auth");
+const adminAuth = require("../middleware/adminAuth");
+const controller = require("../controllers/pageController");
+
+const createLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message: "Too many Page creation attempts. Try again later." }
+});
+const reportLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message: "Too many Page reports. Try again later." }
+});
+
+router.post("/", protect, createLimiter, controller.createPage);
+router.get("/mine", protect, controller.listMyPages);
+router.get("/username/:username", protect, controller.getPage);
+router.patch("/:pageId", protect, controller.updatePage);
+router.delete("/:pageId", protect, controller.deletePage);
+
+router.post("/:pageId/follow", protect, controller.followPage);
+router.delete("/:pageId/follow", protect, controller.unfollowPage);
+
+router.post("/:pageId/block/:userId", protect, controller.blockUserOnPage);
+router.delete("/:pageId/block/:userId", protect, controller.unblockUserOnPage);
+router.post("/:pageId/report", protect, reportLimiter, controller.reportPage);
+
+router.get("/admin/reports", protect, adminAuth, controller.listPageReports);
+router.put("/admin/reports/:reportId", protect, adminAuth, controller.moderatePageReport);
+
+module.exports = router;
