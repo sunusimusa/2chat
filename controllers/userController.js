@@ -327,7 +327,7 @@ exports.getUserProfile = async (req, res) => {
                 $options: "i"
             }
         }).select(
-            "username email phoneNumber phoneNumberVerified dateOfBirth avatar cover bio online lastSeen followers following isCreator creatorBadge accountType verifiedBadgeStatus verifiedBadgeExpiresAt"
+            "username email phoneNumber phoneNumberVerified dateOfBirth avatar cover bio online lastSeen followers following isCreator creatorBadge accountType verifiedBadgeStatus verifiedBadgeExpiresAt createdAt"
         );
 
         if (!user) {
@@ -341,6 +341,27 @@ exports.getUserProfile = async (req, res) => {
             req.user._id.toString() === user._id.toString();
 
         const profileData = user.toObject();
+
+        // Determine Verified Badge visibility on the server. A newly approved
+        // account must not receive a public badge until its first payment is
+        // confirmed; eligible legacy accounts remain free forever.
+        const legacyCutoffRaw = process.env.VERIFIED_BADGE_LEGACY_CUTOFF_AT;
+        const legacyCutoff = legacyCutoffRaw ? new Date(legacyCutoffRaw) : null;
+        const hasValidLegacyCutoff = legacyCutoff && !Number.isNaN(legacyCutoff.getTime());
+        const isLegacyVerifiedBadgeAccount = Boolean(
+            hasValidLegacyCutoff &&
+            user.createdAt &&
+            user.createdAt < legacyCutoff
+        );
+        const hasActivePaidVerifiedBadge = Boolean(
+            user.verifiedBadgeExpiresAt &&
+            user.verifiedBadgeExpiresAt > new Date()
+        );
+        profileData.verifiedBadgeActive = Boolean(
+            user.verifiedBadgeStatus === "approved" &&
+            (isLegacyVerifiedBadgeAccount || hasActivePaidVerifiedBadge)
+        );
+        delete profileData.createdAt;
 
         // Private information is visible only to the account owner
         if (!isOwner) {
