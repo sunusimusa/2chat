@@ -104,6 +104,9 @@ exports.initializePayment = async (req, res) => {
             return res.status(409).json({ success: false, message: "Your verified badge subscription is already active.", expiresAt: user.verifiedBadgeExpiresAt });
         }
         if (!user.email) return res.status(400).json({ success: false, message: "A verified account email is required for Paystack." });
+        if (!process.env.VERIFIED_BADGE_CALLBACK_URL) {
+            return res.status(503).json({ success: false, message: "Verified Badge payment callback is not configured yet." });
+        }
 
         const reference = "2CHAT-VERIFIED-" + Date.now() + "-" + crypto.randomBytes(5).toString("hex").toUpperCase();
         const payment = await Payment.create({ userId: user._id, reference, amount: MONTHLY_PRICE, currency: "NGN", status: "pending" });
@@ -112,6 +115,7 @@ exports.initializePayment = async (req, res) => {
             amount: MONTHLY_PRICE,
             currency: "NGN",
             reference,
+            callbackUrl: process.env.VERIFIED_BADGE_CALLBACK_URL,
             metadata: { purpose: "verified_badge_subscription", userId: String(user._id), paymentId: String(payment._id) }
         });
         payment.authorizationUrl = checkout.authorization_url;
