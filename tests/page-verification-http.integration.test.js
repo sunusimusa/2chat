@@ -68,7 +68,7 @@ async function startApi(t) {
 
     User.findById = id => {
         const found = [owner, admin].find(user => String(user._id) === String(id));
-        return { select() { return this; }, lean: async () => found || null };
+        return { select() { return this; }, lean: async () => found || null, then(resolve, reject) { return Promise.resolve(found || null).then(resolve, reject); } };
     };
     Page.findOneAndUpdate = async (filter, update) => {
         if (!matches(page, filter)) return null;
