@@ -47,3 +47,4 @@ jobs:
           node --check server.js
           node --check tests/page-models.test.js
           node --check tests/page-controller.test.js
+          node --check public/admin/page-management/page-management.js
