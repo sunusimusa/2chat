@@ -138,3 +138,63 @@ test("Page verification review rejects unsupported status and short review note"
     }, shortNote);
     assert.equal(shortNote.statusCode, 400);
 });
+
+test("Page owner can submit a valid verification application only for their active Page", async (t) => {
+    const originalFindOneAndUpdate = Page.findOneAndUpdate;
+    const pageId = new mongoose.Types.ObjectId();
+    const ownerId = new mongoose.Types.ObjectId();
+    let capturedFilter;
+    let capturedUpdate;
+    Page.findOneAndUpdate = async (filter, update) => {
+        capturedFilter = filter;
+        capturedUpdate = update;
+        return {
+            _id: pageId,
+            verificationStatus: "pending",
+            verificationSubmittedAt: new Date()
+        };
+    };
+    t.after(() => { Page.findOneAndUpdate = originalFindOneAndUpdate; });
+
+    const res = responseRecorder();
+    await controller.applyForPageVerification({
+        params: { pageId: String(pageId) },
+        user: { _id: ownerId },
+        body: {
+            reason: "This is the official Page for our registered community organization.",
+            publicLinks: ["https://example.org/about"]
+        }
+    }, res);
+
+    assert.equal(res.statusCode, 201);
+    assert.equal(res.body.verificationStatus, "pending");
+    assert.equal(String(capturedFilter.ownerId), String(ownerId));
+    assert.equal(capturedFilter.pageStatus, "active");
+    assert.deepEqual(capturedFilter.verificationStatus.$in, ["not_applied", "rejected"]);
+    assert.equal(capturedUpdate.$set.verificationLinks[0], "https://example.org/about");
+});
+
+test("Public Page response does not expose private verification evidence or review notes", async (t) => {
+    const originalFindOne = Page.findOne;
+    const page = {
+        _id: new mongoose.Types.ObjectId(),
+        name: "Example Page",
+        username: "examplepage",
+        category: "Community",
+        pageStatus: "active",
+        verificationStatus: "pending",
+        verificationReason: "Private application explanation",
+        verificationLinks: ["https://private.example/evidence"],
+        verificationReviewNote: "Private moderator note"
+    };
+    Page.findOne = () => ({ lean: async () => page });
+    t.after(() => { Page.findOne = originalFindOne; });
+
+    const res = responseRecorder();
+    await controller.getPage({ params: { username: "examplepage" } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.page.verificationStatus, "pending");
+    assert.equal("verificationReason" in res.body.page, false);
+    assert.equal("verificationLinks" in res.body.page, false);
+    assert.equal("verificationReviewNote" in res.body.page, false);
+});
