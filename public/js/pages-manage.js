@@ -8,7 +8,7 @@ function token(){return localStorage.getItem("token")||"";}
 async function api(url,options={}){
  const t=token();if(!t){location.replace("/login.html");throw new Error("Please log in to manage your Pages.");}
  const headers=new Headers(options.headers||{});headers.set("Authorization","Bearer "+t);
- if(options.body&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");
+ if(options.body&&!(options.body instanceof FormData)&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");
  const response=await fetch(url,{...options,headers});let data={};try{data=await response.json();}catch(_){}
  if(response.status===401||response.status===403){throw new Error(data.message||"Your session cannot access this Page.");}
  if(!response.ok||data.success===false)throw new Error(data.message||"Request failed.");
@@ -38,11 +38,37 @@ function buildCreateForm(){
  });
  const descLabel=el("label","Description (optional)");descLabel.htmlFor="createPage_description";
  const description=el("textarea");description.id=descLabel.htmlFor;description.name="description";description.maxLength=2000;description.placeholder="Tell people what this Page is about.";description.rows=4;
- const hint=el("small","Your Page username will be public and must be unique. You can own up to five Pages.");
+
+ const imageSection=el("div",undefined,"page-image-fields");
+ const imageInputs={};
+ const imagePreviews={};
+ const imageObjectUrls={avatar:"",cover:""};
+ [
+  {key:"avatar",label:"Page avatar",help:"Square profile image. JPG, PNG or WEBP; maximum 5 MB."},
+  {key:"cover",label:"Page banner / cover",help:"Wide banner image. JPG, PNG or WEBP; maximum 5 MB."}
+ ].forEach(item=>{
+  const group=el("div",undefined,"image-field");
+  const label=el("label",item.label);label.htmlFor="createPage_"+item.key;
+  const input=el("input");input.id=label.htmlFor;input.type="file";input.name=item.key;input.accept="image/jpeg,image/png,image/webp";input.setAttribute("aria-label",item.label);
+  const preview=el("img",undefined,"image-preview");preview.alt=item.label+" preview";preview.hidden=true;
+  const helpText=el("small",item.help);
+  input.addEventListener("change",()=>{
+   if(imageObjectUrls[item.key])URL.revokeObjectURL(imageObjectUrls[item.key]);
+   imageObjectUrls[item.key]="";preview.removeAttribute("src");preview.hidden=true;
+   const file=input.files&&input.files[0];if(!file)return;
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){
+    input.value="";notice.textContent="Choose a JPG, PNG or WEBP image no larger than 5 MB.";return;
+   }
+   imageObjectUrls[item.key]=URL.createObjectURL(file);preview.src=imageObjectUrls[item.key];preview.hidden=false;
+  });
+  imageInputs[item.key]=input;imagePreviews[item.key]=preview;
+  group.append(label,input,preview,helpText);imageSection.append(group);
+ });
+\n const hint=el("small","Your Page username will be public and must be unique. You can own up to five Pages.");
  const actions=el("div",undefined,"form-actions");
- const cancel=el("button","Cancel","secondary-button");cancel.type="button";cancel.addEventListener("click",()=>{createWrap.hidden=true;createWrap.replaceChildren();createButton.focus();});
+ const cancel=el("button","Cancel","secondary-button");cancel.type="button";cancel.addEventListener("click",()=>{createWrap.hidden=true;Object.values(imageObjectUrls).forEach(url=>{if(url)URL.revokeObjectURL(url);});createWrap.replaceChildren();createButton.focus();});
  const submit=el("button","Create Page","primary-button");submit.type="submit";
- actions.append(cancel,submit);form.append(descLabel,description,hint,actions);
+ actions.append(cancel,submit);form.append(descLabel,description,imageSection,hint,actions);
  form.addEventListener("submit",async event=>{
   event.preventDefault();if(!form.reportValidity())return;
   const payload={name:controls.name.value.trim(),username:controls.username.value.trim().toLowerCase(),category:controls.category.value.trim(),description:description.value.trim()};
