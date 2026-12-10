@@ -100,6 +100,80 @@ function buildCreateForm(){
  createWrap.append(form);createWrap.hidden=false;controls.name.focus();
 }
 createButton.addEventListener("click",buildCreateForm);
+
+function addOwnerStudio(card,page){
+ const tools=el("div",undefined,"studio-actions");
+ const edit=el("button","Edit Page","secondary-button");edit.type="button";
+ const followers=el("button","View followers ("+Number(page.followersCount||0)+")","secondary-button");followers.type="button";
+ const blocked=el("button","Blocked users","secondary-button");blocked.type="button";
+ const preview=el("a","Public data preview","studio-link");preview.href="/api/pages/username/"+encodeURIComponent(page.username);preview.target="_blank";preview.rel="noopener";
+ const remove=el("button","Delete Page","danger-button");remove.type="button";
+ tools.append(edit,followers,blocked,preview,remove);card.append(tools);
+ edit.addEventListener("click",()=>{
+  const old=card.querySelector(".studio-editor");if(old){old.remove();edit.textContent="Edit Page";return;}
+  edit.textContent="Close editor";
+  const form=el("form",undefined,"studio-editor");
+  const fields=[
+   ["name","Page name",page.name||"",80],["username","Username",page.username||"",30],
+   ["category","Category",page.category||"",60],["description","About / description",page.description||"",2000,"textarea"],
+   ["website","Website URL",page.website||"",2048],["contactEmail","Contact email",page.contactEmail||"",254],
+   ["phone","Phone",page.phone||"",40],["country","Country",page.country||"",80],
+   ["city","City",page.city||"",100],["address","Address",page.address||"",250]
+  ];
+  const values={};
+  fields.forEach(([key,label,value,max,type])=>{
+   const wrap=el("div",undefined,"studio-field");const lab=el("label",label);lab.htmlFor="studio_"+key;
+   const input=el(type==="textarea"?"textarea":"input");input.id=lab.htmlFor;input.name=key;input.maxLength=max;input.value=value;
+   if(type==="textarea")input.rows=4;
+   if(key==="username"){input.autocomplete="off";input.addEventListener("input",()=>input.value=input.value.toLowerCase().replace(/\s+/g,""));}
+   if(key==="website")input.type="url";if(key==="contactEmail")input.type="email";
+   values[key]=input;wrap.append(lab,input);form.append(wrap);
+  });
+  const social=page.socialLinks||{};
+  const socialWrap=el("fieldset",undefined,"studio-social");socialWrap.append(el("legend","Social links"));
+  ["facebook","instagram","tiktok","youtube"].forEach(key=>{
+   const lab=el("label",key[0].toUpperCase()+key.slice(1));const input=el("input");input.type="url";input.maxLength=2048;input.placeholder="https://…";input.value=social[key]||"";input.dataset.social=key;lab.append(input);socialWrap.append(lab);
+  });
+  form.append(socialWrap);
+  const actionLabel=el("label","Page action button");const action=el("select");action.name="actionButton";
+  [["none","No button"],["visit_website","Visit website"],["email","Email"],["call","Call"]].forEach(([value,label])=>{const option=el("option",label);option.value=value;action.append(option);});
+  action.value=page.actionButton||"none";actionLabel.append(action);form.append(actionLabel);
+  const imageWrap=el("div",undefined,"page-image-fields"),files={};
+  ["avatar","cover"].forEach(key=>{
+   const group=el("div",undefined,"image-field");const label=el("label",key==="avatar"?"Change avatar":"Change banner / cover");
+   const input=el("input");input.type="file";input.accept="image/jpeg,image/png,image/webp";input.setAttribute("aria-label",label.textContent);
+   const preview=el("img",undefined,"image-preview");preview.alt=label.textContent+" preview";preview.hidden=true;
+   input.addEventListener("change",()=>{const file=input.files&&input.files[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){input.value="";notice.textContent="Choose a JPG, PNG or WEBP image no larger than 5 MB.";return;}preview.src=URL.createObjectURL(file);preview.hidden=false;});
+   files[key]=input;group.append(label,input,preview);imageWrap.append(group);
+  });
+  form.append(imageWrap);
+  const actions=el("div",undefined,"form-actions");const save=el("button","Save changes","primary-button");save.type="submit";actions.append(save);form.append(actions);
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();if(!form.reportValidity())return;
+   const payload={};fields.forEach(([key])=>payload[key]=values[key].value.trim());
+   payload.socialLinks={};socialWrap.querySelectorAll("input[data-social]").forEach(input=>payload.socialLinks[input.dataset.social]=input.value.trim());
+   payload.actionButton=action.value;save.disabled=true;notice.textContent="Saving Page details…";
+   try{
+    await api("/api/pages/"+encodeURIComponent(page.id),{method:"PATCH",body:JSON.stringify(payload)});
+    for(const key of ["avatar","cover"]){const file=files[key].files&&files[key].files[0];if(file){const body=new FormData();body.append("image",file);await api("/api/pages/"+encodeURIComponent(page.id)+"/media/"+key,{method:"POST",body});}}
+    notice.textContent="Page details updated.";await load();
+   }catch(error){notice.textContent=error.message;save.disabled=false;}
+  });
+  card.append(form);
+ });
+ followers.addEventListener("click",async()=>{
+  followers.disabled=true;try{const data=await api("/api/pages/"+encodeURIComponent(page.id)+"/followers");const panel=el("div",undefined,"studio-list");panel.append(el("h4","Followers ("+data.total+")"));(data.followers||[]).forEach(user=>panel.append(el("p",(user.name||"2Chat user")+(user.username?" · @"+user.username:""))));if(!data.followers.length)panel.append(el("p","No followers yet."));card.querySelector(".studio-list")?.remove();card.append(panel);}catch(error){notice.textContent=error.message;}finally{followers.disabled=false;}
+ });
+ blocked.addEventListener("click",async()=>{
+  blocked.disabled=true;try{const data=await api("/api/pages/"+encodeURIComponent(page.id)+"/blocks");const panel=el("div",undefined,"studio-list");panel.append(el("h4","Blocked users"));(data.blockedUsers||[]).forEach(user=>{const row=el("div",undefined,"blocked-row");row.append(el("span",(user.name||"2Chat user")+(user.username?" · @"+user.username:"")));const un=el("button","Unblock","secondary-button");un.type="button";un.addEventListener("click",async()=>{un.disabled=true;try{await api("/api/pages/"+encodeURIComponent(page.id)+"/block/"+encodeURIComponent(user.id),{method:"DELETE"});row.remove();notice.textContent="User unblocked on this Page.";}catch(error){notice.textContent=error.message;un.disabled=false;}});row.append(un);panel.append(row);});if(!data.blockedUsers.length)panel.append(el("p","No users are blocked on this Page."));card.querySelector(".studio-list")?.remove();card.append(panel);}catch(error){notice.textContent=error.message;}finally{blocked.disabled=false;}
+ });
+ remove.addEventListener("click",async()=>{
+  const confirmation=prompt('To permanently remove this Page from your active Pages, type its username: '+page.username);
+  if(confirmation!==page.username)return;
+  remove.disabled=true;try{await api("/api/pages/"+encodeURIComponent(page.id),{method:"DELETE"});notice.textContent="Page deleted.";await load();}catch(error){notice.textContent=error.message;remove.disabled=false;}
+ });
+}
+
 function addApplicationForm(card,page){
  const form=el("form",undefined,"apply-form");
  const reasonLabel=el("label","Why should this Page receive verification?");const reason=el("textarea");reason.required=true;reason.minLength=20;reason.maxLength=1000;reason.placeholder="Explain what this Page represents and why it should be verified (at least 20 characters).";
@@ -147,7 +221,7 @@ async function load(){
     card.append(el("p","Your previous request was not approved."));
     if(page.verificationReviewNote)card.append(el("p","Review note: "+page.verificationReviewNote,"review-note"));
    }
-   if(page.pageStatus!=="active")card.append(el("p","Only active Pages can apply for verification."));
+   if(page.pageStatus==="active")addOwnerStudio(card,page);\n   if(page.pageStatus!=="active")card.append(el("p","Only active Pages can apply for verification."));
    else if(["not_applied","rejected"].includes(page.verificationStatus||"not_applied"))addApplicationForm(card,page);
    root.append(card);
   });
