@@ -33,6 +33,8 @@ router.get("/mine", protect, controller.listMyPages);
 router.get("/username/:username", protect, controller.getPage);
 router.patch("/:pageId", protect, controller.updatePage);
 router.delete("/:pageId", protect, controller.deletePage);
+router.get("/:pageId/followers", protect, controller.listPageFollowers);
+router.get("/:pageId/blocks", protect, controller.listPageBlocks);
 
 router.post("/:pageId/follow", protect, controller.followPage);
 router.delete("/:pageId/follow", protect, controller.unfollowPage);
