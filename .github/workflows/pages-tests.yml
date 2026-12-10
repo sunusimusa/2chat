@@ -17,6 +17,7 @@ on:
       - "tests/page-models.test.js"
       - "tests/page-controller.test.js"
       - "tests/page-verification-flow.test.js"
+      - "tests/page-verification-http.integration.test.js"
       - "tests/page-admin-ui.test.js"
       - "public/admin/page-management/page-management.js"
       - "public/admin/shared/admin-auth.js"
@@ -57,6 +58,7 @@ jobs:
           node --check tests/page-models.test.js
           node --check tests/page-controller.test.js
           node --check tests/page-verification-flow.test.js
+          node --check tests/page-verification-http.integration.test.js
           node --check tests/page-admin-ui.test.js
           node --check public/admin/page-management/page-management.js
           node --check public/admin/page-verification/page-verification.js
