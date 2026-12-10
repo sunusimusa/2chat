@@ -18,6 +18,13 @@ function cleanText(value, max) {
     return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+function escapeRegex(value) {
+    return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\function cleanText(value, max) {
+    return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+");
+}
+
 function pagePublic(page) {
     return {
         id: String(page._id),
@@ -290,7 +297,7 @@ exports.listAdminPages = async (req, res) => {
         const filter = {};
         if (["active", "suspended", "deleted"].includes(status)) filter.pageStatus = status;
         if (query) {
-            const escaped = query.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\exports.listPageReports = async (req, res) => {");
+            const escaped = escapeRegex(query);
             filter.$or = [
                 { name: { $regex: escaped, $options: "i" } },
                 { username: { $regex: escaped, $options: "i" } }
