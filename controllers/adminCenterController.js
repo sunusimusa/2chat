@@ -16,6 +16,10 @@ function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+exports.getAdminSession = async (req, res) => {
+    return res.json({ success: true, admin: { id: String(req.admin._id), role: "admin" } });
+};
+
 exports.listAuditLogs = async (req, res) => {
     try {
         const page = parsePage(req.query.page);
