@@ -103,6 +103,8 @@ const goalRoutes =
 const verifiedBadgeRoutes =
     require("./routes/verifiedBadgeRoutes");
 
+const adminCenterRoutes = require("./routes/adminCenterRoutes");
+
 
 // =====================================================
 // MODELS
@@ -580,6 +582,11 @@ app.use(
 app.use(
     "/api/verified-badge",
     verifiedBadgeRoutes
+);
+
+app.use(
+    "/api/admin-center",
+    adminCenterRoutes
 );
 
 
