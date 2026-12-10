@@ -261,6 +261,15 @@ function buildOptimizedShortUrl(originalUrl) {
     );
 }
 
+function buildShortPosterUrl(originalUrl) {
+    if (typeof originalUrl !== "string" || !originalUrl.trim()) return "";
+    if (!originalUrl.includes("/video/upload/")) return "";
+    // Display the video's first frame while the actual video stream is loading.
+    return originalUrl
+        .replace("/video/upload/", "/video/upload/so_0,q_auto,f_jpg,w_720/")
+        .replace(/\\.(mp4|mov|webm)(\\?.*)?$/i, ".jpg$2");
+}
+
 function buildShortHlsUrl(originalUrl) {
     if (typeof originalUrl !== "string" || !originalUrl.trim()) return "";
     if (!originalUrl.includes("/video/upload/")) return "";
@@ -525,6 +534,7 @@ videos.forEach(video => {
 id="video-${video._id}"
 data-progressive-src="${buildOptimizedShortUrl(video.video)}"
 data-hls-src="${buildShortHlsUrl(video.video)}"
+poster="${buildShortPosterUrl(video.video)}"
 autoplay
 playsinline
 webkit-playsinline
