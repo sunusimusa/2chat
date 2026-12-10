@@ -60,7 +60,7 @@ This feature is not Google Play approval certification. Before release, verify:
 3. Add Page follow and Page-scoped block/unblock APIs.
 4. Add Page reports and admin moderation actions.
 5. Build public Page UI and Page owner dashboard.
-6. Integrate Page Management and Page Verification in Admin Center (Page Management and the Admin Page Verification review UI/API are implemented on the feature branch; the Page-owner application form remains outstanding).
+6. Integrate Page Management and Page Verification in Admin Center (Page Management and the Admin Page Verification review UI/API are implemented on the feature branch; the Page-owner application form is implemented; controller-flow integration tests cover owner submission through Admin review and owner status refresh).
 7. Run regression, security, abuse-case and Android end-to-end tests.
 8. Open a pull request; merge and deploy only after review and explicit approval.
 
