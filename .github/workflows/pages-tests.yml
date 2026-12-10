@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/2chat-pages-foundation
+      - feature/pages-create-page-ui
   pull_request:
     paths:
       - "models/Page.js"
