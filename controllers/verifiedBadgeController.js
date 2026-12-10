@@ -1,3 +1,4 @@
+const { writeAdminAuditLog } = require("../utils/adminAudit");
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 const User = require("../models/User");
@@ -229,6 +230,14 @@ exports.reviewApplication = async (req, res) => {
             if (status === "rejected") user.verifiedBadgeExpiresAt = null;
             await user.save();
         }
+        await writeAdminAuditLog(req, {
+            action: "verified_badge_" + status,
+            targetType: "user",
+            targetId: application.userId,
+            summary: "Admin " + status + " a personal verification application",
+            reason: reviewNote,
+            metadata: { applicationId: String(application._id) }
+        });
         return res.json({ success: true, message: "Verification application " + status + ".", application: { id: application._id, status, reviewNote } });
     } catch (error) {
         console.error("VERIFIED BADGE ADMIN REVIEW ERROR:", error);

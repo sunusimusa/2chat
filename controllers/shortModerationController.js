@@ -1,3 +1,4 @@
+const { writeAdminAuditLog } = require("../utils/adminAudit");
 const ShortVideo = require("../models/ShortVideo");
 
 // ==========================================
@@ -131,6 +132,13 @@ video.moderationHistory.push({
         });
 
         await video.save();
+        await writeAdminAuditLog(req, {
+            action: "short_" + action,
+            targetType: "short",
+            targetId: video._id,
+            summary: "Admin " + action + "d a Short video",
+            reason: action === "remove" ? reason.trim() : ""
+        });
 
         return res.json({
             success: true,

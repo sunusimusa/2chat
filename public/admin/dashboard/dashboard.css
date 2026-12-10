@@ -1,0 +1,2 @@
+/* Dashboard-specific styles; shared admin styles live in /admin/shared/admin-layout.css. */
+.dashboard-actions{display:flex;gap:10px;flex-wrap:wrap}

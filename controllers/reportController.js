@@ -1,3 +1,4 @@
+const { writeAdminAuditLog } = require("../utils/adminAudit");
 const mongoose = require("mongoose");
 const Report = require("../models/Report");
 const User = require("../models/User");
@@ -202,6 +203,14 @@ const updateReport = async (req, res) => {
             });
         }
         await report.save();
+        await writeAdminAuditLog(req, {
+            action: "report_" + action,
+            targetType: targetType || "report",
+            targetId: targetId || report._id,
+            summary: "Admin saved report moderation decision: " + action,
+            reason: note,
+            metadata: { reportId: String(report._id), reportStatus: status }
+        });
         return res.json({ success: true, message: "Moderation decision saved.", report });
     } catch (err) {
         console.error("UPDATE REPORT ERROR:", err);

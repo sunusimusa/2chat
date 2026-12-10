@@ -1,0 +1,65 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const root = path.resolve(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+
+test("all Admin Center JavaScript files parse", () => {
+    const directory = path.join(root, "public", "admin");
+    const files = [];
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.isFile() && entry.name.endsWith(".js")) files.push(full);
+        }
+    };
+    walk(directory);
+    assert.ok(files.length > 0, "Admin Center JavaScript files should exist");
+    for (const file of files) {
+        const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+        assert.equal(result.status, 0, `${path.relative(root, file)}: ${result.stderr}`);
+    }
+});
+
+test("Admin Center API requires authentication and admin authorization", () => {
+    const routes = read("routes/adminCenterRoutes.js");
+    assert.match(routes, /router\.use\(protect,\s*adminAuth\)/);
+    assert.match(read("middleware/adminAuth.js"), /user\.role\s*!==\s*"admin"/);
+    assert.match(read("middleware/adminAuth.js"), /req\.admin\s*=\s*user/);
+});
+
+test("Admin Center API is mounted under the expected namespace", () => {
+    assert.match(read("server.js"), /\/api\/admin-center/);
+});
+
+test("user listing only selects approved, non-secret fields", () => {
+    const controller = read("controllers/adminCenterController.js");
+    const selection = controller.match(/\.select\("([^"]+)"\)/);
+    assert.ok(selection, "User query must use an explicit field allowlist");
+    const fields = selection[1].split(/\s+/);
+    for (const forbidden of ["password", "email", "phoneNumber", "fcmTokens", "recoveryKeyHash", "emailOtpHash"]) {
+        assert.ok(!fields.includes(forbidden), `Sensitive field ${forbidden} must not be selected`);
+    }
+    for (const required of ["_id", "username", "role", "isSuspended"]) {
+        assert.ok(fields.includes(required), `Expected safe field ${required}`);
+    }
+});
+
+test("audit logging binds the actor to the authenticated admin", () => {
+    const audit = read("utils/adminAudit.js");
+    assert.match(audit, /req\.admin\._id/);
+    assert.match(audit, /AdminAuditLog\.create/);
+    assert.match(read("models/AdminAuditLog.js"), /actorId:.*ref: "User"/);
+});
+
+test("moderation and verification routes retain server-side admin guards", () => {
+    const shorts = read("routes/shortVideoRoutes.js");
+    assert.match(shorts, /\/admin\/moderate\/:id[\s\S]*?protect,\s*adminAuth/);
+    assert.match(shorts, /\/admin\/pending[\s\S]*?protect,\s*adminAuth/);
+    const verified = read("routes/verifiedBadgeRoutes.js");
+    assert.match(verified, /\/admin\/applications[\s\S]*?protect,\s*adminAuth/);
+});
