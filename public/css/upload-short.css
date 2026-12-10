@@ -216,3 +216,12 @@ body {
         font-size: 14px;
     }
 }
+
+
+/* Hide only the large center overlay; keep the small native control-bar play button. */
+#preview::-webkit-media-controls-overlay-play-button,
+#preview::-webkit-media-controls-start-playback-button {
+    display: none !important;
+    -webkit-appearance: none !important;
+    opacity: 0 !important;
+}
