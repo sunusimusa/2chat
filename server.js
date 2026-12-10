@@ -105,6 +105,8 @@ const verifiedBadgeRoutes =
 
 const adminCenterRoutes = require("./routes/adminCenterRoutes");
 
+const pageRoutes = require("./routes/pageRoutes");
+
 
 // =====================================================
 // MODELS
@@ -587,6 +589,11 @@ app.use(
 app.use(
     "/api/admin-center",
     adminCenterRoutes
+);
+
+app.use(
+    "/api/pages",
+    pageRoutes
 );
 
 
