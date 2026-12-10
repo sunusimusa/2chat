@@ -77,3 +77,26 @@ test("moderation refuses reports for a deleted Page", async (t) => {
     assert.equal(res.statusCode, 409);
     assert.equal(res.body.success, false);
 });
+
+
+test("Admin Page status endpoint rejects missing moderation reason", async () => {
+    const res = responseRecorder();
+    await controller.adminUpdatePageStatus({
+        params: { pageId: new mongoose.Types.ObjectId().toString() },
+        body: { action: "suspend", reason: "short" },
+        admin: { _id: new mongoose.Types.ObjectId() }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+});
+
+test("Admin Page status endpoint rejects unsupported actions", async () => {
+    const res = responseRecorder();
+    await controller.adminUpdatePageStatus({
+        params: { pageId: new mongoose.Types.ObjectId().toString() },
+        body: { action: "delete", reason: "A sufficiently detailed moderation reason." },
+        admin: { _id: new mongoose.Types.ObjectId() }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+});
