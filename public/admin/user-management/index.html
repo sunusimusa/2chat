@@ -1,1 +1,13 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2Chat Admin | User Management</title><link rel="stylesheet" href="/admin/shared/admin-layout.css"></head><body class="admin-body"><div id="admin-shell"><h1 class="admin-page-title">User Management</h1><p class="admin-subtitle">Find accounts and review account status.</p><section class="admin-card"><p>This module is scaffolded. User search, role changes and account actions require a dedicated server-side admin API and audit trail before controls are enabled.</p></section></div><script src="/admin/shared/admin-auth.js"></script><script src="/admin/shared/admin-layout.js"></script><script>TwoChatAdminAuth.requireAdmin();</script></body></html>
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2Chat Admin | User Management</title><link rel="stylesheet" href="/admin/shared/admin-layout.css"><link rel="stylesheet" href="/admin/user-management/users.css"></head>
+<body class="admin-body"><div id="admin-shell">
+<h1 class="admin-page-title">User Management</h1><p class="admin-subtitle">Search accounts and review basic account status. This module is read-only.</p>
+<section class="admin-card">
+<form id="userSearch" class="user-search"><label for="userQuery">Search username or name</label><input id="userQuery" maxlength="60" placeholder="Enter username or name"><button class="admin-button" type="submit">Search</button></form>
+<p id="usersNotice" class="admin-muted" aria-live="polite">Loading users…</p>
+<div class="users-table-wrap"><table class="users-table"><thead><tr><th>User</th><th>Role</th><th>Account status</th><th>Verified Badge</th><th>Joined</th></tr></thead><tbody id="usersRows"></tbody></table></div>
+<div class="users-pagination"><button id="usersPrevious" class="admin-button" disabled>Previous</button><span id="usersPageInfo">Page 1</span><button id="usersNext" class="admin-button" disabled>Next</button></div>
+</section></div>
+<script src="/admin/shared/admin-auth.js"></script><script src="/admin/shared/admin-layout.js"></script><script src="/admin/user-management/users.js"></script>
+</body></html>
