@@ -153,6 +153,17 @@ accountType: {
     },
 
     // =========================================
+    // OWNED 2CHAT PAGES
+    // =========================================
+    // Atomic counter used by Page creation to enforce the five-Page cap.
+    pagesOwnedCount: {
+      type: Number,
+      min: 0,
+      default: 0,
+      select: true
+    },
+
+    // =========================================
     // ACCOUNT ROLE
     // =========================================
 
