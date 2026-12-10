@@ -307,6 +307,17 @@ async function loadProfile() {
                 "@" + (profile.username || "User");
         }
 
+        // Verified badge is independent from the Creator Badge.
+        const verifiedBadgeElement = get("verifiedBadge");
+        if (verifiedBadgeElement) {
+            const verifiedExpiry = profile.verifiedBadgeExpiresAt
+                ? new Date(profile.verifiedBadgeExpiresAt)
+                : null;
+            const verifiedIsActive = profile.verifiedBadgeStatus === "approved" &&
+                (!verifiedExpiry || verifiedExpiry > new Date());
+            verifiedBadgeElement.hidden = !verifiedIsActive;
+        }
+
         // =================================
         // BIO
         // =================================
