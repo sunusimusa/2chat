@@ -74,3 +74,23 @@ body{margin:0;background:#f4f6fa;color:var(--ink);font-family:Inter,Arial,sans-s
 .page-card{cursor:pointer}
 .page-card:focus-visible{outline:3px solid #2874c8;outline-offset:3px}
 .page-open{cursor:pointer}
+
+/* Explore Pages directory and combined public Page posts/video feed */
+.directory-tabs{display:flex;gap:10px;padding:18px 0 4px;overflow-x:auto}
+.directory-tabs button{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:#596579;border-radius:24px;padding:11px 18px;font-weight:750}
+.directory-tabs button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.page-post-feed{display:grid;grid-template-columns:minmax(0,760px);justify-content:center;gap:15px}
+.directory-post{min-width:0;background:#fff;border:1px solid var(--line);border-radius:19px;padding:16px;box-shadow:0 4px 16px rgba(28,48,78,.045)}
+.directory-post-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.directory-post-identity{display:flex;align-items:center;gap:10px;min-width:0;color:var(--ink);text-decoration:none}
+.directory-post-identity strong{display:block;font-size:15px;overflow-wrap:anywhere}
+.directory-post-identity small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.directory-post-avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#e8eef7;flex:0 0 auto}
+.directory-post-avatar-fallback{display:grid;place-items:center;color:var(--brand);font-weight:800}
+.directory-post-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:14px 0}
+.directory-post-media{display:block;width:100%;max-height:560px;object-fit:contain;background:#111;border-radius:13px;margin:12px 0}
+.directory-post-stats{color:var(--muted);font-size:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.directory-post-actions{display:flex;gap:8px;padding-top:11px}
+.directory-post-action{flex:1;text-align:center;text-decoration:none;border:0;border-radius:11px;padding:11px 8px;background:#f1f5fa;color:#355c8c;font-weight:700;font-size:13px}
+.directory-post-action:disabled{opacity:.5}
+@media(max-width:600px){.directory-post{padding:13px;border-radius:16px}.directory-post-media{max-height:480px}.directory-post-actions{gap:6px}.directory-post-action{font-size:12px;padding:10px 5px}}
