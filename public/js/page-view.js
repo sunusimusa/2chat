@@ -180,7 +180,13 @@ function renderComposer() {
     const heading = el("div", undefined, "composer-heading");
     heading.append(el("h2", "Create a post"), el("span", "Share news, photos or videos with your followers", "composer-subtitle"));
     top.append(mark, heading);
-    const textarea = el("textarea"); textarea.name = "text"; textarea.maxLength = 5000; textarea.rows = 4; textarea.placeholder = "What's happening with your Page today?";
+    const inputWrap = el("div", undefined, "composer-input-wrap");
+    const textarea = el("textarea"); textarea.name = "text"; textarea.maxLength = 5000; textarea.rows = 4; textarea.placeholder = "";
+    const typingCue = el("span", undefined, "composer-typing-cue");
+    typingCue.innerHTML = '<span class="typing-caret" aria-hidden="true"></span><span>Start typing your Page update</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+    const syncTypingCue = () => { const active = Boolean(textarea.value || document.activeElement === textarea); inputWrap.classList.toggle("is-active", active); typingCue.hidden = active; };
+    textarea.addEventListener("focus", syncTypingCue); textarea.addEventListener("blur", syncTypingCue); textarea.addEventListener("input", syncTypingCue);
+    inputWrap.append(textarea, typingCue);
     const tools = el("div", undefined, "composer-tools");
     const file = el("input"); file.type = "file"; file.name = "file"; file.accept = "image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"; file.id = "pagePostMedia";
     const fileLabel = el("label", undefined, "composer-file-label"); fileLabel.htmlFor = file.id;
@@ -194,7 +200,7 @@ function renderComposer() {
     const submit = el("button", undefined, "primary-button"); submit.type = "submit";
     submit.innerHTML = '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <span>Publish post</span>';
     submitRow.append(limit, submit);
-    form.append(top, textarea, file, tools, hint, submitRow);
+    form.append(top, inputWrap, file, tools, hint, submitRow);
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (!textarea.value.trim() && !file.files.length) { alert("Write something or attach a photo/video."); return; }
@@ -202,7 +208,7 @@ function renderComposer() {
         submit.disabled = true; submit.querySelector("span").textContent = "Publishing…";
         try {
             await request("/api/page-social/" + page.id + "/posts", { method: "POST", body });
-            textarea.value = ""; file.value = ""; fileName.textContent = "No media selected"; await loadPosts(); window.scrollTo({ top: 0, behavior: "smooth" });
+            textarea.value = ""; syncTypingCue(); file.value = ""; fileName.textContent = "No media selected"; await loadPosts(); window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (error) { alert(error.message); }
         finally { submit.disabled = false; submit.querySelector("span").textContent = "Publish post"; }
     });
