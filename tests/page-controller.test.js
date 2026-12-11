@@ -194,6 +194,9 @@ test("Public Page response does not expose private verification evidence or revi
     await controller.getPage({ params: { username: "examplepage" } }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.page.verificationStatus, "pending");
+    assert.equal(res.body.page.verifiedBadgeActive, false, "a personal badge must not verify a Page");
+    assert.equal(res.body.page.managedByVerifiedAccount, false);
+    assert.equal("showVerifiedOwnerAssociation" in res.body.page, false, "owner preference must not be exposed publicly");
     assert.equal("verificationReason" in res.body.page, false);
     assert.equal("verificationLinks" in res.body.page, false);
     assert.equal("verificationReviewNote" in res.body.page, false);
