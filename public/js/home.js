@@ -99,11 +99,42 @@ const createPostAvatar =
     document.getElementById("createPostAvatar");
 
 if (createPostAvatar && user) {
-
-    createPostAvatar.src =
-        user.avatar ||
-        "/images/default.png";
+    createPostAvatar.src = user.avatar || "/images/default.png";
 }
+
+// Always use the server's current Personal Verification decision rather than
+// trusting a possibly stale localStorage user object.
+(async function loadHomePersonalVerification() {
+    if (!user || !user.username) return;
+    try {
+        const response = await fetch(
+            "/api/users/profile/" + encodeURIComponent(user.username),
+            { headers: getAuthHeaders() }
+        );
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.user) return;
+
+        user.verifiedBadgeActive = result.user.verifiedBadgeActive === true;
+        if (createPostAvatar) {
+            const avatarWrap = createPostAvatar.closest(".create-avatar");
+            if (avatarWrap) {
+                let mark = avatarWrap.querySelector(".verified-avatar-mark");
+                if (user.verifiedBadgeActive && !mark) {
+                    mark = document.createElement("span");
+                    mark.className = "verified-avatar-mark";
+                    mark.title = "Verified account";
+                    mark.setAttribute("aria-label", "Verified account");
+                    mark.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
+                    avatarWrap.appendChild(mark);
+                } else if (!user.verifiedBadgeActive && mark) {
+                    mark.remove();
+                }
+            }
+        }
+    } catch (error) {
+        console.error("HOME PERSONAL VERIFICATION LOAD ERROR:", error);
+    }
+})();
 
 // =====================================================
 // USER NAME
@@ -1344,9 +1375,13 @@ async function loadPosts() {
                         : [];
 
                     const repliesHTML = replies.map(reply => `
-                        <div style="display:flex;gap:8px;margin:8px 0 0 28px;padding:8px 10px;background:rgba(127,127,127,0.08);border-radius:10px;">
+                        <div style="display:flex;align-items:flex-start;gap:8px;margin:8px 0 0 28px;padding:8px 10px;background:rgba(127,127,127,0.08);border-radius:10px;">
+                            <span class="reply-avatar-wrap">
+                                <img class="comment-avatar" src="${escapeHTML(reply.avatar || "/images/default.png")}" alt="Avatar">
+                                ${reply.verifiedBadgeActive === true ? '<span class="verified-avatar-mark" title="Verified account" aria-label="Verified account"><i class="fa-solid fa-check"></i></span>' : ""}
+                            </span>
                             <div style="min-width:0;">
-                                <b>${escapeHTML(reply.username || "User")}</b>
+                                <b>${escapeHTML(reply.username || "User")}${reply.verifiedBadgeActive === true ? ' <i class="fa-solid fa-circle-check verified-inline-mark" aria-label="Verified account"></i>' : ""}</b>
                                 <p style="margin:3px 0 0;">${formatPostText(reply.text || "")}</p>
                             </div>
                         </div>
@@ -1356,17 +1391,18 @@ async function loadPosts() {
 
                         <div class="comment-item" style="margin-bottom:12px;">
 
-                            <img
-                                class="comment-avatar"
-                                src="${escapeHTML(
-                                    comment.avatar || "/images/default.png"
-                                )}"
-                                alt="Avatar">
+                            <span class="comment-avatar-wrap">
+                                <img
+                                    class="comment-avatar"
+                                    src="${escapeHTML(comment.avatar || "/images/default.png")}"
+                                    alt="Avatar">
+                                ${comment.verifiedBadgeActive === true ? '<span class="verified-avatar-mark" title="Verified account" aria-label="Verified account"><i class="fa-solid fa-check"></i></span>' : ""}
+                            </span>
 
                             <div class="comment-body">
 
                                 <b>
-                                    ${escapeHTML(comment.username || "User")}
+                                    ${escapeHTML(comment.username || "User")}${comment.verifiedBadgeActive === true ? ' <i class="fa-solid fa-circle-check verified-inline-mark" aria-label="Verified account"></i>' : ""}
                                 </b>
 
                                 <p>
@@ -2013,7 +2049,7 @@ async function loadStatusBar() {
 
         const avatar = safe(user.avatar || "/images/default.png");
         const ownRing = ownStatus ? "has-status" : "no-status";
-        const ownVerifiedMark = ownStatus && ownStatus.verifiedBadgeActive === true
+        const ownVerifiedMark = user.verifiedBadgeActive === true
             ? '<span class="home-status-verified-mark" title="Verified account" aria-label="Verified account"><i class="fa-solid fa-check"></i></span>'
             : "";
 
