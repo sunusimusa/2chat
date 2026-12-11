@@ -78,7 +78,7 @@ const pageSchema = new mongoose.Schema({
     },
     verificationStatus: {
         type: String,
-        enum: ["not_applied", "pending", "approved", "rejected"],
+        enum: ["not_applied", "pending", "payment_pending", "approved", "rejected"],
         default: "not_applied",
         index: true
     },
@@ -94,6 +94,7 @@ const pageSchema = new mongoose.Schema({
         validate: value => value.length <= 5
     },
     verificationSubmittedAt: { type: Date, default: null },
+    verificationExpiresAt: { type: Date, default: null },
     verificationReviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     verificationReviewedAt: { type: Date, default: null },
     verificationReviewNote: { type: String, trim: true, maxlength: 500, default: "" },
