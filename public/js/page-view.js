@@ -252,7 +252,7 @@ async function renderPage() {
     const avatar = el("img", undefined, "avatar"); avatar.alt = page.name + " avatar"; avatar.src = page.avatar || "/images/default.png";
     const title = el("div"); title.append(el("h1", page.name, "name"), el("p", "@" + page.username + " · " + (page.category || "Page"), "muted"), el("p", Number(page.followersCount || 0).toLocaleString() + " followers", "muted"));
     const follow = el("button", "Follow", "follow-button"); follow.type = "button"; follow.hidden = true;
-    identity.append(avatar, title, follow); body.append(identity);
+    const notificationButton = el("button", "🔔 Notifications on", "page-notification-button"); notificationButton.type = "button"; notificationButton.hidden = true;\n    identity.append(avatar, title, follow); body.append(identity);
     const description = el("p", page.description || "", "description"); body.append(description);
     const contact = el("div", undefined, "links");
     if (safeUrl(page.website)) { const a = el("a", "Website"); a.href = safeUrl(page.website); a.target = "_blank"; a.rel = "noopener noreferrer"; contact.append(a); }
@@ -353,8 +353,22 @@ async function renderPage() {
     const followersNode = title.querySelectorAll(".muted")[1];
     if (access.isBlocked) { follow.textContent = "Unavailable"; follow.disabled = true; follow.hidden = false; }
     else if (!access.isOwner) {
-        follow.hidden = false; follow.textContent = access.isFollowing ? "Following" : "Follow";
+        follow.hidden = false; follow.textContent = access.isFollowing ? "Following" : "Follow";\n        if (access.isFollowing) { notificationButton.hidden = false; notificationButton.textContent = access.pageNotificationsEnabled === false ? "🔕 Notifications off" : "🔔 Notifications on"; notificationButton.classList.toggle("notifications-off", access.pageNotificationsEnabled === false); body.insertBefore(notificationButton, description); }
         follow.classList.toggle("following", access.isFollowing);
+        notificationButton.addEventListener("click", async () => {
+            if (!access.isFollowing) return;
+            notificationButton.disabled = true;
+            const nextEnabled = access.pageNotificationsEnabled === false;
+            try {
+                const result = await request("/api/page-social/" + encodeURIComponent(page.id) + "/notification-preference", {
+                    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: nextEnabled })
+                });
+                access.pageNotificationsEnabled = result.enabled;
+                notificationButton.textContent = result.enabled ? "🔔 Notifications on" : "🔕 Notifications off";
+                notificationButton.classList.toggle("notifications-off", !result.enabled);
+            } catch (error) { alert(error.message); }
+            finally { notificationButton.disabled = false; }
+        });
         follow.addEventListener("click", async () => {
             if (!token()) { alert("Log in to follow this Page."); return; }
             follow.disabled = true;
