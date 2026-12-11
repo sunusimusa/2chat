@@ -291,7 +291,20 @@ async function renderPage() {
     const body = el("section", undefined, "body");
     const identity = el("div", undefined, "page-identity");
     const avatar = el("img", undefined, "avatar"); avatar.alt = page.name + " avatar"; avatar.src = page.avatar || "/images/default.png";
-    const title = el("div"); title.append(el("h1", page.name, "name"), el("p", "@" + page.username + " · " + (page.category || "Page"), "muted"), el("p", Number(page.followersCount || 0).toLocaleString() + " followers", "muted"));
+    const title = el("div");
+    const nameLine = el("div", undefined, "page-name-line");
+    nameLine.append(el("h1", page.name, "name"));
+    if (page.verifiedBadgeActive === true) {
+        const verified = el("span", "✓", "page-verified-mark");
+        verified.title = "Verified 2Chat Page";
+        verified.setAttribute("aria-label", "Verified 2Chat Page");
+        nameLine.append(verified);
+    }
+    title.append(nameLine, el("p", "@" + page.username + " · " + (page.category || "Page"), "muted"), el("p", Number(page.followersCount || 0).toLocaleString() + " followers", "muted"));
+    if (page.managedByVerifiedAccount === true) {
+        const association = el("p", "Managed by a verified 2Chat account", "page-owner-verified-note");
+        title.append(association);
+    }
     const follow = el("button", "Follow", "follow-button"); follow.type = "button"; follow.hidden = true;
     const notificationButton = el("button", "🔔 Notifications on", "page-notification-button"); notificationButton.type = "button"; notificationButton.hidden = true;
     identity.append(avatar, title, follow); body.append(identity);
