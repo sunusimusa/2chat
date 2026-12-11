@@ -338,7 +338,8 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
                 });
 
         openIncomingCallFromIntent(getIntent());
-        if (getIntent() == null || getIntent().getStringExtra("twochat_incoming_caller") == null) {
+        openPagePostFromIntent(getIntent());
+        if (getIntent() == null || (getIntent().getStringExtra("twochat_incoming_caller") == null && getIntent().getStringExtra("twochat_page_username") == null)) {
             webView.loadUrl(APP_URL + "/home.html");
         }
     }
@@ -1288,6 +1289,19 @@ private void deliverFcmToken() {
         super.onNewIntent(intent);
         setIntent(intent);
         openIncomingCallFromIntent(intent);
+        openPagePostFromIntent(intent);
+    }
+
+    private void openPagePostFromIntent(Intent intent) {
+        if (intent == null || webView == null) return;
+        String username = intent.getStringExtra("twochat_page_username");
+        if (username == null || username.trim().isEmpty()) return;
+        String postId = intent.getStringExtra("twochat_page_post_id");
+        String targetUrl = APP_URL + "/pages/view.html?username=" + Uri.encode(username.trim());
+        if (postId != null && !postId.trim().isEmpty()) targetUrl += "&post=" + Uri.encode(postId.trim());
+        webView.post(() -> webView.loadUrl(targetUrl));
+        intent.removeExtra("twochat_page_username");
+        intent.removeExtra("twochat_page_post_id");
     }
 
     private void openIncomingCallFromIntent(Intent intent) {
