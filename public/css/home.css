@@ -4033,3 +4033,35 @@ body [aria-disabled="true"] {
 .home-recommended-name-row{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;min-width:0}
 .home-recommended-name-row strong{min-width:0}
 .home-page-verified-badge{width:15px;height:15px;font-size:10px}
+
+
+/* =====================================================
+   FACEBOOK-STYLE FEED VIDEO SIZING
+   Preserve the source aspect ratio and limit tall videos.
+===================================================== */
+.post-video {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    background: #101318;
+}
+.post-video video,
+#feed .post-video video {
+    display: block;
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: min(72vh, 640px) !important;
+    object-fit: contain !important;
+    margin: 0 auto;
+    background: #101318;
+}
+@media (max-width: 600px) {
+    .post-video video,
+    #feed .post-video video {
+        max-height: min(68vh, 560px) !important;
+    }
+}
