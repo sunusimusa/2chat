@@ -12,6 +12,7 @@ router.get("/:pageId/access", protect, controller.getPageAccess);
 router.get("/:pageId/insights", protect, controller.getPageInsights);
 router.get("/:pageId/notification-preference", protect, controller.getPageNotificationPreference);
 router.put("/:pageId/notification-preference", protect, controller.updatePageNotificationPreference);
+router.get("/feed", optionalAuth, controller.listPublicPageFeed);
 router.get("/:pageId/posts", optionalAuth, controller.listPagePosts);
 router.post("/:pageId/posts", protect, postLimiter, upload.single("file"), controller.createPagePost);
 router.delete("/posts/:postId", protect, controller.deletePagePost);
