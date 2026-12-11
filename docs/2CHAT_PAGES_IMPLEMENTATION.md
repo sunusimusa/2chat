@@ -16,6 +16,9 @@ Target branch: feature/2chat-pages-foundation
 - Page owners cannot block themselves. Blocking is not a substitute for moderation of criticism or lawful disagreement.
 - Reports are allegations, not proof. A report does not automatically suspend or delete a Page.
 - Page creation is not Page verification. Verification requests use their own review workflow.
+- Personal User verification and Page verification are independent. A verified owner never automatically verifies an owned Page.
+- A Page owner may explicitly opt in to a separate “Managed by a verified 2Chat account” note. That note appears only while the owner’s personal badge is active; it is not the Page verification badge.
+- The Page verified badge appears only after that Page’s own verification application is approved and while the Page remains active.
 
 ## Data model boundaries
 
