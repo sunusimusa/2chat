@@ -164,7 +164,7 @@ button:active {
 
 .avatar-btn {
     position: absolute;
-    right: 0;
+    left: 0;
     bottom: 2px;
     width: 35px;
     height: 35px;
@@ -1166,8 +1166,8 @@ body.profile-post-modal-open{overflow:hidden}
 /* Verified mark anchored to the profile photo, not just the username. */
 .avatar-wrapper .verified-avatar-mark {
     position: absolute;
-    right: 2px;
-    bottom: 7px;
+    right: 0;
+    bottom: 0;
     width: 25px;
     height: 25px;
     display: grid;
