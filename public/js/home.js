@@ -2781,3 +2781,66 @@ function closePostImageViewer() {
     document.body.style.overflow = "";
 }
 document.addEventListener("keydown", function(event) { if (event.key === "Escape") closePostImageViewer(); });
+
+
+// Compact owner Page previews on Home. Each preview opens the public Page profile.
+(function initHomeOwnedPagePreviews() {
+    const section = document.getElementById("homeOwnedPages");
+    const list = document.getElementById("homeOwnedPagesList");
+    if (!section || !list || !user) return;
+
+    function makePagePreview(page) {
+        const link = document.createElement("a");
+        link.className = "home-owned-page-card";
+        link.href = "/page/" + encodeURIComponent(page.username || "");
+        link.setAttribute("aria-label", "Open " + (page.name || "Page"));
+
+        const avatar = document.createElement("img");
+        avatar.className = "home-owned-page-avatar";
+        avatar.src = page.avatar || "/images/default.png";
+        avatar.alt = "";
+        avatar.loading = "lazy";
+        avatar.onerror = () => { avatar.onerror = null; avatar.src = "/images/default.png"; };
+
+        const details = document.createElement("span");
+        details.className = "home-owned-page-details";
+        const name = document.createElement("strong");
+        name.textContent = page.name || "Untitled Page";
+        const handle = document.createElement("small");
+        handle.textContent = "@" + (page.username || "");
+        details.append(name, handle);
+        link.append(avatar, details);
+
+        if (page.verifiedBadgeActive === true) {
+            const verified = document.createElement("span");
+            verified.className = "home-owned-page-verified";
+            verified.textContent = "✓";
+            verified.setAttribute("aria-label", "Verified Page");
+            link.append(verified);
+        }
+        const arrow = document.createElement("i");
+        arrow.className = "fa-solid fa-chevron-right home-owned-page-arrow";
+        link.append(arrow);
+        return link;
+    }
+
+    async function loadOwnedPages() {
+        try {
+            const response = await fetch("/api/pages/mine", {
+                headers: getAuthHeaders()
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success || !Array.isArray(result.pages)) return;
+            const pages = result.pages.filter(page =>
+                page && page.pageStatus === "active" && page.username
+            ).slice(0, 5);
+            if (!pages.length) return;
+            list.replaceChildren(...pages.map(makePagePreview));
+            section.hidden = false;
+        } catch (error) {
+            console.warn("HOME OWNED PAGE PREVIEW ERROR:", error);
+        }
+    }
+
+    loadOwnedPages();
+})();
