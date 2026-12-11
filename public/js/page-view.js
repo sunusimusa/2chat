@@ -260,8 +260,33 @@ function renderComposer() {
         const body = new FormData(); body.append("text", textarea.value.trim()); if (file.files[0]) body.append("file", file.files[0]);
         submit.disabled = true; submit.querySelector("span").textContent = "Publishing…";
         try {
-            await request("/api/page-social/" + page.id + "/posts", { method: "POST", body });
-            textarea.value = ""; syncTypingCue(); file.value = ""; fileName.textContent = "No media selected"; await loadPosts(); window.scrollTo({ top: 0, behavior: "smooth" });
+            const result = await request("/api/page-social/" + page.id + "/posts", { method: "POST", body });
+            textarea.value = "";
+            syncTypingCue();
+            file.value = "";
+            fileName.textContent = "No media selected";
+
+            // Keep every post already loaded in the feed. Refreshing page 1 here
+            // used to replace the array and make older loaded posts disappear.
+            if (result.post) {
+                const newPostId = String(result.post.id);
+                posts = posts.filter(item => String(item.id) !== newPostId);
+                posts.unshift(result.post);
+                activeTab = "posts";
+                document.querySelectorAll("#pageTabs .page-tab").forEach(tab => {
+                    tab.classList.toggle("selected", tab.textContent.trim() === "Posts");
+                });
+                renderFeed();
+                requestAnimationFrame(() => {
+                    document.getElementById("page-post-" + newPostId)?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+                });
+            } else {
+                // Backward-compatible fallback if the API response has no post.
+                await loadPosts();
+            }
         } catch (error) { alert(error.message); }
         finally { submit.disabled = false; submit.querySelector("span").textContent = "Publish post"; }
     });
