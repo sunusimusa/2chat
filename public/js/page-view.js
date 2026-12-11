@@ -7,6 +7,7 @@ const authHeaders = extra => ({ ...(extra || {}), ...(token() ? { Authorization:
 const el = (tag, text, cls) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node; };
 const safeUrl = value => typeof value === "string" && /^https?:\/\//i.test(value) ? value : "";
 let page = null, access = { isOwner: false, isFollowing: false, isBlocked: false }, posts = [], activeTab = "posts";
+let postsPage = 1, postsHasMore = false, postsLoading = false;
 
 async function request(url, options = {}) {
     const headers = authHeaders(options.headers);
@@ -170,8 +171,19 @@ function renderFeed() {
     if (activeTab === "photos") shown = posts.filter(post => post.mediaType === "image");
     if (activeTab === "videos") shown = posts.filter(post => post.mediaType === "video");
     if (activeTab === "about") { feed.append(buildAbout()); return; }
-    if (!shown.length) { feed.append(el("div", activeTab === "photos" ? "No photos published yet." : activeTab === "videos" ? "No videos published yet." : "No posts yet. Follow this Page to keep up with new updates.", "empty-feed")); return; }
+    if (!shown.length && !postsHasMore) {
+        feed.append(el("div", activeTab === "photos" ? "No photos published yet." : activeTab === "videos" ? "No videos published yet." : "No posts yet. Follow this Page to keep up with new updates.", "empty-feed"));
+        return;
+    }
     shown.forEach(post => feed.append(renderPost(post)));
+    if (postsHasMore) {
+        const loadMore = el("button", postsLoading ? "Loading…" : "Load more posts", "primary-button");
+        loadMore.type = "button";
+        loadMore.classList.add("page-load-more");
+        loadMore.disabled = postsLoading;
+        loadMore.addEventListener("click", loadMorePosts);
+        feed.append(loadMore);
+    }
 }
 function buildAbout() {
     const box = el("section", undefined, "about-card");
@@ -229,8 +241,37 @@ function renderComposer() {
     wrap.replaceChildren(form);
 }
 async function loadPosts() {
-    const data = await request("/api/page-social/" + page.id + "/posts?limit=30");
-    posts = data.posts || []; renderFeed();
+    postsPage = 1;
+    postsHasMore = false;
+    postsLoading = false;
+    const data = await request("/api/page-social/" + page.id + "/posts?page=1&limit=30");
+    posts = data.posts || [];
+    const pagination = data.pagination || {};
+    postsPage = Number(pagination.page) || 1;
+    postsHasMore = postsPage < (Number(pagination.pages) || 1);
+    renderFeed();
+}
+async function loadMorePosts() {
+    if (postsLoading || !postsHasMore) return;
+    postsLoading = true;
+    renderFeed();
+    try {
+        const nextPage = postsPage + 1;
+        const data = await request("/api/page-social/" + page.id + "/posts?page=" + nextPage + "&limit=30");
+        const nextPosts = data.posts || [];
+        const knownIds = new Set(posts.map(post => String(post.id)));
+        nextPosts.forEach(post => {
+            if (!knownIds.has(String(post.id))) posts.push(post);
+        });
+        const pagination = data.pagination || {};
+        postsPage = Number(pagination.page) || nextPage;
+        postsHasMore = postsPage < (Number(pagination.pages) || postsPage);
+    } catch (error) {
+        alert(error.message || "Could not load more Page posts.");
+    } finally {
+        postsLoading = false;
+        renderFeed();
+    }
 }
 function renderTabs() {
     const tabs = document.getElementById("pageTabs");
