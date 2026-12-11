@@ -12,6 +12,7 @@ router.get("/:pageId/access", protect, controller.getPageAccess);
 router.get("/:pageId/posts", optionalAuth, controller.listPagePosts);
 router.post("/:pageId/posts", protect, postLimiter, upload.single("file"), controller.createPagePost);
 router.delete("/posts/:postId", protect, controller.deletePagePost);
+router.put("/posts/:postId/pin", protect, controller.togglePagePostPin);
 router.post("/posts/:postId/like", protect, commentLimiter, controller.togglePagePostLike);
 router.get("/posts/:postId/comments", controller.listPagePostComments);
 router.post("/posts/:postId/comments", protect, commentLimiter, controller.addPagePostComment);
