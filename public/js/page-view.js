@@ -86,9 +86,26 @@ function renderPost(post) {
     const card = el("article", undefined, "post-card"); card.id = "page-post-" + post.id;
     if (post.pinnedAt) card.append(el("div", "📌 Pinned post", "post-pinned-label"));
     const head = el("div", undefined, "post-head");
+    const avatarWrap = el("span", undefined, "post-page-avatar-wrap");
     const mini = el("img", undefined, "post-page-avatar"); mini.src = page.avatar || "/images/default.png"; mini.alt = "";
-    const identity = el("div"); identity.append(el("strong", page.name), el("small", "@" + page.username + " · " + new Date(post.createdAt).toLocaleString()));
-    head.append(mini, identity);
+    avatarWrap.append(mini);
+    if (page.verifiedBadgeActive === true) {
+        const verified = el("span", "✓", "post-page-verified-mark");
+        verified.title = "Verified 2Chat Page";
+        verified.setAttribute("aria-label", "Verified 2Chat Page");
+        avatarWrap.append(verified);
+    }
+    const identity = el("div");
+    const nameLine = el("span", undefined, "post-page-name-line");
+    nameLine.append(el("strong", page.name));
+    if (page.verifiedBadgeActive === true) {
+        const verified = el("span", "✓", "post-page-name-verified");
+        verified.title = "Verified 2Chat Page";
+        verified.setAttribute("aria-label", "Verified 2Chat Page");
+        nameLine.append(verified);
+    }
+    identity.append(nameLine, el("small", "@" + page.username + " · " + new Date(post.createdAt).toLocaleString()));
+    head.append(avatarWrap, identity);
     if (access.isOwner) {
         const pin = el("button", post.pinnedAt ? "Unpin" : "Pin", "post-pin-button");
         pin.type = "button";
@@ -202,10 +219,20 @@ function renderComposer() {
     const wrap = document.getElementById("pageComposer");
     const form = el("form", undefined, "composer");
     const top = el("div", undefined, "composer-top");
-    const mark = el("span", undefined, "composer-mark"); mark.innerHTML = '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>';
+    const avatarWrap = el("span", undefined, "composer-page-avatar-wrap");
+    const composerAvatar = el("img", undefined, "composer-page-avatar");
+    composerAvatar.src = page.avatar || "/images/default.png";
+    composerAvatar.alt = page.name + " avatar";
+    avatarWrap.append(composerAvatar);
+    if (page.verifiedBadgeActive === true) {
+        const verified = el("span", "✓", "post-page-verified-mark");
+        verified.title = "Verified 2Chat Page";
+        verified.setAttribute("aria-label", "Verified 2Chat Page");
+        avatarWrap.append(verified);
+    }
     const heading = el("div", undefined, "composer-heading");
-    heading.append(el("h2", "Create a post"), el("span", "Share news, photos or videos with your followers", "composer-subtitle"));
-    top.append(mark, heading);
+    heading.append(el("h2", "Create a post"), el("span", "Posting as " + page.name + " · Share news, photos or videos with your followers", "composer-subtitle"));
+    top.append(avatarWrap, heading);
     const inputWrap = el("div", undefined, "composer-input-wrap");
     const textarea = el("textarea"); textarea.name = "text"; textarea.maxLength = 5000; textarea.rows = 4; textarea.placeholder = "";
     const typingCue = el("span", undefined, "composer-typing-cue");
