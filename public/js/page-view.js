@@ -354,7 +354,8 @@ async function renderPage() {
     const followersNode = title.querySelectorAll(".muted")[1];
     if (access.isBlocked) { follow.textContent = "Unavailable"; follow.disabled = true; follow.hidden = false; }
     else if (!access.isOwner) {
-        follow.hidden = false; follow.textContent = access.isFollowing ? "Following" : "Follow";\n        if (access.isFollowing) { notificationButton.hidden = false; notificationButton.textContent = access.pageNotificationsEnabled === false ? "🔕 Notifications off" : "🔔 Notifications on"; notificationButton.classList.toggle("notifications-off", access.pageNotificationsEnabled === false); body.insertBefore(notificationButton, description); }
+        follow.hidden = false; follow.textContent = access.isFollowing ? "Following" : "Follow";
+        if (access.isFollowing) { notificationButton.hidden = false; notificationButton.textContent = access.pageNotificationsEnabled === false ? "🔕 Notifications off" : "🔔 Notifications on"; notificationButton.classList.toggle("notifications-off", access.pageNotificationsEnabled === false); body.insertBefore(notificationButton, description); }
         follow.classList.toggle("following", access.isFollowing);
         notificationButton.addEventListener("click", async () => {
             if (!access.isFollowing) return;
