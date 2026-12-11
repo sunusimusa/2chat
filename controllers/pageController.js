@@ -43,6 +43,8 @@ function pagePublic(page) {
         actionButton: page.actionButton || "none",
         pageStatus: page.pageStatus,
         verificationStatus: page.verificationStatus,
+        verifiedBadgeActive: page.pageStatus === "active" && page.verificationStatus === "approved",
+        showVerifiedOwnerAssociation: page.showVerifiedOwnerAssociation === true,
         followersCount: page.followersCount,
         createdAt: page.createdAt
     };
@@ -182,7 +184,27 @@ exports.getPage = async (req, res) => {
         const handle = cleanText(req.params.username, 30).toLowerCase();
         const page = await Page.findOne({ username: handle, pageStatus: "active" }).lean();
         if (!page) return res.status(404).json({ success: false, message: "Page not found." });
-        return res.json({ success: true, page: pagePublic(page) });
+        const publicPage = pagePublic(page);
+        if (page.showVerifiedOwnerAssociation === true) {
+            const owner = await User.findById(page.ownerId)
+                .select("verifiedBadgeStatus verifiedBadgeExpiresAt createdAt").lean();
+            const legacyCutoffRaw = process.env.VERIFIED_BADGE_LEGACY_CUTOFF_AT;
+            const legacyCutoff = legacyCutoffRaw ? new Date(legacyCutoffRaw) : null;
+            const hasValidLegacyCutoff = legacyCutoff && !Number.isNaN(legacyCutoff.getTime());
+            const isLegacyVerifiedBadgeAccount = Boolean(
+                owner && hasValidLegacyCutoff && owner.createdAt && owner.createdAt < legacyCutoff
+            );
+            const hasActivePaidVerifiedBadge = Boolean(
+                owner && owner.verifiedBadgeExpiresAt && owner.verifiedBadgeExpiresAt > new Date()
+            );
+            publicPage.managedByVerifiedAccount = Boolean(
+                owner && owner.verifiedBadgeStatus === "approved" &&
+                (isLegacyVerifiedBadgeAccount || hasActivePaidVerifiedBadge)
+            );
+        } else {
+            publicPage.managedByVerifiedAccount = false;
+        }
+        return res.json({ success: true, page: publicPage });
     } catch (error) {
         console.error("GET PAGE ERROR:", error);
         return res.status(500).json({ success: false, message: "Could not load Page." });
@@ -192,7 +214,7 @@ exports.getPage = async (req, res) => {
 exports.updatePage = async (req, res) => {
     try {
         if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
-        const allowed = new Set(["name", "username", "category", "description", "website", "contactEmail", "phone", "country", "city", "address", "socialLinks", "actionButton"]);
+        const allowed = new Set(["name", "username", "category", "description", "website", "contactEmail", "phone", "country", "city", "address", "socialLinks", "actionButton", "showVerifiedOwnerAssociation"]);
         const unknown = Object.keys(req.body || {}).filter(key => !allowed.has(key));
         if (unknown.length) return res.status(400).json({ success: false, message: "Unsupported Page fields: " + unknown.join(", ") });
         const updates = {};
@@ -237,6 +259,12 @@ exports.updatePage = async (req, res) => {
         if (Object.prototype.hasOwnProperty.call(req.body, "actionButton")) {
             if (!["none", "visit_website", "email", "call"].includes(req.body.actionButton)) return res.status(400).json({ success: false, message: "Choose a valid Page action button." });
             updates.actionButton = req.body.actionButton;
+        }
+        if (Object.prototype.hasOwnProperty.call(req.body, "showVerifiedOwnerAssociation")) {
+            if (typeof req.body.showVerifiedOwnerAssociation !== "boolean") {
+                return res.status(400).json({ success: false, message: "Verified-account association must be true or false." });
+            }
+            updates.showVerifiedOwnerAssociation = req.body.showVerifiedOwnerAssociation;
         }
         if (!Object.keys(updates).length) return res.status(400).json({ success: false, message: "No Page changes were provided." });
         const page = await Page.findOneAndUpdate(
