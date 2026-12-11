@@ -106,6 +106,7 @@ const verifiedBadgeRoutes =
 const adminCenterRoutes = require("./routes/adminCenterRoutes");
 
 const pageRoutes = require("./routes/pageRoutes");
+const pageSocialRoutes = require("./routes/pageSocialRoutes");
 
 
 // =====================================================
@@ -594,6 +595,11 @@ app.use(
 app.use(
     "/api/pages",
     pageRoutes
+);
+
+app.use(
+    "/api/page-social",
+    pageSocialRoutes
 );
 
 
