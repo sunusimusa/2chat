@@ -3,6 +3,9 @@ const Page = require("../models/Page");
 const PageBlock = require("../models/PageBlock");
 const PageFollow = require("../models/PageFollow");
 const PageReport = require("../models/PageReport");
+const PageVerificationPayment = require("../models/PageVerificationPayment");
+const { initializePaystackTransaction, verifyPaystackTransaction } = require("../services/paystackService");
+const crypto = require("crypto");
 const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
@@ -43,7 +46,8 @@ function pagePublic(page) {
         actionButton: page.actionButton || "none",
         pageStatus: page.pageStatus,
         verificationStatus: page.verificationStatus,
-        verifiedBadgeActive: page.pageStatus === "active" && page.verificationStatus === "approved",
+        verifiedBadgeActive: page.pageStatus === "active" && page.verificationStatus === "approved" && (!page.verificationExpiresAt || page.verificationExpiresAt > new Date()),
+        verificationExpiresAt: page.verificationExpiresAt || null,
         followersCount: page.followersCount,
         createdAt: page.createdAt
     };
@@ -567,6 +571,116 @@ exports.applyForPageVerification = async (req, res) => {
     } catch (error) {
         console.error("PAGE VERIFICATION APPLICATION ERROR:", error);
         return res.status(500).json({ success: false, message: "Could not submit Page verification application." });
+    }
+};
+
+const PAGE_VERIFICATION_PRICE = 3000;
+const PAGE_VERIFICATION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
+
+exports.initializePageVerificationPayment = async (req, res) => {
+    let lockedPageId = null;
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const reason = cleanText(req.body.reason, 1000);
+        const links = Array.isArray(req.body.publicLinks) ? req.body.publicLinks.map(value => cleanText(value, 2048)).filter(Boolean).slice(0, 5) : [];
+        if (reason.length < 20) return res.status(400).json({ success: false, message: "Explain why this Page should be verified (at least 20 characters)." });
+        if (!links.length) return res.status(400).json({ success: false, message: "Paid verification requires at least one public proof link." });
+        for (const link of links) {
+            let parsed;
+            try { parsed = new URL(link); } catch (_) { return res.status(400).json({ success: false, message: "Each proof link must be a valid URL." }); }
+            if (!["http:", "https:"].includes(parsed.protocol)) return res.status(400).json({ success: false, message: "Only HTTP or HTTPS proof links are accepted." });
+        }
+        const now = new Date();
+        const page = await Page.findOne({
+            _id: req.params.pageId, ownerId: req.user._id, pageStatus: "active",
+            $or: [
+                { verificationStatus: { $in: ["not_applied", "rejected"] } },
+                { verificationStatus: "approved", verificationExpiresAt: { $lte: now } }
+            ]
+        }).select("name username verificationStatus verificationExpiresAt").lean();
+        if (!page) return res.status(409).json({ success: false, message: "This Page is not eligible for a new paid verification request or renewal." });
+        const account = await User.findById(req.user._id).select("email").lean();
+        if (!account || !account.email) return res.status(400).json({ success: false, message: "A valid account email is required for Paystack." });
+        const callbackUrl = process.env.PAGE_VERIFICATION_CALLBACK_URL;
+        if (!callbackUrl) return res.status(503).json({ success: false, message: "Page verification payment callback is not configured. Contact 2Chat support." });
+
+        const previousStatus = page.verificationStatus;
+        const locked = await Page.findOneAndUpdate(
+            { _id: page._id, ownerId: req.user._id, verificationStatus: previousStatus,
+              ...(previousStatus === "approved" ? { verificationExpiresAt: { $lte: now } } : {}) },
+            { $set: { verificationStatus: "payment_pending", verificationReason: reason, verificationLinks: links,
+                verificationSubmittedAt: now, verificationReviewedBy: null, verificationReviewedAt: null,
+                verificationReviewNote: "", verificationExpiresAt: null } },
+            { new: true }
+        );
+        if (!locked) return res.status(409).json({ success: false, message: "Another verification request is already in progress." });
+        lockedPageId = String(page._id);
+
+        const reference = "2CHAT-PAGE-VERIFY-" + Date.now() + "-" + crypto.randomBytes(5).toString("hex").toUpperCase();
+        const payment = await PageVerificationPayment.create({
+            userId: req.user._id, pageId: page._id, reference, amount: PAGE_VERIFICATION_PRICE,
+            currency: "NGN", status: "pending", evidenceReason: reason, evidenceLinks: links
+        });
+        const checkout = await initializePaystackTransaction({
+            email: account.email, amount: PAGE_VERIFICATION_PRICE, currency: "NGN", reference, callbackUrl,
+            metadata: { purpose: "page_verification", userId: String(req.user._id), pageId: String(page._id), paymentId: String(payment._id) }
+        });
+        payment.authorizationUrl = checkout.authorization_url;
+        await payment.save();
+        return res.status(201).json({ success: true, payment: { reference, authorizationUrl: checkout.authorization_url, amount: PAGE_VERIFICATION_PRICE, currency: "NGN" } });
+    } catch (error) {
+        if (lockedPageId) await Page.updateOne({ _id: lockedPageId, ownerId: req.user._id, verificationStatus: "payment_pending" },
+            { $set: { verificationStatus: "not_applied", verificationExpiresAt: null } }).catch(() => {});
+        console.error("PAGE VERIFICATION PAYMENT INITIALIZE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not initialize Page verification payment." });
+    }
+};
+
+exports.verifyPageVerificationPayment = async (req, res) => {
+    try {
+        const reference = cleanText(req.body.reference, 160);
+        if (!reference) return res.status(400).json({ success: false, message: "Payment reference is required." });
+        const payment = await PageVerificationPayment.findOne({ reference, userId: req.user._id });
+        if (!payment) return res.status(404).json({ success: false, message: "Page verification payment not found." });
+        if (payment.status === "paid") return res.json({ success: true, message: "Page verification is already active.", expiresAt: payment.periodEndsAt });
+        const transaction = await verifyPaystackTransaction(reference);
+        if (!transaction || transaction.status !== "success" || Number(transaction.amount) !== PAGE_VERIFICATION_PRICE * 100 ||
+            String(transaction.currency).toUpperCase() !== "NGN" || String(transaction.reference) !== reference) {
+            return res.status(400).json({ success: false, message: "Paystack could not confirm the exact ₦3,000 payment." });
+        }
+        const claimed = await PageVerificationPayment.findOneAndUpdate(
+            { _id: payment._id, status: "pending" }, { $set: { status: "processing" } }, { new: true }
+        );
+        if (!claimed) {
+            const latest = await PageVerificationPayment.findById(payment._id).lean();
+            if (latest && latest.status === "paid") return res.json({ success: true, message: "Page verification is already active.", expiresAt: latest.periodEndsAt });
+            return res.status(409).json({ success: false, message: "This payment is already being processed. Please check again shortly." });
+        }
+        const now = new Date();
+        const endsAt = new Date(now.getTime() + PAGE_VERIFICATION_DURATION_MS);
+        try {
+            const verifiedPage = await Page.findOneAndUpdate(
+                { _id: claimed.pageId, ownerId: req.user._id, pageStatus: "active", verificationStatus: "payment_pending" },
+                { $set: { verificationStatus: "approved", verificationExpiresAt: endsAt,
+                    verificationReviewedBy: null, verificationReviewedAt: now,
+                    verificationReviewNote: "Automatically approved after Paystack confirmed the ₦3,000 payment and required public evidence was submitted." } },
+                { new: true }
+            );
+            if (!verifiedPage) throw new Error("The Page is no longer eligible for paid verification.");
+            claimed.status = "paid";
+            claimed.transactionId = String(transaction.id || "");
+            claimed.paidAt = transaction.paid_at ? new Date(transaction.paid_at) : now;
+            claimed.periodStartsAt = now;
+            claimed.periodEndsAt = endsAt;
+            await claimed.save();
+        } catch (activationError) {
+            await PageVerificationPayment.updateOne({ _id: claimed._id, status: "processing" }, { $set: { status: "failed" } });
+            throw activationError;
+        }
+        return res.json({ success: true, message: "Payment confirmed. Page verification is active for 30 days.", expiresAt: endsAt });
+    } catch (error) {
+        console.error("PAGE VERIFICATION PAYMENT VERIFY ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not verify Page verification payment." });
     }
 };
 
