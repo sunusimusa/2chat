@@ -129,3 +129,22 @@ test("Page access reports owner and follow state without exposing owner identity
     assert.equal(res.body.isFollowing, true);
     assert.equal(res.body.isBlocked, false);
 });
+
+test("Page interaction notification types validate and retain Page routing details", () => {
+    const Notification = require("../models/Notification");
+    const pageId = new mongoose.Types.ObjectId();
+    const pagePostId = new mongoose.Types.ObjectId();
+    for (const type of ["page_follow", "page_like", "page_comment", "page_post"]) {
+        const notification = new Notification({
+            receiver: "pageowner",
+            sender: "follower",
+            type,
+            pageId,
+            pageUsername: "samplepage",
+            pagePostId,
+            text: "Page activity notification"
+        });
+        assert.equal(notification.validateSync(), undefined, type + " should be a valid notification type");
+        assert.equal(notification.pageUsername, "samplepage");
+    }
+});
