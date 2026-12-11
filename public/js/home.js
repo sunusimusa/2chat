@@ -1317,7 +1317,7 @@ async function loadPosts() {
                 ? '<span class="verified-avatar-mark" title="Verified account" aria-label="Verified account"><i class="fa-solid fa-check"></i></span>'
                 : "";
             const followButtonHTML = !isOwnPost
-                ? '<button type="button" class="home-follow-btn' + (isFollowingPostAuthor ? ' is-following' : '') + '" aria-pressed="' + (isFollowingPostAuthor ? 'true' : 'false') + '" aria-label="' + (isFollowingPostAuthor ? 'Unfollow this user' : 'Follow this user') + '" onclick="toggleHomeFollow(\'' + escapeHTML(post.username || "") + '\', this)">' + (isFollowingPostAuthor ? '<i class="fa-solid fa-user-check" aria-hidden="true"></i><span>Following</span>' : '<i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Follow</span>') + '</button>'
+                ? '<button type="button" class="home-follow-btn' + (isFollowingPostAuthor ? ' is-following' : '') + '" data-target-username="' + escapeHTML(post.username || "") + '" aria-pressed="' + (isFollowingPostAuthor ? 'true' : 'false') + '" aria-label="' + (isFollowingPostAuthor ? 'Unfollow this user' : 'Follow this user') + '" onclick="toggleHomeFollow(this.dataset.targetUsername, this)">' + (isFollowingPostAuthor ? '<i class="fa-solid fa-user-check" aria-hidden="true"></i><span>Following</span>' : '<i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Follow</span>') + '</button>'
                 : "";
 
             const postId = escapeHTML(post._id);
