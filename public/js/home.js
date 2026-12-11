@@ -1171,6 +1171,64 @@ function formatPostText(text) {
 
 
 // =====================================================
+// HOME FEED FOLLOW / UNFOLLOW
+// Uses the existing authenticated /api/users/follow endpoint.
+// =====================================================
+function isHomeFollowing(username) {
+    const following = Array.isArray(user && user.following) ? user.following : [];
+    return following.some(name =>
+        String(name).toLowerCase() === String(username || "").toLowerCase()
+    );
+}
+
+function paintHomeFollowButton(button, following) {
+    if (!button) return;
+    button.classList.toggle("is-following", following);
+    button.innerHTML = following
+        ? '<i class="fa-solid fa-user-check" aria-hidden="true"></i><span>Following</span>'
+        : '<i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Follow</span>';
+    button.setAttribute("aria-pressed", following ? "true" : "false");
+    button.setAttribute("aria-label", following ? "Unfollow this user" : "Follow this user");
+}
+
+async function toggleHomeFollow(targetUsername, button) {
+    const target = String(targetUsername || "").trim();
+    if (!target || !user || target.toLowerCase() === String(user.username || "").toLowerCase()) return;
+    if (!button || button.disabled) return;
+
+    const wasFollowing = isHomeFollowing(target);
+    button.disabled = true;
+    button.classList.add("is-loading");
+
+    try {
+        const response = await fetch("/api/users/follow", {
+            method: "PUT",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ targetUsername: target })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Could not update follow status.");
+        }
+
+        const following = Array.isArray(user.following) ? [...user.following] : [];
+        const next = result.action === "follow"
+            ? [...following.filter(name => String(name).toLowerCase() !== target.toLowerCase()), target]
+            : following.filter(name => String(name).toLowerCase() !== target.toLowerCase());
+        user.following = next;
+        localStorage.setItem("user", JSON.stringify(user));
+        paintHomeFollowButton(button, result.action === "follow");
+    } catch (error) {
+        console.error("HOME FOLLOW ERROR:", error);
+        alert(error.message || "Could not update follow status.");
+        paintHomeFollowButton(button, wasFollowing);
+    } finally {
+        button.disabled = false;
+        button.classList.remove("is-loading");
+    }
+}
+
+// =====================================================
 // LOAD POSTS
 // =====================================================
 
@@ -1249,6 +1307,18 @@ async function loadPosts() {
             const avatar = escapeHTML(
                 post.avatar || "/images/default.png"
             );
+            const isVerified = post.verifiedBadgeActive === true;
+            const isOwnPost = String(post.username || "").toLowerCase() === String(user.username || "").toLowerCase();
+            const isFollowingPostAuthor = isHomeFollowing(post.username);
+            const verifiedMark = isVerified
+                ? '<i class="fa-solid fa-circle-check verified-inline-mark" title="Verified account" aria-label="Verified account"></i>'
+                : "";
+            const verifiedAvatarMark = isVerified
+                ? '<span class="verified-avatar-mark" title="Verified account" aria-label="Verified account"><i class="fa-solid fa-check"></i></span>'
+                : "";
+            const followButtonHTML = !isOwnPost
+                ? '<button type="button" class="home-follow-btn' + (isFollowingPostAuthor ? ' is-following' : '') + '" aria-pressed="' + (isFollowingPostAuthor ? 'true' : 'false') + '" aria-label="' + (isFollowingPostAuthor ? 'Unfollow this user' : 'Follow this user') + '" onclick="toggleHomeFollow(\'' + escapeHTML(post.username || "") + '\', this)">' + (isFollowingPostAuthor ? '<i class="fa-solid fa-user-check" aria-hidden="true"></i><span>Following</span>' : '<i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Follow</span>') + '</button>'
+                : "";
 
             const postId = escapeHTML(post._id);
 
@@ -1364,18 +1434,21 @@ async function loadPosts() {
 
                         <div class="post-user">
 
-                            <img
-                                class="post-avatar"
-                                src="${avatar}"
-                                alt="Profile"
-                                onclick="openProfile('${escapeHTML(post.username)}')">
+                            <span class="post-avatar-wrap">
+                                <img
+                                    class="post-avatar"
+                                    src="${avatar}"
+                                    alt="Profile"
+                                    onclick="openProfile('${escapeHTML(post.username)}')">
+                                ${verifiedAvatarMark}
+                            </span>
 
                             <div>
 
                                 <h4
                                     onclick="openProfile('${escapeHTML(post.username)}')">
 
-                                    ${username}
+                                    ${username} ${verifiedMark}
 
                                 </h4>
 
@@ -1387,6 +1460,7 @@ async function loadPosts() {
 
                         </div>
 
+                        ${followButtonHTML}
 
                         ${
                             post.username === user.username
