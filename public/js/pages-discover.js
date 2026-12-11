@@ -6,10 +6,22 @@ const token=()=>localStorage.getItem("token")||"";
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function safeImage(url){return typeof url==="string"&&/^https:\/\//i.test(url)?url:"";}
 function card(item){
+ const profileUrl="/pages/view.html?username="+encodeURIComponent(item.username);
  const article=node("article",undefined,"page-card");
+ article.setAttribute("role","link");
+ article.setAttribute("tabindex","0");
+ article.setAttribute("aria-label","Open "+item.name+" Page profile");
+ article.addEventListener("click",event=>{
+  if(event.target.closest("button,a"))return;
+  location.href=profileUrl;
+ });
+ article.addEventListener("keydown",event=>{
+  if(event.target!==article)return;
+  if(event.key==="Enter"||event.key===" "){event.preventDefault();location.href=profileUrl;}
+ });
  const cover=node("div",undefined,"page-cover");const coverUrl=safeImage(item.cover);if(coverUrl)cover.style.backgroundImage="url("+JSON.stringify(coverUrl)+")";
  const body=node("div",undefined,"page-card-body");
- const open=node("a",undefined,"page-open");open.href="/pages/view.html?username="+encodeURIComponent(item.username);open.setAttribute("aria-label","Open "+item.name);
+ const open=node("div",undefined,"page-open");
  const avatarUrl=safeImage(item.avatar);let avatar;
  if(avatarUrl){avatar=node("img",undefined,"page-avatar");avatar.src=avatarUrl;avatar.alt="";avatar.loading="lazy";}
  else{avatar=node("span",(item.name||"P").trim().charAt(0).toUpperCase(),"page-avatar page-avatar-fallback");}
@@ -20,7 +32,8 @@ function card(item){
  const footer=node("div",undefined,"page-card-footer");
  const followers=node("span",Number(item.followersCount||0).toLocaleString()+" followers","followers");
  const follow=node("button",item.isFollowing?"Following":"Follow","follow-btn"+(item.isFollowing?" following":""));follow.type="button";
- follow.addEventListener("click",async()=>{
+ follow.addEventListener("click",async(event)=>{
+  event.stopPropagation();
   if(!token()){location.href="/login.html";return;}
   follow.disabled=true;
   try{
