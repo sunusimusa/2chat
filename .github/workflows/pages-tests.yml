@@ -9,7 +9,8 @@ on:
     paths:
       - "models/Page.js"
       - "models/PageBlock.js"
-      - "models/PageFollow.js"\n      - "models/PageNotificationPreference.js"
+      - "models/PageFollow.js"
+      - "models/PageNotificationPreference.js"
       - "models/PageReport.js"
       - "controllers/pageController.js"
       - "controllers/pageDiscoveryController.js"
