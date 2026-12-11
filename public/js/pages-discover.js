@@ -24,7 +24,7 @@ function card(item){
   if(!token()){location.href="/login.html";return;}
   follow.disabled=true;
   try{
-   const response=await fetch("/api/pages/"+encodeURIComponent(item.id)+(item.isFollowing?"/follow":"/follow"),{method:item.isFollowing?"DELETE":"POST",headers:{Authorization:"Bearer "+token()}});
+   const response=await fetch("/api/pages/"+encodeURIComponent(item.id)+"/follow",{method:item.isFollowing?"DELETE":"POST",headers:{Authorization:"Bearer "+token()}});
    const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Could not update follow status.");
    item.isFollowing=!item.isFollowing;follow.textContent=item.isFollowing?"Following":"Follow";follow.classList.toggle("following",item.isFollowing);
    item.followersCount=Math.max(0,Number(item.followersCount||0)+(item.isFollowing?1:-1));followers.textContent=item.followersCount.toLocaleString()+" followers";
@@ -44,7 +44,7 @@ async function load(reset){
   items.forEach(item=>grid.append(card(item)));
   totalPages=Number(data.pagination?.pages||0);
   title.textContent=query?"Search results":category==="All"?"Popular Pages":category+" Pages";
-  meta.textContent=Number(data.pagination?.total||0).toLocaleString()+" active Pages";
+  const total=Number(data.pagination?.total||0);meta.textContent=total.toLocaleString()+" active "+(total===1?"Page":"Pages");
   status.textContent=items.length||page>1?"":"No Pages found. Try another search or category.";
   loadMore.hidden=page>=totalPages||totalPages===0;
   if(page===1&&!items.length)grid.append(node("div","No Pages found yet. Try a different search.","empty"));
