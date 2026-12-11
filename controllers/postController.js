@@ -102,33 +102,57 @@ await Post.find()
 .sort({createdAt:-1});
 
 const userIds = [...new Set(posts.map(post => String(post.userId || "")).filter(Boolean))];
-const postUsers = userIds.length
-    ? await User.find({ _id: { $in: userIds } })
-        .select("createdAt verifiedBadgeStatus verifiedBadgeExpiresAt")
+const relatedUsernames = [...new Set(posts.flatMap(post => [
+    ...(post.comments || []).flatMap(comment => [
+        comment.username,
+        ...(comment.replies || []).map(reply => reply.username)
+    ])
+]).filter(name => typeof name === "string" && name.trim()).map(name => name.trim()))];
+
+const lookup = [];
+if (userIds.length) lookup.push({ _id: { $in: userIds } });
+if (relatedUsernames.length) lookup.push({ username: { $in: relatedUsernames } });
+const badgeUsers = lookup.length
+    ? await User.find({ $or: lookup })
+        .select("username avatar createdAt verifiedBadgeStatus verifiedBadgeExpiresAt")
         .lean()
     : [];
 
-const usersById = new Map(postUsers.map(item => [String(item._id), item]));
+const usersById = new Map(badgeUsers.map(item => [String(item._id), item]));
+const usersByName = new Map(badgeUsers.map(item => [String(item.username || "").toLowerCase(), item]));
 const legacyCutoffRaw = process.env.VERIFIED_BADGE_LEGACY_CUTOFF_AT;
 const legacyCutoff = legacyCutoffRaw ? new Date(legacyCutoffRaw) : null;
 const hasValidLegacyCutoff = Boolean(legacyCutoff && !Number.isNaN(legacyCutoff.getTime()));
 const now = new Date();
 
+const isBadgeActive = owner => {
+    if (!owner || owner.verifiedBadgeStatus !== "approved") return false;
+    const isLegacyEligible = Boolean(
+        hasValidLegacyCutoff && owner.createdAt && owner.createdAt < legacyCutoff
+    );
+    const hasActivePaidBadge = Boolean(
+        owner.verifiedBadgeExpiresAt && owner.verifiedBadgeExpiresAt > now
+    );
+    return isLegacyEligible || hasActivePaidBadge;
+};
+
 const publicPosts = posts.map(post => {
     const item = post.toObject();
     const owner = usersById.get(String(post.userId || ""));
-    const isLegacyEligible = Boolean(
-        owner && hasValidLegacyCutoff && owner.createdAt && owner.createdAt < legacyCutoff
-    );
-    const hasActivePaidBadge = Boolean(
-        owner && owner.verifiedBadgeExpiresAt && owner.verifiedBadgeExpiresAt > now
-    );
+    item.verifiedBadgeActive = isBadgeActive(owner);
 
-    item.verifiedBadgeActive = Boolean(
-        owner &&
-        owner.verifiedBadgeStatus === "approved" &&
-        (isLegacyEligible || hasActivePaidBadge)
-    );
+    item.comments = (item.comments || []).map(comment => {
+        const commentUser = usersByName.get(String(comment.username || "").toLowerCase());
+        comment.avatar = comment.avatar || (commentUser && commentUser.avatar) || "";
+        comment.verifiedBadgeActive = isBadgeActive(commentUser);
+        comment.replies = (comment.replies || []).map(reply => {
+            const replyUser = usersByName.get(String(reply.username || "").toLowerCase());
+            reply.avatar = reply.avatar || (replyUser && replyUser.avatar) || "";
+            reply.verifiedBadgeActive = isBadgeActive(replyUser);
+            return reply;
+        });
+        return comment;
+    });
 
     return item;
 });
