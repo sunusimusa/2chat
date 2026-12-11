@@ -43,6 +43,17 @@ test("Page insights rejects invalid Page IDs before database access", async () =
     assert.equal(res.body.success, false);
 });
 
+test("Page notification preference rejects invalid enabled values", async () => {
+    const res = response();
+    await controller.updatePageNotificationPreference({
+        params: { pageId: "invalid-id" },
+        user: { _id: new mongoose.Types.ObjectId() },
+        body: { enabled: "false" }
+    }, res);
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.body.success, false);
+});
+
 test("PagePost rejects unsupported media types", () => {
     const post = new PagePost({
         pageId: new mongoose.Types.ObjectId(),
