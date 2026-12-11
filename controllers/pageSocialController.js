@@ -267,7 +267,7 @@ exports.createPagePost = async (req, res) => {
                 if (recipients.length) {
                     await Notification.insertMany(recipients.map(user => ({
                         receiver: user.username, sender: page.username, type: "page_post",
-                        pageId: page._id, pagePostId: post._id, text: page.name + " shared a new post."
+                        pageId: page._id, pageUsername: page.username, pagePostId: post._id, text: page.name + " shared a new post."
                     })), { ordered: false });
                     await Promise.allSettled(recipients.map(user => sendPushNotification({
                         recipientUsername: user.username, title: page.name,
@@ -298,6 +298,24 @@ exports.togglePagePostLike = async (req, res) => {
         if (alreadyLiked) post.likes.pull(req.user._id);
         else post.likes.addToSet(req.user._id);
         await post.save();
+        if (!alreadyLiked && String(page.ownerId) !== String(req.user._id)) {
+            try {
+                const owner = await User.findById(page.ownerId).select("username notificationsEnabled").lean();
+                if (owner?.username && owner.notificationsEnabled !== false) {
+                    const text = (req.user.username || "Someone") + " liked a post on your Page " + page.name + ".";
+                    await Notification.create({
+                        receiver: owner.username, sender: req.user.username || "2Chat user",
+                        type: "page_like", pageId: page._id, pageUsername: page.username, pagePostId: post._id, text
+                    });
+                    await sendPushNotification({
+                        recipientUsername: owner.username, title: "New Page post like", body: text,
+                        data: { type: "page_like", pageId: String(page._id), pageUsername: page.username, pagePostId: String(post._id) }
+                    });
+                }
+            } catch (notificationError) {
+                console.error("PAGE POST LIKE NOTIFICATION ERROR:", notificationError);
+            }
+        }
         return res.json({ success: true, liked: !alreadyLiked, likesCount: post.likes.length });
     } catch (error) {
         console.error("PAGE POST LIKE ERROR:", error);
@@ -323,6 +341,25 @@ exports.addPagePostComment = async (req, res) => {
         const comment = await PagePostComment.create({ postId: post._id, pageId: page._id, userId: req.user._id, text, parentId });
         await PagePost.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
         const populated = await PagePostComment.findById(comment._id).populate("userId", "username avatar profilePicture").lean();
+        if (String(page.ownerId) !== String(req.user._id)) {
+            try {
+                const owner = await User.findById(page.ownerId).select("username notificationsEnabled").lean();
+                if (owner?.username && owner.notificationsEnabled !== false) {
+                    const text = (req.user.username || "Someone") + " commented on a post on your Page " + page.name + ".";
+                    await Notification.create({
+                        receiver: owner.username, sender: req.user.username || "2Chat user",
+                        type: "page_comment", pageId: page._id, pageUsername: page.username,
+                        pagePostId: post._id, commentId: comment._id, text
+                    });
+                    await sendPushNotification({
+                        recipientUsername: owner.username, title: "New Page post comment", body: text,
+                        data: { type: "page_comment", pageId: String(page._id), pageUsername: page.username, pagePostId: String(post._id) }
+                    });
+                }
+            } catch (notificationError) {
+                console.error("PAGE POST COMMENT NOTIFICATION ERROR:", notificationError);
+            }
+        }
         return res.status(201).json({ success: true, comment: {
             id: String(populated._id), parentId: populated.parentId ? String(populated.parentId) : null,
             text: populated.text, username: populated.userId?.username || "2Chat user",
