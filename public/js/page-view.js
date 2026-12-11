@@ -1,7 +1,8 @@
 (async function () {
 "use strict";
 const root = document.getElementById("pageView");
-const username = new URLSearchParams(location.search).get("username");
+const pathMatch = location.pathname.match(/^\/page\/([a-z0-9][a-z0-9._-]{1,28}[a-z0-9])\/?$/i);
+const username = (pathMatch ? decodeURIComponent(pathMatch[1]) : new URLSearchParams(location.search).get("username") || "").trim().toLowerCase();
 const token = () => localStorage.getItem("token") || "";
 const authHeaders = extra => ({ ...(extra || {}), ...(token() ? { Authorization: "Bearer " + token() } : {}) });
 const el = (tag, text, cls) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node; };
@@ -369,6 +370,48 @@ async function renderPage() {
     const socials = el("div", undefined, "social");
     Object.entries(page.socialLinks || {}).forEach(([key,url]) => { if (!safeUrl(url)) return; const a = el("a", key[0].toUpperCase()+key.slice(1)); a.href = safeUrl(url); a.target="_blank"; a.rel="noopener noreferrer"; socials.append(a); });
     body.append(socials);
+
+    const shareArea = el("div", undefined, "page-share-actions");
+    const pageLink = location.origin + "/page/" + encodeURIComponent(page.username);
+    const copyPageLink = el("button", "Copy Page link", "page-share-button");
+    copyPageLink.type = "button";
+    copyPageLink.addEventListener("click", async () => {
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(pageLink);
+            } else {
+                const field = el("textarea");
+                field.value = pageLink;
+                field.setAttribute("readonly", "");
+                field.style.position = "fixed";
+                field.style.opacity = "0";
+                document.body.append(field);
+                field.select();
+                const copied = document.execCommand("copy");
+                field.remove();
+                if (!copied) throw new Error("Copy unavailable");
+            }
+            copyPageLink.textContent = "Link copied!";
+            window.setTimeout(() => { copyPageLink.textContent = "Copy Page link"; }, 2200);
+        } catch (_) { alert(pageLink); }
+    });
+    const sharePage = el("button", "Share Page", "page-share-button page-share-primary");
+    sharePage.type = "button";
+    sharePage.addEventListener("click", async () => {
+        if (navigator.share) {
+            try { await navigator.share({ title: page.name + " on 2Chat", text: "Visit " + page.name + " on 2Chat", url: pageLink }); }
+            catch (error) { if (error.name !== "AbortError") alert("Could not share this Page."); }
+        } else {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(pageLink);
+                else throw new Error("Clipboard unavailable");
+                sharePage.textContent = "Link copied!";
+                window.setTimeout(() => { sharePage.textContent = "Share Page"; }, 2200);
+            } catch (_) { alert(pageLink); }
+        }
+    });
+    shareArea.append(copyPageLink, sharePage, el("span", pageLink, "page-share-url"));
+    body.append(shareArea);
 
     // Give signed-in visitors a clear way to report a Page that violates community rules.
     if (token() && !access.isOwner && !access.isBlocked) {
