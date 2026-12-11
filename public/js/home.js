@@ -1408,7 +1408,26 @@ async function submitHomePageComment(postId, button) {
         if (!response.ok || !data.success) throw new Error(data.message || "Could not add comment.");
         input.value = "";
         const panel = document.getElementById("home-page-comments-" + postId);
-        if (panel) { panel.dataset.loaded = "false"; await toggleHomePageComments(postId); }
+        if (panel) {
+            panel.dataset.loaded = "false";
+            panel.hidden = false;
+            const list = panel.querySelector(".home-page-comments-list");
+            if (list) {
+                const refreshed = await fetch("/api/page-social/posts/" + encodeURIComponent(postId) + "/comments");
+                const commentsData = await refreshed.json();
+                if (refreshed.ok && commentsData.success) {
+                    list.replaceChildren();
+                    (commentsData.comments || []).forEach(comment => {
+                        const item = document.createElement("p");
+                        const author = document.createElement("strong");
+                        author.textContent = comment.username + ": ";
+                        item.append(author, document.createTextNode(comment.text || ""));
+                        list.append(item);
+                    });
+                    panel.dataset.loaded = "true";
+                }
+            }
+        }
         const count = button.closest(".home-page-post")?.querySelector("[data-page-comments]");
         if (count) count.textContent = String(Number(count.textContent || 0) + 1);
     } catch (error) { alert(error.message); }
