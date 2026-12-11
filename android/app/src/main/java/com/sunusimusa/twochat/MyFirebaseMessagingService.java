@@ -95,10 +95,6 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         intent.putExtra("twochat_incoming_caller", caller);
         intent.putExtra("twochat_incoming_call_id", callId);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        if ("page_post".equals(data.get("type"))) {
-            intent.putExtra("twochat_page_username", data.get("pageUsername"));
-            intent.putExtra("twochat_page_post_id", data.get("pagePostId"));
-        }
 
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 this,
@@ -138,6 +134,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
         Intent intent = new Intent(this, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if ("page_post".equals(data.get("type"))) {
+            intent.putExtra("twochat_page_username", data.get("pageUsername"));
+            intent.putExtra("twochat_page_post_id", data.get("pagePostId"));
+        }
 
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 this,
