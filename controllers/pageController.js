@@ -44,7 +44,6 @@ function pagePublic(page) {
         pageStatus: page.pageStatus,
         verificationStatus: page.verificationStatus,
         verifiedBadgeActive: page.pageStatus === "active" && page.verificationStatus === "approved",
-        showVerifiedOwnerAssociation: page.showVerifiedOwnerAssociation === true,
         followersCount: page.followersCount,
         createdAt: page.createdAt
     };
@@ -172,7 +171,7 @@ exports.listMyPages = async (req, res) => {
     try {
         const pages = await Page.find({ ownerId: req.user._id, pageStatus: { $ne: "deleted" } }).sort({ createdAt: -1 }).lean();
         const counter = await User.findById(req.user._id).select("pagesOwnedCount").lean();
-        return res.json({ success: true, pages: pages.map(page => ({ ...pagePublic(page), verificationReason: page.verificationReason || "", verificationLinks: page.verificationLinks || [], verificationSubmittedAt: page.verificationSubmittedAt || null, verificationReviewedAt: page.verificationReviewedAt || null, verificationReviewNote: page.verificationReviewNote || "" })), pagesOwnedCount: counter?.pagesOwnedCount || 0, maxPages: MAX_OWNED_PAGES });
+        return res.json({ success: true, pages: pages.map(page => ({ ...pagePublic(page), showVerifiedOwnerAssociation: page.showVerifiedOwnerAssociation === true, verificationReason: page.verificationReason || "", verificationLinks: page.verificationLinks || [], verificationSubmittedAt: page.verificationSubmittedAt || null, verificationReviewedAt: page.verificationReviewedAt || null, verificationReviewNote: page.verificationReviewNote || "" })), pagesOwnedCount: counter?.pagesOwnedCount || 0, maxPages: MAX_OWNED_PAGES });
     } catch (error) {
         console.error("LIST MY PAGES ERROR:", error);
         return res.status(500).json({ success: false, message: "Could not load your Pages." });
