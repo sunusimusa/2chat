@@ -33,6 +33,16 @@ test("Page post pin endpoint rejects invalid IDs before database access", async 
     assert.equal(res.body.success, false);
 });
 
+test("Page insights rejects invalid Page IDs before database access", async () => {
+    const res = response();
+    await controller.getPageInsights({
+        params: { pageId: "invalid-id" },
+        user: { _id: new mongoose.Types.ObjectId() }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+});
+
 test("PagePost rejects unsupported media types", () => {
     const post = new PagePost({
         pageId: new mongoose.Types.ObjectId(),

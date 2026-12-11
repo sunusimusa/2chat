@@ -34,6 +34,49 @@ function postPublic(post, currentUserId) {
     };
 }
 
+exports.getPageInsights = async (req, res) => {
+    try {
+        if (!validId(req.params.pageId)) return res.status(400).json({ success: false, message: "Invalid Page ID." });
+        const page = await Page.findOne({ _id: req.params.pageId, ownerId: req.user._id, pageStatus: "active" }).select("_id followersCount");
+        if (!page) return res.status(404).json({ success: false, message: "Active Page not found or you do not own it." });
+
+        const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+        const [followers, newFollowers30d, posts, recentPosts, engagement, comments] = await Promise.all([
+            PageFollow.countDocuments({ pageId: page._id }),
+            PageFollow.countDocuments({ pageId: page._id, createdAt: { $gte: since } }),
+            PagePost.countDocuments({ pageId: page._id, status: "published" }),
+            PagePost.countDocuments({ pageId: page._id, status: "published", createdAt: { $gte: since } }),
+            PagePost.aggregate([
+                { $match: { pageId: page._id, status: "published" } },
+                { $group: {
+                    _id: null,
+                    likes: { $sum: { $size: { $ifNull: ["$likes", []] } } },
+                    shares: { $sum: { $ifNull: ["$shareCount", 0] } }
+                } }
+            ]),
+            PagePostComment.countDocuments({ pageId: page._id, status: "visible" })
+        ]);
+        const totals = engagement[0] || { likes: 0, shares: 0 };
+        return res.json({
+            success: true,
+            periodDays: 30,
+            generatedAt: new Date().toISOString(),
+            metrics: {
+                followers,
+                followersGained30d: newFollowers30d,
+                posts,
+                postsPublished30d: recentPosts,
+                likes: Number(totals.likes || 0),
+                comments,
+                shares: Number(totals.shares || 0)
+            }
+        });
+    } catch (error) {
+        console.error("PAGE INSIGHTS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page insights." });
+    }
+};
+
 exports.getPageAccess = async (req, res) => {
     try {
         const page = await activePage(req.params.pageId);

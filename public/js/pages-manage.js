@@ -103,12 +103,13 @@ createButton.addEventListener("click",buildCreateForm);
 
 function addOwnerStudio(card,page){
  const tools=el("div",undefined,"studio-actions");
+ const insights=el("button","Page Insights","secondary-button");insights.type="button";
  const edit=el("button","Edit Page","secondary-button");edit.type="button";
  const followers=el("button","View followers ("+Number(page.followersCount||0)+")","secondary-button");followers.type="button";
  const blocked=el("button","Blocked users","secondary-button");blocked.type="button";
  const preview=el("a","Public Page preview","studio-link");preview.href="/pages/view.html?username="+encodeURIComponent(page.username);preview.target="_blank";preview.rel="noopener";
  const remove=el("button","Delete Page","danger-button");remove.type="button";
- tools.append(edit,followers,blocked,preview,remove);card.append(tools);
+ tools.append(insights,edit,followers,blocked,preview,remove);card.append(tools);
  edit.addEventListener("click",()=>{
   const old=card.querySelector(".studio-editor");if(old){old.remove();edit.textContent="Edit Page";return;}
   edit.textContent="Close editor";
@@ -160,6 +161,30 @@ function addOwnerStudio(card,page){
    }catch(error){notice.textContent=error.message;save.disabled=false;}
   });
   card.append(form);
+ });
+ insights.addEventListener("click",async()=>{
+  const existing=card.querySelector(".page-insights");
+  if(existing){existing.remove();insights.textContent="Page Insights";return;}
+  insights.disabled=true;insights.textContent="Loading insights…";
+  try{
+   const data=await api("/api/page-social/"+encodeURIComponent(page.id)+"/insights");
+   const m=data.metrics||{};
+   const panel=el("section",undefined,"page-insights");
+   const heading=el("div",undefined,"insights-heading");heading.append(el("h4","Page Insights"),el("span","All-time totals · follower growth and posts: last 30 days"));
+   const grid=el("div",undefined,"insights-grid");
+   const cards=[
+    ["Followers",m.followers,"+"+Number(m.followersGained30d||0)+" in 30 days"],
+    ["Published posts",m.posts,Number(m.postsPublished30d||0)+" in last 30 days"],
+    ["Likes",m.likes,"Total reactions on published posts"],
+    ["Comments",m.comments,"Visible comments"],
+    ["Shares",m.shares,"Total post shares"]
+   ];
+   cards.forEach(([label,value,note])=>{const item=el("article",undefined,"insight-card");item.append(el("span",label),el("strong",Number(value||0).toLocaleString()),el("small",note));grid.append(item);});
+   const foot=el("p","Updated "+new Date(data.generatedAt||Date.now()).toLocaleString(),"insights-updated");
+   const close=el("button","Close insights","secondary-button");close.type="button";close.addEventListener("click",()=>{panel.remove();insights.textContent="Page Insights";});
+   panel.append(heading,grid,foot,close);card.querySelector(".page-insights")?.remove();card.append(panel);insights.textContent="Hide Insights";
+  }catch(error){notice.textContent=error.message;insights.textContent="Page Insights";}
+  finally{insights.disabled=false;}
  });
  followers.addEventListener("click",async()=>{
   followers.disabled=true;try{const data=await api("/api/pages/"+encodeURIComponent(page.id)+"/followers");const panel=el("div",undefined,"studio-list");panel.append(el("h4","Followers ("+data.total+")"));(data.followers||[]).forEach(user=>{const row=el("div",undefined,"blocked-row");row.append(el("span",(user.name||"2Chat user")+(user.username?" · @"+user.username:"")));const block=el("button","Block","danger-button");block.type="button";block.addEventListener("click",async()=>{block.disabled=true;try{await api("/api/pages/"+encodeURIComponent(page.id)+"/block/"+encodeURIComponent(user.id),{method:"POST",body:JSON.stringify({reason:"Blocked by Page owner"})});row.remove();followers.textContent="View followers ("+Math.max(0,Number(data.total)-1)+")";notice.textContent="User blocked on this Page only.";}catch(error){notice.textContent=error.message;block.disabled=false;}});row.append(block);panel.append(row);});if(!data.followers.length)panel.append(el("p","No followers yet."));card.querySelector(".studio-list")?.remove();card.append(panel);}catch(error){notice.textContent=error.message;}finally{followers.disabled=false;}
