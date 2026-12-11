@@ -45,7 +45,7 @@ async function loadNotifications() {
                 html += `
                     <div
                         class="notification ${n.read ? "" : "unread"}"
-                        onclick="readNotification('${n._id}','${n.type}','${n.postId || ""}','${encodeURIComponent(n.sender || "")}')">
+                        onclick="readNotification('${n._id}','${n.type}','${n.postId || ""}','${encodeURIComponent(n.sender || "")}','${encodeURIComponent(n.sender || "")}','${n.pagePostId || ""}')">
 
                         <h3>${n.text}</h3>
 
