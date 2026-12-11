@@ -493,7 +493,7 @@ Promise.all(
         const mark = img.closest(".short-avatar-wrap")?.querySelector(".verified-avatar-mark");
         if (mark) mark.hidden = !(creator && creator.verifiedBadgeActive === true);
     });
-}.catch(err => console.warn("Background creator loading failed:", err));
+}).catch(err => console.warn("Background creator loading failed:", err));
 
 if(currentTab === "following"){
 
