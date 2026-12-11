@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const { rateLimit } = require("express-rate-limit");
 const protect = require("../middleware/auth");
+const optionalAuth = require("../middleware/optionalAuth");
 const upload = require("../middleware/upload");
 const controller = require("../controllers/pageSocialController");
 
@@ -8,7 +9,7 @@ const postLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHea
 const commentLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
 
 router.get("/:pageId/access", protect, controller.getPageAccess);
-router.get("/:pageId/posts", controller.listPagePosts);
+router.get("/:pageId/posts", optionalAuth, controller.listPagePosts);
 router.post("/:pageId/posts", protect, postLimiter, upload.single("file"), controller.createPagePost);
 router.delete("/posts/:postId", protect, controller.deletePagePost);
 router.post("/posts/:postId/like", protect, commentLimiter, controller.togglePagePostLike);
