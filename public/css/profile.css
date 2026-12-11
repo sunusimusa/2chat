@@ -1181,3 +1181,24 @@ body.profile-post-modal-open{overflow:hidden}
     z-index: 3;
     pointer-events: none;
 }
+
+
+/* =====================================================
+   FACEBOOK-STYLE PROFILE POST VIDEO SIZING
+   Keep portrait and landscape proportions without stretching.
+===================================================== */
+#myPosts video.profile-post-media {
+    display: block;
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: min(72vh, 640px) !important;
+    object-fit: contain !important;
+    margin: 10px auto 0;
+    background: #101318;
+}
+@media (max-width: 600px) {
+    #myPosts video.profile-post-media {
+        max-height: min(68vh, 560px) !important;
+    }
+}
