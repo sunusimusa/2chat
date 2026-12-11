@@ -165,3 +165,9 @@ main{width:min(760px,100%);margin:14px auto;padding:0 14px}
     .post-page-avatar-wrap{width:44px;height:44px;flex-basis:44px}
     .composer-page-avatar-wrap{width:42px;height:42px;flex-basis:42px}
 }
+
+.page-share-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #e5eaf1}
+.page-share-button{border:1px solid #d9e2ef;border-radius:12px;background:#f4f7fc;color:#2468ad;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}
+.page-share-primary{background:#2676cb;border-color:#2676cb;color:#fff}
+.page-share-url{display:block;flex-basis:100%;min-width:0;overflow-wrap:anywhere;color:#778398;font-size:12px}
+@media(max-width:600px){.page-share-actions{gap:8px}.page-share-button{flex:1 1 auto}}
