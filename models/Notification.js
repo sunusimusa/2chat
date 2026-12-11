@@ -21,7 +21,10 @@ enum:[
 "follow",
 "message",
 "missed_call",
-"page_post"
+"page_post",
+"page_follow",
+"page_like",
+"page_comment"
 ],
 required:true
 },
@@ -33,6 +36,7 @@ default:null
 },
 
 pageId:{ type:mongoose.Schema.Types.ObjectId, ref:"Page", default:null },
+pageUsername:{ type:String, default:"", trim:true, maxlength:30 },
 pagePostId:{ type:mongoose.Schema.Types.ObjectId, ref:"PagePost", default:null },
 
 commentId:{
