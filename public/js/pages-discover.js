@@ -6,7 +6,7 @@ const token=()=>localStorage.getItem("token")||"";
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function safeImage(url){return typeof url==="string"&&/^https:\/\//i.test(url)?url:"";}
 function card(item){
- const profileUrl="/pages/view.html?username="+encodeURIComponent(item.username);
+ const profileUrl="/page/"+encodeURIComponent(item.username);
  const article=node("article",undefined,"page-card");
  article.setAttribute("role","link");
  article.setAttribute("tabindex","0");
