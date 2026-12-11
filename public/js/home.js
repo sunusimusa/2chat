@@ -1286,11 +1286,23 @@ async function loadHomeRecommendedPages() {
             avatar.src = page.avatar || "/images/default.png";
             avatar.alt = "";
             avatar.loading = "lazy";
+            const nameRow = document.createElement("span");
+            nameRow.className = "home-recommended-name-row";
             const name = document.createElement("strong");
             name.textContent = page.name || "2Chat Page";
+            nameRow.append(name);
+            if (page.pageVerified === true) {
+                const badge = document.createElement("span");
+                badge.className = "home-page-verified-badge";
+                badge.textContent = "✓";
+                badge.setAttribute("role", "img");
+                badge.setAttribute("aria-label", "Verified Page");
+                badge.title = "Verified Page";
+                nameRow.append(badge);
+            }
             const handle = document.createElement("small");
             handle.textContent = "@" + (page.username || "");
-            link.append(avatar, name, handle);
+            link.append(avatar, nameRow, handle);
             const follow = document.createElement("button");
             follow.type = "button";
             follow.className = "home-follow-btn" + (page.isFollowing ? " is-following" : "");
