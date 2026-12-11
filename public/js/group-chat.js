@@ -180,26 +180,40 @@ let recordTime = 0;
 let currentGroup = null;
 
 const groupAvatarCache = new Map();
-
-function getGroupSenderAvatar(username) {
-    if (username === user.username) return user.avatar || user.profilePicture || "/images/default.png";
-    return groupAvatarCache.get(username) || "/images/default.png";
+function getGroupSenderProfile(username) {
+    if (username === user.username) return user;
+    return groupAvatarCache.get(username) || null;
 }
-
+function getGroupSenderAvatar(username) {
+    const profile = getGroupSenderProfile(username);
+    return (profile && (profile.avatar || profile.profilePicture)) || "/images/default.png";
+}
 async function loadGroupSenderAvatar(username, imageElement) {
     if (!username || !imageElement) return;
-    if (groupAvatarCache.has(username)) { imageElement.src = groupAvatarCache.get(username); return; }
-    try {
-        const response = await fetch("/api/users/profile/" + encodeURIComponent(username), {
-            headers: { "Authorization": "Bearer " + localStorage.getItem("token") }
-        });
-        if (!response.ok) return;
-        const result = await response.json();
-        if (!result.success || !result.user) return;
-        const avatar = result.user.avatar || result.user.profilePicture || "/images/default.png";
-        groupAvatarCache.set(username, avatar);
-        if (imageElement.isConnected) imageElement.src = avatar;
-    } catch (error) { console.warn("Could not load group sender avatar:", username, error); }
+    let profile = getGroupSenderProfile(username);
+    if (!profile) {
+        try {
+            const response = await fetch("/api/users/profile/" + encodeURIComponent(username), {
+                headers: { "Authorization": "Bearer " + localStorage.getItem("token") }
+            });
+            if (!response.ok) return;
+            const result = await response.json();
+            if (!result.success || !result.user) return;
+            profile = result.user;
+            groupAvatarCache.set(username, profile);
+        } catch (error) { console.warn("Could not load group sender avatar:", username, error); return; }
+    }
+    if (imageElement.isConnected) imageElement.src = profile.avatar || profile.profilePicture || "/images/default.png";
+    const wrap = imageElement.parentElement;
+    let mark = wrap && wrap.querySelector(".verified-avatar-mark");
+    if (profile.verifiedBadgeActive === true && wrap && !mark) {
+        mark = document.createElement("span");
+        mark.className = "verified-avatar-mark";
+        mark.title = "Verified account";
+        mark.setAttribute("aria-label", "Verified account");
+        mark.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
+        wrap.appendChild(mark);
+    } else if (profile.verifiedBadgeActive !== true && mark) mark.remove();
 }
 
 
@@ -826,7 +840,7 @@ if(msg.replyTo){
     data-reply-image="${encodeURIComponent(msg.replyImage || "")}"
 >
 
-            <img class="group-sender-avatar" src="${getGroupSenderAvatar(msg.sender)}" alt="Sender avatar" loading="lazy">
+            <span class="group-sender-avatar-wrap"><img class="group-sender-avatar" src="${getGroupSenderAvatar(msg.sender)}" alt="Sender avatar" loading="lazy"></span>
 
             <div class="${
                 mine
@@ -892,7 +906,7 @@ if(newMessage){
     );
 
     const senderAvatarImage = newMessage.querySelector(".group-sender-avatar");
-    if (senderAvatarImage && msg.sender !== user.username) {
+    if (senderAvatarImage) {
         loadGroupSenderAvatar(msg.sender, senderAvatarImage);
     }
 
