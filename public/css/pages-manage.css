@@ -13,3 +13,5 @@
 .insight-card small{font-size:11px;color:#8993a3;line-height:1.35}
 .insights-updated{margin:12px 0}
 @media(max-width:520px){.insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.insight-card{padding:10px}.insight-card strong{font-size:21px}}
+
+.verified-owner-association-setting{display:flex!important;align-items:flex-start;gap:9px;grid-column:1/-1;font-weight:700;font-size:13px;line-height:1.45}.verified-owner-association-setting input{width:auto!important;flex:0 0 auto;margin:2px 0 0}.studio-editor>small{grid-column:1/-1;color:#667085;line-height:1.4}
