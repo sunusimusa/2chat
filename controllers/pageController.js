@@ -7,6 +7,8 @@ const PageVerificationPayment = require("../models/PageVerificationPayment");
 const { initializePaystackTransaction, verifyPaystackTransaction } = require("../services/paystackService");
 const crypto = require("crypto");
 const User = require("../models/User");
+const Notification = require("../models/Notification");
+const { sendPushNotification } = require("../services/notificationService");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
 const { writeAdminAuditLog } = require("../utils/adminAudit");
@@ -355,11 +357,32 @@ exports.followPage = async (req, res) => {
         if (String(page.ownerId) === String(req.user._id)) return res.status(400).json({ success: false, message: "You cannot follow your own Page." });
         const blocked = await PageBlock.exists({ pageId: page._id, userId: req.user._id, isActive: true });
         if (blocked) return res.status(403).json({ success: false, message: "You cannot follow this Page." });
+        let created = false;
         try {
             await PageFollow.create({ pageId: page._id, userId: req.user._id });
             await Page.updateOne({ _id: page._id }, { $inc: { followersCount: 1 } });
+            created = true;
         } catch (error) {
             if (error.code !== 11000) throw error;
+        }
+        if (created) {
+            try {
+                const owner = await User.findById(page.ownerId).select("username notificationsEnabled").lean();
+                if (owner?.username && owner.username !== req.user.username && owner.notificationsEnabled !== false) {
+                    const text = (req.user.username || "Someone") + " started following your Page " + page.name + ".";
+                    await Notification.create({
+                        receiver: owner.username, sender: req.user.username || "2Chat user",
+                        type: "page_follow", pageId: page._id, pageUsername: page.username, text
+                    });
+                    await sendPushNotification({
+                        recipientUsername: owner.username, title: "New Page follower",
+                        body: text,
+                        data: { type: "page_follow", pageId: String(page._id), pageUsername: page.username }
+                    });
+                }
+            } catch (notificationError) {
+                console.error("PAGE FOLLOW NOTIFICATION ERROR:", notificationError);
+            }
         }
         return res.json({ success: true, following: true });
     } catch (error) {
