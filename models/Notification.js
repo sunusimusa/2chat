@@ -20,7 +20,8 @@ enum:[
 "reply",
 "follow",
 "message",
-"missed_call"
+"missed_call",
+"page_post"
 ],
 required:true
 },
@@ -30,6 +31,9 @@ type:mongoose.Schema.Types.ObjectId,
 ref:"Post",
 default:null
 },
+
+pageId:{ type:mongoose.Schema.Types.ObjectId, ref:"Page", default:null },
+pagePostId:{ type:mongoose.Schema.Types.ObjectId, ref:"PagePost", default:null },
 
 commentId:{
 type:mongoose.Schema.Types.ObjectId,
