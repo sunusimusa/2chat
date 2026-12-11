@@ -82,7 +82,7 @@ async function loadComments(post, panel) {
     });
 }
 function renderPost(post) {
-    const card = el("article", undefined, "post-card");
+    const card = el("article", undefined, "post-card"); card.id = "page-post-" + post.id;
     const head = el("div", undefined, "post-head");
     const mini = el("img", undefined, "post-page-avatar"); mini.src = page.avatar || "/images/default.png"; mini.alt = "";
     const identity = el("div"); identity.append(el("strong", page.name), el("small", "@" + page.username + " · " + new Date(post.createdAt).toLocaleString()));
@@ -258,7 +258,7 @@ async function renderPage() {
     }
     renderComposer(); renderTabs(); await loadPosts();
     const targetPost = new URLSearchParams(location.search).get("post");
-    if (targetPost) { const target = posts.find(item => item.id === targetPost); if (target) { activeTab = "posts"; renderFeed(); setTimeout(() => document.querySelector(".post-card")?.scrollIntoView({ behavior: "smooth" }), 100); } }
+    if (targetPost) { const target = posts.find(item => item.id === targetPost); if (target) { activeTab = "posts"; renderFeed(); setTimeout(() => document.getElementById("page-post-" + targetPost)?.scrollIntoView({ behavior: "smooth" }), 100); } }
 }
 if (!username) { root.textContent = "Page username is missing."; }
 else {
