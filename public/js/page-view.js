@@ -229,6 +229,8 @@ function renderTabs() {
 async function renderPage() {
     const response = await request("/api/pages/username/" + encodeURIComponent(username));
     page = response.page;
+    const accessData = token() ? await request("/api/page-social/" + page.id + "/access").catch(() => null) : null;
+    if (accessData) access = accessData;
     const card = el("article", undefined, "page");
     const cover = el("img", undefined, "cover"); cover.alt = page.name + " cover"; if (page.cover) cover.src = page.cover; else cover.hidden = true;
     const body = el("section", undefined, "body");
@@ -335,8 +337,6 @@ async function renderPage() {
     }
     card.append(cover, body); root.replaceChildren(card);
     const followersNode = title.querySelectorAll(".muted")[1];
-    const accessData = token() ? await request("/api/page-social/" + page.id + "/access").catch(() => null) : null;
-    if (accessData) access = accessData;
     if (access.isBlocked) { follow.textContent = "Unavailable"; follow.disabled = true; follow.hidden = false; }
     else if (!access.isOwner) {
         follow.hidden = false; follow.textContent = access.isFollowing ? "Following" : "Follow";
