@@ -18,8 +18,19 @@ test("PagePost validates media type and starts with real zeroed counters", () =>
     assert.equal(post.mediaType, "none");
     assert.equal(post.commentCount, 0);
     assert.equal(post.shareCount, 0);
+    assert.equal(post.pinnedAt, null);
     assert.deepEqual(post.likes, []);
     assert.equal(post.validateSync(), undefined);
+});
+
+test("Page post pin endpoint rejects invalid IDs before database access", async () => {
+    const res = response();
+    await controller.togglePagePostPin({
+        params: { postId: "not-an-object-id" },
+        user: { _id: new mongoose.Types.ObjectId() }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
 });
 
 test("PagePost rejects unsupported media types", () => {

@@ -29,7 +29,8 @@ function postPublic(post, currentUserId) {
         commentCount: Number(post.commentCount || 0),
         shareCount: Number(post.shareCount || 0),
         createdAt: post.createdAt,
-        updatedAt: post.updatedAt
+        updatedAt: post.updatedAt,
+        pinnedAt: post.pinnedAt || null
     };
 }
 
@@ -57,7 +58,7 @@ exports.listPagePosts = async (req, res) => {
         const pageNumber = Math.max(1, Math.min(Number.parseInt(req.query.page, 10) || 1, 100000));
         const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 10, 30));
         const posts = await PagePost.find({ pageId: page._id, status: "published" })
-            .sort({ createdAt: -1, _id: -1 }).skip((pageNumber - 1) * limit).limit(limit).lean();
+            .sort({ pinnedAt: -1, createdAt: -1, _id: -1 }).skip((pageNumber - 1) * limit).limit(limit).lean();
         const total = await PagePost.countDocuments({ pageId: page._id, status: "published" });
         const userId = req.user?._id || null;
         return res.json({
@@ -219,6 +220,33 @@ exports.sharePagePost = async (req, res) => {
     } catch (error) {
         console.error("SHARE PAGE POST ERROR:", error);
         return res.status(500).json({ success: false, message: "Could not share this post." });
+    }
+};
+
+exports.togglePagePostPin = async (req, res) => {
+    try {
+        if (!validId(req.params.postId)) return res.status(400).json({ success: false, message: "Invalid post ID." });
+        const post = await PagePost.findOne({ _id: req.params.postId, status: "published" });
+        if (!post) return res.status(404).json({ success: false, message: "Published post not found." });
+        const page = await Page.findOne({ _id: post.pageId, ownerId: req.user._id, pageStatus: "active" });
+        if (!page) return res.status(403).json({ success: false, message: "Only this Page owner can pin its posts." });
+
+        if (post.pinnedAt) {
+            post.pinnedAt = null;
+            await post.save();
+            return res.json({ success: true, pinned: false, pinnedAt: null, message: "Post unpinned." });
+        }
+
+        await PagePost.updateMany(
+            { pageId: page._id, status: "published", _id: { $ne: post._id }, pinnedAt: { $ne: null } },
+            { $set: { pinnedAt: null } }
+        );
+        post.pinnedAt = new Date();
+        await post.save();
+        return res.json({ success: true, pinned: true, pinnedAt: post.pinnedAt, message: "Post pinned to the top of this Page." });
+    } catch (error) {
+        console.error("TOGGLE PAGE POST PIN ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not update the pinned post." });
     }
 };
 
