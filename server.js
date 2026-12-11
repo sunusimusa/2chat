@@ -300,6 +300,18 @@ app.get("/post.html", async (req, res) => {
 });
 
 // =====================================================
+// PUBLIC PAGE USERNAME LINKS
+// /page/:username is the clean, shareable Page URL.
+// =====================================================
+app.get("/page/:username", (req, res) => {
+    const username = String(req.params.username || "").trim().toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])$/.test(username) || username.length < 3 || username.length > 30) {
+        return res.status(404).send("Page not found.");
+    }
+    return res.sendFile(path.join(__dirname, "public", "pages", "view.html"));
+});
+
+// =====================================================
 // STATIC PUBLIC FILES
 // =====================================================
 //
