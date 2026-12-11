@@ -3,18 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101b45">
-<title>Page · 2Chat</title>
-<link rel="stylesheet" href="/css/page-view.css">
+<meta name="theme-color" content="#ffffff">
+<title>Public Page · 2Chat</title>
+<link rel="stylesheet" href="/css/page-view.css?v=home-identity-v2">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
 </head>
 <body>
-<header><a href="/home.html">← 2Chat</a><span>Public Page</span></header>
+<header class="app-header">
+  <a class="header-logo" href="/home.html" aria-label="2Chat Home">2Chat</a>
+  <a href="/goals.html" class="goals-prompt"><span>What do you want to achieve?</span></a>
+  <div class="header-actions">
+    <a href="/goals.html" class="header-goals-btn" aria-label="Goals" title="Goals"><i class="fa-solid fa-bullseye"></i></a>
+    <a href="#pageComposer" class="header-icon-btn" aria-label="Create Page post" title="Create post"><i class="fa-solid fa-plus"></i></a>
+    <a href="/users.html" class="header-icon-btn" aria-label="Search people" title="Search"><i class="fa-solid fa-magnifying-glass"></i></a>
+    <a href="/pages/manage.html" class="header-icon-btn" aria-label="My Pages" title="My Pages"><i class="fa-solid fa-bars"></i></a>
+  </div>
+</header>
+<nav class="quick-nav" aria-label="2Chat navigation">
+  <a href="/home.html" class="quick-item" aria-label="Home"><i class="fa-solid fa-house"></i></a>
+  <a href="/users.html" class="quick-item" aria-label="Friends"><i class="fa-solid fa-user-group"></i></a>
+  <a href="/messenger.html" class="quick-item" aria-label="Chats"><i class="fa-solid fa-comments"></i></a>
+  <a href="/groups.html" class="quick-item" aria-label="Groups"><i class="fa-solid fa-users"></i></a>
+  <a href="/notification.html" class="quick-item" aria-label="Notifications"><i class="fa-solid fa-bell"></i></a>
+</nav>
 <main>
+  <div class="page-context"><a href="/home.html"><i class="fa-solid fa-arrow-left"></i> 2Chat</a><span>Public Page</span></div>
   <div id="pageView" aria-live="polite"><p>Loading Page…</p></div>
   <section id="pageComposer" aria-label="Create a Page post"></section>
   <nav id="pageTabs" class="page-tabs" aria-label="Page sections"></nav>
   <section id="pageFeed" aria-live="polite"><p>Loading posts…</p></section>
 </main>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a href="/home.html"><i class="fa-solid fa-house"></i><span>Home</span></a>
+  <a href="/shorts.html"><i class="fa-solid fa-clapperboard"></i><span>Shorts</span></a>
+  <a href="/trending.html"><i class="fa-solid fa-fire"></i><span>Trending</span></a>
+  <a href="/messenger.html"><i class="fa-solid fa-comments"></i><span>Chats</span></a>
+  <a href="/profile.html"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+</nav>
 <script src="/js/page-view.js?v=page-social-v1"></script>
 </body>
 </html>
