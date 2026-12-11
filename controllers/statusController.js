@@ -1,4 +1,5 @@
 const Status = require("../models/Status");
+const User = require("../models/User");
 
 // ================= CREATE STATUS =================
 exports.createStatus = async (req, res) => {
@@ -70,9 +71,40 @@ exports.getStatuses = async (req, res) => {
         const statuses = await Status.find()
             .sort({ createdAt: -1 });
 
+        const usernames = [...new Set(statuses.map(status => String(status.username || "").trim()).filter(Boolean))];
+        const statusUsers = usernames.length
+            ? await User.find({ username: { $in: usernames } })
+                .select("username createdAt verifiedBadgeStatus verifiedBadgeExpiresAt")
+                .lean()
+            : [];
+
+        const usersByName = new Map(statusUsers.map(item => [String(item.username).toLowerCase(), item]));
+        const legacyCutoffRaw = process.env.VERIFIED_BADGE_LEGACY_CUTOFF_AT;
+        const legacyCutoff = legacyCutoffRaw ? new Date(legacyCutoffRaw) : null;
+        const hasValidLegacyCutoff = Boolean(legacyCutoff && !Number.isNaN(legacyCutoff.getTime()));
+        const now = new Date();
+
+        const publicStatuses = statuses.map(status => {
+            const item = status.toObject();
+            const owner = usersByName.get(String(status.username || "").toLowerCase());
+            const isLegacyEligible = Boolean(
+                owner && hasValidLegacyCutoff && owner.createdAt && owner.createdAt < legacyCutoff
+            );
+            const hasActivePaidBadge = Boolean(
+                owner && owner.verifiedBadgeExpiresAt && owner.verifiedBadgeExpiresAt > now
+            );
+
+            item.verifiedBadgeActive = Boolean(
+                owner &&
+                owner.verifiedBadgeStatus === "approved" &&
+                (isLegacyEligible || hasActivePaidBadge)
+            );
+            return item;
+        });
+
         res.json({
             success: true,
-            statuses
+            statuses: publicStatuses
         });
 
     } catch (err) {
