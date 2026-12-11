@@ -1,40 +1,269 @@
-(async function(){
+(async function () {
 "use strict";
-const root=document.getElementById("pageView");
-const username=new URLSearchParams(location.search).get("username");
-if(!username){root.textContent="Page username is missing.";return;}
-try{
- const response=await fetch("/api/pages/username/"+encodeURIComponent(username));
- const data=await response.json();
- if(!response.ok||!data.success||!data.page)throw new Error(data.message||"Page not found.");
- const p=data.page;
- const safeUrl=value=>typeof value==="string"&&/^https?:\/\//i.test(value)?value:"";
- const card=document.createElement("article");card.className="page";
- const cover=document.createElement("img");cover.className="cover";cover.alt="Page cover";if(p.cover)cover.src=p.cover;else cover.hidden=true;
- const body=document.createElement("section");body.className="body";
- const avatar=document.createElement("img");avatar.className="avatar";avatar.alt="Page avatar";if(p.avatar)avatar.src=p.avatar;else avatar.hidden=true;
- const name=document.createElement("h1");name.className="name";name.textContent=p.name;
- const handle=document.createElement("p");handle.className="muted";handle.textContent="@"+p.username+" · "+(p.category||"Page");
- const followers=document.createElement("p");followers.className="muted";followers.textContent=Number(p.followersCount||0)+" followers";
- const description=document.createElement("p");description.className="description";description.textContent=p.description||"";
- body.append(avatar,name,handle,followers,description);
- const contact=document.createElement("div");contact.className="links";
- if(safeUrl(p.website)){const a=document.createElement("a");a.href=safeUrl(p.website);a.target="_blank";a.rel="noopener noreferrer";a.textContent="Website";contact.append(a);}
- if(p.contactEmail){const a=document.createElement("a");a.href="mailto:"+p.contactEmail;a.textContent=p.contactEmail;contact.append(a);}
- if(p.phone){const a=document.createElement("a");a.href="tel:"+p.phone;a.textContent=p.phone;contact.append(a);}
- const locationText=[p.city,p.country,p.address].filter(Boolean).join(", ");if(locationText){const span=document.createElement("span");span.className="muted";span.textContent=locationText;contact.append(span);}
- body.append(contact);
- const socials=document.createElement("div");socials.className="social";
- Object.entries(p.socialLinks||{}).forEach(([key,url])=>{if(!safeUrl(url))return;const a=document.createElement("a");a.href=safeUrl(url);a.target="_blank";a.rel="noopener noreferrer";a.textContent=key[0].toUpperCase()+key.slice(1);socials.append(a);});
- body.append(socials);
- const action=p.actionButton;
- if(action&&action!=="none"){
-  let href="",label="";
-  if(action==="visit_website"&&safeUrl(p.website)){href=safeUrl(p.website);label="Visit website";}
-  if(action==="email"&&p.contactEmail){href="mailto:"+p.contactEmail;label="Email";}
-  if(action==="call"&&p.phone){href="tel:"+p.phone;label="Call";}
-  if(href){const a=document.createElement("a");a.className="action";a.href=href;a.textContent=label;if(/^https?:/.test(href)){a.target="_blank";a.rel="noopener noreferrer";}body.append(a);}
- }
- card.append(cover,body);root.replaceChildren(card);
-}catch(error){const message=document.createElement("p");message.className="error";message.textContent=error.message;root.replaceChildren(message);}
+const root = document.getElementById("pageView");
+const username = new URLSearchParams(location.search).get("username");
+const token = () => localStorage.getItem("token") || "";
+const authHeaders = extra => ({ ...(extra || {}), ...(token() ? { Authorization: "Bearer " + token() } : {}) });
+const el = (tag, text, cls) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node; };
+const safeUrl = value => typeof value === "string" && /^https?:\/\//i.test(value) ? value : "";
+let page = null, access = { isOwner: false, isFollowing: false, isBlocked: false }, posts = [], activeTab = "posts";
+
+async function request(url, options = {}) {
+    const headers = authHeaders(options.headers);
+    const response = await fetch(url, { ...options, headers });
+    let data = {};
+    try { data = await response.json(); } catch (_) {}
+    if (!response.ok || data.success === false) throw new Error(data.message || "Request failed.");
+    return data;
+}
+function updateFollowerCount(value) {
+    const node = document.getElementById("pageFollowerCount");
+    if (node) node.textContent = Number(value || 0).toLocaleString() + " followers";
+}
+function renderCommentsArea(post, panel) {
+    const form = el("form", undefined, "comment-form");
+    const input = el("input"); input.type = "text"; input.maxLength = 2000; input.placeholder = "Write a comment…"; input.required = true;
+    const send = el("button", "Comment", "primary-button"); send.type = "submit";
+    form.append(input, send);
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!token()) { alert("Log in to comment on this Page."); return; }
+        send.disabled = true;
+        try {
+            await request("/api/page-social/posts/" + post.id + "/comments", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text: input.value.trim() })
+            });
+            input.value = "";
+            await loadComments(post, panel);
+            post.commentCount += 1;
+            const count = panel.closest(".post-card").querySelector("[data-comment-count]");
+            if (count) count.textContent = String(post.commentCount);
+        } catch (error) { alert(error.message); }
+        finally { send.disabled = false; }
+    });
+    panel.append(form);
+}
+async function loadComments(post, panel) {
+    const data = await request("/api/page-social/posts/" + post.id + "/comments");
+    panel.querySelectorAll(".comment-item").forEach(node => node.remove());
+    data.comments.filter(comment => !comment.parentId).forEach(comment => {
+        const item = el("div", undefined, "comment-item");
+        const line = el("p", undefined, "comment-line");
+        const strong = el("strong", comment.username); line.append(strong, document.createTextNode(" " + comment.text));
+        item.append(line);
+        const replyButton = el("button", "Reply", "text-button"); replyButton.type = "button";
+        replyButton.addEventListener("click", () => {
+            let reply = item.querySelector(".reply-form");
+            if (reply) { reply.remove(); return; }
+            reply = el("form", undefined, "reply-form");
+            const field = el("input"); field.required = true; field.maxLength = 2000; field.placeholder = "Write a reply…";
+            const send = el("button", "Send", "text-button"); send.type = "submit"; reply.append(field, send);
+            reply.addEventListener("submit", async event => {
+                event.preventDefault();
+                if (!token()) { alert("Log in to reply."); return; }
+                send.disabled = true;
+                try {
+                    await request("/api/page-social/posts/" + post.id + "/comments", {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ text: field.value.trim(), parentId: comment.id })
+                    });
+                    await loadComments(post, panel);
+                } catch (error) { alert(error.message); }
+            });
+            item.append(reply);
+        });
+        item.append(replyButton);
+        data.comments.filter(reply => reply.parentId === comment.id).forEach(reply => {
+            const child = el("p", reply.username + ": " + reply.text, "comment-reply");
+            item.append(child);
+        });
+        panel.insertBefore(item, panel.querySelector(".comment-form"));
+    });
+}
+function renderPost(post) {
+    const card = el("article", undefined, "post-card");
+    const head = el("div", undefined, "post-head");
+    const mini = el("img", undefined, "post-page-avatar"); mini.src = page.avatar || "/images/default.png"; mini.alt = "";
+    const identity = el("div"); identity.append(el("strong", page.name), el("small", "@" + page.username + " · " + new Date(post.createdAt).toLocaleString()));
+    head.append(mini, identity);
+    if (access.isOwner) {
+        const remove = el("button", "•••", "more-button"); remove.type = "button"; remove.title = "Remove post";
+        remove.addEventListener("click", async () => {
+            if (!confirm("Remove this Page post?")) return;
+            try { await request("/api/page-social/posts/" + post.id, { method: "DELETE" }); posts = posts.filter(item => item.id !== post.id); renderFeed(); }
+            catch (error) { alert(error.message); }
+        });
+        head.append(remove);
+    }
+    card.append(head);
+    if (post.text) card.append(el("p", post.text, "post-text"));
+    if (post.mediaUrl && post.mediaType === "image") {
+        const media = el("img", undefined, "post-media"); media.src = post.mediaUrl; media.alt = "Page post image"; media.loading = "lazy"; card.append(media);
+    } else if (post.mediaUrl && post.mediaType === "video") {
+        const media = el("video", undefined, "post-media"); media.src = post.mediaUrl; media.controls = true; media.playsInline = true; media.preload = "metadata"; card.append(media);
+    }
+    const stats = el("div", undefined, "post-stats");
+    stats.append(el("span", Number(post.likesCount || 0).toLocaleString() + " likes"));
+    const commentsStat = el("span", undefined); commentsStat.append(document.createTextNode(" "), el("b", String(post.commentCount || 0)), document.createTextNode(" comments"));
+    const sharesStat = el("span", Number(post.shareCount || 0).toLocaleString() + " shares");
+    stats.append(commentsStat, sharesStat); card.append(stats);
+    const actions = el("div", undefined, "post-actions");
+    const like = el("button", (post.likedByMe ? "♥ Liked" : "♡ Like") + " · " + Number(post.likesCount || 0), post.likedByMe ? "post-action active" : "post-action");
+    like.type = "button";
+    like.addEventListener("click", async () => {
+        if (!token()) { alert("Log in to react to this post."); return; }
+        like.disabled = true;
+        try {
+            const result = await request("/api/page-social/posts/" + post.id + "/like", { method: "POST" });
+            post.likedByMe = result.liked; post.likesCount = result.likesCount;
+            like.textContent = (post.likedByMe ? "♥ Liked" : "♡ Like") + " · " + post.likesCount;
+            like.classList.toggle("active", post.likedByMe);
+            stats.firstChild.textContent = post.likesCount.toLocaleString() + " likes";
+        } catch (error) { alert(error.message); }
+        finally { like.disabled = false; }
+    });
+    const commentToggle = el("button", "Comment · " + Number(post.commentCount || 0), "post-action"); commentToggle.type = "button";
+    const share = el("button", "↗ Share", "post-action"); share.type = "button";
+    actions.append(like, commentToggle, share); card.append(actions);
+    const comments = el("section", undefined, "comments-panel"); comments.hidden = true; card.append(comments);
+    commentToggle.addEventListener("click", async () => {
+        comments.hidden = !comments.hidden;
+        if (comments.hidden) return;
+        comments.replaceChildren();
+        try { await loadComments(post, comments); renderCommentsArea(post, comments); }
+        catch (error) { comments.append(el("p", error.message, "inline-error")); }
+    });
+    share.addEventListener("click", async () => {
+        share.disabled = true;
+        try {
+            const result = await request("/api/page-social/posts/" + post.id + "/share", { method: "POST" });
+            post.shareCount = result.shareCount; sharesStat.textContent = post.shareCount.toLocaleString() + " shares";
+            const absolute = new URL(result.shareUrl, location.origin).href;
+            if (navigator.share) await navigator.share({ title: page.name + " on 2Chat", text: post.text || "View this post on 2Chat", url: absolute });
+            else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(absolute); alert("Post link copied."); }
+            else prompt("Copy this post link:", absolute);
+        } catch (error) { if (error.name !== "AbortError") alert(error.message); }
+        finally { share.disabled = false; }
+    });
+    return card;
+}
+function renderFeed() {
+    const feed = document.getElementById("pageFeed");
+    if (!feed) return;
+    feed.replaceChildren();
+    let shown = posts;
+    if (activeTab === "photos") shown = posts.filter(post => post.mediaType === "image");
+    if (activeTab === "videos") shown = posts.filter(post => post.mediaType === "video");
+    if (activeTab === "about") { feed.append(buildAbout()); return; }
+    if (!shown.length) { feed.append(el("div", activeTab === "photos" ? "No photos published yet." : activeTab === "videos" ? "No videos published yet." : "No posts yet. Follow this Page to keep up with new updates.", "empty-feed")); return; }
+    shown.forEach(post => feed.append(renderPost(post)));
+}
+function buildAbout() {
+    const box = el("section", undefined, "about-card");
+    box.append(el("h2", "About " + page.name), el("p", page.description || "This Page has not added a description yet."));
+    const details = [
+        ["Category", page.category], ["Website", page.website], ["Email", page.contactEmail],
+        ["Phone", page.phone], ["Location", [page.city, page.country, page.address].filter(Boolean).join(", ")]
+    ];
+    details.forEach(([label, value]) => { if (value) { const row = el("p"); row.append(el("strong", label + ": "), document.createTextNode(value)); box.append(row); } });
+    const socials = el("div", undefined, "social");
+    Object.entries(page.socialLinks || {}).forEach(([key, url]) => { if (!safeUrl(url)) return; const a = el("a", key[0].toUpperCase() + key.slice(1)); a.href = safeUrl(url); a.target = "_blank"; a.rel = "noopener noreferrer"; socials.append(a); });
+    box.append(socials); return box;
+}
+function renderComposer() {
+    if (!access.isOwner) return;
+    const wrap = document.getElementById("pageComposer");
+    const form = el("form", undefined, "composer");
+    form.append(el("h2", "Create a post"));
+    const textarea = el("textarea"); textarea.name = "text"; textarea.maxLength = 5000; textarea.rows = 4; textarea.placeholder = "Share an update with your followers…";
+    const file = el("input"); file.type = "file"; file.name = "file"; file.accept = "image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime";
+    const hint = el("small", "Add text, a photo or a video. Maximum upload size: 100 MB.");
+    const submit = el("button", "Publish post", "primary-button"); submit.type = "submit";
+    form.append(textarea, file, hint, submit);
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!textarea.value.trim() && !file.files.length) { alert("Write something or attach a photo/video."); return; }
+        const body = new FormData(); body.append("text", textarea.value.trim()); if (file.files[0]) body.append("file", file.files[0]);
+        submit.disabled = true; submit.textContent = "Publishing…";
+        try {
+            await request("/api/page-social/" + page.id + "/posts", { method: "POST", body });
+            textarea.value = ""; file.value = ""; await loadPosts(); window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (error) { alert(error.message); }
+        finally { submit.disabled = false; submit.textContent = "Publish post"; }
+    });
+    wrap.replaceChildren(form);
+}
+async function loadPosts() {
+    const data = await request("/api/page-social/" + page.id + "/posts?limit=30");
+    posts = data.posts || []; renderFeed();
+}
+function renderTabs() {
+    const tabs = document.getElementById("pageTabs");
+    [["posts","Posts"],["photos","Photos"],["videos","Videos"],["about","About"]].forEach(([value,label]) => {
+        const button = el("button", label, activeTab === value ? "page-tab selected" : "page-tab"); button.type = "button";
+        button.addEventListener("click", () => { activeTab = value; tabs.querySelectorAll("button").forEach(item => item.classList.remove("selected")); button.classList.add("selected"); renderFeed(); });
+        tabs.append(button);
+    });
+}
+async function renderPage() {
+    const response = await request("/api/pages/username/" + encodeURIComponent(username));
+    page = response.page;
+    const card = el("article", undefined, "page");
+    const cover = el("img", undefined, "cover"); cover.alt = page.name + " cover"; if (page.cover) cover.src = page.cover; else cover.hidden = true;
+    const body = el("section", undefined, "body");
+    const identity = el("div", undefined, "page-identity");
+    const avatar = el("img", undefined, "avatar"); avatar.alt = page.name + " avatar"; avatar.src = page.avatar || "/images/default.png";
+    const title = el("div"); title.append(el("h1", page.name, "name"), el("p", "@" + page.username + " · " + (page.category || "Page"), "muted"), el("p", Number(page.followersCount || 0).toLocaleString() + " followers", "muted"));
+    const follow = el("button", "Follow", "follow-button"); follow.type = "button"; follow.hidden = true;
+    identity.append(avatar, title, follow); body.append(identity);
+    const description = el("p", page.description || "", "description"); body.append(description);
+    const contact = el("div", undefined, "links");
+    if (safeUrl(page.website)) { const a = el("a", "Website"); a.href = safeUrl(page.website); a.target = "_blank"; a.rel = "noopener noreferrer"; contact.append(a); }
+    if (page.contactEmail) { const a = el("a", page.contactEmail); a.href = "mailto:" + page.contactEmail; contact.append(a); }
+    if (page.phone) { const a = el("a", page.phone); a.href = "tel:" + page.phone; contact.append(a); }
+    body.append(contact);
+    const socials = el("div", undefined, "social");
+    Object.entries(page.socialLinks || {}).forEach(([key,url]) => { if (!safeUrl(url)) return; const a = el("a", key[0].toUpperCase()+key.slice(1)); a.href = safeUrl(url); a.target="_blank"; a.rel="noopener noreferrer"; socials.append(a); });
+    body.append(socials);
+    if (page.actionButton && page.actionButton !== "none") {
+        let href = "", label = "";
+        if (page.actionButton === "visit_website" && safeUrl(page.website)) { href = safeUrl(page.website); label = "Visit website"; }
+        if (page.actionButton === "email" && page.contactEmail) { href = "mailto:" + page.contactEmail; label = "Email"; }
+        if (page.actionButton === "call" && page.phone) { href = "tel:" + page.phone; label = "Call"; }
+        if (href) { const a = el("a", label, "action"); a.href = href; body.append(a); }
+    }
+    card.append(cover, body); root.replaceChildren(card);
+    const followersNode = title.querySelectorAll(".muted")[1];
+    const accessData = token() ? await request("/api/page-social/" + page.id + "/access").catch(() => null) : null;
+    if (accessData) access = accessData;
+    if (access.isBlocked) { follow.textContent = "Unavailable"; follow.disabled = true; follow.hidden = false; }
+    else if (!access.isOwner) {
+        follow.hidden = false; follow.textContent = access.isFollowing ? "Following" : "Follow";
+        follow.classList.toggle("following", access.isFollowing);
+        follow.addEventListener("click", async () => {
+            if (!token()) { alert("Log in to follow this Page."); return; }
+            follow.disabled = true;
+            try {
+                const method = access.isFollowing ? "DELETE" : "POST";
+                await request("/api/pages/" + page.id + "/follow", { method });
+                access.isFollowing = !access.isFollowing;
+                follow.textContent = access.isFollowing ? "Following" : "Follow";
+                follow.classList.toggle("following", access.isFollowing);
+                page.followersCount = Math.max(0, Number(page.followersCount || 0) + (access.isFollowing ? 1 : -1));
+                followersNode.textContent = page.followersCount.toLocaleString() + " followers";
+            } catch (error) { alert(error.message); }
+            finally { follow.disabled = false; }
+        });
+    }
+    renderComposer(); renderTabs(); await loadPosts();
+    const targetPost = new URLSearchParams(location.search).get("post");
+    if (targetPost) { const target = posts.find(item => item.id === targetPost); if (target) { activeTab = "posts"; renderFeed(); setTimeout(() => document.querySelector(".post-card")?.scrollIntoView({ behavior: "smooth" }), 100); } }
+}
+if (!username) { root.textContent = "Page username is missing."; }
+else {
+    root.textContent = "Loading Page…";
+    try { await renderPage(); }
+    catch (error) { root.replaceChildren(el("p", error.message, "error")); }
+}
 })();
