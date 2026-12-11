@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Page = require("../models/Page");
 const PageFollow = require("../models/PageFollow");
+const PageNotificationPreference = require("../models/PageNotificationPreference");
 const PageBlock = require("../models/PageBlock");
 const PagePost = require("../models/PagePost");
 const PagePostComment = require("../models/PagePostComment");
@@ -33,6 +34,47 @@ function postPublic(post, currentUserId) {
         pinnedAt: post.pinnedAt || null
     };
 }
+
+exports.getPageNotificationPreference = async (req, res) => {
+    try {
+        const page = await activePage(req.params.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        const userId = req.user._id;
+        const [following, isBlocked] = await Promise.all([
+            PageFollow.exists({ pageId: page._id, userId }),
+            blocked(page._id, userId)
+        ]);
+        if (!following || isBlocked) return res.status(403).json({ success: false, message: "Follow this Page to manage its notifications." });
+        const preference = await PageNotificationPreference.findOne({ pageId: page._id, userId }).select("enabled").lean();
+        return res.json({ success: true, enabled: preference ? preference.enabled !== false : true });
+    } catch (error) {
+        console.error("GET PAGE NOTIFICATION PREFERENCE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page notification settings." });
+    }
+};
+
+exports.updatePageNotificationPreference = async (req, res) => {
+    try {
+        const page = await activePage(req.params.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        const userId = req.user._id;
+        const [following, isBlocked] = await Promise.all([
+            PageFollow.exists({ pageId: page._id, userId }),
+            blocked(page._id, userId)
+        ]);
+        if (!following || isBlocked) return res.status(403).json({ success: false, message: "Follow this Page to manage its notifications." });
+        if (typeof req.body.enabled !== "boolean") return res.status(400).json({ success: false, message: "Notification setting must be true or false." });
+        const preference = await PageNotificationPreference.findOneAndUpdate(
+            { pageId: page._id, userId },
+            { $set: { enabled: req.body.enabled } },
+            { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
+        );
+        return res.json({ success: true, enabled: preference.enabled });
+    } catch (error) {
+        console.error("UPDATE PAGE NOTIFICATION PREFERENCE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not update Page notification settings." });
+    }
+};
 
 exports.getPageInsights = async (req, res) => {
     try {
@@ -82,12 +124,13 @@ exports.getPageAccess = async (req, res) => {
         const page = await activePage(req.params.pageId);
         if (!page) return res.status(404).json({ success: false, message: "Page not found." });
         const userId = req.user._id;
-        const [isOwner, isFollowing, isBlocked] = await Promise.all([
+        const [isOwner, isFollowing, isBlocked, preference] = await Promise.all([
             Promise.resolve(String(page.ownerId) === String(userId)),
             PageFollow.exists({ pageId: page._id, userId }),
-            blocked(page._id, userId)
+            blocked(page._id, userId),
+            PageNotificationPreference.findOne({ pageId: page._id, userId }).select("enabled").lean()
         ]);
-        return res.json({ success: true, isOwner, isFollowing: Boolean(isFollowing), isBlocked: Boolean(isBlocked) });
+        return res.json({ success: true, isOwner, isFollowing: Boolean(isFollowing), isBlocked: Boolean(isBlocked), pageNotificationsEnabled: preference ? preference.enabled !== false : true });
     } catch (error) {
         console.error("PAGE ACCESS ERROR:", error);
         return res.status(500).json({ success: false, message: "Could not load Page access." });
@@ -158,8 +201,10 @@ exports.createPagePost = async (req, res) => {
             if (followerIds.length) {
                 const blocks = await PageBlock.find({ pageId: page._id, userId: { $in: followerIds }, isActive: true }).select("userId").lean();
                 const blockedIds = new Set(blocks.map(item => String(item.userId)));
+                const optedOut = await PageNotificationPreference.find({ pageId: page._id, userId: { $in: followerIds }, enabled: false }).select("userId").lean();
+                const optedOutIds = new Set(optedOut.map(item => String(item.userId)));
                 const recipients = await User.find({
-                    _id: { $in: followerIds.filter(id => !blockedIds.has(id)) },
+                    _id: { $in: followerIds.filter(id => !blockedIds.has(id) && !optedOutIds.has(id)) },
                     isSuspended: { $ne: true }, deletionScheduledFor: null, notificationsEnabled: { $ne: false }
                 }).select("_id username");
                 if (recipients.length) {

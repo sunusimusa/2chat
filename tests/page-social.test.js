@@ -9,6 +9,16 @@ function response() {
     return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }
 
+test("Page notification preferences default to enabled", () => {
+    const Preference = require("../models/PageNotificationPreference");
+    const preference = new Preference({
+        pageId: new mongoose.Types.ObjectId(),
+        userId: new mongoose.Types.ObjectId()
+    });
+    assert.equal(preference.enabled, true);
+    assert.equal(preference.validateSync(), undefined);
+});
+
 test("PagePost validates media type and starts with real zeroed counters", () => {
     const post = new PagePost({
         pageId: new mongoose.Types.ObjectId(),
@@ -40,6 +50,17 @@ test("Page insights rejects invalid Page IDs before database access", async () =
         user: { _id: new mongoose.Types.ObjectId() }
     }, res);
     assert.equal(res.statusCode, 400);
+    assert.equal(res.body.success, false);
+});
+
+test("Page notification preference rejects invalid enabled values", async () => {
+    const res = response();
+    await controller.updatePageNotificationPreference({
+        params: { pageId: "invalid-id" },
+        user: { _id: new mongoose.Types.ObjectId() },
+        body: { enabled: "false" }
+    }, res);
+    assert.equal(res.statusCode, 404);
     assert.equal(res.body.success, false);
 });
 
@@ -88,15 +109,19 @@ test("Page access reports owner and follow state without exposing owner identity
     const originalPage = Page.findOne;
     const originalFollow = require("../models/PageFollow").exists;
     const originalBlock = require("../models/PageBlock").exists;
+    const Preference = require("../models/PageNotificationPreference");
+    const originalPreferenceFindOne = Preference.findOne;
     const ownerId = new mongoose.Types.ObjectId();
     const pageId = new mongoose.Types.ObjectId();
     Page.findOne = async () => ({ _id: pageId, ownerId, pageStatus: "active" });
     require("../models/PageFollow").exists = async () => true;
     require("../models/PageBlock").exists = async () => false;
+    Preference.findOne = () => ({ select: () => ({ lean: async () => null }) });
     t.after(() => {
         Page.findOne = originalPage;
         require("../models/PageFollow").exists = originalFollow;
         require("../models/PageBlock").exists = originalBlock;
+        Preference.findOne = originalPreferenceFindOne;
     });
     const res = response();
     await controller.getPageAccess({ params: { pageId: String(pageId) }, user: { _id: ownerId } }, res);
