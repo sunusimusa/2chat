@@ -4018,7 +4018,11 @@ body [aria-disabled="true"] {
 .home-recommended-card img{width:48px;height:48px;border-radius:50%;object-fit:cover}
 .home-recommended-card strong{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-recommended-card small{font-size:10px;opacity:.65}
-.home-recommended-card .home-follow-btn{align-self:stretch;justify-content:center}
+.home-recommended-card .home-follow-btn{align-self:stretch;justify-content:center;min-height:42px;padding:10px 14px;border:1px solid #1877f2;border-radius:10px;background:#1877f2;color:#fff;font-size:14px;font-weight:800;box-shadow:0 3px 9px rgba(24,119,242,.22);transition:background .18s ease,transform .18s ease}
+.home-recommended-card .home-follow-btn:hover{background:#1264d8;border-color:#1264d8}
+.home-recommended-card .home-follow-btn:active{transform:scale(.98)}
+.home-recommended-card .home-follow-btn.is-following{background:#eaf2ff;border-color:#cfe0fb;color:#2166c5;box-shadow:none}
+.home-recommended-card .home-follow-btn:disabled{opacity:.6;cursor:wait}
 .home-page-name-link{color:inherit;text-decoration:none}
 .home-page-post .post-user h4{display:flex;align-items:center;gap:4px}
 .home-page-comments{padding:10px 12px;border-top:1px solid rgba(127,127,127,.15)}
