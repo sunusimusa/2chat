@@ -2013,6 +2013,9 @@ async function loadStatusBar() {
 
         const avatar = safe(user.avatar || "/images/default.png");
         const ownRing = ownStatus ? "has-status" : "no-status";
+        const ownVerifiedMark = ownStatus && ownStatus.verifiedBadgeActive === true
+            ? '<span class="home-status-verified-mark" title="Verified account" aria-label="Verified account"><i class="fa-solid fa-check"></i></span>'
+            : "";
 
         box.innerHTML = `
             <div class="home-status-heading">
@@ -2024,6 +2027,7 @@ async function loadStatusBar() {
                 <button type="button" class="home-status-item home-my-status" onclick="pickHomeStatus()">
                     <span class="home-status-avatar ${ownRing}">
                         <img src="${avatar}" alt="Your profile">
+                        ${ownVerifiedMark}
                         <span class="home-status-add"><i class="fa-solid fa-plus"></i></span>
                     </span>
                     <span class="home-status-name">My Status</span>
@@ -2033,8 +2037,9 @@ async function loadStatusBar() {
                     <button type="button" class="home-status-item" onclick="openHomeStatus('${safe(status._id)}')">
                         <span class="home-status-avatar has-status">
                             <img src="${safe(status.avatar || "/images/default.png")}" alt="">
+                            ${status.verifiedBadgeActive === true ? '<span class="home-status-verified-mark" title="Verified account" aria-label="Verified account"><i class="fa-solid fa-check"></i></span>' : ""}
                         </span>
-                        <span class="home-status-name">${safe(status.username)}</span>
+                        <span class="home-status-name">${safe(status.username)}${status.verifiedBadgeActive === true ? ' <i class="fa-solid fa-circle-check verified-inline-mark" aria-label="Verified account"></i>' : ""}</span>
                         <span class="home-status-caption">View status</span>
                     </button>
                 `).join("")}
