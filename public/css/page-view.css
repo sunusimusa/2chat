@@ -133,3 +133,10 @@ main{width:min(760px,100%);margin:14px auto;padding:0 14px}
 .page-notification-button{display:inline-flex;align-items:center;justify-content:center;margin:12px 0 2px;padding:10px 14px;border:1px solid #cfe0f5;border-radius:12px;background:#eef6ff;color:#245f9e;font-size:13px;font-weight:700;cursor:pointer}
 .page-notification-button.notifications-off{background:#f2f4f7;border-color:#e4e7ec;color:#667085}
 .page-notification-button:disabled{opacity:.55}
+
+
+/* Page verification is independent from the owner account badge. */
+.page-name-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.page-name-line .name{margin:6px 0}
+.page-verified-mark{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:#1877f2;color:#fff;font-size:14px;font-weight:900;line-height:1}
+.page-owner-verified-note{margin:2px 0 0;color:#667085;font-size:12px;font-weight:600}
