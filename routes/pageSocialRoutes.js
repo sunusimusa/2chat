@@ -10,6 +10,8 @@ const commentLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 60, standard
 
 router.get("/:pageId/access", protect, controller.getPageAccess);
 router.get("/:pageId/insights", protect, controller.getPageInsights);
+router.get("/:pageId/notification-preference", protect, controller.getPageNotificationPreference);
+router.put("/:pageId/notification-preference", protect, controller.updatePageNotificationPreference);
 router.get("/:pageId/posts", optionalAuth, controller.listPagePosts);
 router.post("/:pageId/posts", protect, postLimiter, upload.single("file"), controller.createPagePost);
 router.delete("/posts/:postId", protect, controller.deletePagePost);
