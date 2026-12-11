@@ -3,6 +3,8 @@ const { rateLimit } = require("express-rate-limit");
 const protect = require("../middleware/auth");
 const adminAuth = require("../middleware/adminAuth");
 const controller = require("../controllers/pageController");
+const discoveryController = require("../controllers/pageDiscoveryController");
+const optionalAuth = require("../middleware/optionalAuth");
 const { profileUpload, validateProfileImage } = require("../middleware/profileUpload");
 
 const createLimiter = rateLimit({
@@ -30,7 +32,7 @@ const reportLimiter = rateLimit({
 router.post("/", protect, createLimiter, controller.createPage);
 router.post("/:pageId/media/:field", protect, profileUpload.single("image"), validateProfileImage, controller.uploadPageImage);
 router.get("/mine", protect, controller.listMyPages);
-router.get("/discover", require("../middleware/optionalAuth"), controller.discoverPages);
+router.get("/discover", optionalAuth, discoveryController.discoverPages);
 router.get("/username/:username", controller.getPage);
 router.patch("/:pageId", protect, controller.updatePage);
 router.delete("/:pageId", protect, controller.deletePage);
