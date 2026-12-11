@@ -63,7 +63,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         if (data.containsKey("title")) title = data.get("title");
         if (data.containsKey("body")) body = data.get("body");
 
-        showNotification(title, body);
+        showNotification(title, body, data);
     }
 
     private void createChannel(NotificationManager manager, String channelId, String name, int importance) {
@@ -95,6 +95,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         intent.putExtra("twochat_incoming_caller", caller);
         intent.putExtra("twochat_incoming_call_id", callId);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if ("page_post".equals(data.get("type"))) {
+            intent.putExtra("twochat_page_username", data.get("pageUsername"));
+            intent.putExtra("twochat_page_post_id", data.get("pagePostId"));
+        }
 
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 this,
@@ -126,7 +130,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         manager.notify(callId.hashCode(), notification);
     }
 
-    private void showNotification(String title, String body) {
+    private void showNotification(String title, String body, java.util.Map<String, String> data) {
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
 
