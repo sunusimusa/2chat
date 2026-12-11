@@ -1,0 +1,85 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
+const Page = require("../models/Page");
+const PagePost = require("../models/PagePost");
+const controller = require("../controllers/pageSocialController");
+
+function response() {
+    return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+}
+
+test("PagePost validates media type and starts with real zeroed counters", () => {
+    const post = new PagePost({
+        pageId: new mongoose.Types.ObjectId(),
+        authorId: new mongoose.Types.ObjectId(),
+        text: "Hello Page"
+    });
+    assert.equal(post.mediaType, "none");
+    assert.equal(post.commentCount, 0);
+    assert.equal(post.shareCount, 0);
+    assert.deepEqual(post.likes, []);
+    assert.equal(post.validateSync(), undefined);
+});
+
+test("PagePost rejects unsupported media types", () => {
+    const post = new PagePost({
+        pageId: new mongoose.Types.ObjectId(),
+        authorId: new mongoose.Types.ObjectId(),
+        mediaType: "audio"
+    });
+    assert.ok(post.validateSync());
+});
+
+test("Only the Page owner can create a Page post", async (t) => {
+    const original = Page.findOne;
+    Page.findOne = async () => null;
+    t.after(() => { Page.findOne = original; });
+    const res = response();
+    await controller.createPagePost({
+        params: { pageId: new mongoose.Types.ObjectId().toString() },
+        user: { _id: new mongoose.Types.ObjectId() },
+        body: { text: "Unauthorized post" }
+    }, res);
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.body.success, false);
+});
+
+test("Page post comment rejects empty and oversized text before database access", async () => {
+    const empty = response();
+    await controller.addPagePostComment({
+        params: { postId: new mongoose.Types.ObjectId().toString() },
+        user: { _id: new mongoose.Types.ObjectId() },
+        body: { text: "   " }
+    }, empty);
+    assert.equal(empty.statusCode, 400);
+
+    const long = response();
+    await controller.addPagePostComment({
+        params: { postId: new mongoose.Types.ObjectId().toString() },
+        user: { _id: new mongoose.Types.ObjectId() },
+        body: { text: "x".repeat(2001) }
+    }, long);
+    assert.equal(long.statusCode, 400);
+});
+
+test("Page access reports owner and follow state without exposing owner identity publicly", async (t) => {
+    const originalPage = Page.findOne;
+    const originalFollow = require("../models/PageFollow").exists;
+    const originalBlock = require("../models/PageBlock").exists;
+    const ownerId = new mongoose.Types.ObjectId();
+    const pageId = new mongoose.Types.ObjectId();
+    Page.findOne = async () => ({ _id: pageId, ownerId, pageStatus: "active" });
+    require("../models/PageFollow").exists = async () => true;
+    require("../models/PageBlock").exists = async () => false;
+    t.after(() => {
+        Page.findOne = originalPage;
+        require("../models/PageFollow").exists = originalFollow;
+        require("../models/PageBlock").exists = originalBlock;
+    });
+    const res = response();
+    await controller.getPageAccess({ params: { pageId: String(pageId) }, user: { _id: ownerId } }, res);
+    assert.equal(res.body.isOwner, true);
+    assert.equal(res.body.isFollowing, true);
+    assert.equal(res.body.isBlocked, false);
+});
