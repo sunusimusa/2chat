@@ -29,7 +29,7 @@ exports.discoverPages = async (req, res) => {
 
         const [pages, total] = await Promise.all([
             Page.find(filter)
-                .select("name username category description avatar cover followersCount verificationStatus createdAt")
+                .select("name username category description avatar cover followersCount verificationStatus verificationExpiresAt pageStatus createdAt")
                 .sort({ followersCount: -1, createdAt: -1, _id: -1 })
                 .skip((pageNumber - 1) * limit)
                 .limit(limit)
@@ -58,6 +58,7 @@ exports.discoverPages = async (req, res) => {
                 cover: item.cover || "",
                 followersCount: Number(item.followersCount || 0),
                 verificationStatus: item.verificationStatus,
+                pageVerified: item.verificationStatus === "approved" && item.pageStatus === "active" && (!item.verificationExpiresAt || new Date(item.verificationExpiresAt) > new Date()),
                 isFollowing: followingIds.has(String(item._id))
             })),
             pagination: {
