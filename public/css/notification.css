@@ -116,3 +116,22 @@ line-height:20px;
 font-weight:bold;
 
 }
+
+/* Page notification cards and accessible button reset */
+.notification{
+display:block;
+width:calc(100% - 20px);
+border:0;
+text-align:left;
+font:inherit;
+color:#202b3c;
+}
+.notifications-empty{
+text-align:center;
+margin:50px 16px;
+color:#667085;
+}
+.notification:focus-visible{
+outline:3px solid rgba(24,119,242,.35);
+outline-offset:2px;
+}
