@@ -1533,6 +1533,24 @@ async function loadPosts() {
             return;
         }
 
+        // Load approved Shorts for Facebook-style in-feed Reels shelves.
+        // This request is optional: Home posts must still render if Shorts are unavailable.
+        let homeReels = [];
+        try {
+            const token = localStorage.getItem("token");
+            const reelsResponse = await fetch("/api/shorts/foryou", {
+                headers: token ? { "Authorization": "Bearer " + token } : {}
+            });
+            const reelsData = await reelsResponse.json();
+            if (reelsResponse.ok && reelsData.success && Array.isArray(reelsData.videos)) {
+                homeReels = reelsData.videos
+                    .filter(item => item && item.moderationStatus === "approved" && item.video)
+                    .slice(0, 24);
+            }
+        } catch (reelsError) {
+            console.warn("HOME IN-FEED REELS LOAD ERROR:", reelsError);
+        }
+
         // Safely escape user-generated text
         const escapeHTML = (value) => {
 
@@ -2013,6 +2031,72 @@ async function loadPosts() {
         ).filter(item => item.style.display === "flex").map(item => item.id);
 
         feed.innerHTML = html;
+
+        // Insert a horizontal, swipeable Reels shelf after every six feed posts.
+        // Native page scrolling remains vertical; each shelf scrolls horizontally.
+        if (homeReels.length) {
+            const postCards = Array.from(feed.querySelectorAll(":scope > .post-card"));
+            const shelfPositions = [5, 11, 17, 23];
+            shelfPositions.forEach((position, shelfIndex) => {
+                if (postCards.length <= position) return;
+                const batch = homeReels.slice(shelfIndex * 4, shelfIndex * 4 + 6);
+                if (!batch.length) return;
+
+                const shelf = document.createElement("section");
+                shelf.className = "home-reels-shelf";
+                shelf.setAttribute("aria-label", "Reels");
+                const heading = document.createElement("div");
+                heading.className = "home-reels-heading";
+                heading.innerHTML = '<div><strong><i class="fa-solid fa-clapperboard" aria-hidden="true"></i> Reels</strong><span>Swipe to see more</span></div><a href="/shorts.html">See all</a>';
+                const rail = document.createElement("div");
+                rail.className = "home-reels-rail";
+                rail.setAttribute("role", "region");
+                rail.setAttribute("aria-label", "Swipeable Reels");
+                batch.forEach(short => {
+                    const card = document.createElement("article");
+                    card.className = "home-reel-card";
+                    const video = document.createElement("video");
+                    video.className = "home-reel-video";
+                    video.src = short.video;
+                    video.muted = true;
+                    video.loop = true;
+                    video.playsInline = true;
+                    video.preload = "metadata";
+                    video.setAttribute("aria-label", "Short video by " + (short.username || "creator"));
+                    const overlay = document.createElement("div");
+                    overlay.className = "home-reel-overlay";
+                    const creator = document.createElement("strong");
+                    creator.textContent = "@" + (short.username || "creator");
+                    const caption = document.createElement("span");
+                    caption.textContent = short.caption || "Watch this Short";
+                    overlay.append(creator, caption);
+                    const open = document.createElement("a");
+                    open.className = "home-reel-open";
+                    open.href = "/shorts.html?video=" + encodeURIComponent(String(short._id || ""));
+                    open.setAttribute("aria-label", "Open this Short");
+                    open.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i>';
+                    card.append(video, overlay, open);
+                    rail.append(card);
+                });
+                shelf.append(heading, rail);
+                postCards[position].after(shelf);
+            });
+
+            // Play only Reel cards currently visible; pause them as they leave view.
+            if ("IntersectionObserver" in window) {
+                const reelObserver = new IntersectionObserver(entries => {
+                    entries.forEach(entry => {
+                        const video = entry.target;
+                        if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+                            video.play().catch(() => {});
+                        } else {
+                            video.pause();
+                        }
+                    });
+                }, { threshold: [0, 0.65, 1] });
+                feed.querySelectorAll(".home-reel-video").forEach(video => reelObserver.observe(video));
+            }
+        }
 
         openCommentBoxes.forEach(id => {
             const item = document.getElementById(id);
