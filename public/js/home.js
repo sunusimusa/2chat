@@ -1551,6 +1551,21 @@ async function loadPosts() {
             console.warn("HOME IN-FEED REELS LOAD ERROR:", reelsError);
         }
 
+        // Load Pages for in-feed discovery shelves. This is optional and must
+        // never prevent personal or Page posts from rendering.
+        let homeDiscoveryPages = [];
+        try {
+            const pagesResponse = await fetch("/api/pages/discover?limit=12", {
+                headers: getAuthHeaders()
+            });
+            const pagesData = await pagesResponse.json();
+            if (pagesResponse.ok && pagesData.success && Array.isArray(pagesData.pages)) {
+                homeDiscoveryPages = pagesData.pages.filter(page => page && page.id && page.username).slice(0, 12);
+            }
+        } catch (pagesError) {
+            console.warn("HOME IN-FEED PAGE DISCOVERY ERROR:", pagesError);
+        }
+
         // Safely escape user-generated text
         const escapeHTML = (value) => {
 
@@ -2031,6 +2046,71 @@ async function loadPosts() {
         ).filter(item => item.style.display === "flex").map(item => item.id);
 
         feed.innerHTML = html;
+
+        // Insert swipeable Page discovery shelves throughout the Home feed.
+        // Keep them separate from Reels and preserve normal vertical page scrolling.
+        if (homeDiscoveryPages.length) {
+            const feedPosts = Array.from(feed.querySelectorAll(":scope > .post-card, :scope > .home-page-post"));
+            [9, 19, 29].forEach((position, shelfIndex) => {
+                if (feedPosts.length <= position) return;
+                const batch = homeDiscoveryPages.slice(shelfIndex * 4, shelfIndex * 4 + 6);
+                if (!batch.length) return;
+
+                const shelf = document.createElement("section");
+                shelf.className = "home-pages-shelf";
+                shelf.setAttribute("aria-label", "Recommended Pages");
+                const heading = document.createElement("div");
+                heading.className = "home-pages-shelf-heading";
+                heading.innerHTML = '<div><strong><i class="fa-solid fa-flag" aria-hidden="true"></i> Pages to Follow</strong><span>Swipe to discover Pages</span></div><a href="/pages/discover.html">Explore all</a>';
+                const rail = document.createElement("div");
+                rail.className = "home-pages-shelf-rail";
+                rail.setAttribute("role", "region");
+                rail.setAttribute("aria-label", "Swipeable recommended Pages");
+
+                batch.forEach(page => {
+                    const card = document.createElement("article");
+                    card.className = "home-page-shelf-card";
+                    const link = document.createElement("a");
+                    link.className = "home-page-shelf-link";
+                    link.href = "/pages/view.html?username=" + encodeURIComponent(page.username);
+                    const avatar = document.createElement("img");
+                    avatar.src = page.avatar || "/images/default.png";
+                    avatar.alt = "";
+                    avatar.loading = "lazy";
+                    const nameRow = document.createElement("span");
+                    nameRow.className = "home-page-shelf-name";
+                    const name = document.createElement("strong");
+                    name.textContent = page.name || "2Chat Page";
+                    nameRow.append(name);
+                    if (page.pageVerified === true) {
+                        const badge = document.createElement("span");
+                        badge.className = "home-page-verified-badge";
+                        badge.textContent = "✓";
+                        badge.title = "Verified Page";
+                        badge.setAttribute("aria-label", "Verified Page");
+                        nameRow.append(badge);
+                    }
+                    const handle = document.createElement("small");
+                    handle.textContent = "@" + page.username;
+                    link.append(avatar, nameRow, handle);
+
+                    const follow = document.createElement("button");
+                    follow.type = "button";
+                    follow.className = "home-follow-btn home-page-shelf-follow" + (page.isFollowing ? " is-following" : "");
+                    follow.dataset.pageId = page.id;
+                    follow.dataset.following = page.isFollowing ? "true" : "false";
+                    follow.innerHTML = page.isFollowing
+                        ? '<i class="fa-solid fa-check" aria-hidden="true"></i><span>Following</span>'
+                        : '<i class="fa-solid fa-plus" aria-hidden="true"></i><span>Follow</span>';
+                    follow.addEventListener("click", () => toggleHomePageFollow(follow));
+                    card.append(link, follow);
+                    rail.append(card);
+                });
+
+                shelf.append(heading, rail);
+                feedPosts[position].after(shelf);
+            });
+        }
 
         // Insert a horizontal, swipeable Reels shelf after every six feed posts.
         // Native page scrolling remains vertical; each shelf scrolls horizontally.
