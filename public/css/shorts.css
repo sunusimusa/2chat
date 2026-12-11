@@ -1462,3 +1462,4 @@ body {
 
 .short-avatar-wrap{position:relative;display:inline-flex;flex:0 0 44px;width:44px;height:44px}
 .short-avatar-wrap .verified-avatar-mark{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:#1877f2;color:#fff;font-size:9px;z-index:4;pointer-events:none}
+.short-avatar-wrap .verified-avatar-mark[hidden]{display:none!important}
