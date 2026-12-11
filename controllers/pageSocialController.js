@@ -137,6 +137,63 @@ exports.getPageAccess = async (req, res) => {
     }
 };
 
+exports.listPublicPageFeed = async (req, res) => {
+    try {
+        const pageNumber = Math.max(1, Math.min(Number.parseInt(req.query.page, 10) || 1, 100000));
+        const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 12, 30));
+        const userId = req.user?._id || null;
+        const pipeline = [
+            { $match: { status: "published" } },
+            { $sort: { createdAt: -1, _id: -1 } },
+            { $lookup: { from: "pages", localField: "pageId", foreignField: "_id", as: "page" } },
+            { $unwind: "$page" },
+            { $match: { "page.pageStatus": "active" } },
+            { $facet: {
+                items: [
+                    { $skip: (pageNumber - 1) * limit },
+                    { $limit: limit },
+                    { $project: {
+                        _id: 1, pageId: 1, text: 1, mediaUrl: 1, mediaType: 1,
+                        commentCount: 1, shareCount: 1, createdAt: 1, pinnedAt: 1,
+                        likesCount: { $size: { $ifNull: ["$likes", []] } },
+                        likedByMe: userId ? { $in: [userId, { $ifNull: ["$likes", []] }] } : { $literal: false },
+                        pageName: "$page.name", pageUsername: "$page.username",
+                        pageAvatar: "$page.avatar", pageVerified: {
+                            $and: [
+                                { $eq: ["$page.verificationStatus", "approved"] },
+                                { $eq: ["$page.pageStatus", "active"] },
+                                { $or: [
+                                    { $eq: [{ $ifNull: ["$page.verificationExpiresAt", null] }, null] },
+                                    { $gt: ["$page.verificationExpiresAt", new Date()] }
+                                ] }
+                            ]
+                        }
+                    } }
+                ],
+                total: [{ $count: "count" }]
+            } }
+        ];
+        const [result] = await PagePost.aggregate(pipeline);
+        const items = result?.items || [];
+        const total = result?.total?.[0]?.count || 0;
+        return res.json({
+            success: true,
+            posts: items.map(post => ({
+                id: String(post._id), pageId: String(post.pageId),
+                text: post.text || "", mediaUrl: post.mediaUrl || "", mediaType: post.mediaType || "none",
+                likesCount: Number(post.likesCount || 0), likedByMe: Boolean(post.likedByMe),
+                commentCount: Number(post.commentCount || 0), shareCount: Number(post.shareCount || 0),
+                createdAt: post.createdAt, pinnedAt: post.pinnedAt || null,
+                page: { name: post.pageName, username: post.pageUsername, avatar: post.pageAvatar || "", verifiedBadgeActive: Boolean(post.pageVerified) }
+            })),
+            pagination: { page: pageNumber, limit, total, pages: Math.ceil(total / limit) }
+        });
+    } catch (error) {
+        console.error("PUBLIC PAGE FEED ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page posts." });
+    }
+};
+
 exports.listPagePosts = async (req, res) => {
     try {
         const page = await activePage(req.params.pageId);
