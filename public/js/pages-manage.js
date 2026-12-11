@@ -5,6 +5,17 @@ const createButton=document.getElementById("createPageBtn"),createWrap=document.
 let maxPages=5;
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function token(){return localStorage.getItem("token")||"";}
+function pageShareUrl(username){return location.origin+"/page/"+encodeURIComponent(username);}
+async function copyPageUrl(url,button){
+ try{
+  if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);
+  else{
+   const field=el("textarea");field.value=url;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();
+   const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Copy unavailable");
+  }
+  button.textContent="Link copied!";setTimeout(()=>{button.textContent="Copy Page link";},2200);
+ }catch(_){notice.textContent="Copy this Page link: "+url;}
+}
 async function api(url,options={}){
  const t=token();if(!t){location.replace("/login.html");throw new Error("Please log in to manage your Pages.");}
  const headers=new Headers(options.headers||{});headers.set("Authorization","Bearer "+t);
@@ -107,9 +118,17 @@ function addOwnerStudio(card,page){
  const edit=el("button","Edit Page","secondary-button");edit.type="button";
  const followers=el("button","View followers ("+Number(page.followersCount||0)+")","secondary-button");followers.type="button";
  const blocked=el("button","Blocked users","secondary-button");blocked.type="button";
- const preview=el("a","Public Page preview","studio-link");preview.href="/pages/view.html?username="+encodeURIComponent(page.username);preview.target="_blank";preview.rel="noopener";
+ const preview=el("a","Public Page preview","studio-link");preview.href="/page/"+encodeURIComponent(page.username);preview.target="_blank";preview.rel="noopener";
+ const copyLink=el("button","Copy Page link","secondary-button");copyLink.type="button";
+ const shareLink=el("button","Share Page","secondary-button");shareLink.type="button";
+ const pageUrl=pageShareUrl(page.username);
+ copyLink.addEventListener("click",()=>copyPageUrl(pageUrl,copyLink));
+ shareLink.addEventListener("click",async()=>{
+  if(navigator.share){try{await navigator.share({title:page.name+" on 2Chat",text:"Visit "+page.name+" on 2Chat",url:pageUrl});}catch(error){if(error.name!=="AbortError")notice.textContent="Could not share this Page.";}}
+  else copyPageUrl(pageUrl,shareLink);
+ });
  const remove=el("button","Delete Page","danger-button");remove.type="button";
- tools.append(insights,edit,followers,blocked,preview,remove);card.append(tools);
+ tools.append(insights,edit,followers,blocked,preview,copyLink,shareLink,remove);card.append(tools);
  edit.addEventListener("click",()=>{
   const old=card.querySelector(".studio-editor");if(old){old.remove();edit.textContent="Edit Page";return;}
   edit.textContent="Close editor";
