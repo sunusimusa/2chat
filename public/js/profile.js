@@ -112,7 +112,6 @@ async function loadProfile() {
         const monetizationBtn = get("monetizationBtn");
 
         const saveProfileBtn = get("saveProfileBtn");
-        const uploadAvatarBtn = get("uploadAvatarBtn");
 
         const coverBtn = document.querySelector(".cover-btn");
         const avatarBtn = document.querySelector(".avatar-btn");
@@ -155,7 +154,6 @@ async function loadProfile() {
             if (creatorStudioBtn) creatorStudioBtn.style.display = "flex";
 
             if (saveProfileBtn) saveProfileBtn.style.display = "block";
-            if (uploadAvatarBtn) uploadAvatarBtn.style.display = "block";
 
             // Fill edit fields
             if (newUsername) {
