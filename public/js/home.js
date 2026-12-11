@@ -131,6 +131,8 @@ if (createPostAvatar && user) {
                 }
             }
         }
+        // Re-render the status strip now that the authenticated badge state is known.
+        if (typeof loadStatusBar === "function") await loadStatusBar();
     } catch (error) {
         console.error("HOME PERSONAL VERIFICATION LOAD ERROR:", error);
     }
