@@ -9,6 +9,7 @@ const postLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHea
 const commentLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
 
 router.get("/:pageId/access", protect, controller.getPageAccess);
+router.get("/:pageId/insights", protect, controller.getPageInsights);
 router.get("/:pageId/posts", optionalAuth, controller.listPagePosts);
 router.post("/:pageId/posts", protect, postLimiter, upload.single("file"), controller.createPagePost);
 router.delete("/posts/:postId", protect, controller.deletePagePost);
