@@ -246,6 +246,86 @@ async function renderPage() {
     const socials = el("div", undefined, "social");
     Object.entries(page.socialLinks || {}).forEach(([key,url]) => { if (!safeUrl(url)) return; const a = el("a", key[0].toUpperCase()+key.slice(1)); a.href = safeUrl(url); a.target="_blank"; a.rel="noopener noreferrer"; socials.append(a); });
     body.append(socials);
+
+    // Give signed-in visitors a clear way to report a Page that violates community rules.
+    if (token()) {
+        const reportArea = el("section", undefined, "page-report-area");
+        const reportToggle = el("button", "Report Page", "page-report-toggle");
+        reportToggle.type = "button";
+        reportToggle.addEventListener("click", () => {
+            if (access.isOwner) return;
+            reportForm.hidden = !reportForm.hidden;
+            reportToggle.setAttribute("aria-expanded", String(!reportForm.hidden));
+        });
+        const reportForm = el("form", undefined, "page-report-form");
+        reportForm.hidden = true;
+        const reportTitle = el("strong", "Tell us what is wrong");
+        const reportHint = el("p", "Reports are reviewed by the 2Chat moderation team. False or abusive reports may be restricted.");
+        const reasonLabel = el("label", "Reason for report");
+        const reason = el("select");
+        reason.required = true;
+        reason.append(new Option("Choose a reason", ""));
+        [
+            ["impersonation", "Impersonation"],
+            ["scam_fraud", "Scam or fraud"],
+            ["harassment", "Harassment or bullying"],
+            ["hate_speech", "Hate speech"],
+            ["spam", "Spam"],
+            ["sexual_content", "Sexual content"],
+            ["violence_threats", "Violence or threats"],
+            ["child_safety", "Child safety concern"],
+            ["copyright_trademark", "Copyright or trademark"],
+            ["other", "Other"]
+        ].forEach(([value, label]) => reason.add(new Option(label, value)));
+        const detailLabel = el("label", "Additional details (required for impersonation, child safety and copyright reports)");
+        const detail = el("textarea");
+        detail.maxLength = 2000;
+        detail.rows = 4;
+        detail.placeholder = "Explain the issue clearly. Do not include passwords or private information.";
+        const reportStatus = el("p", "", "page-report-status");
+        reportStatus.setAttribute("role", "status");
+        reportStatus.setAttribute("aria-live", "polite");
+        const submit = el("button", "Submit report", "primary-button");
+        submit.type = "submit";
+        const cancel = el("button", "Cancel", "page-report-cancel");
+        cancel.type = "button";
+        cancel.addEventListener("click", () => {
+            reportForm.hidden = true;
+            reportToggle.setAttribute("aria-expanded", "false");
+            reportStatus.textContent = "";
+        });
+        reasonLabel.append(reason);
+        detailLabel.append(detail);
+        reportForm.append(reportTitle, reportHint, reasonLabel, detailLabel, reportStatus, submit, cancel);
+        reportForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (!reason.value) { reportStatus.textContent = "Choose a reason first."; return; }
+            if (["impersonation", "child_safety", "copyright_trademark"].includes(reason.value) && detail.value.trim().length < 10) {
+                reportStatus.textContent = "Please provide at least 10 characters of detail for this report.";
+                detail.focus();
+                return;
+            }
+            submit.disabled = true;
+            reportStatus.textContent = "Submitting report…";
+            try {
+                await request("/api/pages/" + encodeURIComponent(page.id) + "/report", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ reason: reason.value, description: detail.value.trim() })
+                });
+                reportStatus.textContent = "Thank you. Your report has been submitted for review.";
+                submit.hidden = true;
+                cancel.textContent = "Close";
+            } catch (error) {
+                reportStatus.textContent = error.message;
+            } finally {
+                submit.disabled = false;
+            }
+        });
+        reportArea.append(reportToggle, reportForm);
+        body.append(reportArea);
+    }
+
     if (page.actionButton && page.actionButton !== "none") {
         let href = "", label = "";
         if (page.actionButton === "visit_website" && safeUrl(page.website)) { href = safeUrl(page.website); label = "Visit website"; }
