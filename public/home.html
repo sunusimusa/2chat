@@ -13,7 +13,7 @@ content="width=device-width, initial-scale=1.0">
 
 <link
 rel="stylesheet"
-href="/css/home.css?v=personal-verified-all-avatars-v2">
+href="/css/home.css?v=home-owned-page-preview-v1">
 
 <link
 rel="stylesheet"
@@ -153,6 +153,15 @@ id="notificationCount">
         <a href="/shorts.html"><i class="fa-solid fa-clapperboard"></i><span>Shorts</span></a>
         <a href="/goals.html"><i class="fa-solid fa-bullseye"></i><span>Goals</span></a>
     </div>
+</section>
+
+<!-- Compact preview of Pages owned by the signed-in user -->
+<section id="homeOwnedPages" class="home-owned-pages" aria-label="Your Pages" hidden>
+    <div class="home-owned-pages-heading">
+        <div><strong>Your Pages</strong><span>Quick access to your public Pages</span></div>
+        <a href="/pages/manage.html">Manage</a>
+    </div>
+    <div id="homeOwnedPagesList" class="home-owned-pages-list"></div>
 </section>
 
 
@@ -621,7 +630,7 @@ href="/profile.html">
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/call.js"></script>
 <script src="/js/fcm.js"></script>
-<script src="/js/home.js?v=follow-verified-1"></script>
+<script src="/js/home.js?v=home-owned-page-preview-v1"></script>
 
 </body>
 
