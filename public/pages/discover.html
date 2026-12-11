@@ -13,14 +13,19 @@
 <main class="wrap">
 <section class="hero"><span class="eyebrow">DISCOVER YOUR COMMUNITY</span><h2>Find Pages worth following.</h2><p>Explore businesses, creators, communities and more across 2Chat.</p>
 <label class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="pageSearch" type="search" maxlength="80" placeholder="Search Pages, topics or usernames…" autocomplete="off"><button id="clearSearch" type="button" aria-label="Clear search" hidden>×</button></label></section>
+<nav class="directory-tabs" aria-label="Explore content">
+<button type="button" class="active" data-view="pages">Pages</button>
+<button type="button" data-view="posts">Page posts &amp; videos</button>
+</nav>
 <nav class="categories" id="categories" aria-label="Page categories">
 <button class="active" data-category="All" type="button">For you</button><button data-category="Business" type="button">Business</button><button data-category="Education" type="button">Education</button><button data-category="Entertainment" type="button">Entertainment</button><button data-category="Community" type="button">Community</button><button data-category="Creator" type="button">Creators</button>
 </nav>
 <div class="section-heading"><div><h2 id="resultsTitle">Popular Pages</h2><p id="resultsMeta">Discover active Pages on 2Chat</p></div><span class="sort-note"><i class="fa-solid fa-arrow-trend-up"></i> Popular</span></div>
 <p id="status" role="status" aria-live="polite">Loading Pages…</p>
 <section id="pageGrid" class="page-grid" aria-live="polite"></section>
-<button id="loadMore" class="load-more" type="button" hidden>Load more Pages</button>
+<section id="pagePostFeed" class="page-post-feed" aria-live="polite" hidden></section>
+<button id="loadMore" class="load-more" type="button" hidden>Load more</button>
 </main>
-<script src="/js/pages-discover.js?v=page-share-link-v4"></script>
+<script src="/js/pages-discover.js?v=public-pages-post-feed-v1"></script>
 </body>
 </html>
