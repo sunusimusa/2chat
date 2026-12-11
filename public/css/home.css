@@ -3850,3 +3850,86 @@ body [aria-disabled="true"] {
 @media (prefers-reduced-motion: reduce) {
     #feed .post-card .post-actions button { transition: none; }
 }
+
+
+/* =====================================================
+   HOME FEED — QUICK FOLLOW + VERIFIED IDENTITY MARKS
+===================================================== */
+#feed .post-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+#feed .post-user { flex: 1 1 auto; }
+#feed .post-avatar-wrap {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: 47px;
+    height: 47px;
+}
+#feed .post-avatar-wrap .post-avatar {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+#feed .verified-avatar-mark {
+    position: absolute;
+    right: -2px;
+    bottom: -1px;
+    width: 17px;
+    height: 17px;
+    display: grid;
+    place-items: center;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #1877f2;
+    color: #fff;
+    font-size: 8px;
+    line-height: 1;
+    pointer-events: none;
+}
+#feed .verified-inline-mark {
+    display: inline-block;
+    margin-left: 3px;
+    color: #1877f2;
+    font-size: .88em;
+    vertical-align: 1px;
+}
+#feed .home-follow-btn {
+    min-height: 35px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border: 1px solid #cfe0fb;
+    border-radius: 999px;
+    background: #edf4ff;
+    color: #2166c5;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .18s ease,border-color .18s ease,transform .18s ease;
+}
+#feed .home-follow-btn.is-following {
+    border-color: #e2e7ef;
+    background: #f5f7fa;
+    color: #64748b;
+}
+#feed .home-follow-btn:disabled { opacity: .65; cursor: wait; }
+#feed .home-follow-btn:active { transform: scale(.96); }
+#feed .home-follow-btn:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(40,104,217,.16);
+}
+@media (max-width: 380px) {
+    #feed .post-header { gap: 7px; }
+    #feed .post-avatar-wrap { width: 42px; height: 42px; }
+    #feed .home-follow-btn { min-height: 32px; padding: 6px 8px; gap: 4px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #feed .home-follow-btn { transition: none; }
+}
