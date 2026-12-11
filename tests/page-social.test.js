@@ -18,6 +18,7 @@ test("PagePost validates media type and starts with real zeroed counters", () =>
     assert.equal(post.mediaType, "none");
     assert.equal(post.commentCount, 0);
     assert.equal(post.shareCount, 0);
+    assert.equal(post.pinnedAt, null);
     assert.deepEqual(post.likes, []);
     assert.equal(post.validateSync(), undefined);
 });
