@@ -9,6 +9,7 @@ const pagePostSchema = new mongoose.Schema({
     likes: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }], default: [] },
     commentCount: { type: Number, min: 0, default: 0 },
     shareCount: { type: Number, min: 0, default: 0 },
+    pinnedAt: { type: Date, default: null },
     status: { type: String, enum: ["published", "removed"], default: "published", index: true }
 }, { timestamps: true });
 
