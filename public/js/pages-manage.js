@@ -187,7 +187,70 @@ function addOwnerStudio(card,page){
   finally{insights.disabled=false;}
  });
  followers.addEventListener("click",async()=>{
-  followers.disabled=true;try{const data=await api("/api/pages/"+encodeURIComponent(page.id)+"/followers");const panel=el("div",undefined,"studio-list");panel.append(el("h4","Followers ("+data.total+")"));(data.followers||[]).forEach(user=>{const row=el("div",undefined,"blocked-row");row.append(el("span",(user.name||"2Chat user")+(user.username?" · @"+user.username:"")));const block=el("button","Block","danger-button");block.type="button";block.addEventListener("click",async()=>{block.disabled=true;try{await api("/api/pages/"+encodeURIComponent(page.id)+"/block/"+encodeURIComponent(user.id),{method:"POST",body:JSON.stringify({reason:"Blocked by Page owner"})});row.remove();followers.textContent="View followers ("+Math.max(0,Number(data.total)-1)+")";notice.textContent="User blocked on this Page only.";}catch(error){notice.textContent=error.message;block.disabled=false;}});row.append(block);panel.append(row);});if(!data.followers.length)panel.append(el("p","No followers yet."));card.querySelector(".studio-list")?.remove();card.append(panel);}catch(error){notice.textContent=error.message;}finally{followers.disabled=false;}
+  const existing=card.querySelector(".studio-list");
+  if(existing){existing.remove();followers.textContent="View followers ("+Number(page.followersCount||0)+")";return;}
+  followers.disabled=true;
+  const panel=el("div",undefined,"studio-list");
+  const heading=el("h4","Followers ("+Number(page.followersCount||0)+")");
+  const list=el("div",undefined,"followers-list");
+  const status=el("p","","followers-status");
+  const more=el("button","Load more followers","secondary-button");
+  more.type="button";
+  const pageSize=25;
+  const loadedUsers=new Set();
+  let totalFollowers=0,loading=false,hasMore=true;
+  const updateFollowersView=()=>{
+   heading.textContent="Followers ("+totalFollowers+")";
+   followers.textContent="View followers ("+totalFollowers+")";
+   more.hidden=!hasMore;
+   more.disabled=loading;
+   more.textContent=loading?"Loading…":"Load more followers";
+  };
+  const appendFollower=user=>{
+   const userId=String(user.id||"");
+   if(!userId||loadedUsers.has(userId))return;
+   loadedUsers.add(userId);
+   const row=el("div",undefined,"blocked-row");
+   row.append(el("span",(user.name||"2Chat user")+(user.username?" · @"+user.username:"")));
+   const block=el("button","Block","danger-button");
+   block.type="button";
+   block.addEventListener("click",async()=>{
+    block.disabled=true;
+    try{
+     await api("/api/pages/"+encodeURIComponent(page.id)+"/block/"+encodeURIComponent(userId),{method:"POST",body:JSON.stringify({reason:"Blocked by Page owner"})});
+     row.remove();
+     loadedUsers.delete(userId);
+     totalFollowers=Math.max(0,totalFollowers-1);
+     page.followersCount=totalFollowers;
+     hasMore=loadedUsers.size<totalFollowers;
+     status.textContent="User blocked on this Page only.";
+     updateFollowersView();
+    }catch(error){notice.textContent=error.message;block.disabled=false;}
+   });
+   row.append(block);
+   list.append(row);
+  };
+  const loadFollowers=async()=>{
+   if(loading||!hasMore)return;
+   loading=true;status.textContent="Loading followers…";updateFollowersView();
+   try{
+    const nextPage=Math.floor(loadedUsers.size/pageSize)+1;
+    const data=await api("/api/pages/"+encodeURIComponent(page.id)+"/followers?page="+nextPage+"&limit="+pageSize);
+    totalFollowers=Number(data.total)||0;
+    (data.followers||[]).forEach(appendFollower);
+    hasMore=loadedUsers.size<totalFollowers;
+    status.textContent=loadedUsers.size
+     ? "Showing "+loadedUsers.size+" of "+totalFollowers+" followers."
+     : "No followers yet.";
+   }catch(error){status.textContent=error.message;notice.textContent=error.message;}
+   finally{loading=false;updateFollowersView();}
+  };
+  more.addEventListener("click",loadFollowers);
+  panel.append(heading,list,status,more);
+  card.querySelector(".studio-list")?.remove();
+  card.append(panel);
+  await loadFollowers();
+  followers.disabled=false;
  });
  blocked.addEventListener("click",async()=>{
   blocked.disabled=true;try{const data=await api("/api/pages/"+encodeURIComponent(page.id)+"/blocks");const panel=el("div",undefined,"studio-list");panel.append(el("h4","Blocked users"));(data.blockedUsers||[]).forEach(user=>{const row=el("div",undefined,"blocked-row");row.append(el("span",(user.name||"2Chat user")+(user.username?" · @"+user.username:"")));const un=el("button","Unblock","secondary-button");un.type="button";un.addEventListener("click",async()=>{un.disabled=true;try{await api("/api/pages/"+encodeURIComponent(page.id)+"/block/"+encodeURIComponent(user.id),{method:"DELETE"});row.remove();notice.textContent="User unblocked on this Page.";}catch(error){notice.textContent=error.message;un.disabled=false;}});row.append(un);panel.append(row);});if(!data.blockedUsers.length)panel.append(el("p","No users are blocked on this Page."));card.querySelector(".studio-list")?.remove();card.append(panel);}catch(error){notice.textContent=error.message;}finally{blocked.disabled=false;}
