@@ -250,7 +250,7 @@ async function renderPage() {
     body.append(socials);
 
     // Give signed-in visitors a clear way to report a Page that violates community rules.
-    if (token()) {
+    if (token() && !access.isOwner && !access.isBlocked) {
         const reportArea = el("section", undefined, "page-report-area");
         const reportToggle = el("button", "Report Page", "page-report-toggle");
         reportToggle.type = "button";
