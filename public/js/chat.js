@@ -48,6 +48,19 @@ const receiver = getChatQueryParam("user");
 
 let receiverUserId = null;
 let receiverAvatar = "/images/default.png";
+let receiverVerifiedBadgeActive = false;
+function setChatAvatarVerifiedMark(wrapper, active) {
+    if (!wrapper) return;
+    let mark = wrapper.querySelector(".verified-avatar-mark");
+    if (active && !mark) {
+        mark = document.createElement("span");
+        mark.className = "verified-avatar-mark";
+        mark.title = "Verified account";
+        mark.setAttribute("aria-label", "Verified account");
+        mark.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
+        wrapper.appendChild(mark);
+    } else if (!active && mark) mark.remove();
+}
 
 if (!receiver) {
     console.error("Receiver not found");
@@ -636,6 +649,8 @@ async function loadChatUser() {
         }
 
         const chatUser = data.user;
+        receiverVerifiedBadgeActive = chatUser.verifiedBadgeActive === true;
+        setChatAvatarVerifiedMark(document.getElementById("chatAvatarWrap"), receiverVerifiedBadgeActive);
 
        receiverUserId = chatUser._id;
        receiverAvatar = chatUser.avatar || chatUser.profilePicture || "/images/default.png";
