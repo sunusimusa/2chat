@@ -58,8 +58,9 @@ async function readNotification(notification) {
         if (!res.ok || !data.success) throw new Error(data.message || "Unable to mark notification as read.");
 
         const pageTypes = ["page_post", "page_follow", "page_like", "page_comment"];
-        if (pageTypes.includes(notification.type) && notification.pageUsername) {
-            const target = "/pages/view.html?username=" + encodeURIComponent(notification.pageUsername) +
+        const pageUsername = notification.pageUsername || (notification.type === "page_post" ? notification.sender : "");
+        if (pageTypes.includes(notification.type) && pageUsername) {
+            const target = "/pages/view.html?username=" + encodeURIComponent(pageUsername) +
                 (notification.pagePostId ? "&post=" + encodeURIComponent(notification.pagePostId) : "");
             location.href = target;
             return;
