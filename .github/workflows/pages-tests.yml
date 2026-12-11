@@ -12,6 +12,11 @@ on:
       - "models/PageFollow.js"
       - "models/PageReport.js"
       - "controllers/pageController.js"
+      - "controllers/pageDiscoveryController.js"
+      - "tests/page-discovery.test.js"
+      - "public/pages/discover.html"
+      - "public/css/pages-discover.css"
+      - "public/js/pages-discover.js"
       - "controllers/pageSocialController.js"
       - "routes/pageSocialRoutes.js"
       - "middleware/optionalAuth.js"
@@ -61,6 +66,9 @@ jobs:
       - name: Check Page backend syntax
         run: |
           node --check controllers/pageController.js
+          node --check controllers/pageDiscoveryController.js
+          node --check tests/page-discovery.test.js
+          node --check public/js/pages-discover.js
           node --check controllers/pageSocialController.js
           node --check routes/pageSocialRoutes.js
           node --check middleware/optionalAuth.js
