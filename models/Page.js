@@ -70,6 +70,12 @@ const pageSchema = new mongoose.Schema({
         default: "active",
         index: true
     },
+    // Owner opt-in: display a separate "Managed by a verified account" note.
+    // This never grants the Page its own verification badge.
+    showVerifiedOwnerAssociation: {
+        type: Boolean,
+        default: false
+    },
     verificationStatus: {
         type: String,
         enum: ["not_applied", "pending", "approved", "rejected"],
