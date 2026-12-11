@@ -113,3 +113,15 @@ main{width:min(760px,100%);margin:14px auto;padding:0 14px}
 @keyframes composerDotBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
 @media(max-width:600px){.composer-typing-cue{left:15px;top:14px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.typing-caret,.typing-dots i{animation:none}}
+
+.page-report-area{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+.page-report-toggle{border:0;background:transparent;color:#b54747;padding:8px 2px;font:700 13px Arial,sans-serif;cursor:pointer}
+.page-report-form{margin-top:10px;padding:16px;border:1px solid #f0d5d5;border-radius:15px;background:#fffafa;display:grid;gap:11px}
+.page-report-form[hidden]{display:none}
+.page-report-form strong{font-size:15px;color:#273444}
+.page-report-form p{margin:0;color:#778397;font-size:12px;line-height:1.5}
+.page-report-form label{display:grid;gap:7px;color:#475467;font-size:12px;font-weight:700}
+.page-report-form select,.page-report-form textarea{width:100%;border:1px solid #dce2eb;border-radius:11px;padding:12px;background:#fff;color:#273444;font:inherit;font-size:14px}
+.page-report-form textarea{resize:vertical;min-height:88px}
+.page-report-form .page-report-status{min-height:18px;color:#8b4545;font-weight:600}
+.page-report-cancel{justify-self:start;border:0;background:transparent;color:#667085;padding:8px 2px;font-weight:700}
