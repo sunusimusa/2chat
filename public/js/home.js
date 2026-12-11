@@ -1261,6 +1261,174 @@ async function toggleHomeFollow(targetUsername, button) {
     }
 }
 
+
+// =====================================================
+// HOME PAGE DISCOVERY + PAGE POST ACTIONS
+// =====================================================
+async function loadHomeRecommendedPages() {
+    const section = document.getElementById("homeRecommendedPages");
+    const list = document.getElementById("homeRecommendedList");
+    if (!section || !list) return;
+    try {
+        const response = await fetch("/api/pages/discover?limit=5", { headers: getAuthHeaders() });
+        const data = await response.json();
+        if (!response.ok || !data.success || !Array.isArray(data.pages) || !data.pages.length) {
+            section.hidden = true;
+            return;
+        }
+        list.replaceChildren();
+        data.pages.slice(0, 5).forEach(page => {
+            const card = document.createElement("article");
+            card.className = "home-recommended-card";
+            const link = document.createElement("a");
+            link.href = "/pages/view.html?username=" + encodeURIComponent(page.username);
+            const avatar = document.createElement("img");
+            avatar.src = page.avatar || "/images/default.png";
+            avatar.alt = "";
+            avatar.loading = "lazy";
+            const name = document.createElement("strong");
+            name.textContent = page.name || "2Chat Page";
+            const handle = document.createElement("small");
+            handle.textContent = "@" + (page.username || "");
+            link.append(avatar, name, handle);
+            const follow = document.createElement("button");
+            follow.type = "button";
+            follow.className = "home-follow-btn" + (page.isFollowing ? " is-following" : "");
+            follow.textContent = page.isFollowing ? "Following" : "Follow";
+            follow.addEventListener("click", async () => {
+                if (!localStorage.getItem("token")) { location.href = "/login.html"; return; }
+                follow.disabled = true;
+                try {
+                    const response = await fetch("/api/pages/" + encodeURIComponent(page.id) + "/follow", {
+                        method: page.isFollowing ? "DELETE" : "POST",
+                        headers: getAuthHeaders()
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || "Could not update Page follow.");
+                    page.isFollowing = !page.isFollowing;
+                    follow.textContent = page.isFollowing ? "Following" : "Follow";
+                    follow.classList.toggle("is-following", page.isFollowing);
+                } catch (error) { alert(error.message); }
+                finally { follow.disabled = false; }
+            });
+            card.append(link, follow);
+            list.append(card);
+        });
+        section.hidden = false;
+    } catch (error) {
+        console.warn("HOME RECOMMENDED PAGES ERROR:", error);
+        section.hidden = true;
+    }
+}
+
+async function toggleHomePageFollow(button) {
+    const pageId = button?.dataset.pageId;
+    if (!pageId) return;
+    if (!localStorage.getItem("token")) { location.href = "/login.html"; return; }
+    const wasFollowing = button.dataset.following === "true";
+    button.disabled = true;
+    try {
+        const response = await fetch("/api/pages/" + encodeURIComponent(pageId) + "/follow", {
+            method: wasFollowing ? "DELETE" : "POST",
+            headers: getAuthHeaders()
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || "Could not update Page follow.");
+        button.dataset.following = wasFollowing ? "false" : "true";
+        button.classList.toggle("is-following", !wasFollowing);
+        button.innerHTML = !wasFollowing
+            ? '<i class="fa-solid fa-check" aria-hidden="true"></i><span>Following</span>'
+            : '<i class="fa-solid fa-plus" aria-hidden="true"></i><span>Follow</span>';
+    } catch (error) { alert(error.message); }
+    finally { button.disabled = false; }
+}
+
+async function toggleHomePageLike(postId, button) {
+    if (!localStorage.getItem("token")) { location.href = "/login.html"; return; }
+    button.disabled = true;
+    try {
+        const response = await fetch("/api/page-social/posts/" + encodeURIComponent(postId) + "/like", {
+            method: "POST", headers: getAuthHeaders()
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || "Could not update Like.");
+        button.dataset.liked = data.liked ? "true" : "false";
+        button.innerHTML = '<i class="fa-' + (data.liked ? "solid" : "regular") + ' fa-heart"></i><span>' + (data.liked ? "Liked" : "Like") + '</span>';
+        const card = button.closest(".home-page-post");
+        const count = card?.querySelector("[data-page-likes]");
+        if (count) count.textContent = String(data.likesCount);
+    } catch (error) { alert(error.message); }
+    finally { button.disabled = false; }
+}
+
+async function toggleHomePageComments(postId, button) {
+    const panel = document.getElementById("home-page-comments-" + postId);
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    if (panel.hidden || panel.dataset.loaded === "true") return;
+    const list = panel.querySelector(".home-page-comments-list");
+    try {
+        const response = await fetch("/api/page-social/posts/" + encodeURIComponent(postId) + "/comments");
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || "Could not load comments.");
+        list.replaceChildren();
+        (data.comments || []).forEach(comment => {
+            const item = document.createElement("p");
+            const author = document.createElement("strong");
+            author.textContent = comment.username + ": ";
+            item.append(author, document.createTextNode(comment.text || ""));
+            list.append(item);
+        });
+        if (!data.comments?.length) {
+            const empty = document.createElement("small");
+            empty.textContent = "No comments yet.";
+            list.append(empty);
+        }
+        panel.dataset.loaded = "true";
+    } catch (error) {
+        const message = document.createElement("small");
+        message.textContent = error.message;
+        list.append(message);
+    }
+}
+
+async function submitHomePageComment(postId, button) {
+    const input = button?.parentElement?.querySelector("input");
+    const text = input?.value.trim();
+    if (!text) return;
+    if (!localStorage.getItem("token")) { location.href = "/login.html"; return; }
+    button.disabled = true;
+    try {
+        const response = await fetch("/api/page-social/posts/" + encodeURIComponent(postId) + "/comments", {
+            method: "POST",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ text })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || "Could not add comment.");
+        input.value = "";
+        const panel = document.getElementById("home-page-comments-" + postId);
+        if (panel) { panel.dataset.loaded = "false"; await toggleHomePageComments(postId); }
+        const count = button.closest(".home-page-post")?.querySelector("[data-page-comments]");
+        if (count) count.textContent = String(Number(count.textContent || 0) + 1);
+    } catch (error) { alert(error.message); }
+    finally { button.disabled = false; }
+}
+
+async function shareHomePagePost(postId) {
+    try {
+        const response = await fetch("/api/page-social/posts/" + encodeURIComponent(postId) + "/share", { method: "POST" });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || "Could not share Page post.");
+        const url = new URL(data.shareUrl, location.origin).href;
+        if (navigator.share) await navigator.share({ title: "2Chat Page post", url });
+        else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); alert("Post link copied."); }
+        else alert(url);
+    } catch (error) { if (error.name !== "AbortError") alert(error.message); }
+}
+
+loadHomeRecommendedPages();
+
 // =====================================================
 // LOAD POSTS
 // =====================================================
@@ -1284,11 +1452,46 @@ async function loadPosts() {
 
     try {
 
-        const res = await fetch("/api/posts");
-
+        const res = await fetch("/api/posts", { headers: getAuthHeaders() });
         const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || "Could not load personal posts.");
 
-        if (!data.posts || !data.posts.length) {
+        // Load public Page posts independently so a temporary Page-feed failure
+        // never hides the existing personal feed.
+        let pagePosts = [];
+        try {
+            const pageResponse = await fetch("/api/page-social/feed?page=1&limit=30", {
+                headers: getAuthHeaders()
+            });
+            const pageData = await pageResponse.json();
+            if (pageResponse.ok && pageData.success && Array.isArray(pageData.posts)) {
+                pagePosts = pageData.posts.map(item => ({
+                    _id: item.id,
+                    isPagePost: true,
+                    pageId: item.pageId,
+                    page: item.page,
+                    username: item.page?.username || "Page",
+                    avatar: item.page?.avatar || "",
+                    text: item.text || "",
+                    image: item.mediaType === "image" ? item.mediaUrl : "",
+                    video: item.mediaType === "video" ? item.mediaUrl : "",
+                    likes: [],
+                    likesCount: Number(item.likesCount || 0),
+                    likedByMe: item.likedByMe === true,
+                    comments: [],
+                    commentCount: Number(item.commentCount || 0),
+                    shareCount: Number(item.shareCount || 0),
+                    createdAt: item.createdAt
+                }));
+            }
+        } catch (pageFeedError) {
+            console.warn("HOME PAGE POSTS LOAD ERROR:", pageFeedError);
+        }
+
+        data.posts = [...(Array.isArray(data.posts) ? data.posts : []), ...pagePosts]
+            .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+        if (!data.posts.length) {
 
             feed.innerHTML = `
                 <div class="loading">
@@ -1315,6 +1518,72 @@ async function loadPosts() {
         let html = "";
 
         data.posts.forEach(post => {
+
+            if (post.isPagePost) {
+                const pageName = escapeHTML(post.page?.name || "2Chat Page");
+                const pageUsername = escapeHTML(post.page?.username || "");
+                const pageAvatar = escapeHTML(post.page?.avatar || "/images/default.png");
+                const pageVerified = post.page?.verifiedBadgeActive === true;
+                const pageVerifiedMark = pageVerified
+                    ? '<i class="fa-solid fa-circle-check verified-inline-mark" title="Verified Page" aria-label="Verified Page"></i>'
+                    : "";
+                const pageId = escapeHTML(post.pageId || "");
+                const pagePostId = escapeHTML(post._id || "");
+                const pageDate = post.createdAt ? new Date(post.createdAt).toLocaleString() : "";
+                const pageMedia = post.image
+                    ? '<div class="post-image"><img src="' + escapeHTML(post.image) + '" alt="Page post image" loading="lazy"></div>'
+                    : post.video
+                        ? '<div class="post-video"><video src="' + escapeHTML(post.video) + '" controls playsinline preload="metadata"></video></div>'
+                        : "";
+                const isFollowingPage = post.page?.isFollowing === true;
+                html += `
+                    <article class="post-card home-page-post" data-page-post-id="${pagePostId}">
+                        <div class="post-header">
+                            <div class="post-user">
+                                <span class="post-avatar-wrap">
+                                    <img class="post-avatar" src="${pageAvatar}" alt="" loading="lazy">
+                                </span>
+                                <div>
+                                    <h4><a href="/pages/view.html?username=${encodeURIComponent(pageUsername)}" class="home-page-name-link">${pageName} ${pageVerifiedMark}</a></h4>
+                                    <small>Page · ${pageDate}</small>
+                                </div>
+                            </div>
+                            <button type="button" class="home-follow-btn ${isFollowingPage ? "is-following" : ""}"
+                                data-page-id="${pageId}" data-following="${isFollowingPage ? "true" : "false"}"
+                                onclick="toggleHomePageFollow(this)">
+                                <i class="fa-solid ${isFollowingPage ? "fa-check" : "fa-plus"}" aria-hidden="true"></i>
+                                <span>${isFollowingPage ? "Following" : "Follow"}</span>
+                            </button>
+                        </div>
+                        ${post.text ? '<div class="post-text">' + formatPostText(post.text) + '</div>' : ""}
+                        ${pageMedia}
+                        <div class="post-stats">
+                            <span>❤️ <span data-page-likes>${Number(post.likesCount || 0)}</span></span>
+                            <span>💬 <span data-page-comments>${Number(post.commentCount || 0)}</span></span>
+                        </div>
+                        <div class="post-actions">
+                            <button type="button" onclick="toggleHomePageLike('${pagePostId}', this)" data-liked="${post.likedByMe ? "true" : "false"}">
+                                <i class="fa-${post.likedByMe ? "solid" : "regular"} fa-heart"></i><span>${post.likedByMe ? "Liked" : "Like"}</span>
+                            </button>
+                            <button type="button" onclick="toggleHomePageComments('${pagePostId}', this)">
+                                <i class="fa-regular fa-comment"></i><span>Comment</span>
+                            </button>
+                            <button type="button" onclick="shareHomePagePost('${pagePostId}')">
+                                <i class="fa-solid fa-share"></i><span>Share</span>
+                            </button>
+                        </div>
+                        <div class="home-page-comments" id="home-page-comments-${pagePostId}" hidden>
+                            <div class="home-page-comments-list"></div>
+                            <div class="comment-box" style="display:flex">
+                                <input type="text" maxlength="2000" placeholder="Write a comment..." aria-label="Write a Page comment">
+                                <button type="button" onclick="submitHomePageComment('${pagePostId}', this)"><i class="fa-solid fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+                return;
+            }
+
 
             const liked =
                 Array.isArray(post.likes) &&
