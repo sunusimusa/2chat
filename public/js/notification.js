@@ -78,7 +78,7 @@ async function loadNotifications() {
 }
 
 
-async function readNotification(id, type, postId, sender) {
+async function readNotification(id, type, postId, sender, pageUsername, pagePostId) {
 
     try {
 
@@ -100,6 +100,11 @@ async function readNotification(id, type, postId, sender) {
 
         if (!res.ok || !data.success) {
             throw new Error(data.message || "Unable to mark notification as read.");
+        }
+
+        if (type === "page_post" && pageUsername) {
+            location.href = "/pages/view.html?username=" + encodeURIComponent(pageUsername) + (pagePostId ? "&post=" + encodeURIComponent(pagePostId) : "");
+            return;
         }
 
         if (type === "missed_call" && sender) {
