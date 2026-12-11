@@ -51,6 +51,8 @@ on:
       - "public/css/page-view.css"
       - "public/js/page-view.js"
       - "public/home.html"
+      - "public/js/home.js"
+      - "public/css/home.css"
       - "package.json"
       - ".github/workflows/pages-tests.yml"
 
@@ -100,6 +102,7 @@ jobs:
           node --check tests/page-admin-ui.test.js
           node --check tests/page-studio-owner.test.js
           node --check public/js/page-view.js
+          node --check public/js/home.js
           node --check public/admin/page-management/page-management.js
           node --check public/admin/page-verification/page-verification.js
           node --check public/js/pages-manage.js
