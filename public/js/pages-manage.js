@@ -139,6 +139,11 @@ function addOwnerStudio(card,page){
   const actionLabel=el("label","Page action button");const action=el("select");action.name="actionButton";
   [["none","No button"],["visit_website","Visit website"],["email","Email"],["call","Call"]].forEach(([value,label])=>{const option=el("option",label);option.value=value;action.append(option);});
   action.value=page.actionButton||"none";actionLabel.append(action);form.append(actionLabel);
+  const ownerAssociationLabel=el("label",undefined,"verified-owner-association-setting");
+  const ownerAssociation=el("input");ownerAssociation.type="checkbox";ownerAssociation.checked=page.showVerifiedOwnerAssociation===true;
+  ownerAssociationLabel.append(ownerAssociation,document.createTextNode(" Show “Managed by a verified 2Chat account” on this Page when my personal badge is active"));
+  const ownerAssociationHelp=el("small","This does not verify the Page. The Page must pass its own separate verification review to receive a Page verified badge.");
+  form.append(ownerAssociationLabel,ownerAssociationHelp);
   const imageWrap=el("div",undefined,"page-image-fields"),files={},previewUrls=[];
   ["avatar","cover"].forEach(key=>{
    const group=el("div",undefined,"image-field");const label=el("label",key==="avatar"?"Change avatar":"Change banner / cover");
@@ -153,7 +158,7 @@ function addOwnerStudio(card,page){
    event.preventDefault();if(!form.reportValidity())return;
    const payload={};fields.forEach(([key])=>payload[key]=values[key].value.trim());
    payload.socialLinks={};socialWrap.querySelectorAll("input[data-social]").forEach(input=>payload.socialLinks[input.dataset.social]=input.value.trim());
-   payload.actionButton=action.value;save.disabled=true;notice.textContent="Saving Page details…";
+   payload.actionButton=action.value;payload.showVerifiedOwnerAssociation=ownerAssociation.checked;save.disabled=true;notice.textContent="Saving Page details…";
    try{
     await api("/api/pages/"+encodeURIComponent(page.id),{method:"PATCH",body:JSON.stringify(payload)});
     for(const key of ["avatar","cover"]){const file=files[key].files&&files[key].files[0];if(file){const body=new FormData();body.append("image",file);await api("/api/pages/"+encodeURIComponent(page.id)+"/media/"+key,{method:"POST",body});}}
