@@ -181,7 +181,6 @@ let currentGroup = null;
 
 const groupAvatarCache = new Map();
 function getGroupSenderProfile(username) {
-    if (username === user.username) return user;
     return groupAvatarCache.get(username) || null;
 }
 function getGroupSenderAvatar(username) {
