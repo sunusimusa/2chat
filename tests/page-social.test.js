@@ -109,15 +109,19 @@ test("Page access reports owner and follow state without exposing owner identity
     const originalPage = Page.findOne;
     const originalFollow = require("../models/PageFollow").exists;
     const originalBlock = require("../models/PageBlock").exists;
+    const Preference = require("../models/PageNotificationPreference");
+    const originalPreferenceFindOne = Preference.findOne;
     const ownerId = new mongoose.Types.ObjectId();
     const pageId = new mongoose.Types.ObjectId();
     Page.findOne = async () => ({ _id: pageId, ownerId, pageStatus: "active" });
     require("../models/PageFollow").exists = async () => true;
     require("../models/PageBlock").exists = async () => false;
+    Preference.findOne = () => ({ select: () => ({ lean: async () => null }) });
     t.after(() => {
         Page.findOne = originalPage;
         require("../models/PageFollow").exists = originalFollow;
         require("../models/PageBlock").exists = originalBlock;
+        Preference.findOne = originalPreferenceFindOne;
     });
     const res = response();
     await controller.getPageAccess({ params: { pageId: String(pageId) }, user: { _id: ownerId } }, res);
