@@ -1,7 +1,7 @@
 (function(){
 "use strict";
-const grid=document.getElementById("pageGrid"),status=document.getElementById("status"),search=document.getElementById("pageSearch"),clear=document.getElementById("clearSearch"),loadMore=document.getElementById("loadMore"),categories=document.getElementById("categories"),title=document.getElementById("resultsTitle"),meta=document.getElementById("resultsMeta");
-let query="",category="All",page=1,totalPages=1,loading=false,debounce=null;
+const grid=document.getElementById("pageGrid"),postFeed=document.getElementById("pagePostFeed"),status=document.getElementById("status"),search=document.getElementById("pageSearch"),clear=document.getElementById("clearSearch"),loadMore=document.getElementById("loadMore"),categories=document.getElementById("categories"),title=document.getElementById("resultsTitle"),meta=document.getElementById("resultsMeta"),viewTabs=document.querySelector(".directory-tabs");
+let query="",category="All",page=1,totalPages=1,loading=false,debounce=null,view="pages",feedPage=1,feedPages=1,feedLoading=false;
 const token=()=>localStorage.getItem("token")||"";
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function safeImage(url){return typeof url==="string"&&/^https:\/\//i.test(url)?url:"";}
@@ -45,6 +45,51 @@ function card(item){
  });
  footer.append(followers,follow);body.append(open,categoryTag,desc,footer);article.append(cover,body);return article;
 }
+function renderPagePost(post){
+ const card=node("article",undefined,"directory-post");
+ const head=node("div",undefined,"directory-post-head");
+ const identity=node("a",undefined,"directory-post-identity");identity.href="/page/"+encodeURIComponent(post.page.username);
+ const avatarUrl=safeImage(post.page.avatar);
+ if(avatarUrl){const avatar=node("img",undefined,"directory-post-avatar");avatar.src=avatarUrl;avatar.alt="";avatar.loading="lazy";identity.append(avatar);}
+ else identity.append(node("span",(post.page.name||"P").charAt(0).toUpperCase(),"directory-post-avatar directory-post-avatar-fallback"));
+ const name=node("strong",post.page.name+(post.page.verifiedBadgeActive?" ✓":""));
+ identity.append(name,node("small","@"+post.page.username+" · "+new Date(post.createdAt).toLocaleString()));
+ head.append(identity);card.append(head);
+ if(post.text)card.append(node("p",post.text,"directory-post-text"));
+ if(post.mediaType==="image"&&safeImage(post.mediaUrl)){const img=node("img",undefined,"directory-post-media");img.src=post.mediaUrl;img.alt="Page post photo";img.loading="lazy";card.append(img);}
+ if(post.mediaType==="video"&&safeImage(post.mediaUrl)){const video=node("video",undefined,"directory-post-media");video.src=post.mediaUrl;video.controls=true;video.playsInline=true;video.preload="metadata";card.append(video);}
+ const stats=node("div",undefined,"directory-post-stats");stats.textContent=Number(post.likesCount||0).toLocaleString()+" likes · "+Number(post.commentCount||0)+" comments · "+Number(post.shareCount||0)+" shares";card.append(stats);
+ const actions=node("div",undefined,"directory-post-actions");
+ const like=node("button",post.likedByMe?"♥ Liked":"♡ Like","directory-post-action");like.type="button";
+ like.addEventListener("click",async()=>{if(!token()){location.href="/login.html";return;}like.disabled=true;try{const response=await fetch("/api/page-social/posts/"+encodeURIComponent(post.id)+"/like",{method:"POST",headers:{Authorization:"Bearer "+token()}});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Could not react.");post.likedByMe=data.liked;post.likesCount=data.likesCount;like.textContent=post.likedByMe?"♥ Liked":"♡ Like";stats.textContent=Number(post.likesCount||0).toLocaleString()+" likes · "+Number(post.commentCount||0)+" comments · "+Number(post.shareCount||0)+" shares";}catch(error){status.textContent=error.message;}finally{like.disabled=false;}});
+ const open=node("a","View Page","directory-post-action");open.href="/page/"+encodeURIComponent(post.page.username);
+ const share=node("button","↗ Share","directory-post-action");share.type="button";share.addEventListener("click",async()=>{try{const response=await fetch("/api/page-social/posts/"+encodeURIComponent(post.id)+"/share",{method:"POST"});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Could not share.");const url=new URL(data.shareUrl,location.origin).href;if(navigator.share)await navigator.share({title:post.page.name+" on 2Chat",text:post.text||"View this Page post",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);status.textContent="Post link copied.";}}catch(error){if(error.name!=="AbortError")status.textContent=error.message;}});
+ actions.append(like,open,share);card.append(actions);return card;
+}
+async function loadFeed(reset){
+ if(feedLoading)return;feedLoading=true;loadMore.disabled=true;status.textContent="Loading Page posts and videos…";
+ if(reset){feedPage=1;postFeed.replaceChildren();}
+ try{
+  const response=await fetch("/api/page-social/feed?page="+feedPage+"&limit=12",{headers:token()?{Authorization:"Bearer "+token()}:{}});
+  const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Could not load Page feed.");
+  const items=Array.isArray(data.posts)?data.posts:[];
+  items.forEach(post=>postFeed.append(renderPagePost(post)));
+  feedPages=Number(data.pagination?.pages||0);
+  const total=Number(data.pagination?.total||0);title.textContent="Posts from 2Chat Pages";meta.textContent=total.toLocaleString()+" public posts";
+  status.textContent=items.length?"":"No Page posts or videos have been published yet.";
+  loadMore.hidden=feedPage>=feedPages||feedPages===0;
+  if(reset&&!items.length)postFeed.append(node("div","No Page posts or videos yet. Visit Explore Pages again later.","empty"));
+ }catch(error){status.textContent=error.message;}
+ finally{feedLoading=false;loadMore.disabled=false;}
+}
+viewTabs?.addEventListener("click",event=>{
+ const button=event.target.closest("button[data-view]");if(!button)return;
+ view=button.dataset.view;
+ viewTabs.querySelectorAll("button").forEach(item=>item.classList.toggle("active",item===button));
+ const isPosts=view==="posts";grid.hidden=isPosts;postFeed.hidden=!isPosts;categories.hidden=isPosts;search.disabled=isPosts;clear.hidden=isPosts||!query;
+ if(isPosts){title.textContent="Posts from 2Chat Pages";loadMore.textContent="Load more posts";loadFeed(true);}
+ else{title.textContent=query?"Search results":"Popular Pages";loadMore.textContent="Load more Pages";load(true);}
+});
 async function load(reset){
  if(loading)return;loading=true;status.textContent="Loading Pages…";loadMore.disabled=true;
  if(reset){page=1;grid.replaceChildren();}
@@ -67,6 +112,6 @@ async function load(reset){
 search.addEventListener("input",()=>{query=search.value.trim();clear.hidden=!query;clearTimeout(debounce);debounce=setTimeout(()=>load(true),250);});
 clear.addEventListener("click",()=>{search.value="";query="";clear.hidden=true;load(true);});
 categories.addEventListener("click",event=>{const button=event.target.closest("button[data-category]");if(!button)return;category=button.dataset.category;categories.querySelectorAll("button").forEach(item=>item.classList.toggle("active",item===button));load(true);});
-loadMore.addEventListener("click",()=>{if(page<totalPages){page+=1;load(false);}});
+loadMore.addEventListener("click",()=>{if(view==="posts"){if(feedPage<feedPages){feedPage+=1;loadFeed(false);}}else if(page<totalPages){page+=1;load(false);}});
 load(true);
 })();
