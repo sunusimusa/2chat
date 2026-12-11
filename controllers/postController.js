@@ -1,4 +1,5 @@
 const Post = require("../models/Post");
+const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 
 const Notification =
@@ -100,9 +101,41 @@ const posts =
 await Post.find()
 .sort({createdAt:-1});
 
+const userIds = [...new Set(posts.map(post => String(post.userId || "")).filter(Boolean))];
+const postUsers = userIds.length
+    ? await User.find({ _id: { $in: userIds } })
+        .select("createdAt verifiedBadgeStatus verifiedBadgeExpiresAt")
+        .lean()
+    : [];
+
+const usersById = new Map(postUsers.map(item => [String(item._id), item]));
+const legacyCutoffRaw = process.env.VERIFIED_BADGE_LEGACY_CUTOFF_AT;
+const legacyCutoff = legacyCutoffRaw ? new Date(legacyCutoffRaw) : null;
+const hasValidLegacyCutoff = Boolean(legacyCutoff && !Number.isNaN(legacyCutoff.getTime()));
+const now = new Date();
+
+const publicPosts = posts.map(post => {
+    const item = post.toObject();
+    const owner = usersById.get(String(post.userId || ""));
+    const isLegacyEligible = Boolean(
+        owner && hasValidLegacyCutoff && owner.createdAt && owner.createdAt < legacyCutoff
+    );
+    const hasActivePaidBadge = Boolean(
+        owner && owner.verifiedBadgeExpiresAt && owner.verifiedBadgeExpiresAt > now
+    );
+
+    item.verifiedBadgeActive = Boolean(
+        owner &&
+        owner.verifiedBadgeStatus === "approved" &&
+        (isLegacyEligible || hasActivePaidBadge)
+    );
+
+    return item;
+});
+
 res.json({
 success:true,
-posts
+posts: publicPosts
 });
 
 }catch(err){
