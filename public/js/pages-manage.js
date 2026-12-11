@@ -218,13 +218,14 @@ function addOwnerStudio(card,page){
     block.disabled=true;
     try{
      await api("/api/pages/"+encodeURIComponent(page.id)+"/block/"+encodeURIComponent(userId),{method:"POST",body:JSON.stringify({reason:"Blocked by Page owner"})});
-     row.remove();
-     loadedUsers.delete(userId);
      totalFollowers=Math.max(0,totalFollowers-1);
      page.followersCount=totalFollowers;
-     hasMore=loadedUsers.size<totalFollowers;
-     status.textContent="User blocked on this Page only.";
+     loadedUsers.clear();
+     list.replaceChildren();
+     hasMore=totalFollowers>0;
+     status.textContent="User blocked on this Page only. Refreshing the follower list…";
      updateFollowersView();
+     await loadFollowers();
     }catch(error){notice.textContent=error.message;block.disabled=false;}
    });
    row.append(block);
