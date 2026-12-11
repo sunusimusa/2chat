@@ -282,6 +282,23 @@ async function loadProfile() {
             avatar.src =
                 profile.avatar ||
                 "/images/default.png";
+
+            const avatarWrapper = avatar.closest(".avatar-wrapper");
+            if (avatarWrapper) {
+                let avatarMark = avatarWrapper.querySelector(".verified-avatar-mark");
+                if (profile.verifiedBadgeActive === true) {
+                    if (!avatarMark) {
+                        avatarMark = document.createElement("span");
+                        avatarMark.className = "verified-avatar-mark";
+                        avatarMark.title = "Verified account";
+                        avatarMark.setAttribute("aria-label", "Verified account");
+                        avatarMark.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
+                        avatarWrapper.appendChild(avatarMark);
+                    }
+                } else if (avatarMark) {
+                    avatarMark.remove();
+                }
+            }
         }
 
         // =================================
