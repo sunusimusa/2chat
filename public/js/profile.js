@@ -251,7 +251,6 @@ async function loadProfile() {
             if (monetizationBtn) monetizationBtn.style.display = "none";
 
             if (saveProfileBtn) saveProfileBtn.style.display = "none";
-            if (uploadAvatarBtn) uploadAvatarBtn.style.display = "none";
 
             // Show visitor actions
             if (followBtn) {
