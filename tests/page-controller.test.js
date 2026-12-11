@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 
 const Page = require("../models/Page");
 const PageReport = require("../models/PageReport");
+const User = require("../models/User");
 const controller = require("../controllers/pageController");
 
 function responseRecorder() {
@@ -200,4 +201,40 @@ test("Public Page response does not expose private verification evidence or revi
     assert.equal("verificationReason" in res.body.page, false);
     assert.equal("verificationLinks" in res.body.page, false);
     assert.equal("verificationReviewNote" in res.body.page, false);
+});
+
+
+test("public Page shows owner association only after explicit opt-in and an active personal badge", async (t) => {
+    const originalFindOne = Page.findOne;
+    const originalUserFindById = User.findById;
+    const page = {
+        _id: new mongoose.Types.ObjectId(),
+        ownerId: new mongoose.Types.ObjectId(),
+        name: "Verified Owner Page",
+        username: "verifiedownerpage",
+        category: "Business",
+        pageStatus: "active",
+        verificationStatus: "not_applied",
+        showVerifiedOwnerAssociation: true
+    };
+    Page.findOne = () => ({ lean: async () => page });
+    User.findById = () => ({
+        select() { return this; },
+        lean: async () => ({
+            verifiedBadgeStatus: "approved",
+            verifiedBadgeExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+            createdAt: new Date()
+        })
+    });
+    t.after(() => {
+        Page.findOne = originalFindOne;
+        User.findById = originalUserFindById;
+    });
+
+    const res = responseRecorder();
+    await controller.getPage({ params: { username: "verifiedownerpage" } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.page.verifiedBadgeActive, false, "owner verification must not verify the Page");
+    assert.equal(res.body.page.managedByVerifiedAccount, true);
+    assert.equal("showVerifiedOwnerAssociation" in res.body.page, false);
 });
