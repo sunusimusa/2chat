@@ -488,11 +488,12 @@ Promise.all(
     creatorUsernames.map(username => getCreator(username))
 ).then(() => {
     document.querySelectorAll(".short-avatar").forEach(img => {
-        const username = img.dataset.username;
-        const creator = username && creatorCache[username];
+        const creator = creatorCache[img.dataset.username];
         if (creator && creator.avatar) img.src = creator.avatar;
+        const mark = img.closest(".short-avatar-wrap")?.querySelector(".verified-avatar-mark");
+        if (mark) mark.hidden = !(creator && creator.verifiedBadgeActive === true);
     });
-}).catch(err => console.warn("Background creator loading failed:", err));
+}.catch(err => console.warn("Background creator loading failed:", err));
 
 if(currentTab === "following"){
 
@@ -609,7 +610,7 @@ onended="playNextVideo('${video._id}')">
 
     <div class="creator-info">
 
-        <img
+        <span class="short-avatar-wrap"><img
             src="${
                 (creatorCache[video.username] && creatorCache[video.username].avatar)
                 || "/images/default.png"
@@ -619,6 +620,8 @@ onended="playNextVideo('${video._id}')">
             onclick="openShortProfile('${encodeURIComponent(video.username)}')"
             onerror="this.src='/images/default.png'"
         >
+<span class="verified-avatar-mark" title="Verified account" aria-label="Verified account" hidden><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+</span>
 
         <h3
             class="short-username"
