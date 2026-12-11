@@ -12,6 +12,13 @@ on:
       - "models/PageFollow.js"
       - "models/PageReport.js"
       - "controllers/pageController.js"
+      - "controllers/pageSocialController.js"
+      - "routes/pageSocialRoutes.js"
+      - "middleware/optionalAuth.js"
+      - "middleware/upload.js"
+      - "models/PagePost.js"
+      - "models/PagePostComment.js"
+      - "tests/page-social.test.js"
       - "routes/pageRoutes.js"
       - "models/User.js"
       - "server.js"
@@ -54,6 +61,12 @@ jobs:
       - name: Check Page backend syntax
         run: |
           node --check controllers/pageController.js
+          node --check controllers/pageSocialController.js
+          node --check routes/pageSocialRoutes.js
+          node --check middleware/optionalAuth.js
+          node --check models/PagePost.js
+          node --check models/PagePostComment.js
+          node --check tests/page-social.test.js
           node --check routes/pageRoutes.js
           node --check models/Page.js
           node --check models/PageBlock.js
