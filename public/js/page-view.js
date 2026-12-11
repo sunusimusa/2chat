@@ -252,7 +252,8 @@ async function renderPage() {
     const avatar = el("img", undefined, "avatar"); avatar.alt = page.name + " avatar"; avatar.src = page.avatar || "/images/default.png";
     const title = el("div"); title.append(el("h1", page.name, "name"), el("p", "@" + page.username + " · " + (page.category || "Page"), "muted"), el("p", Number(page.followersCount || 0).toLocaleString() + " followers", "muted"));
     const follow = el("button", "Follow", "follow-button"); follow.type = "button"; follow.hidden = true;
-    const notificationButton = el("button", "🔔 Notifications on", "page-notification-button"); notificationButton.type = "button"; notificationButton.hidden = true;\n    identity.append(avatar, title, follow); body.append(identity);
+    const notificationButton = el("button", "🔔 Notifications on", "page-notification-button"); notificationButton.type = "button"; notificationButton.hidden = true;
+    identity.append(avatar, title, follow); body.append(identity);
     const description = el("p", page.description || "", "description"); body.append(description);
     const contact = el("div", undefined, "links");
     if (safeUrl(page.website)) { const a = el("a", "Website"); a.href = safeUrl(page.website); a.target = "_blank"; a.rel = "noopener noreferrer"; contact.append(a); }
