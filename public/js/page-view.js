@@ -83,11 +83,25 @@ async function loadComments(post, panel) {
 }
 function renderPost(post) {
     const card = el("article", undefined, "post-card"); card.id = "page-post-" + post.id;
+    if (post.pinnedAt) card.append(el("div", "📌 Pinned post", "post-pinned-label"));
     const head = el("div", undefined, "post-head");
     const mini = el("img", undefined, "post-page-avatar"); mini.src = page.avatar || "/images/default.png"; mini.alt = "";
     const identity = el("div"); identity.append(el("strong", page.name), el("small", "@" + page.username + " · " + new Date(post.createdAt).toLocaleString()));
     head.append(mini, identity);
     if (access.isOwner) {
+        const pin = el("button", post.pinnedAt ? "Unpin" : "Pin", "post-pin-button");
+        pin.type = "button";
+        pin.title = post.pinnedAt ? "Unpin this post" : "Pin this post to the top of the Page";
+        pin.addEventListener("click", async () => {
+            pin.disabled = true;
+            try {
+                const result = await request("/api/page-social/posts/" + post.id + "/pin", { method: "PUT" });
+                post.pinnedAt = result.pinned ? result.pinnedAt : null;
+                renderFeed();
+            } catch (error) { alert(error.message); }
+            finally { pin.disabled = false; }
+        });
+        head.append(pin);
         const remove = el("button", "•••", "more-button"); remove.type = "button"; remove.title = "Remove post";
         remove.addEventListener("click", async () => {
             if (!confirm("Remove this Page post?")) return;
