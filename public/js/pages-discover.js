@@ -25,8 +25,8 @@ function card(item){
  const avatarUrl=safeImage(item.avatar);let avatar;
  if(avatarUrl){avatar=node("img",undefined,"page-avatar");avatar.src=avatarUrl;avatar.alt="";avatar.loading="lazy";}
  else{avatar=node("span",(item.name||"P").trim().charAt(0).toUpperCase(),"page-avatar page-avatar-fallback");}
- const name=node("h3",item.name,"page-name");const handle=node("span","@"+item.username,"page-handle");
- open.append(avatar,name,handle);
+ const nameRow=node("div",undefined,"page-name-row");const name=node("h3",item.name,"page-name");nameRow.append(name);if(item.pageVerified===true){const badge=node("span","✓","page-verified-badge");badge.setAttribute("role","img");badge.setAttribute("aria-label","Verified Page");badge.title="Verified Page";nameRow.append(badge);}const handle=node("span","@"+item.username,"page-handle");
+ open.append(avatar,nameRow,handle);
  const categoryTag=node("span",item.category||"Page","page-category");
  const desc=node("p",item.description||"Discover what this Page shares.","page-description");
  const footer=node("div",undefined,"page-card-footer");
