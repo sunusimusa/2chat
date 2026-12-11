@@ -9,6 +9,16 @@ function response() {
     return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }
 
+test("Page notification preferences default to enabled", () => {
+    const Preference = require("../models/PageNotificationPreference");
+    const preference = new Preference({
+        pageId: new mongoose.Types.ObjectId(),
+        userId: new mongoose.Types.ObjectId()
+    });
+    assert.equal(preference.enabled, true);
+    assert.equal(preference.validateSync(), undefined);
+});
+
 test("PagePost validates media type and starts with real zeroed counters", () => {
     const post = new PagePost({
         pageId: new mongoose.Types.ObjectId(),
