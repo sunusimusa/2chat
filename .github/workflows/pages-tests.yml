@@ -3,6 +3,7 @@ name: 2Chat Pages Tests
 on:
   push:
     branches:
+      - main
       - feature/2chat-pages-foundation
       - feature/pages-create-page-ui
   pull_request:
@@ -18,6 +19,12 @@ on:
       - "public/pages/discover.html"
       - "public/css/pages-discover.css"
       - "public/js/pages-discover.js"
+      - "models/Notification.js"
+      - "controllers/notificationController.js"
+      - "public/notification.html"
+      - "public/css/notification.css"
+      - "public/js/notification.js"
+      - "tests/page-social.test.js"
       - "controllers/pageSocialController.js"
       - "routes/pageSocialRoutes.js"
       - "middleware/optionalAuth.js"
@@ -70,6 +77,10 @@ jobs:
           node --check controllers/pageDiscoveryController.js
           node --check tests/page-discovery.test.js
           node --check public/js/pages-discover.js
+          node --check models/Notification.js
+          node --check controllers/notificationController.js
+          node --check public/js/notification.js
+          node --check tests/page-social.test.js
           node --check controllers/pageSocialController.js
           node --check routes/pageSocialRoutes.js
           node --check middleware/optionalAuth.js
