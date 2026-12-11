@@ -287,30 +287,50 @@ function addOwnerStudio(card,page){
  });
 }
 
-function addApplicationForm(card,page){
+function addApplicationForm(card,page,options={}){
  const form=el("form",undefined,"apply-form");
  const reasonLabel=el("label","Why should this Page receive verification?");const reason=el("textarea");reason.required=true;reason.minLength=20;reason.maxLength=1000;reason.placeholder="Explain what this Page represents and why it should be verified (at least 20 characters).";
- const linksLabel=el("label","Supporting public links (optional, up to 5)");
+ const linksLabel=el("label","Proof links (required for paid verification; up to 5)");
  const linksWrap=el("div");const inputs=[];
  for(let i=0;i<5;i++){const input=el("input");input.type="url";input.placeholder="https://…";input.maxLength=2048;input.setAttribute("aria-label","Supporting link "+(i+1));inputs.push(input);linksWrap.append(input);}
- const help=el("small","Add official website, public social profiles, or other evidence that helps confirm the Page’s identity.");
- const submit=el("button","Submit verification request");submit.type="submit";
- form.append(reasonLabel,reason,linksLabel,linksWrap,help,submit);
+ const help=el("small","Provide an official website or public social profile that supports this Page’s identity. Free applications go to Admin review. Paid applications are automatically approved after Paystack confirms payment and proof links are submitted.");
+ const freeButton=el("button",options.renewal?"Free review is unavailable for renewals":"Free — Submit for Admin review");freeButton.type="submit";freeButton.disabled=!!options.renewal;
+ const paidButton=el("button","Paid — ₦3,000 / 30 days","paid-verification-button");paidButton.type="button";
+ form.append(reasonLabel,reason,linksLabel,linksWrap,help,freeButton,paidButton);
  form.addEventListener("submit",async event=>{
-  event.preventDefault();if(!form.reportValidity())return;
+  event.preventDefault();if(options.renewal||!form.reportValidity())return;
   const publicLinks=inputs.map(input=>input.value.trim()).filter(Boolean);
-  submit.disabled=true;notice.textContent="Submitting application…";
+  freeButton.disabled=true;paidButton.disabled=true;notice.textContent="Submitting free application for Admin review…";
   try{
    await api("/api/pages/"+encodeURIComponent(page.id)+"/verification/apply",{method:"POST",body:JSON.stringify({reason:reason.value.trim(),publicLinks})});
-   notice.textContent="Your Page verification request has been submitted.";
+   notice.textContent="Your free Page verification request has been submitted for Admin review.";
    await load();
-  }catch(error){notice.textContent=error.message;submit.disabled=false;}
+  }catch(error){notice.textContent=error.message;freeButton.disabled=false;paidButton.disabled=false;}
+ });
+ paidButton.addEventListener("click",async()=>{
+  if(!form.reportValidity())return;
+  const publicLinks=inputs.map(input=>input.value.trim()).filter(Boolean);
+  if(!publicLinks.length){notice.textContent="Add at least one public proof link before paying.";inputs[0].focus();return;}
+  freeButton.disabled=true;paidButton.disabled=true;notice.textContent="Preparing secure ₦3,000 Paystack checkout…";
+  try{
+   const data=await api("/api/pages/"+encodeURIComponent(page.id)+"/verification/payments/initialize",{method:"POST",body:JSON.stringify({reason:reason.value.trim(),publicLinks})});
+   if(!data.payment||!data.payment.authorizationUrl)throw new Error("Paystack checkout link was not returned.");
+   location.href=data.payment.authorizationUrl;
+  }catch(error){notice.textContent=error.message;freeButton.disabled=false;paidButton.disabled=false;}
  });
  card.append(form);
 }
 async function load(){
  root.textContent="Loading…";notice.textContent="";
  try{
+  const params=new URLSearchParams(location.search);
+  const reference=params.get("reference")||params.get("trxref");
+  if(reference){
+   notice.textContent="Confirming your ₦3,000 Page verification payment…";
+   const result=await api("/api/pages/verification/payments/verify",{method:"POST",body:JSON.stringify({reference})});
+   notice.textContent=result.message||"Page verification payment confirmed.";
+   history.replaceState({},document.title,location.pathname);
+  }
   const data=await api("/api/pages/mine");
   const pages=Array.isArray(data.pages)?data.pages:[];
   maxPages=data.maxPages||5;
@@ -324,12 +344,15 @@ async function load(){
    card.append(el("h3",page.name+" · @"+page.username));
    card.append(el("p",page.category||"Page"));
    if(page.description)card.append(el("p",page.description));
-   const status=page.pageStatus==="suspended"?"Page suspended":page.verificationStatus||"not_applied";
+   const expired=page.verificationStatus==="approved"&&page.verificationExpiresAt&&new Date(page.verificationExpiresAt)<=new Date();
+   const status=page.pageStatus==="suspended"?"Page suspended":expired?"verification expired":page.verificationStatus||"not_applied";
    const badge=el("span",status.replace("_"," "),"status "+(page.verificationStatus||""));
    if(page.pageStatus==="suspended")badge.className="status suspended";
+   if(expired)badge.className="status rejected";
    card.append(badge);
    if(page.verificationStatus==="pending")card.append(el("p","Your request is waiting for the 2Chat review team."));
-   if(page.verificationStatus==="approved")card.append(el("p","This Page has been verified."));
+   if(page.verificationStatus==="approved"&&!expired)card.append(el("p",page.verificationExpiresAt?"This Page is verified until "+new Date(page.verificationExpiresAt).toLocaleDateString()+".":"This Page has been verified."));
+   if(expired)card.append(el("p","Your paid Page verification has expired. Submit proof links and renew for ₦3,000 / 30 days."));
    if(page.verificationStatus==="rejected"){
     card.append(el("p","Your previous request was not approved."));
     if(page.verificationReviewNote)card.append(el("p","Review note: "+page.verificationReviewNote,"review-note"));
@@ -337,6 +360,7 @@ async function load(){
    if(page.pageStatus==="active")addOwnerStudio(card,page);
    if(page.pageStatus!=="active")card.append(el("p","Only active Pages can apply for verification."));
    else if(["not_applied","rejected"].includes(page.verificationStatus||"not_applied"))addApplicationForm(card,page);
+   else if(expired)addApplicationForm(card,page,{renewal:true});
    root.append(card);
   });
   notice.textContent="Your Page verification status is shown below.";
