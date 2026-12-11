@@ -175,22 +175,42 @@ function renderComposer() {
     if (!access.isOwner) return;
     const wrap = document.getElementById("pageComposer");
     const form = el("form", undefined, "composer");
-    form.append(el("h2", "Create a post"));
-    const textarea = el("textarea"); textarea.name = "text"; textarea.maxLength = 5000; textarea.rows = 4; textarea.placeholder = "Share an update with your followers…";
-    const file = el("input"); file.type = "file"; file.name = "file"; file.accept = "image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime";
-    const hint = el("small", "Add text, a photo or a video. Maximum upload size: 100 MB.");
-    const submit = el("button", "Publish post", "primary-button"); submit.type = "submit";
-    form.append(textarea, file, hint, submit);
+    const top = el("div", undefined, "composer-top");
+    const mark = el("span", undefined, "composer-mark"); mark.innerHTML = '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>';
+    const heading = el("div", undefined, "composer-heading");
+    heading.append(el("h2", "Create a post"), el("span", "Share news, photos or videos with your followers", "composer-subtitle"));
+    top.append(mark, heading);
+    const inputWrap = el("div", undefined, "composer-input-wrap");
+    const textarea = el("textarea"); textarea.name = "text"; textarea.maxLength = 5000; textarea.rows = 4; textarea.placeholder = "";
+    const typingCue = el("span", undefined, "composer-typing-cue");
+    typingCue.innerHTML = '<span class="typing-caret" aria-hidden="true"></span><span>Start typing your Page update</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+    const syncTypingCue = () => { const active = Boolean(textarea.value || document.activeElement === textarea); inputWrap.classList.toggle("is-active", active); typingCue.hidden = active; };
+    textarea.addEventListener("focus", syncTypingCue); textarea.addEventListener("blur", syncTypingCue); textarea.addEventListener("input", syncTypingCue);
+    inputWrap.append(textarea, typingCue);
+    const tools = el("div", undefined, "composer-tools");
+    const file = el("input"); file.type = "file"; file.name = "file"; file.accept = "image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"; file.id = "pagePostMedia";
+    const fileLabel = el("label", undefined, "composer-file-label"); fileLabel.htmlFor = file.id;
+    fileLabel.innerHTML = '<i class="fa-regular fa-image" aria-hidden="true"></i><span>Add photo or video</span>';
+    const fileName = el("span", "No media selected", "composer-file-name");
+    file.addEventListener("change", () => { fileName.textContent = file.files[0] ? file.files[0].name : "No media selected"; });
+    tools.append(fileLabel, fileName);
+    const hint = el("small", "You can publish text, a photo or a video. Maximum upload size: 100 MB.");
+    const submitRow = el("div", undefined, "composer-submit-row");
+    const limit = el("span", "Up to 5,000 characters", "composer-limit");
+    const submit = el("button", undefined, "primary-button"); submit.type = "submit";
+    submit.innerHTML = '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <span>Publish post</span>';
+    submitRow.append(limit, submit);
+    form.append(top, inputWrap, file, tools, hint, submitRow);
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (!textarea.value.trim() && !file.files.length) { alert("Write something or attach a photo/video."); return; }
         const body = new FormData(); body.append("text", textarea.value.trim()); if (file.files[0]) body.append("file", file.files[0]);
-        submit.disabled = true; submit.textContent = "Publishing…";
+        submit.disabled = true; submit.querySelector("span").textContent = "Publishing…";
         try {
             await request("/api/page-social/" + page.id + "/posts", { method: "POST", body });
-            textarea.value = ""; file.value = ""; await loadPosts(); window.scrollTo({ top: 0, behavior: "smooth" });
+            textarea.value = ""; syncTypingCue(); file.value = ""; fileName.textContent = "No media selected"; await loadPosts(); window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (error) { alert(error.message); }
-        finally { submit.disabled = false; submit.textContent = "Publish post"; }
+        finally { submit.disabled = false; submit.querySelector("span").textContent = "Publish post"; }
     });
     wrap.replaceChildren(form);
 }
@@ -266,4 +286,29 @@ else {
     try { await renderPage(); }
     catch (error) { root.replaceChildren(el("p", error.message, "error")); }
 }
+})();
+
+// Hide the mobile bottom navigation while scrolling down; reveal it on upward scroll.
+(function initAutoHideBottomNav() {
+    const nav = document.querySelector(".bottom-nav");
+    if (!nav) return;
+    let lastY = window.scrollY || 0;
+    let ticking = false;
+    const threshold = 8;
+    const update = () => {
+        const currentY = Math.max(0, window.scrollY || 0);
+        const delta = currentY - lastY;
+        if (currentY <= 24) nav.classList.remove("is-hidden");
+        else if (delta > threshold) nav.classList.add("is-hidden");
+        else if (delta < -threshold) nav.classList.remove("is-hidden");
+        lastY = currentY;
+        ticking = false;
+    };
+    window.addEventListener("scroll", () => {
+        if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+    }, { passive: true });
+    window.addEventListener("resize", () => {
+        nav.classList.remove("is-hidden");
+        lastY = window.scrollY || 0;
+    }, { passive: true });
 })();
