@@ -142,12 +142,20 @@ exports.listPublicPageFeed = async (req, res) => {
         const pageNumber = Math.max(1, Math.min(Number.parseInt(req.query.page, 10) || 1, 100000));
         const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 12, 30));
         const userId = req.user?._id || null;
+        const [blockedPages, followedPages] = userId
+            ? await Promise.all([
+                PageBlock.find({ userId, isActive: true }).select("pageId").lean(),
+                PageFollow.find({ userId }).select("pageId").lean()
+            ])
+            : [[], []];
+        const blockedPageIds = blockedPages.map(item => item.pageId);
+        const followedPageIds = new Set(followedPages.map(item => String(item.pageId)));
         const pipeline = [
             { $match: { status: "published" } },
             { $sort: { createdAt: -1, _id: -1 } },
             { $lookup: { from: "pages", localField: "pageId", foreignField: "_id", as: "page" } },
             { $unwind: "$page" },
-            { $match: { "page.pageStatus": "active" } },
+            { $match: { "page.pageStatus": "active", ...(blockedPageIds.length ? { "page._id": { $nin: blockedPageIds } } : {}) } },
             { $facet: {
                 items: [
                     { $skip: (pageNumber - 1) * limit },
@@ -184,7 +192,7 @@ exports.listPublicPageFeed = async (req, res) => {
                 likesCount: Number(post.likesCount || 0), likedByMe: Boolean(post.likedByMe),
                 commentCount: Number(post.commentCount || 0), shareCount: Number(post.shareCount || 0),
                 createdAt: post.createdAt, pinnedAt: post.pinnedAt || null,
-                page: { name: post.pageName, username: post.pageUsername, avatar: post.pageAvatar || "", verifiedBadgeActive: Boolean(post.pageVerified) }
+                page: { name: post.pageName, username: post.pageUsername, avatar: post.pageAvatar || "", verifiedBadgeActive: Boolean(post.pageVerified), isFollowing: followedPageIds.has(String(post.pageId)) }
             })),
             pagination: { page: pageNumber, limit, total, pages: Math.ceil(total / limit) }
         });
