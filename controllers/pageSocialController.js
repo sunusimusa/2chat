@@ -1,0 +1,209 @@
+const mongoose = require("mongoose");
+const Page = require("../models/Page");
+const PageFollow = require("../models/PageFollow");
+const PageBlock = require("../models/PageBlock");
+const PagePost = require("../models/PagePost");
+const PagePostComment = require("../models/PagePostComment");
+const cloudinary = require("../config/cloudinary");
+
+const validId = value => mongoose.isValidObjectId(value);
+const blocked = (pageId, userId) => PageBlock.exists({ pageId, userId, isActive: true });
+
+async function activePage(pageId) {
+    if (!validId(pageId)) return null;
+    return Page.findOne({ _id: pageId, pageStatus: "active" });
+}
+function postPublic(post, currentUserId) {
+    const likes = Array.isArray(post.likes) ? post.likes : [];
+    return {
+        id: String(post._id),
+        pageId: String(post.pageId),
+        text: post.text || "",
+        mediaUrl: post.mediaUrl || "",
+        mediaType: post.mediaType || "none",
+        likesCount: likes.length,
+        likedByMe: Boolean(currentUserId && likes.some(id => String(id) === String(currentUserId))),
+        commentCount: Number(post.commentCount || 0),
+        shareCount: Number(post.shareCount || 0),
+        createdAt: post.createdAt,
+        updatedAt: post.updatedAt
+    };
+}
+
+exports.getPageAccess = async (req, res) => {
+    try {
+        const page = await activePage(req.params.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        const userId = req.user._id;
+        const [isOwner, isFollowing, isBlocked] = await Promise.all([
+            Promise.resolve(String(page.ownerId) === String(userId)),
+            PageFollow.exists({ pageId: page._id, userId }),
+            blocked(page._id, userId)
+        ]);
+        return res.json({ success: true, isOwner, isFollowing: Boolean(isFollowing), isBlocked: Boolean(isBlocked) });
+    } catch (error) {
+        console.error("PAGE ACCESS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page access." });
+    }
+};
+
+exports.listPagePosts = async (req, res) => {
+    try {
+        const page = await activePage(req.params.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        const pageNumber = Math.max(1, Math.min(Number.parseInt(req.query.page, 10) || 1, 100000));
+        const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 10, 30));
+        const posts = await PagePost.find({ pageId: page._id, status: "published" })
+            .sort({ createdAt: -1, _id: -1 }).skip((pageNumber - 1) * limit).limit(limit).lean();
+        const total = await PagePost.countDocuments({ pageId: page._id, status: "published" });
+        const userId = req.user?._id || null;
+        return res.json({
+            success: true,
+            posts: posts.map(post => postPublic(post, userId)),
+            pagination: { page: pageNumber, limit, total, pages: Math.ceil(total / limit) }
+        });
+    } catch (error) {
+        console.error("LIST PAGE POSTS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load Page posts." });
+    }
+};
+
+exports.createPagePost = async (req, res) => {
+    try {
+        const page = await Page.findOne({ _id: req.params.pageId, ownerId: req.user._id, pageStatus: "active" });
+        if (!page) return res.status(404).json({ success: false, message: "Active Page not found or you do not own it." });
+        const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
+        if (text.length > 5000) return res.status(400).json({ success: false, message: "Post text cannot exceed 5,000 characters." });
+        let mediaUrl = "", mediaType = "none";
+        if (req.file) {
+            const allowed = {
+                "image/jpeg": "image", "image/png": "image", "image/webp": "image",
+                "video/mp4": "video", "video/webm": "video", "video/quicktime": "video"
+            };
+            mediaType = allowed[req.file.mimetype] || "none";
+            if (mediaType === "none") return res.status(400).json({ success: false, message: "Use JPG, PNG, WEBP, MP4, WEBM or MOV media." });
+            const { fileTypeFromBuffer } = await import("file-type");
+            const detected = await fileTypeFromBuffer(req.file.buffer);
+            const validDetected = detected && (
+                (mediaType === "image" && ["image/jpeg", "image/png", "image/webp"].includes(detected.mime)) ||
+                (mediaType === "video" && ["video/mp4", "video/webm", "video/quicktime"].includes(detected.mime))
+            );
+            if (!validDetected || detected.mime !== req.file.mimetype) {
+                return res.status(400).json({ success: false, message: "The uploaded file content does not match its media type." });
+            }
+            const uploaded = await new Promise((resolve, reject) => {
+                const stream = cloudinary.uploader.upload_stream({
+                    folder: mediaType === "image" ? "2chat-page-posts/images" : "2chat-page-posts/videos",
+                    resource_type: mediaType === "image" ? "image" : "video",
+                    ...(mediaType === "image" ? { transformation: [{ quality: "auto", fetch_format: "auto" }] } : {})
+                }, (error, result) => error ? reject(error) : resolve(result));
+                stream.end(req.file.buffer);
+            });
+            if (!uploaded || !uploaded.secure_url) throw new Error("Media storage did not return a secure URL.");
+            mediaUrl = uploaded.secure_url;
+        }
+        if (!text && !mediaUrl) return res.status(400).json({ success: false, message: "Write something or attach a photo/video." });
+        const post = await PagePost.create({ pageId: page._id, authorId: req.user._id, text, mediaUrl, mediaType });
+        return res.status(201).json({ success: true, post: postPublic(post, req.user._id) });
+    } catch (error) {
+        console.error("CREATE PAGE POST ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not publish this Page post." });
+    }
+};
+
+exports.togglePagePostLike = async (req, res) => {
+    try {
+        if (!validId(req.params.postId)) return res.status(400).json({ success: false, message: "Invalid post ID." });
+        const post = await PagePost.findOne({ _id: req.params.postId, status: "published" });
+        if (!post) return res.status(404).json({ success: false, message: "Post not found." });
+        const page = await activePage(post.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        if (await blocked(page._id, req.user._id)) return res.status(403).json({ success: false, message: "You cannot interact with this Page." });
+        const alreadyLiked = post.likes.some(id => String(id) === String(req.user._id));
+        if (alreadyLiked) post.likes.pull(req.user._id);
+        else post.likes.addToSet(req.user._id);
+        await post.save();
+        return res.json({ success: true, liked: !alreadyLiked, likesCount: post.likes.length });
+    } catch (error) {
+        console.error("PAGE POST LIKE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not update reaction." });
+    }
+};
+
+exports.addPagePostComment = async (req, res) => {
+    try {
+        const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
+        if (!text || text.length > 2000) return res.status(400).json({ success: false, message: "Comment must contain 1–2,000 characters." });
+        const post = await PagePost.findOne({ _id: req.params.postId, status: "published" });
+        if (!post) return res.status(404).json({ success: false, message: "Post not found." });
+        const page = await activePage(post.pageId);
+        if (!page) return res.status(404).json({ success: false, message: "Page not found." });
+        if (await blocked(page._id, req.user._id)) return res.status(403).json({ success: false, message: "You cannot interact with this Page." });
+        const parentId = req.body.parentId || null;
+        if (parentId) {
+            if (!validId(parentId)) return res.status(400).json({ success: false, message: "Invalid parent comment." });
+            const parent = await PagePostComment.findOne({ _id: parentId, postId: post._id, status: "visible" });
+            if (!parent) return res.status(404).json({ success: false, message: "Comment to reply to was not found." });
+        }
+        const comment = await PagePostComment.create({ postId: post._id, pageId: page._id, userId: req.user._id, text, parentId });
+        await PagePost.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
+        const populated = await PagePostComment.findById(comment._id).populate("userId", "username avatar profilePicture").lean();
+        return res.status(201).json({ success: true, comment: {
+            id: String(populated._id), parentId: populated.parentId ? String(populated.parentId) : null,
+            text: populated.text, username: populated.userId?.username || "2Chat user",
+            avatar: populated.userId?.avatar || populated.userId?.profilePicture || "", createdAt: populated.createdAt
+        }, commentCount: post.commentCount + 1 });
+    } catch (error) {
+        console.error("PAGE POST COMMENT ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not add comment." });
+    }
+};
+
+exports.listPagePostComments = async (req, res) => {
+    try {
+        const post = await PagePost.findOne({ _id: req.params.postId, status: "published" }).select("_id pageId");
+        if (!post) return res.status(404).json({ success: false, message: "Post not found." });
+        if (!await activePage(post.pageId)) return res.status(404).json({ success: false, message: "Page not found." });
+        const comments = await PagePostComment.find({ postId: post._id, status: "visible" })
+            .populate("userId", "username avatar profilePicture")
+            .sort({ createdAt: 1 }).limit(200).lean();
+        return res.json({ success: true, comments: comments.map(item => ({
+            id: String(item._id), parentId: item.parentId ? String(item.parentId) : null,
+            text: item.text, username: item.userId?.username || "2Chat user",
+            avatar: item.userId?.avatar || item.userId?.profilePicture || "", createdAt: item.createdAt
+        })) });
+    } catch (error) {
+        console.error("LIST PAGE POST COMMENTS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not load comments." });
+    }
+};
+
+exports.sharePagePost = async (req, res) => {
+    try {
+        const post = await PagePost.findOne({ _id: req.params.postId, status: "published" });
+        if (!post || !await activePage(post.pageId)) return res.status(404).json({ success: false, message: "Post not found." });
+        post.shareCount += 1;
+        await post.save();
+        const page = await Page.findById(post.pageId).select("username");
+        const shareUrl = "/pages/view.html?username=" + encodeURIComponent(page.username) + "&post=" + encodeURIComponent(String(post._id));
+        return res.json({ success: true, shareCount: post.shareCount, shareUrl });
+    } catch (error) {
+        console.error("SHARE PAGE POST ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not share this post." });
+    }
+};
+
+exports.deletePagePost = async (req, res) => {
+    try {
+        const post = await PagePost.findOne({ _id: req.params.postId, status: "published" });
+        if (!post) return res.status(404).json({ success: false, message: "Post not found." });
+        const page = await Page.findOne({ _id: post.pageId, ownerId: req.user._id, pageStatus: "active" });
+        if (!page) return res.status(403).json({ success: false, message: "Only the Page owner can remove this post." });
+        post.status = "removed";
+        await post.save();
+        return res.json({ success: true, message: "Page post removed." });
+    } catch (error) {
+        console.error("DELETE PAGE POST ERROR:", error);
+        return res.status(500).json({ success: false, message: "Could not remove this post." });
+    }
+};

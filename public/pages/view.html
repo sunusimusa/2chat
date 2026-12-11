@@ -1,11 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Page · 2Chat</title><link rel="stylesheet" href="/css/page-view.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b45">
+<title>Page · 2Chat</title>
+<link rel="stylesheet" href="/css/page-view.css">
 </head>
 <body>
 <header><a href="/home.html">← 2Chat</a><span>Public Page</span></header>
-<main id="pageView" aria-live="polite"><p>Loading Page…</p></main>
-<script src="/js/page-view.js"></script>
-</body></html>
+<main>
+  <div id="pageView" aria-live="polite"><p>Loading Page…</p></div>
+  <section id="pageComposer" aria-label="Create a Page post"></section>
+  <nav id="pageTabs" class="page-tabs" aria-label="Page sections"></nav>
+  <section id="pageFeed" aria-live="polite"><p>Loading posts…</p></section>
+</main>
+<script src="/js/page-view.js?v=page-social-v1"></script>
+</body>
+</html>
