@@ -5,6 +5,9 @@ const PageBlock = require("../models/PageBlock");
 const PagePost = require("../models/PagePost");
 const PagePostComment = require("../models/PagePostComment");
 const cloudinary = require("../config/cloudinary");
+const User = require("../models/User");
+const Notification = require("../models/Notification");
+const { sendPushNotification } = require("../services/notificationService");
 
 const validId = value => mongoose.isValidObjectId(value);
 const blocked = (pageId, userId) => PageBlock.exists({ pageId, userId, isActive: true });
@@ -104,6 +107,32 @@ exports.createPagePost = async (req, res) => {
         }
         if (!text && !mediaUrl) return res.status(400).json({ success: false, message: "Write something or attach a photo/video." });
         const post = await PagePost.create({ pageId: page._id, authorId: req.user._id, text, mediaUrl, mediaType });
+        // Best-effort notifications: never fail a post that has already been saved.
+        try {
+            const follows = await PageFollow.find({ pageId: page._id }).select("userId").lean();
+            const followerIds = [...new Set(follows.map(item => String(item.userId)))].filter(id => id !== String(req.user._id));
+            if (followerIds.length) {
+                const blocks = await PageBlock.find({ pageId: page._id, userId: { $in: followerIds }, isActive: true }).select("userId").lean();
+                const blockedIds = new Set(blocks.map(item => String(item.userId)));
+                const recipients = await User.find({
+                    _id: { $in: followerIds.filter(id => !blockedIds.has(id)) },
+                    isSuspended: { $ne: true }, deletionScheduledFor: null, notificationsEnabled: { $ne: false }
+                }).select("_id username");
+                if (recipients.length) {
+                    await Notification.insertMany(recipients.map(user => ({
+                        receiver: user.username, sender: page.username, type: "page_post",
+                        pageId: page._id, pagePostId: post._id, text: page.name + " shared a new post."
+                    })), { ordered: false });
+                    await Promise.allSettled(recipients.map(user => sendPushNotification({
+                        recipientUsername: user.username, title: page.name,
+                        body: "Shared a new post on 2Chat.",
+                        data: { type: "page_post", pageUsername: page.username, pageId: String(page._id), pagePostId: String(post._id) }
+                    })));
+                }
+            }
+        } catch (notificationError) {
+            console.error("PAGE POST NOTIFICATION ERROR:", notificationError);
+        }
         return res.status(201).json({ success: true, post: postPublic(post, req.user._id) });
     } catch (error) {
         console.error("CREATE PAGE POST ERROR:", error);
