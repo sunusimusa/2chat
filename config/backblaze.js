@@ -1,0 +1,248 @@
+const crypto = require("node:crypto");
+
+const ALGORITHM = "AWS4-HMAC-SHA256";
+const SERVICE = "s3";
+
+function requiredEnv(name) {
+    const value = process.env[name];
+    if (!value) throw new Error(`Missing required environment variable: ${name}`);
+    return value;
+}
+
+function encodeRFC3986(value) {
+    return encodeURIComponent(value).replace(/[!'()*]/g, char =>
+        "%" + char.charCodeAt(0).toString(16).toUpperCase()
+    );
+}
+
+function encodeObjectPath(value) {
+    return String(value).split("/").map(encodeRFC3986).join("/");
+}
+
+function sha256(value) {
+    return crypto.createHash("sha256").update(value).digest("hex");
+}
+
+function hmac(key, value, encoding) {
+    return crypto.createHmac("sha256", key).update(value).digest(encoding);
+}
+
+function getConfig() {
+    const endpoint = requiredEnv("B2_ENDPOINT").replace(/\/$/, "");
+    const region = requiredEnv("B2_REGION");
+    const bucket = requiredEnv("B2_BUCKET_NAME");
+    const accessKeyId = requiredEnv("B2_KEY_ID");
+    const secretAccessKey = requiredEnv("B2_APPLICATION_KEY");
+    const endpointUrl = new URL(endpoint);
+
+    return {
+        endpoint,
+        host: endpointUrl.host,
+        region,
+        bucket,
+        accessKeyId,
+        secretAccessKey
+    };
+}
+
+function getSigningKey(secret, dateStamp, region) {
+    const dateKey = hmac("AWS4" + secret, dateStamp);
+    const regionKey = hmac(dateKey, region);
+    const serviceKey = hmac(regionKey, SERVICE);
+    return hmac(serviceKey, "aws4_request");
+}
+
+function getAmzDate(date) {
+    return date.toISOString().replace(/[:-]|\.\d{3}/g, "");
+}
+
+function getCanonicalUri(bucket, key) {
+    return "/" + encodeRFC3986(bucket) + "/" + encodeObjectPath(key);
+}
+
+async function uploadVideoToB2(buffer, contentType, key) {
+    const config = getConfig();
+    const now = new Date();
+    const amzDate = getAmzDate(now);
+    const dateStamp = amzDate.slice(0, 8);
+    const payloadHash = sha256(buffer);
+    const canonicalUri = getCanonicalUri(config.bucket, key);
+
+    const headers = {
+        "content-type": contentType || "application/octet-stream",
+        host: config.host,
+        "x-amz-content-sha256": payloadHash,
+        "x-amz-date": amzDate
+    };
+
+    const signedHeaders = "content-type;host;x-amz-content-sha256;x-amz-date";
+    const canonicalHeaders = Object.keys(headers).sort()
+        .map(name => name + ":" + String(headers[name]).trim() + "\n")
+        .join("");
+    const credentialScope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
+    const canonicalRequest = [
+        "PUT",
+        canonicalUri,
+        "",
+        canonicalHeaders,
+        signedHeaders,
+        payloadHash
+    ].join("\n");
+    const stringToSign = [
+        ALGORITHM,
+        amzDate,
+        credentialScope,
+        sha256(canonicalRequest)
+    ].join("\n");
+    const signature = hmac(
+        getSigningKey(config.secretAccessKey, dateStamp, config.region),
+        stringToSign,
+        "hex"
+    );
+
+    const authorization = ALGORITHM +
+        " Credential=" + config.accessKeyId + "/" + credentialScope +
+        ", SignedHeaders=" + signedHeaders +
+        ", Signature=" + signature;
+
+    const response = await fetch(config.endpoint + canonicalUri, {
+        method: "PUT",
+        headers: {
+            "Content-Type": headers["content-type"],
+            "x-amz-content-sha256": payloadHash,
+            "x-amz-date": amzDate,
+            Authorization: authorization
+        },
+        body: buffer
+    });
+
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error("Backblaze B2 upload failed (" + response.status + "): " + detail.slice(0, 500));
+    }
+
+    return key;
+}
+
+function createB2SignedDownloadUrl(key, expiresInSeconds = 21600) {
+    const config = getConfig();
+    const now = new Date();
+    const amzDate = getAmzDate(now);
+    const dateStamp = amzDate.slice(0, 8);
+    const credentialScope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
+    const canonicalUri = getCanonicalUri(config.bucket, key);
+
+    const query = [
+        ["X-Amz-Algorithm", ALGORITHM],
+        ["X-Amz-Credential", config.accessKeyId + "/" + credentialScope],
+        ["X-Amz-Date", amzDate],
+        ["X-Amz-Expires", String(expiresInSeconds)],
+        ["X-Amz-SignedHeaders", "host"]
+    ].map(([name, value]) => [encodeRFC3986(name), encodeRFC3986(value)])
+     .sort((a, b) => a[0].localeCompare(b[0]))
+     .map(([name, value]) => name + "=" + value)
+     .join("&");
+
+    const canonicalRequest = [
+        "GET",
+        canonicalUri,
+        query,
+        "host:" + config.host + "\n",
+        "host",
+        "UNSIGNED-PAYLOAD"
+    ].join("\n");
+
+    const stringToSign = [
+        ALGORITHM,
+        amzDate,
+        credentialScope,
+        sha256(canonicalRequest)
+    ].join("\n");
+
+    const signature = hmac(
+        getSigningKey(config.secretAccessKey, dateStamp, config.region),
+        stringToSign,
+        "hex"
+    );
+
+    return config.endpoint + canonicalUri + "?" + query + "&X-Amz-Signature=" + signature;
+}
+
+async function deleteVideoFromB2(key) {
+    const config = getConfig();
+    const now = new Date();
+    const amzDate = getAmzDate(now);
+    const dateStamp = amzDate.slice(0, 8);
+    const payloadHash = sha256("");
+    const canonicalUri = getCanonicalUri(config.bucket, key);
+    const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+    const canonicalHeaders =
+        "host:" + config.host + "\n" +
+        "x-amz-content-sha256:" + payloadHash + "\n" +
+        "x-amz-date:" + amzDate + "\n";
+    const credentialScope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
+
+    const canonicalRequest = [
+        "DELETE",
+        canonicalUri,
+        "",
+        canonicalHeaders,
+        signedHeaders,
+        payloadHash
+    ].join("\n");
+
+    const stringToSign = [
+        ALGORITHM,
+        amzDate,
+        credentialScope,
+        sha256(canonicalRequest)
+    ].join("\n");
+
+    const signature = hmac(
+        getSigningKey(config.secretAccessKey, dateStamp, config.region),
+        stringToSign,
+        "hex"
+    );
+
+    const authorization = ALGORITHM +
+        " Credential=" + config.accessKeyId + "/" + credentialScope +
+        ", SignedHeaders=" + signedHeaders +
+        ", Signature=" + signature;
+
+    const response = await fetch(config.endpoint + canonicalUri, {
+        method: "DELETE",
+        headers: {
+            "x-amz-content-sha256": payloadHash,
+            "x-amz-date": amzDate,
+            Authorization: authorization
+        }
+    });
+
+    if (!response.ok && response.status !== 404) {
+        const detail = await response.text().catch(() => "");
+        throw new Error("Backblaze B2 delete failed (" + response.status + "): " + detail.slice(0, 500));
+    }
+}
+
+async function addPlaybackUrls(items) {
+    const list = Array.isArray(items) ? items : [items];
+    const mapped = await Promise.all(list.map(async item => {
+        if (!item) return item;
+        const video = typeof item.toObject === "function" ? item.toObject() : { ...item };
+
+        if (video.videoStorage === "backblaze" && video.video) {
+            video.video = createB2SignedDownloadUrl(video.video);
+        }
+
+        return video;
+    }));
+
+    return Array.isArray(items) ? mapped : mapped[0];
+}
+
+module.exports = {
+    uploadVideoToB2,
+    createB2SignedDownloadUrl,
+    deleteVideoFromB2,
+    addPlaybackUrls
+};
