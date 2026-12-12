@@ -1,7 +1,13 @@
 const ShortVideo = require("../models/ShortVideo");
 const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
-const streamifier = require("streamifier");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const {
+    uploadVideoToB2,
+    deleteVideoFromB2,
+    addPlaybackUrls
+} = require("../config/backblaze");
 
 /**
  * LEGACY SHORTS MODERATION MIGRATION
@@ -52,12 +58,23 @@ exports.migrateLegacyShorts = async (req, res) => {
 
 // Upload Short Video
 exports.uploadVideo = async (req, res) => {
+    let uploadedObjectKey = null;
     try {
         // Tabbatar cewa an zaɓi video
         if (!req.file) {
             return res.status(400).json({
                 success: false,
                 message: "Please select a video."
+            });
+        }
+
+        // Verify the actual file signature, not only the client-supplied MIME type.
+        const { fileTypeFromBuffer } = await import("file-type");
+        const detectedFileType = await fileTypeFromBuffer(req.file.buffer);
+        if (!detectedFileType || !detectedFileType.mime.startsWith("video/")) {
+            return res.status(400).json({
+                success: false,
+                message: "Only valid video files are allowed for Shorts."
             });
         }
 
@@ -93,43 +110,49 @@ exports.uploadVideo = async (req, res) => {
                 .slice(0, 20);
         }
 
-        // Upload zuwa Cloudinary
-        const uploadResult = await new Promise((resolve, reject) => {
-            const stream = cloudinary.uploader.upload_stream(
-                {
-                    resource_type: "video",
-                    folder: "2chat/shorts"
-                },
-                (error, result) => {
-                    if (error) return reject(error);
-                    resolve(result);
-                }
-            );
+        // New Shorts uploads go to the private Backblaze B2 bucket.
+        const originalExtension = path.extname(req.file.originalname || "").toLowerCase();
+        const safeExtension = /^\.[a-z0-9]{1,8}$/.test(originalExtension)
+            ? originalExtension
+            : ".mp4";
+        const objectKey = "2chat/shorts/" + String(req.user._id) +
+            "/" + crypto.randomUUID() + safeExtension;
 
-            streamifier
-                .createReadStream(req.file.buffer)
-                .pipe(stream);
-        });
+        await uploadVideoToB2(
+            req.file.buffer,
+            detectedFileType.mime,
+            objectKey
+        );
+        uploadedObjectKey = objectKey;
 
-        // Ƙirƙirar Short da authenticated user
+        // Keep the object key in MongoDB; playback endpoints create short-lived URLs.
         const short = await ShortVideo.create({
-    userId: req.user._id,
-    username,
-    avatar,
-    caption,
-    category: category || "general",
-    hashtags: tags,
-    video: uploadResult.secure_url,
-    videoPublicId: uploadResult.public_id
-});
+            userId: req.user._id,
+            username,
+            avatar,
+            caption,
+            category: category || "general",
+            hashtags: tags,
+            video: objectKey,
+            videoPublicId: "",
+            videoStorage: "backblaze"
+        });
+        uploadedObjectKey = null;
 
         return res.status(201).json({
             success: true,
-            video: short
+            video: await addPlaybackUrls(short)
         });
 
     } catch (err) {
         console.error("SHORT VIDEO UPLOAD ERROR:", err);
+        if (uploadedObjectKey) {
+            try {
+                await deleteVideoFromB2(uploadedObjectKey);
+            } catch (cleanupError) {
+                console.error("BACKBLAZE ORPHAN CLEANUP ERROR:", cleanupError);
+            }
+        }
 
         return res.status(500).json({
             success: false,
@@ -151,7 +174,7 @@ exports.getVideos = async (req, res) => {
 
         return res.json({
             success: true,
-            videos
+            videos: await addPlaybackUrls(videos)
         });
 
     } catch (err) {
@@ -527,7 +550,7 @@ exports.getSavedVideos = async (req, res) => {
 
         return res.json({
             success: true,
-            videos: (user.savedVideos || []).filter(Boolean)
+            videos: await addPlaybackUrls((user.savedVideos || []).filter(Boolean))
         });
 
     } catch (err) {
@@ -630,7 +653,7 @@ exports.getForYouVideos = async (req, res) => {
 
         return res.json({
             success: true,
-            videos: feed
+            videos: await addPlaybackUrls(feed)
         });
 
     } catch (err) {
@@ -743,7 +766,7 @@ exports.getTrendingVideos = async (req, res) => {
 
             success: true,
 
-            videos: videos.slice(0, 20)
+            videos: await addPlaybackUrls(videos.slice(0, 20))
 
         });
 
@@ -827,7 +850,7 @@ exports.getAnalytics = async (req, res) => {
         const videos = await ShortVideo.find({
     username,
     moderationStatus: "approved"
-}).select("username avatar caption video views likes comments shares saves createdAt watchTime");
+}).select("username avatar caption video videoStorage views likes comments shares saves createdAt watchTime");
  
         let totalViews = 0;
         let totalLikes = 0;
@@ -868,7 +891,7 @@ exports.getAnalytics = async (req, res) => {
                 totalShares,
                 totalSaves,
                 totalWatchTime,
-                topVideo
+                topVideo: topVideo ? await addPlaybackUrls(topVideo) : null
 
             }
 
@@ -951,7 +974,7 @@ exports.getTopVideos = async (req, res) => {
         const videos = await ShortVideo.find({
     username,
     moderationStatus: "approved"
-}).select("username avatar caption video views likes watchTime");
+}).select("username avatar caption video videoStorage views likes watchTime");
     
         videos.sort((a, b) => {
 
@@ -973,7 +996,7 @@ exports.getTopVideos = async (req, res) => {
 
             success: true,
 
-            videos: videos.slice(0, 5)
+            videos: await addPlaybackUrls(videos.slice(0, 5))
 
         });
 
@@ -1265,7 +1288,7 @@ $and: [
 
         return res.json({
             success: true,
-            videos
+            videos: await addPlaybackUrls(videos)
         });
 
     } catch (err) {
@@ -1305,7 +1328,7 @@ exports.getShortById = async (req, res) => {
 
         return res.json({
             success: true,
-            video
+            video: await addPlaybackUrls(video)
         });
 
     } catch (err) {
@@ -1428,32 +1451,40 @@ exports.deleteMyShort = async (req, res) => {
             });
         }
 
-        // Do not delete the database record if its
-        // Cloudinary public ID is missing.
-        if (!video.videoPublicId) {
-            return res.status(409).json({
-                success: false,
-                message: "Cloudinary video ID is missing. This Short cannot be safely deleted automatically."
-            });
-        }
-
-        // Delete video from Cloudinary first.
-        const cloudResult = await cloudinary.uploader.destroy(
-            video.videoPublicId,
-            {
-                resource_type: "video",
-                invalidate: true
+        // Delete the media from its original provider before removing the database record.
+        if (video.videoStorage === "backblaze") {
+            if (!video.video) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Backblaze object key is missing. This Short cannot be safely deleted."
+                });
             }
-        );
+            await deleteVideoFromB2(video.video);
+        } else {
+            if (!video.videoPublicId) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Cloudinary video ID is missing. This Short cannot be safely deleted automatically."
+                });
+            }
 
-        if (
-            cloudResult.result !== "ok" &&
-            cloudResult.result !== "not found"
-        ) {
-            return res.status(502).json({
-                success: false,
-                message: "Cloudinary could not delete this video. Please try again."
-            });
+            const cloudResult = await cloudinary.uploader.destroy(
+                video.videoPublicId,
+                {
+                    resource_type: "video",
+                    invalidate: true
+                }
+            );
+
+            if (
+                cloudResult.result !== "ok" &&
+                cloudResult.result !== "not found"
+            ) {
+                return res.status(502).json({
+                    success: false,
+                    message: "Cloudinary could not delete this video. Please try again."
+                });
+            }
         }
 
         // Remove Short from MongoDB.
@@ -1564,7 +1595,7 @@ exports.getUserShorts = async (req, res) => {
         // Fetch one extra video to detect more results
         const videos = await ShortVideo.find(filter)
             .select(
-                "username avatar caption video views likes comments shares saves createdAt"
+                "username avatar caption video videoStorage views likes comments shares saves createdAt"
             )
             .sort({
                 createdAt: -1,
@@ -1595,7 +1626,7 @@ exports.getUserShorts = async (req, res) => {
             count: videos.length,
             hasMore,
             nextCursor,
-            videos
+            videos: await addPlaybackUrls(videos)
         });
 
     } catch (err) {
