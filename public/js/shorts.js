@@ -377,6 +377,11 @@ function startShortPlayback(videoElement) {
         videoElement.dataset.deliveryMode = "native-hls";
         videoElement.src = hlsUrl;
         videoElement.load();
+        videoElement.addEventListener("loadeddata", () => {
+            if (videoElement.dataset.shortVisible === "true") {
+                videoElement.play().catch(err => console.warn("Native HLS playback error:", err));
+            }
+        }, { once: true });
         return;
     }
 
@@ -390,15 +395,9 @@ function preloadNextShort(currentVideo) {
     const next = all[index + 1];
     if (!next || next.dataset.deliveryMode) return;
 
-    // Preload metadata only: avoid downloading several full videos in the background.
-    next.preload = "metadata";
-    const source = next.dataset.progressiveSrc;
-    if (source && !next.src) {
-        next.src = source;
-        next.dataset.deliveryMode = "progressive";
-        next.dataset.preloadedProgressive = "true";
-        next.load();
-    }
+    // Keep the next Short's poster visible, but do not request its video file
+    // before the viewer actually reaches it. This also avoids MP4 -> HLS reloads.
+    next.preload = "none";
 }
 
 // ================= LOAD VIDEOS =================
@@ -536,7 +535,6 @@ id="video-${video._id}"
 data-progressive-src="${buildOptimizedShortUrl(video.video)}"
 data-hls-src="${buildShortHlsUrl(video.video)}"
 poster="${buildShortPosterUrl(video.video)}"
-autoplay
 playsinline
 webkit-playsinline
 muted
