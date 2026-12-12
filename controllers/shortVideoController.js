@@ -68,11 +68,13 @@ exports.uploadVideo = async (req, res) => {
             });
         }
 
-        // Shorts endpoint must accept video files only (not image/audio).
-        if (typeof req.file.mimetype !== "string" || !req.file.mimetype.startsWith("video/")) {
+        // Verify the actual file signature, not only the client-supplied MIME type.
+        const { fileTypeFromBuffer } = await import("file-type");
+        const detectedFileType = await fileTypeFromBuffer(req.file.buffer);
+        if (!detectedFileType || !detectedFileType.mime.startsWith("video/")) {
             return res.status(400).json({
                 success: false,
-                message: "Only video files are allowed for Shorts."
+                message: "Only valid video files are allowed for Shorts."
             });
         }
 
@@ -118,7 +120,7 @@ exports.uploadVideo = async (req, res) => {
 
         await uploadVideoToB2(
             req.file.buffer,
-            req.file.mimetype,
+            detectedFileType.mime,
             objectKey
         );
         uploadedObjectKey = objectKey;
