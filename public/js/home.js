@@ -2137,11 +2137,13 @@ async function loadPosts() {
                     card.className = "home-reel-card";
                     const video = document.createElement("video");
                     video.className = "home-reel-video";
-                    video.src = short.video;
+                    // Defer Cloudinary delivery until this Reel approaches the viewport.
+                    // Metadata preloads across every card can consume bandwidth before playback.
+                    video.dataset.src = short.video;
                     video.muted = true;
                     video.loop = true;
                     video.playsInline = true;
-                    video.preload = "metadata";
+                    video.preload = "none";
                     video.setAttribute("aria-label", "Short video by " + (short.username || "creator"));
                     const overlay = document.createElement("div");
                     overlay.className = "home-reel-overlay";
@@ -2167,13 +2169,22 @@ async function loadPosts() {
                 const reelObserver = new IntersectionObserver(entries => {
                     entries.forEach(entry => {
                         const video = entry.target;
-                        if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-                            video.play().catch(() => {});
+                        if (entry.isIntersecting) {
+                            // Start fetching only when near the visible area.
+                            if (!video.src && video.dataset.src) {
+                                video.src = video.dataset.src;
+                                video.load();
+                            }
+                            if (entry.intersectionRatio >= 0.65) {
+                                video.play().catch(() => {});
+                            } else {
+                                video.pause();
+                            }
                         } else {
                             video.pause();
                         }
                     });
-                }, { threshold: [0, 0.65, 1] });
+                }, { rootMargin: "180px 0px", threshold: [0, 0.65, 1] });
                 feed.querySelectorAll(".home-reel-video").forEach(video => reelObserver.observe(video));
             }
         }
