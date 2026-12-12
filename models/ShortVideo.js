@@ -44,6 +44,13 @@ username: {
     default: ""
 },
 
+    videoStorage: {
+        type: String,
+        enum: ["cloudinary", "backblaze"],
+        default: "cloudinary",
+        index: true
+    },
+
     // ==============================
     // CONTENT MODERATION
     // ==============================
