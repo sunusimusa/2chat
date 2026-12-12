@@ -58,12 +58,21 @@ exports.migrateLegacyShorts = async (req, res) => {
 
 // Upload Short Video
 exports.uploadVideo = async (req, res) => {
+    let uploadedObjectKey = null;
     try {
         // Tabbatar cewa an zaɓi video
         if (!req.file) {
             return res.status(400).json({
                 success: false,
                 message: "Please select a video."
+            });
+        }
+
+        // Shorts endpoint must accept video files only (not image/audio).
+        if (typeof req.file.mimetype !== "string" || !req.file.mimetype.startsWith("video/")) {
+            return res.status(400).json({
+                success: false,
+                message: "Only video files are allowed for Shorts."
             });
         }
 
@@ -112,6 +121,7 @@ exports.uploadVideo = async (req, res) => {
             req.file.mimetype,
             objectKey
         );
+        uploadedObjectKey = objectKey;
 
         // Keep the object key in MongoDB; playback endpoints create short-lived URLs.
         const short = await ShortVideo.create({
@@ -125,6 +135,7 @@ exports.uploadVideo = async (req, res) => {
             videoPublicId: "",
             videoStorage: "backblaze"
         });
+        uploadedObjectKey = null;
 
         return res.status(201).json({
             success: true,
@@ -133,6 +144,13 @@ exports.uploadVideo = async (req, res) => {
 
     } catch (err) {
         console.error("SHORT VIDEO UPLOAD ERROR:", err);
+        if (uploadedObjectKey) {
+            try {
+                await deleteVideoFromB2(uploadedObjectKey);
+            } catch (cleanupError) {
+                console.error("BACKBLAZE ORPHAN CLEANUP ERROR:", cleanupError);
+            }
+        }
 
         return res.status(500).json({
             success: false,
@@ -830,7 +848,7 @@ exports.getAnalytics = async (req, res) => {
         const videos = await ShortVideo.find({
     username,
     moderationStatus: "approved"
-}).select("username avatar caption video views likes comments shares saves createdAt watchTime");
+}).select("username avatar caption video videoStorage views likes comments shares saves createdAt watchTime");
  
         let totalViews = 0;
         let totalLikes = 0;
@@ -954,7 +972,7 @@ exports.getTopVideos = async (req, res) => {
         const videos = await ShortVideo.find({
     username,
     moderationStatus: "approved"
-}).select("username avatar caption video views likes watchTime");
+}).select("username avatar caption video videoStorage views likes watchTime");
     
         videos.sort((a, b) => {
 
@@ -1575,7 +1593,7 @@ exports.getUserShorts = async (req, res) => {
         // Fetch one extra video to detect more results
         const videos = await ShortVideo.find(filter)
             .select(
-                "username avatar caption video views likes comments shares saves createdAt"
+                "username avatar caption video videoStorage views likes comments shares saves createdAt"
             )
             .sort({
                 createdAt: -1,
