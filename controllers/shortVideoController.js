@@ -1,7 +1,6 @@
 const ShortVideo = require("../models/ShortVideo");
 const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
-const streamifier = require("streamifier");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const {
@@ -1607,7 +1606,7 @@ exports.getUserShorts = async (req, res) => {
             count: videos.length,
             hasMore,
             nextCursor,
-            videos
+            videos: await addPlaybackUrls(videos)
         });
 
     } catch (err) {
