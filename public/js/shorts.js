@@ -316,8 +316,10 @@ function startShortPlayback(videoElement) {
     }
 
     if (videoElement.dataset.deliveryMode) {
-        if (videoElement.dataset.deliveryMode === "progressive" && videoElement.paused) {
-            videoElement.play().catch(err => console.warn("Short playback error:", err));
+        // A Short may leave the viewport and be paused, then become visible again.
+        // Resume every delivery mode (HLS, native HLS, or progressive) when it re-enters.
+        if (videoElement.dataset.shortVisible === "true" && videoElement.paused) {
+            videoElement.play().catch(err => console.warn("Short playback resume error:", err));
         }
         return;
     }
