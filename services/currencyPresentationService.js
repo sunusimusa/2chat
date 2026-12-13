@@ -19,7 +19,17 @@ async function getNgnRates() {
     GBP: Number(payload.rates.GBP),
     EUR: Number(payload.rates.EUR),
     CAD: Number(payload.rates.CAD),
-    AUD: Number(payload.rates.AUD)
+    AUD: Number(payload.rates.AUD),
+    INR: Number(payload.rates.INR),
+    ZAR: Number(payload.rates.ZAR),
+    KES: Number(payload.rates.KES),
+    GHS: Number(payload.rates.GHS),
+    AED: Number(payload.rates.AED),
+    SAR: Number(payload.rates.SAR),
+    JPY: Number(payload.rates.JPY),
+    CHF: Number(payload.rates.CHF),
+    NZD: Number(payload.rates.NZD),
+    CNY: Number(payload.rates.CNY)
   };
   cachedAt = Date.now();
   return cachedRates;
