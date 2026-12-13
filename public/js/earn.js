@@ -16,4 +16,39 @@
   }
 
   document.documentElement.dataset.earnPreview = "true";
+
+  const linkNode = document.getElementById("referralLink");
+  const copyButton = document.getElementById("copyReferralBtn");
+  const messageNode = document.getElementById("referralMessage");
+
+  async function loadReferralDetails() {
+    try {
+      const response = await fetch("/api/referrals/me", {
+        headers: { "Authorization": "Bearer " + localStorage.getItem("token") }
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success || !data.referral) {
+        throw new Error(data.message || "Referral details are unavailable.");
+      }
+      const referral = data.referral;
+      linkNode.textContent = referral.link;
+      copyButton.disabled = false;
+      document.getElementById("referralTotal").textContent = referral.total;
+      document.getElementById("referralPending").textContent = referral.pending;
+      document.getElementById("referralQualified").textContent = referral.qualified;
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(referral.link);
+          messageNode.textContent = "Invite link copied. Share it with a friend.";
+        } catch (error) {
+          messageNode.textContent = "Copy is unavailable in this browser. Press and hold the link to copy it.";
+        }
+      }, { once: true });
+    } catch (error) {
+      linkNode.textContent = "Unable to load your invite link.";
+      messageNode.textContent = error.message;
+    }
+  }
+
+  loadReferralDetails();
 })();
