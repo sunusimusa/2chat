@@ -74,3 +74,13 @@ body{padding:0 0 calc(24px + env(safe-area-inset-bottom))}
  .video-card p{padding:9px;font-size:12px}}
 @media(min-width:700px){#savedContainer{gap:18px;padding:22px}
  .video-card video{max-height:420px}}
+
+/* Hide the oversized native center Play overlay on saved Shorts.
+   Keep the normal video controls and tap-to-play behavior available. */
+#savedContainer video::-webkit-media-controls-overlay-play-button,
+#savedContainer video::-webkit-media-controls-start-playback-button,
+#savedContainer video::-webkit-media-controls-play-button {
+    display: none !important;
+    -webkit-appearance: none !important;
+    opacity: 0 !important;
+}
