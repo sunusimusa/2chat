@@ -519,3 +519,16 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .bottom-nav a.active{color:var(--studio-blue)}
 .bottom-nav a:first-line{font-size:21px}
 @media(min-width:700px){body{max-width:900px;margin:0 auto}.dashboard{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Hide the oversized native center Play overlay in Creator Studio previews.
+   Preserve the standard controls on the Best Performing Video player. */
+#topVideos video::-webkit-media-controls-overlay-play-button,
+#topVideos video::-webkit-media-controls-start-playback-button,
+#topVideos video::-webkit-media-controls-play-button,
+#bestVideo::-webkit-media-controls-overlay-play-button,
+#bestVideo::-webkit-media-controls-start-playback-button,
+#bestVideo::-webkit-media-controls-play-button {
+    display: none !important;
+    -webkit-appearance: none !important;
+    opacity: 0 !important;
+}
