@@ -878,12 +878,26 @@ exports.getAnalytics = async (req, res) => {
 
         });
 
+        // Playback URL signing must not take down the entire analytics dashboard.
+        // Stats remain available even if a temporary B2 signing error affects the preview.
+        let analyticsTopVideo = null;
+        if (topVideo) {
+            try {
+                analyticsTopVideo = await addPlaybackUrls(topVideo);
+            } catch (playbackError) {
+                console.error("ANALYTICS TOP VIDEO PLAYBACK URL ERROR:", playbackError);
+                analyticsTopVideo = typeof topVideo.toObject === "function"
+                    ? topVideo.toObject()
+                    : { ...topVideo };
+                if (analyticsTopVideo.videoStorage === "backblaze") {
+                    analyticsTopVideo.video = "";
+                }
+            }
+        }
+
         return res.json({
-
             success: true,
-
             analytics: {
-
                 totalVideos: videos.length,
                 totalViews,
                 totalLikes,
@@ -891,10 +905,8 @@ exports.getAnalytics = async (req, res) => {
                 totalShares,
                 totalSaves,
                 totalWatchTime,
-                topVideo: topVideo ? await addPlaybackUrls(topVideo) : null
-
+                topVideo: analyticsTopVideo
             }
-
         });
 
     } catch (err) {
