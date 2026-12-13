@@ -29,6 +29,12 @@ jobs:
       - name: Check referral controller and client syntax
         run: |
           node --check controllers/referralController.js
+          node --check controllers/earnController.js
+          node --check models/EarnLedger.js
+          node --check routes/earnRoutes.js
           node --check public/js/earn.js
+          node --check tests/earn-controller.test.js
       - name: Run referral regression tests
         run: npm run test:referrals
+      - name: Run Earn regression tests
+        run: npm run test:earn
