@@ -4,6 +4,7 @@ const generateToken = require("../utils/generateToken");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
 const Wallet = require("../models/Wallet");
+const Referral = require("../models/Referral");
 const crypto = require("crypto");
 const sendEmail = require("../utils/sendEmail");
 
@@ -319,6 +320,21 @@ exports.register = async (req, res) => {
       referredBy: referringUser ? referringUser._id : null,
       emailVerified: false
     });
+
+    // Record referral attribution once. Rewards remain disabled until a funded
+    // campaign and qualification rules are formally enabled.
+    if (referringUser) {
+      try {
+        await Referral.create({
+          inviterId: referringUser._id,
+          inviteeId: user._id,
+          referralCode: cleanReferralCode,
+          status: "pending"
+        });
+      } catch (referralError) {
+        console.error("REFERRAL ATTRIBUTION SAVE ERROR:", referralError.message);
+      }
+    }
 
     // Create the user's wallet and sign them in immediately.
     await createWalletIfMissing(user._id);
