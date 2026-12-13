@@ -50,5 +50,26 @@
     }
   }
 
+
+  // Branded claim feedback. Only the verified reward flow should emit
+  // "claiming" or "verified"; this UI never grants points by itself.
+  const claimLoader = document.getElementById("rewardClaimLoader");
+  const claimMessage = document.getElementById("rewardClaimMessage");
+
+  window.addEventListener("2chat:reward-claim-state", (event) => {
+    const detail = event.detail || {};
+    if (detail.state === "claiming") {
+      claimMessage.textContent = detail.message || "2Chat na tabbatar da ladan ka…";
+      claimLoader.hidden = false;
+      claimLoader.classList.remove("claim-verified");
+    } else if (detail.state === "verified") {
+      claimMessage.textContent = detail.message || "An tabbatar da ladan ka.";
+      claimLoader.hidden = false;
+      claimLoader.classList.add("claim-verified");
+    } else if (detail.state === "failed") {
+      claimLoader.hidden = true;
+    }
+  });
+
   loadReferralDetails();
 })();
