@@ -97,6 +97,9 @@ const dataRewardRoutes =
 const welcomeBonusRoutes =
     require("./routes/welcomeBonusRoutes");
 
+const referralRoutes =
+    require("./routes/referralRoutes");
+
 const goalRoutes =
     require("./routes/goalRoutes");
 
@@ -587,6 +590,11 @@ app.use(
 app.use(
     "/api/welcome-bonus",
     welcomeBonusRoutes
+);
+
+app.use(
+    "/api/referrals",
+    referralRoutes
 );
 
 app.use(
