@@ -22,6 +22,7 @@
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
     >
 
+<link rel="stylesheet" href="/css/currency-display.css">
 </head>
 
 <body>
@@ -367,13 +368,11 @@ to complete your payment securely.
 
                     <div class="package-price">
 
-                        <strong>
+                        <strong data-ngn-price="${price}">
                             ${currencySymbol(currency)}${formatNumber(price)}
                         </strong>
 
-                        <span>
-                            Exchange rate: $1 = ₦1,300
-                        </span>
+                        <small class="twochat-currency-note">Your card provider may convert this NGN charge to your card currency.</small>
 
                     </div>
 
@@ -802,6 +801,7 @@ continueButton.addEventListener(
 
     </script>
 
+<script src="/js/currency-display.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/call.js"></script>
 

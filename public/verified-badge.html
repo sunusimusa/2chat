@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#101827">
 <title>2Chat | Verified Badge</title>
 <link rel="stylesheet" href="/css/verified-badge.css">
+<link rel="stylesheet" href="/css/currency-display.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
 </head>
 <body>
@@ -33,13 +34,15 @@
 </section>
 <section id="vbPaymentCard" class="vb-card" hidden>
 <h2>Verified Badge subscription</h2>
-<p class="vb-price">₦1,500 <small>/ 30 days</small></p>
+<p class="vb-price" data-ngn-price="1500">₦1,500 <small>/ 30 days</small></p>
+<p class="vb-small">International customers may see an estimated local-currency equivalent. Paystack checkout is charged in NGN; your card issuer handles any conversion.</p>
 <p class="vb-muted">Payment is requested only after your identity application is approved. Secure checkout is handled by Paystack.</p>
 <button id="vbPay" type="button">Continue to Paystack</button>
 <p class="vb-small">Never share your password, PIN, or OTP with anyone claiming to verify your badge.</p>
 </section>
 <div id="vbMessage" class="vb-message" role="status" aria-live="polite"></div>
 </main>
+<script src="/js/currency-display.js"></script>
 <script src="/js/verified-badge.js"></script>
 </body>
 </html>
