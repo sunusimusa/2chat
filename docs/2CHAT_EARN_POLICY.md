@@ -45,7 +45,7 @@ During a claim attempt, the Earn page can display the 2Chat mark with a rotating
 
 ## Automatic pilot implementation
 - Daily check-in: 10 points, enforced by a unique server-side idempotency key for each user and Nigeria calendar day (Africa/Lagos).
-- Automatic Community Tasks: 50 points for one approved Post and one approved Short per Nigeria calendar day. The existing content moderation status must be approved; no per-user admin reward approval is required. Removed content is excluded.
+- Automatic Community Tasks: 50 points for one standard Post (text/image, not a video post) published by the user and not rejected/removed, plus 50 points for one Short whose existing moderation status is approved, per Nigeria calendar day. No per-user admin reward approval is required. Removed/rejected content is excluded.
 - Earn points are stored in a dedicated append-only EarnLedger and are not added to the existing Wallet coin or creator-cash fields.
 - Invite attribution remains tracked. Referral rewards stay disabled until email verification/OTP and anti-fraud qualification are connected and tested.
 - Rewarded Ads remain disabled pending AdMob SDK integration and cryptographic server-side verification.
