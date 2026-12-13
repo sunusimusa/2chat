@@ -4,6 +4,7 @@ const generateToken = require("../utils/generateToken");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
 const Wallet = require("../models/Wallet");
+const Referral = require("../models/Referral");
 const crypto = require("crypto");
 const sendEmail = require("../utils/sendEmail");
 
@@ -126,6 +127,7 @@ exports.register = async (req, res) => {
   try {
     const {
       username,
+      referralCode,
       firstName,
       lastName,
       email,
@@ -269,6 +271,40 @@ exports.register = async (req, res) => {
       });
     }
 
+    // Resolve an optional referral code before creating the new account.
+    // Referral attribution is immutable after registration.
+    let referringUser = null;
+    const cleanReferralCode = typeof referralCode === "string"
+      ? referralCode.trim().toUpperCase()
+      : "";
+    if (cleanReferralCode) {
+      if (!/^[A-F0-9]{8}$/.test(cleanReferralCode)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid referral code."
+        });
+      }
+      referringUser = await User.findOne({ referralCode: cleanReferralCode }).select("_id");
+      if (!referringUser) {
+        return res.status(400).json({
+          success: false,
+          message: "This referral code is not valid."
+        });
+      }
+    }
+
+    // Give every new account a unique share code.
+    let ownReferralCode;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      ownReferralCode = crypto.randomBytes(4).toString("hex").toUpperCase();
+      const exists = await User.exists({ referralCode: ownReferralCode });
+      if (!exists) break;
+      ownReferralCode = null;
+    }
+    if (!ownReferralCode) {
+      throw new Error("Unable to allocate a unique referral code.");
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
@@ -280,8 +316,25 @@ exports.register = async (req, res) => {
       dateOfBirth: birthDate,
       accountType: "adult",
       password: hashedPassword,
+      referralCode: ownReferralCode,
+      referredBy: referringUser ? referringUser._id : null,
       emailVerified: false
     });
+
+    // Record referral attribution once. Rewards remain disabled until a funded
+    // campaign and qualification rules are formally enabled.
+    if (referringUser) {
+      try {
+        await Referral.create({
+          inviterId: referringUser._id,
+          inviteeId: user._id,
+          referralCode: cleanReferralCode,
+          status: "pending"
+        });
+      } catch (referralError) {
+        console.error("REFERRAL ATTRIBUTION SAVE ERROR:", referralError.message);
+      }
+    }
 
     // Create the user's wallet and sign them in immediately.
     await createWalletIfMissing(user._id);
@@ -294,6 +347,7 @@ exports.register = async (req, res) => {
     const safeUser = {
       _id: user._id,
       username: user.username,
+      referralCode: user.referralCode,
       firstName: user.firstName || "",
       lastName: user.lastName || "",
       email: user.email,

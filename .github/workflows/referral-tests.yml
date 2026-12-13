@@ -1,0 +1,34 @@
+name: 2Chat Referral Tests
+
+on:
+  pull_request:
+    paths:
+      - "controllers/referralController.js"
+      - "tests/referral-controller.test.js"
+      - "package.json"
+      - ".github/workflows/referral-tests.yml"
+  push:
+    branches:
+      - "feature/2chat-earn-ui"
+    paths:
+      - "controllers/referralController.js"
+      - "tests/referral-controller.test.js"
+      - "package.json"
+      - ".github/workflows/referral-tests.yml"
+
+jobs:
+  referral-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check referral controller and client syntax
+        run: |
+          node --check controllers/referralController.js
+          node --check public/js/earn.js
+      - name: Run referral regression tests
+        run: npm run test:referrals

@@ -187,6 +187,12 @@
         >
     </div>
 
+    <!-- OPTIONAL REFERRAL CODE -->
+    <div class="input-group">
+        <i class="fa-solid fa-user-plus"></i>
+        <input id="referralCode" type="text" placeholder="Referral code (optional)" maxlength="8" autocomplete="off">
+    </div>
+
     <!-- DATE OF BIRTH -->
     <div class="input-group">
         <i class="fa-solid fa-calendar"></i>
@@ -335,6 +341,13 @@ const phoneITI = window.intlTelInput(phoneInput, {
         "https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/js/utils.js"
     )
 });
+
+// Prefill an invite code from links shared by existing 2Chat users.
+const referralInput = document.getElementById("referralCode");
+const incomingReferralCode = new URLSearchParams(window.location.search).get("ref");
+if (referralInput && incomingReferralCode) {
+    referralInput.value = incomingReferralCode.trim().toUpperCase().slice(0, 8);
+}
 
 // =========================================
 // ELEMENTS
@@ -562,6 +575,7 @@ async function register() {
             },
             body: JSON.stringify({
                 username,
+                referralCode: referralInput ? referralInput.value.trim().toUpperCase() : "",
                 firstName,
                 lastName,
                 email,
