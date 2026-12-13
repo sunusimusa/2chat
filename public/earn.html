@@ -28,24 +28,31 @@
 
   <section class="balance-card">
     <div class="balance-top"><span>Your 2Chat points</span><span class="status"><i></i> Preview</span></div>
-    <div class="balance-value">— <small>PTS</small></div>
-    <p>Points balance will appear when the rewards system launches.</p>
-    <div class="balance-foot"><i class="fa-solid fa-shield-heart"></i> No cash value or withdrawals are available in this preview.</div>
+    <div class="balance-value" id="pointsBalance">0 <small>PTS</small></div>
+    <p>Your points balance. Earn rates are shown below; rewards are in preview until the funded program launches.</p>
+    <div class="balance-foot"><i class="fa-solid fa-shield-heart"></i> Points are not cash. No conversion or withdrawals are enabled.</div>
   </section>
 
   <section class="section">
-    <div class="section-heading"><div><span class="eyebrow dark">GET INVOLVED</span><h2>Ways to take part</h2></div><span class="soon">PLANNED</span></div>
+    <div class="section-heading"><div><span class="eyebrow dark">GET INVOLVED</span><h2>Ways to take part</h2></div><span class="soon">PILOT RATES</span></div>
     <div class="ways-grid">
-      <article class="way-card"><div class="way-icon blue"><i class="fa-solid fa-calendar-check"></i></div><h3>Daily check-in</h3><p>Build a consistent habit of showing up.</p><span>Planned activity</span></article>
-      <article class="way-card"><div class="way-icon violet"><i class="fa-solid fa-clapperboard"></i></div><h3>Create content</h3><p>Share original Posts and Shorts people value.</p><span>Quality comes first</span></article>
-      <article class="way-card"><div class="way-icon cyan"><i class="fa-solid fa-user-group"></i></div><h3>Invite friends</h3><p>Help real people discover the community.</p><span>Anti-spam checks</span></article>
-      <article class="way-card"><div class="way-icon gold"><i class="fa-solid fa-list-check"></i></div><h3>Community tasks</h3><p>Join useful activities and community events.</p><span>Planned activity</span></article>
+      <article class="way-card"><div class="way-icon blue"><i class="fa-solid fa-calendar-check"></i></div><h3>Daily check-in</h3><p>Check in once each day.</p><span>10 PTS / day</span></article>
+      <article class="way-card"><div class="way-icon violet"><i class="fa-solid fa-clapperboard"></i></div><h3>Create content</h3><p>Share original Posts and Shorts people value.</p><span>50 PTS / approved task</span></article>
+      <article class="way-card"><div class="way-icon cyan"><i class="fa-solid fa-user-group"></i></div><h3>Invite friends</h3><p>Reward only after the new account qualifies.</p><span>300 PTS / qualified invite</span></article>
+      <article class="way-card"><div class="way-icon gold"><i class="fa-solid fa-list-check"></i></div><h3>Community tasks</h3><p>Complete approved, useful activities.</p><span>50 PTS / task</span></article>
     </div>
+  </section>
+
+  <section class="ad-reward-panel">
+    <div class="ad-reward-top"><div class="ad-icon"><i class="fa-solid fa-circle-play"></i></div><div><span class="eyebrow dark">OPTIONAL REWARDED AD</span><h2>Watch an ad, earn points</h2></div><span class="ad-points">+25 PTS</span></div>
+    <p>Choose to watch a rewarded ad. Points are credited only after the ad provider confirms completion. You can skip ads without affecting normal use of 2Chat.</p>
+    <div class="ad-reward-bottom"><span><i class="fa-solid fa-gauge-high"></i> Daily limit: 5 ads · 125 PTS</span><button type="button" id="watchRewardAdBtn" disabled>Coming soon</button></div>
+    <small id="adRewardStatus">Rewarded-ad SDK and server-side verification are not connected yet. No points are issued by this preview.</small>
   </section>
 
   <section class="referral-panel">
     <div class="referral-head"><div class="referral-icon"><i class="fa-solid fa-user-plus"></i></div><div><span class="eyebrow dark">GROW THE COMMUNITY</span><h2>Invite friends to 2Chat</h2></div></div>
-    <p class="referral-description">Share your personal invite link. We will track genuine sign-ups linked to your code. Referral rewards are not active yet.</p>
+    <p class="referral-description">Share your personal invite link. We will track genuine sign-ups linked to your code. 300 PTS after the invited account is verified, at least 7 days old and passes anti-fraud checks. Rewards are not active yet.</p>
     <div class="referral-link-row"><span id="referralLink">Loading your invite link…</span><button id="copyReferralBtn" type="button" disabled aria-label="Copy invite link"><i class="fa-regular fa-copy"></i></button></div>
     <div class="referral-stats"><div><b id="referralTotal">—</b><span>Total invited</span></div><div><b id="referralPending">—</b><span>Pending</span></div><div><b id="referralQualified">—</b><span>Qualified</span></div></div>
     <p class="referral-footnote" id="referralMessage">Invites are recorded after a new account registers with your code. No points or cash are awarded at this stage.</p>
