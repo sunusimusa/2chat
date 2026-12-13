@@ -17,6 +17,18 @@
   const checkInButton = $("dailyCheckInBtn");
   const checkInStatus = $("checkInStatus");
   const taskProgress = $("communityTaskProgress");
+  const claimLoader = $("rewardClaimLoader");
+  const claimMessage = $("rewardClaimMessage");
+
+  function showClaimLoader(message) {
+    if (!claimLoader) return;
+    if (claimMessage) claimMessage.textContent = message || "2Chat Point na tabbatar da ladan ka…";
+    claimLoader.hidden = false;
+  }
+
+  function hideClaimLoader() {
+    if (claimLoader) claimLoader.hidden = true;
+  }
   const referralList = $("referralList");
   const linkNode = $("referralLink");
   const copyButton = $("copyReferralBtn");
@@ -58,16 +70,22 @@
   }
 
   async function syncTasks() {
-    const data = await api("/api/earn/sync-tasks", { method: "POST", body: "{}" });
-    renderBalance(data.points);
-    const completed = data.tasks.filter(task => task.status === "completed" || task.status === "already_completed").length;
-    taskProgress.textContent = completed + " of 2 automatic tasks completed today";
+    showClaimLoader("2Chat Point na tabbatar da ladan ayyukanka…");
+    try {
+      const data = await api("/api/earn/sync-tasks", { method: "POST", body: "{}" });
+      renderBalance(data.points);
+      const completed = data.tasks.filter(task => task.status === "completed" || task.status === "already_completed").length;
+      taskProgress.textContent = completed + " of 2 automatic tasks completed today";
+    } finally {
+      hideClaimLoader();
+    }
   }
 
   checkInButton.addEventListener("click", async () => {
     checkInButton.disabled = true;
     checkInButton.textContent = "Checking in…";
     checkInStatus.textContent = "Verifying today's check-in…";
+    showClaimLoader("2Chat Point na tabbatar da ladan check-in…");
     try {
       const data = await api("/api/earn/check-in", { method: "POST", body: "{}" });
       renderBalance(data.points);
@@ -78,6 +96,8 @@
       checkInStatus.textContent = error.message;
       checkInButton.disabled = false;
       checkInButton.textContent = "Try again";
+    } finally {
+      hideClaimLoader();
     }
   });
 
