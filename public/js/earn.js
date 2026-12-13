@@ -21,6 +21,8 @@
   const linkNode = $("referralLink");
   const copyButton = $("copyReferralBtn");
   const messageNode = $("referralMessage");
+  const claimLoader = $("rewardClaimLoader");
+  const claimLoaderMessage = $("rewardClaimMessage");
 
   async function api(path, options = {}) {
     const response = await fetch(path, {
@@ -68,14 +70,21 @@
     checkInButton.disabled = true;
     checkInButton.textContent = "Checking in…";
     checkInStatus.textContent = "Verifying today's check-in…";
+    claimLoader.hidden = false;
+    claimLoader.classList.remove("claim-verified");
+    claimLoaderMessage.textContent = "2Chat Point is being added…";
     try {
       const data = await api("/api/earn/check-in", { method: "POST", body: "{}" });
       renderBalance(data.points);
       checkInStatus.textContent = data.message;
       checkInButton.textContent = "Completed today";
+      claimLoader.classList.add("claim-verified");
+      claimLoaderMessage.textContent = data.awarded ? "2Chat Point added successfully." : "You already received today's points.";
       await loadEarnSummary();
+      window.setTimeout(() => { claimLoader.hidden = true; }, 1600);
     } catch (error) {
       checkInStatus.textContent = error.message;
+      claimLoader.hidden = true;
       checkInButton.disabled = false;
       checkInButton.textContent = "Try again";
     }
