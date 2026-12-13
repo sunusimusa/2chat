@@ -88,3 +88,22 @@ test("summary reports points and check-in completion without changing Wallet", a
   assert.equal(summary.data.coinConversion.enabled, false);
   assert.equal(created.length, 1);
 });
+
+
+test("automatic community tasks reward approved Post and Short once per day", async () => {
+  const userId = "user-3";
+  const approvedPost = { _id: "post-1" };
+  const approvedShort = { _id: "short-1" };
+  const query = item => ({ select() { return this; }, sort() { return this; }, lean: async () => item });
+  const Post = { findOne: () => query(approvedPost) };
+  const ShortVideo = { findOne: () => query(approvedShort) };
+  const { controller, created } = loadController({ Post, ShortVideo });
+  const tasks = await controller._test.syncAutomaticCommunityTasks({ _id: userId });
+  assert.equal(tasks.length, 2);
+  assert.equal(tasks.every(task => task.status === "completed"), true);
+  assert.equal(created.length, 2);
+  assert.deepEqual(created.map(item => item.points), [50, 50]);
+  const secondRun = await controller._test.syncAutomaticCommunityTasks({ _id: userId });
+  assert.equal(secondRun.every(task => task.status === "already_completed"), true);
+  assert.equal(created.length, 2);
+});
