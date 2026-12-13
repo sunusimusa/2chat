@@ -1,940 +1,520 @@
 /* =========================================
-   2CHAT WITHDRAWALS
+   2CHAT WITHDRAWALS — PROFESSIONAL BLUE UI
+   Presentation only. Existing HTML/JS hooks preserved.
 ========================================= */
 
-* {
-    box-sizing: border-box;
+:root {
+    --blue-950: #102a56;
+    --blue-900: #153b75;
+    --blue-800: #1d4ed8;
+    --blue-700: #2563eb;
+    --blue-600: #3b82f6;
+    --blue-100: #dbeafe;
+    --blue-50: #eff6ff;
+    --ink: #172033;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --surface: #ffffff;
+    --page: #f4f7fc;
+    --shadow: 0 12px 34px rgba(15, 35, 75, .07);
 }
 
-html {
-    width: 100%;
-    min-height: 100%;
-}
+* { box-sizing: border-box; }
+
+html { width: 100%; min-height: 100%; scroll-behavior: smooth; }
 
 body {
     margin: 0;
     width: 100%;
     min-height: 100vh;
-
-    font-family:
-        Arial,
-        Helvetica,
-        sans-serif;
-
-    background: #f5f5f7;
-    color: #222;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
 }
 
-
-/* =========================================
-   PAGE
-========================================= */
+button, input { font: inherit; }
 
 .withdrawals-page {
     width: 100%;
     max-width: 760px;
     min-height: 100vh;
-
     margin: 0 auto;
-    padding-bottom: 40px;
+    padding: 0 0 42px;
 }
 
-
-/* =========================================
-   HEADER
-========================================= */
-
+/* Header */
 .header {
     width: 100%;
-
-    background: #ffffff;
-
-    padding: 18px 20px;
-
+    padding: 22px 22px 18px;
     display: flex;
     align-items: center;
-
-    gap: 16px;
-
-    box-shadow:
-        0 2px 10px
-        rgba(0, 0, 0, 0.08);
+    gap: 15px;
+    background: rgba(255,255,255,.94);
+    border-bottom: 1px solid rgba(226,232,240,.8);
 }
 
 .back-btn {
-    width: 48px;
-    height: 48px;
-
-    flex-shrink: 0;
-
-    border: none;
-    border-radius: 50%;
-
-    background: #ff0874;
-    color: #ffffff;
-
-    font-size: 27px;
-    line-height: 1;
-
-    cursor: pointer;
-
-    display: flex;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    border: 1px solid #dbeafe;
+    border-radius: 15px;
+    background: var(--blue-50);
+    color: var(--blue-800);
+    font-size: 27px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .2s ease, transform .2s ease;
 }
 
-.back-btn:active {
-    transform: scale(0.95);
-}
+.back-btn:hover { background: var(--blue-100); }
+.back-btn:active { transform: scale(.96); }
 
 .header h1 {
     margin: 0;
-
-    font-size: 28px;
+    color: var(--blue-950);
+    font-size: 25px;
     line-height: 1.2;
-
-    color: #111;
+    font-weight: 800;
+    letter-spacing: -.5px;
 }
 
 .header p {
     margin: 5px 0 0;
-
-    color: #777;
-
-    font-size: 15px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.4;
 }
 
-
-/* =========================================
-   WALLET SUMMARY
-========================================= */
-
+/* Available balance */
 .summary-card {
-    margin: 22px 18px;
-
-    padding: 25px 24px;
-
-    min-height: 145px;
-
-    border-radius: 24px;
-
-    background:
-        linear-gradient(
-            135deg,
-            #ff0874,
-            #ff3d91
-        );
-
-    color: #ffffff;
-
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin: 22px 18px 24px;
+    padding: 27px 25px;
+    min-height: 150px;
     display: flex;
     align-items: center;
+    gap: 19px;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 25px;
+    background: linear-gradient(125deg, #12356f 0%, #1d4ed8 58%, #3985f6 100%);
+    box-shadow: 0 15px 34px rgba(37,99,235,.20);
+}
 
-    gap: 20px;
+.summary-card::before,
+.summary-card::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    pointer-events: none;
+}
 
-    box-shadow:
-        0 10px 30px
-        rgba(255, 8, 116, 0.22);
+.summary-card::before {
+    width: 190px;
+    height: 190px;
+    right: -58px;
+    top: -100px;
+}
+
+.summary-card::after {
+    width: 130px;
+    height: 130px;
+    right: 55px;
+    bottom: -95px;
 }
 
 .summary-icon {
-    width: 72px;
-    height: 72px;
-
-    flex-shrink: 0;
-
-    border-radius: 20px;
-
-    background:
-        rgba(255, 255, 255, 0.16);
-
+    width: 66px;
+    height: 66px;
+    flex: 0 0 66px;
     display: flex;
     align-items: center;
     justify-content: center;
-
-    font-size: 42px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 20px;
+    background: rgba(255,255,255,.14);
+    font-size: 35px;
+    backdrop-filter: blur(8px);
 }
 
 .summary-label {
-    font-size: 17px;
-
-    opacity: 0.92;
+    color: rgba(255,255,255,.84);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .2px;
 }
 
 .summary-amount {
-    margin-top: 5px;
-
-    font-size: 36px;
-    line-height: 1.1;
-
+    margin-top: 7px;
+    color: #fff;
+    font-size: clamp(27px, 6vw, 36px);
+    line-height: 1.15;
     font-weight: 800;
-
-    word-break: break-word;
+    letter-spacing: -.7px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
 }
 
-
-/* =========================================
-   WITHDRAWAL FORM CARD
-========================================= */
-
+/* Withdrawal form */
 .withdrawal-form-card {
-    margin: 0 18px 22px;
-
-    padding: 24px;
-
-    background: #ffffff;
-
-    border-radius: 22px;
-
-    box-shadow:
-        0 5px 18px
-        rgba(0, 0, 0, 0.07);
+    margin: 0 18px 25px;
+    padding: 27px 25px 25px;
+    background: var(--surface);
+    border: 1px solid #e8edf5;
+    border-radius: 23px;
+    box-shadow: var(--shadow);
 }
 
 .withdrawal-form-card h2 {
     margin: 0;
-
-    font-size: 25px;
-    line-height: 1.25;
-
-    color: #111;
+    color: var(--blue-950);
+    font-size: 24px;
+    line-height: 1.3;
+    font-weight: 800;
+    letter-spacing: -.45px;
 }
 
 .form-description {
-    margin: 9px 0 22px;
-
-    color: #777;
-
-    font-size: 15px;
-
-    line-height: 1.5;
+    margin: 9px 0 25px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.65;
 }
 
-
-/* =========================================
-   FORM
-========================================= */
-
-#withdrawalForm {
-    width: 100%;
-}
+#withdrawalForm { width: 100%; }
 
 .form-group {
     width: 100%;
-
-    margin-bottom: 17px;
+    margin-bottom: 19px;
 }
 
 .form-group label {
     display: block;
-
-    margin-bottom: 7px;
-
-    color: #333;
-
-    font-size: 15px;
+    margin-bottom: 8px;
+    color: #26364d;
+    font-size: 14px;
     font-weight: 700;
 }
 
 .form-group input {
     display: block;
-
     width: 100%;
-    min-height: 50px;
-
-    padding: 13px 15px;
-
-    border: 1px solid #d6d6d6;
-
-    border-radius: 12px;
-
-    background: #ffffff;
-
-    color: #222;
-
-    font-size: 16px;
-
+    min-height: 57px;
+    padding: 15px 16px;
+    border: 1.5px solid #dce4ef;
+    border-radius: 14px;
     outline: none;
-
-    transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
+    background: #fbfdff;
+    color: var(--ink);
+    font-size: 16px;
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
 
-.form-group input::placeholder {
-    color: #999;
-}
+.form-group input::placeholder { color: #9aa8ba; }
+
+.form-group input:hover { border-color: #b8c9e2; }
 
 .form-group input:focus {
-    border-color: #ff0874;
-
-    box-shadow:
-        0 0 0 3px
-        rgba(255, 8, 116, 0.10);
+    border-color: var(--blue-600);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(59,130,246,.12);
 }
 
-
-/* =========================================
-   WITHDRAW BUTTON
-========================================= */
-
 #withdrawBtn {
-    display: block;
-
+    display: flex;
     width: 100%;
-
-    min-height: 52px;
-
-    margin-top: 6px;
-
-    padding: 13px 18px;
-
-    border: none;
-
-    border-radius: 13px;
-
-    background: #ff0874;
-
-    color: #ffffff;
-
+    min-height: 56px;
+    margin-top: 7px;
+    padding: 15px 20px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(110deg, var(--blue-800), var(--blue-600));
+    color: #fff;
     font-size: 16px;
-
-    font-weight: 700;
-
+    font-weight: 750;
+    letter-spacing: .1px;
     cursor: pointer;
-
-    transition:
-        transform 0.15s ease,
-        opacity 0.2s ease;
+    box-shadow: 0 8px 18px rgba(37,99,235,.19);
+    transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
 }
 
 #withdrawBtn:hover {
-    background: #e90068;
+    box-shadow: 0 11px 23px rgba(37,99,235,.25);
+    transform: translateY(-1px);
 }
 
-#withdrawBtn:active {
-    transform: scale(0.98);
-}
-
-#withdrawBtn:disabled {
-    opacity: 0.6;
-
-    cursor: not-allowed;
-}
-
-
-/* =========================================
-   WITHDRAW MESSAGE
-========================================= */
+#withdrawBtn:active { transform: scale(.985); }
+#withdrawBtn:disabled { opacity: .58; cursor: not-allowed; box-shadow: none; }
 
 .withdraw-message {
     width: 100%;
-
     min-height: 22px;
-
-    margin-top: 12px;
-
+    margin-top: 13px;
+    color: var(--muted);
     text-align: center;
-
-    color: #666;
-
-    font-size: 14px;
-
-    line-height: 1.4;
+    font-size: 13px;
+    line-height: 1.5;
 }
 
-
-/* =========================================
-   GENERAL MESSAGE
-========================================= */
-
+/* General loading / feedback */
 .message {
     min-height: 22px;
-
     margin: 10px 18px 20px;
-
+    color: var(--muted);
     text-align: center;
-
-    color: #666;
-
-    font-size: 14px;
+    font-size: 13px;
 }
 
-
-/* =========================================
-   SECTION TITLE
-========================================= */
-
+/* History heading */
 .section-title {
     margin: 0 18px 15px;
-
     display: flex;
     align-items: center;
     justify-content: space-between;
-
     gap: 12px;
 }
 
 .section-title h2 {
     margin: 0;
-
-    font-size: 24px;
+    color: var(--blue-950);
+    font-size: 21px;
     line-height: 1.3;
-
-    color: #111;
+    font-weight: 800;
+    letter-spacing: -.35px;
 }
-
-
-/* =========================================
-   REFRESH BUTTON
-========================================= */
 
 .refresh-btn {
-    flex-shrink: 0;
-
-    border: none;
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    border: 1px solid #cfe0fb;
     border-radius: 12px;
-
-    padding: 12px 16px;
-
-    background: #ff0874;
-    color: #ffffff;
-
-    font-size: 15px;
-    font-weight: 700;
-
+    background: var(--blue-50);
+    color: var(--blue-800);
+    font-size: 13px;
+    font-weight: 750;
     cursor: pointer;
+    transition: background .2s ease;
 }
 
-.refresh-btn:hover {
-    background: #e90068;
-}
-
-.refresh-btn:disabled {
-    opacity: 0.6;
-
-    cursor: not-allowed;
-}
-
-
-/* =========================================
-   WITHDRAWAL LIST
-========================================= */
+.refresh-btn:hover { background: var(--blue-100); }
+.refresh-btn:disabled { opacity: .55; cursor: not-allowed; }
 
 .withdrawal-list {
     display: flex;
     flex-direction: column;
-
-    gap: 14px;
-
+    gap: 13px;
     padding: 0 18px;
 }
 
-
-/* =========================================
-   WITHDRAWAL CARD
-========================================= */
-
+/* History cards */
 .withdrawal-card {
     width: 100%;
-
-    background: #ffffff;
-
     padding: 20px;
-
+    background: var(--surface);
+    border: 1px solid #e8edf5;
     border-radius: 18px;
-
-    box-shadow:
-        0 4px 15px
-        rgba(0, 0, 0, 0.07);
+    box-shadow: 0 5px 18px rgba(15,35,75,.045);
 }
 
 .withdrawal-top {
     display: flex;
-
     align-items: flex-start;
     justify-content: space-between;
-
-    gap: 15px;
+    gap: 14px;
 }
 
 .withdrawal-amount {
-    font-size: 23px;
-
+    color: var(--blue-950);
+    font-size: 22px;
     font-weight: 800;
-
-    color: #111;
+    font-variant-numeric: tabular-nums;
 }
 
 .withdrawal-date {
     margin-top: 6px;
-
-    color: #777;
-
-    font-size: 13px;
+    color: var(--muted);
+    font-size: 12px;
 }
 
-
-/* =========================================
-   STATUS
-========================================= */
-
 .status {
-    flex-shrink: 0;
-
+    flex: 0 0 auto;
     padding: 7px 11px;
-
-    border-radius: 20px;
-
-    font-size: 12px;
-
-    font-weight: 700;
-
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
     text-transform: capitalize;
 }
 
-.status-pending {
-    background: #fff3cd;
-    color: #946200;
-}
-
-.status-processing {
-    background: #e0f2fe;
-    color: #0369a1;
-}
-
-.status-completed {
-    background: #dcfce7;
-    color: #15803d;
-}
-
-.status-failed {
-    background: #fee2e2;
-    color: #b91c1c;
-}
-
-.status-cancelled {
-    background: #eeeeee;
-    color: #555;
-}
-
-
-/* =========================================
-   WITHDRAWAL INFO
-========================================= */
+.status-pending { background: #fff7df; color: #946200; }
+.status-processing { background: #e0f2fe; color: #075985; }
+.status-completed { background: #dcfce7; color: #166534; }
+.status-failed { background: #fee2e2; color: #b91c1c; }
+.status-cancelled { background: #eef2f7; color: #526174; }
 
 .withdrawal-info {
     margin-top: 16px;
-
-    border-top:
-        1px solid #eeeeee;
-
-    padding-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid #edf1f6;
 }
 
 .info-row {
     display: flex;
-
-    justify-content: space-between;
     align-items: flex-start;
-
-    gap: 15px;
-
+    justify-content: space-between;
+    gap: 14px;
     padding: 8px 0;
-
-    font-size: 14px;
-
-    line-height: 1.4;
+    font-size: 13px;
+    line-height: 1.45;
 }
 
-.info-row span:first-child {
-    flex-shrink: 0;
-
-    color: #777;
-}
-
+.info-row span:first-child { flex: 0 0 auto; color: var(--muted); }
 .info-row span:last-child {
     min-width: 0;
-
-    color: #222;
-
-    font-weight: 700;
-
+    color: #26364d;
+    font-weight: 650;
     text-align: right;
-
-    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
-
-/* =========================================
-   CARD ACTIONS
-========================================= */
-
-.card-actions {
-    display: flex;
-
-    gap: 10px;
-
-    margin-top: 16px;
-}
+.card-actions { display: flex; gap: 10px; margin-top: 16px; }
 
 .card-btn {
     flex: 1;
-
-    min-height: 44px;
-
-    padding: 11px;
-
-    border: none;
-
-    border-radius: 10px;
-
-    font-size: 14px;
-
-    font-weight: 700;
-
+    min-height: 43px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 750;
     cursor: pointer;
+    transition: filter .2s ease, transform .15s ease;
 }
 
-.details-btn {
-    background: #f1f1f1;
-
-    color: #333;
-}
-
-.details-btn:hover {
-    background: #e7e7e7;
-}
-
-.cancel-btn {
-    background: #fee2e2;
-
-    color: #b91c1c;
-}
-
-.cancel-btn:hover {
-    background: #fecaca;
-}
-
-.card-btn:disabled {
-    opacity: 0.6;
-
-    cursor: not-allowed;
-}
-
-
-/* =========================================
-   EMPTY
-========================================= */
+.card-btn:active { transform: scale(.98); }
+.details-btn { background: var(--blue-50); color: var(--blue-800); }
+.details-btn:hover { filter: brightness(.97); }
+.cancel-btn { background: #fff1f2; color: #be123c; }
+.cancel-btn:hover { filter: brightness(.97); }
+.card-btn:disabled { opacity: .55; cursor: not-allowed; }
 
 .empty {
     width: 100%;
-
-    background: #ffffff;
-
-    padding: 38px 20px;
-
-    border-radius: 20px;
-
+    padding: 34px 20px;
+    border: 1px dashed #cbd8e8;
+    border-radius: 18px;
+    background: #fff;
+    color: var(--muted);
     text-align: center;
-
-    color: #777;
-
-    font-size: 17px;
-
-    box-shadow:
-        0 4px 15px
-        rgba(0, 0, 0, 0.06);
+    font-size: 15px;
 }
 
-
-/* =========================================
-   MODAL
-========================================= */
-
+/* Details modal */
 .modal {
     display: none;
-
     position: fixed;
-
     inset: 0;
-
-    padding: 20px;
-
     z-index: 1000;
-
-    background:
-        rgba(0, 0, 0, 0.55);
-
+    padding: 18px;
     align-items: center;
     justify-content: center;
+    background: rgba(8,22,46,.58);
+    backdrop-filter: blur(4px);
 }
 
-.modal.show {
-    display: flex;
-}
+.modal.show { display: flex; }
 
 .modal-content {
-    width: 100%;
-
-    max-width: 500px;
-
-    max-height: 85vh;
-
-    overflow-y: auto;
-
     position: relative;
-
-    padding: 24px;
-
-    background: #ffffff;
-
-    border-radius: 20px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 26px 23px;
+    border: 1px solid rgba(255,255,255,.5);
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 22px 65px rgba(0,0,0,.2);
 }
 
 .modal-content h2 {
     margin: 0 45px 15px 0;
-
-    font-size: 22px;
+    color: var(--blue-950);
+    font-size: 21px;
+    font-weight: 800;
 }
 
 .close-btn {
     position: absolute;
-
-    top: 12px;
-    right: 15px;
-
+    top: 13px;
+    right: 14px;
     width: 36px;
     height: 36px;
-
-    border: none;
-
-    border-radius: 50%;
-
-    background: #eeeeee;
-
-    color: #333;
-
+    border: 0;
+    border-radius: 11px;
+    background: #eef4fc;
+    color: var(--blue-800);
     font-size: 24px;
-
     cursor: pointer;
 }
 
-
-/* =========================================
-   MOBILE
-========================================= */
-
+/* Mobile */
 @media (max-width: 520px) {
-
-    .withdrawals-page {
-        max-width: 100%;
-    }
-
-
-    .header {
-        padding: 16px;
-    }
-
-
-    .back-btn {
-        width: 46px;
-        height: 46px;
-
-        font-size: 25px;
-    }
-
-
-    .header h1 {
-        font-size: 25px;
-    }
-
-
-    .header p {
-        font-size: 14px;
-    }
-
+    .withdrawals-page { max-width: 100%; }
+    .header { padding: 17px 16px 15px; gap: 13px; }
+    .back-btn { width: 43px; height: 43px; flex-basis: 43px; border-radius: 13px; }
+    .header h1 { font-size: 23px; }
+    .header p { font-size: 13px; }
 
     .summary-card {
-        margin: 16px;
-
-        padding: 21px;
-
-        min-height: 130px;
-
+        margin: 17px 16px 21px;
+        min-height: 132px;
+        padding: 21px 19px;
+        gap: 14px;
         border-radius: 21px;
-
-        gap: 15px;
     }
-
-
-    .summary-icon {
-        width: 60px;
-        height: 60px;
-
-        border-radius: 17px;
-
-        font-size: 35px;
-    }
-
-
-    .summary-label {
-        font-size: 15px;
-    }
-
-
-    .summary-amount {
-        font-size: 30px;
-    }
-
+    .summary-icon { width: 57px; height: 57px; flex-basis: 57px; border-radius: 17px; font-size: 31px; }
+    .summary-label { font-size: 13px; }
+    .summary-amount { font-size: clamp(25px, 7vw, 31px); }
 
     .withdrawal-form-card {
-        margin: 0 16px 20px;
-
-        padding: 20px;
-
-        border-radius: 19px;
+        margin: 0 16px 22px;
+        padding: 22px 19px;
+        border-radius: 20px;
     }
+    .withdrawal-form-card h2 { font-size: 21px; }
+    .form-description { margin-bottom: 22px; font-size: 13px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { font-size: 13px; }
+    .form-group input { min-height: 54px; padding: 14px; font-size: 16px; }
+    #withdrawBtn { min-height: 54px; font-size: 15px; }
 
-
-    .withdrawal-form-card h2 {
-        font-size: 23px;
-    }
-
-
-    .form-description {
-        font-size: 14px;
-    }
-
-
-    .form-group {
-        margin-bottom: 15px;
-    }
-
-
-    .form-group label {
-        font-size: 14px;
-    }
-
-
-    .form-group input {
-        min-height: 50px;
-
-        font-size: 16px;
-    }
-
-
-    #withdrawBtn {
-        min-height: 51px;
-    }
-
-
-    .message {
-        margin-left: 16px;
-        margin-right: 16px;
-    }
-
-
-    .section-title {
-        margin-left: 16px;
-        margin-right: 16px;
-
-        align-items: center;
-    }
-
-
-    .section-title h2 {
-        font-size: 21px;
-    }
-
-
-    .refresh-btn {
-        padding: 11px 14px;
-
-        font-size: 14px;
-    }
-
-
-    .withdrawal-list {
-        padding-left: 16px;
-        padding-right: 16px;
-    }
-
-
-    .withdrawal-card {
-        padding: 18px;
-    }
-
-
-    .withdrawal-top {
-        flex-direction: row;
-    }
-
-
-    .withdrawal-amount {
-        font-size: 21px;
-    }
-
-
-    .status {
-        font-size: 11px;
-
-        padding: 6px 9px;
-    }
-
-
-    .info-row {
-        font-size: 13px;
-
-        gap: 10px;
-    }
-
-
-    .card-actions {
-        flex-direction: column;
-    }
-
-
-    .card-btn {
-        width: 100%;
-    }
-
+    .message { margin-left: 16px; margin-right: 16px; }
+    .section-title { margin: 0 16px 13px; }
+    .section-title h2 { font-size: 19px; }
+    .refresh-btn { padding: 9px 11px; font-size: 12px; }
+    .withdrawal-list { padding: 0 16px; }
+    .withdrawal-card { padding: 17px; }
+    .withdrawal-amount { font-size: 20px; }
+    .status { padding: 6px 9px; font-size: 10px; }
+    .info-row { gap: 9px; font-size: 12px; }
+    .card-actions { flex-direction: column; }
+    .card-btn { width: 100%; }
 }
 
-
-/* =========================================
-   VERY SMALL PHONES
-========================================= */
-
 @media (max-width: 360px) {
-
-    .summary-card {
-        padding: 18px;
-    }
-
-
-    .summary-icon {
-        width: 52px;
-        height: 52px;
-
-        font-size: 30px;
-    }
-
-
-    .summary-amount {
-        font-size: 25px;
-    }
-
-
-    .section-title h2 {
-        font-size: 19px;
-    }
-
-
-    .refresh-btn {
-        padding: 10px 11px;
-
-        font-size: 13px;
-    }
-
+    .summary-card { padding: 18px 16px; }
+    .summary-icon { width: 51px; height: 51px; flex-basis: 51px; font-size: 28px; }
+    .summary-amount { font-size: 24px; }
+    .section-title h2 { font-size: 17px; }
 }
