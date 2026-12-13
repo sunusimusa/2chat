@@ -6,6 +6,7 @@
     GR: "EUR", LU: "EUR", CY: "EUR", MT: "EUR", SK: "EUR", SI: "EUR",
     EE: "EUR", LV: "EUR", LT: "EUR", CA: "CAD", AU: "AUD"
   };
+  let rendering = false;
   function preferredCurrency() {
     const locales = [navigator.language].concat(navigator.languages || []);
     for (const locale of locales) {
@@ -22,6 +23,9 @@
     }).format(amount);
   }
   async function renderLocalPrices() {
+    if (rendering) return;
+    rendering = true;
+    try {
     const nodes = Array.from(document.querySelectorAll("[data-ngn-price]"))
       .filter(node => !node.dataset.localPriceDone);
     if (!nodes.length) return;
@@ -49,6 +53,9 @@
       node.insertAdjacentElement("afterend", note);
       node.dataset.localPriceDone = "1";
     });
+    } finally {
+      rendering = false;
+    }
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", renderLocalPrices);
