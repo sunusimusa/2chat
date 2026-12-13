@@ -41,3 +41,12 @@ Google-served rewarded ads must be opt-in, disclose the action and reward before
 
 ## Claim experience
 During a claim attempt, the Earn page can display the 2Chat mark with a rotating animation and a clear verification message. The animation is presentation only: it does not prove an ad view, create a reward, or change a balance. The UI must enter the verified state only after the backend has accepted a cryptographically verified provider callback and returned the resulting reward status. A failed or cancelled claim hides the loader and must not credit points.
+
+
+## Automatic pilot implementation
+- Daily check-in: 10 points, enforced by a unique server-side idempotency key for each user and Nigeria calendar day (Africa/Lagos).
+- Automatic Community Tasks: 50 points for one approved Post and one approved Short per Nigeria calendar day. The existing content moderation status must be approved; no per-user admin reward approval is required. Removed content is excluded.
+- Earn points are stored in a dedicated append-only EarnLedger and are not added to the existing Wallet coin or creator-cash fields.
+- Invite attribution remains tracked. Referral rewards stay disabled until email verification/OTP and anti-fraud qualification are connected and tested.
+- Rewarded Ads remain disabled pending AdMob SDK integration and cryptographic server-side verification.
+- 2Chat Coin conversion is explicitly disabled. No points-to-coin rate is promised or credited. A future conversion must be funded, audited, versioned, and separately authorized; it must not silently alter the existing Wallet coin balance.

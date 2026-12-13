@@ -1,0 +1,109 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const source = fs.readFileSync(path.join(__dirname, "../controllers/earnController.js"), "utf8");
+
+function loadController(overrides = {}) {
+  const created = [];
+  const ledger = {
+    async create(entry) {
+      if (created.some(item => item.idempotencyKey === entry.idempotencyKey)) {
+        const error = new Error("duplicate");
+        error.code = 11000;
+        throw error;
+      }
+      created.push(entry);
+      return entry;
+    },
+    async aggregate() { return [{ points: created.reduce((sum, item) => sum + item.points, 0) }]; },
+    async exists(filter) {
+      return created.some(item => item.userId === filter.userId && item.type === filter.type &&
+        item.metadata.day === filter["metadata.day"]);
+    }
+  };
+  const emptyQuery = { select() { return this; }, sort() { return this; }, lean: async () => null };
+  const Post = { findOne: () => emptyQuery };
+  const ShortVideo = { findOne: () => emptyQuery };
+  const policy = { points: { dailyCheckIn: 10, communityTask: 50 } };
+  const mockRequire = name => {
+    if (name === "../models/EarnLedger") return overrides.EarnLedger || ledger;
+    if (name === "../models/Post") return overrides.Post || Post;
+    if (name === "../models/ShortVideo") return overrides.ShortVideo || ShortVideo;
+    if (name === "../config/earnPolicy") return policy;
+    throw new Error("Unexpected dependency: " + name);
+  };
+  const moduleObject = { exports: {} };
+  new Function("require", "module", "exports", source)(mockRequire, moduleObject, moduleObject.exports);
+  return { controller: moduleObject.exports, created };
+}
+
+function response() {
+  return {
+    statusCode: 200, data: null,
+    status(code) { this.statusCode = code; return this; },
+    json(data) { this.data = data; return this; }
+  };
+}
+
+test("Nigeria day key uses Africa/Lagos calendar date", () => {
+  const { controller } = loadController();
+  assert.equal(controller._test.nigeriaDayKey(new Date("2026-12-13T23:30:00.000Z")), "2026-12-14");
+});
+
+test("Nigeria day window spans exactly one local calendar day", () => {
+  const { controller } = loadController();
+  const window = controller._test.nigeriaDayWindow(new Date("2026-12-13T12:00:00.000Z"));
+  assert.equal(window.key, "2026-12-13");
+  assert.equal(window.end.getTime() - window.start.getTime(), 86400000);
+  assert.equal(window.start.toISOString(), "2026-12-12T23:00:00.000Z");
+});
+
+test("daily check-in credits 10 points once per user per Nigeria day", async () => {
+  const { controller, created } = loadController();
+  const res1 = response();
+  await controller.claimDailyCheckIn({ user: { _id: "user-1" } }, res1);
+  const res2 = response();
+  await controller.claimDailyCheckIn({ user: { _id: "user-1" } }, res2);
+  assert.equal(res1.statusCode, 201);
+  assert.equal(res1.data.awarded, true);
+  assert.equal(res2.data.awarded, false);
+  assert.equal(created.length, 1);
+  assert.equal(created[0].points, 10);
+});
+
+test("summary reports points and check-in completion without changing Wallet", async () => {
+  const { controller, created } = loadController();
+  const user = { _id: "user-2" };
+  const claim = response();
+  await controller.claimDailyCheckIn({ user }, claim);
+  const summary = response();
+  await controller.getEarnSummary({ user }, summary);
+  assert.equal(summary.data.success, true);
+  assert.equal(summary.data.points, 10);
+  assert.equal(summary.data.checkIn.completed, true);
+  assert.equal(summary.data.coinConversion.enabled, false);
+  assert.equal(created.length, 1);
+});
+
+
+test("automatic community tasks reward approved Post and Short once per day", async () => {
+  const userId = "user-3";
+  const approvedPost = { _id: "post-1" };
+  const approvedShort = { _id: "short-1" };
+  const query = item => ({ select() { return this; }, sort() { return this; }, lean: async () => item });
+  const Post = { findOne: () => query(approvedPost) };
+  const ShortVideo = { findOne: () => query(approvedShort) };
+  const { controller, created } = loadController({ Post, ShortVideo });
+  const tasks = await controller._test.syncAutomaticCommunityTasks({ _id: userId });
+  assert.equal(tasks.length, 2);
+  assert.equal(tasks.every(task => task.status === "completed"), true);
+  assert.equal(created.length, 2);
+  assert.deepEqual(created.map(item => item.points), [50, 50]);
+  const secondRun = await controller._test.syncAutomaticCommunityTasks({ _id: userId });
+  assert.equal(secondRun.every(task => task.status === "already_completed"), true);
+  assert.equal(created.length, 2);
+});
