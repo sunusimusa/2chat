@@ -57,7 +57,7 @@ async function init() {
   try {
     const status = await request("status");
     if (status.mode === "claimed" || status.mode === "home") { location.replace("/home.html"); return; }
-    if (status.mode === "rewards") { location.replace("/data-rewards.html"); return; }
+    if (status.mode === "rewards") { location.replace("/home.html"); return; }
     slots.textContent = (status.capacity - status.claimedCount) + " of 50 launch bonuses remaining";
     button.disabled = false;
   } catch (error) {
@@ -84,7 +84,7 @@ button.addEventListener("click", async () => {
     setTimeout(() => location.replace("/home.html"), 1200);
   } catch (error) {
     if (error.data?.campaignFull) {
-      location.replace("/data-rewards.html");
+      location.replace("/home.html");
       return;
     }
     if (error.data?.alreadyClaimed) {
