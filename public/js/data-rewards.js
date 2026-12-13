@@ -1,6 +1,4 @@
 const token = localStorage.getItem("token");
-let rewardState = null;
-
 function rewardHeaders() {
     return {
         "Content-Type": "application/json",
@@ -94,24 +92,6 @@ function unlockClaimButton(button, key) {
     button.textContent = button.dataset.previousText || button.textContent;
     button.removeAttribute("aria-busy");
 }
-
-document.querySelectorAll(".dr-claim-box").forEach(button => {
-    button.addEventListener("click", async () => {
-        const box = button.dataset.box;
-        const key = "box:" + box;
-        if (!lockClaimButton(button, key, "Claiming...")) return;
-
-        try {
-            const result = await rewardRequest("claim-box", { box });
-            await loadRewards();
-        } catch (error) {
-            alert(error.message);
-            await loadRewards();
-        } finally {
-            if (rewardClaimsInFlight.has(key)) unlockClaimButton(button, key);
-        }
-    });
-});
 
 document.getElementById("claimDataBtn").addEventListener("click", async () => {
     const button = document.getElementById("claimDataBtn");
