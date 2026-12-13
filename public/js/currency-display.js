@@ -4,7 +4,9 @@
     US: "USD", GB: "GBP", IE: "EUR", DE: "EUR", FR: "EUR", IT: "EUR",
     ES: "EUR", NL: "EUR", BE: "EUR", PT: "EUR", AT: "EUR", FI: "EUR",
     GR: "EUR", LU: "EUR", CY: "EUR", MT: "EUR", SK: "EUR", SI: "EUR",
-    EE: "EUR", LV: "EUR", LT: "EUR", CA: "CAD", AU: "AUD"
+    EE: "EUR", LV: "EUR", LT: "EUR", CA: "CAD", AU: "AUD",
+    NZ: "NZD", IN: "INR", ZA: "ZAR", KE: "KES", GH: "GHS",
+    AE: "AED", SA: "SAR", JP: "JPY", CH: "CHF", CN: "CNY"
   };
   let ratesPromise = null;
 
@@ -22,8 +24,7 @@
   function format(amount, currency) {
     return new Intl.NumberFormat(navigator.language || "en", {
       style: "currency",
-      currency,
-      maximumFractionDigits: 2
+      currency
     }).format(amount);
   }
 
