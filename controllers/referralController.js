@@ -23,9 +23,41 @@ async function ensureReferralCode(user) {
   throw new Error("Unable to create a referral code.");
 }
 
+// Registration stores the inviter on User.referredBy before it attempts to
+// create the display/analytics Referral row. Repair a missing row from that
+// immutable attribution so a temporary referral-write failure cannot erase it.
+async function reconcileReferralRecords(inviterId, referralCode) {
+  const invitees = await User.find({ referredBy: inviterId })
+    .select("_id createdAt")
+    .lean();
+
+  for (const invitee of invitees) {
+    try {
+      await Referral.updateOne(
+        { inviteeId: invitee._id },
+        {
+          $setOnInsert: {
+            inviterId,
+            inviteeId: invitee._id,
+            referralCode,
+            status: "pending",
+            createdAt: invitee.createdAt || new Date()
+          }
+        },
+        { upsert: true }
+      );
+    } catch (error) {
+      // A concurrent request may have inserted the unique invitee row.
+      if (error.code !== 11000) throw error;
+    }
+  }
+}
+
 exports.getMyReferrals = async (req, res) => {
   try {
     const code = await ensureReferralCode(req.user);
+    await reconcileReferralRecords(req.user._id, code);
+
     const [total, pending, qualified, referrals] = await Promise.all([
       Referral.countDocuments({ inviterId: req.user._id }),
       Referral.countDocuments({ inviterId: req.user._id, status: "pending" }),
