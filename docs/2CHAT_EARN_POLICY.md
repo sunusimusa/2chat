@@ -35,3 +35,6 @@ At the proposed limits, a user completing all five rewarded ads in a day receive
 
 ## Compliance and user experience
 Google-served rewarded ads must be opt-in, disclose the action and reward before each ad, allow the user to skip/dismiss without disrupting normal use, and deliver the promised reward. Use AdMob server-side verification to reduce spoofed completions. Review current AdMob rewarded-ad policies and Google Play policies before launch.
+
+## Claim experience
+During a claim attempt, the Earn page can display the 2Chat mark with a rotating animation and a clear verification message. The animation is presentation only: it does not prove an ad view, create a reward, or change a balance. The UI must enter the verified state only after the backend has accepted a cryptographically verified provider callback and returned the resulting reward status. A failed or cancelled claim hides the loader and must not credit points.
