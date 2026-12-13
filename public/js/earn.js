@@ -54,7 +54,7 @@
       : "Your daily check-in is ready.";
     const done = data.communityTasks.filter(task => task.completed).length;
     taskProgress.textContent = done + " of 2 automatic tasks completed today";
-    liveStatus.textContent = "Earn account active · " + data.day + " (Nigeria time)";
+    liveStatus.textContent = "Earn pilot active · " + data.day + " (Nigeria time). Points are not cash or Wallet coins.";
   }
 
   async function syncTasks() {
