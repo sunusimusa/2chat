@@ -296,7 +296,8 @@ function addApplicationForm(card,page,options={}){
  const help=el("small","Provide an official website or public social profile that supports this Page’s identity. Free applications go to Admin review. Paid applications are automatically approved after Paystack confirms payment and proof links are submitted.");
  const freeButton=el("button",options.renewal?"Free review is unavailable for renewals":"Free — Submit for Admin review");freeButton.type="submit";freeButton.disabled=!!options.renewal;
  const paidButton=el("button","Paid — ₦3,000 / 30 days","paid-verification-button");paidButton.type="button";
- form.append(reasonLabel,reason,linksLabel,linksWrap,help,freeButton,paidButton);
+ const localPrice=el("small","International estimate shown when available; checkout is charged in NGN.","twochat-currency-note");localPrice.dataset.ngnPrice="3000";
+ form.append(reasonLabel,reason,linksLabel,linksWrap,help,freeButton,paidButton,localPrice);
  form.addEventListener("submit",async event=>{
   event.preventDefault();if(options.renewal||!form.reportValidity())return;
   const publicLinks=inputs.map(input=>input.value.trim()).filter(Boolean);
@@ -311,7 +312,7 @@ function addApplicationForm(card,page,options={}){
   if(!form.reportValidity())return;
   const publicLinks=inputs.map(input=>input.value.trim()).filter(Boolean);
   if(!publicLinks.length){notice.textContent="Add at least one public proof link before paying.";inputs[0].focus();return;}
-  freeButton.disabled=true;paidButton.disabled=true;notice.textContent="Preparing secure ₦3,000 Paystack checkout…";
+  freeButton.disabled=true;paidButton.disabled=true;notice.textContent="Preparing secure Paystack checkout in NGN…";
   try{
    const data=await api("/api/pages/"+encodeURIComponent(page.id)+"/verification/payments/initialize",{method:"POST",body:JSON.stringify({reason:reason.value.trim(),publicLinks})});
    if(!data.payment||!data.payment.authorizationUrl)throw new Error("Paystack checkout link was not returned.");
@@ -326,7 +327,7 @@ async function load(){
   const params=new URLSearchParams(location.search);
   const reference=params.get("reference")||params.get("trxref");
   if(reference){
-   notice.textContent="Confirming your ₦3,000 Page verification payment…";
+   notice.textContent="Confirming your Page verification payment in NGN…";
    const result=await api("/api/pages/verification/payments/verify",{method:"POST",body:JSON.stringify({reference})});
    notice.textContent=result.message||"Page verification payment confirmed.";
    history.replaceState({},document.title,location.pathname);
