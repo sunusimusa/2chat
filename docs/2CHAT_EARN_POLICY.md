@@ -1,0 +1,37 @@
+# 2Chat Earn — Proposed Pilot Rules
+
+## Scope
+This is a proposed points schedule for the Earn preview. It is not a live cash programme. Points are non-transferable promotional units and have no cash, cryptocurrency, or withdrawal value while redemption is disabled.
+
+## Proposed points schedule
+
+| Activity | Points | Qualification |
+| --- | ---: | --- |
+| Daily check-in | 10 | One successful server-side claim per Nigeria calendar day |
+| Rewarded advertisement | 25 | Explicit opt-in and verified completed rewarded-ad callback |
+| Qualified referral | 300 | New invitee, verified email, account at least 7 days old, genuine activity and anti-fraud review |
+| Approved community task | 50 | Task-specific server-side validation and one-time claim |
+
+## Limits
+- Rewarded ads: maximum 5 verified completions per user per Nigeria calendar day (125 points/day).
+- Check-in: maximum one credit per user per Nigeria calendar day.
+- Referral: one inviter per invitee; no self-referrals; no reassignment after registration.
+- Community task: one credit per task per user unless the task definition explicitly allows repeat completion.
+
+## Rewarded advertisements
+The user must choose to watch the rewarded ad. Skipping or declining must not block normal app use. A reward is issued only after a trusted ad provider callback is cryptographically verified and its transaction ID is recorded idempotently. A client-side button or timer is never proof of completion.
+
+The current 2Chat Android app is a WebView wrapper and does not yet include the Google Mobile Ads SDK, a production AdMob app ID/ad-unit ID, or a verified server-side verification (SSV) callback. Therefore the ad card remains disabled and no ad points are credited in this phase.
+
+## Funding and redemption
+No fixed Naira conversion is promised. Ad revenue varies by country, ad format, fill, and advertiser demand. Before cash redemption is enabled, 2Chat must:
+1. Measure actual net ad revenue and refunds/invalid traffic.
+2. Set aside a funded reward pool after platform costs, taxes, payment fees, and a fraud reserve.
+3. Publish a conversion rate and minimum payout only after the pool can support it.
+4. Keep a ledger separating promotional points from the existing Wallet cash/creator balances.
+
+## Example earning pace (not a cash forecast)
+At the proposed limits, a user completing all five rewarded ads in a day receives 125 points. A 10-point check-in would make 135 points for that day, before any qualifying referrals or tasks. This is points only, not a cash estimate.
+
+## Compliance and user experience
+Google-served rewarded ads must be opt-in, disclose the action and reward before each ad, allow the user to skip/dismiss without disrupting normal use, and deliver the promised reward. Use AdMob server-side verification to reduce spoofed completions. Review current AdMob rewarded-ad policies and Google Play policies before launch.
