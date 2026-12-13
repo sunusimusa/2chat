@@ -10,7 +10,7 @@ This is a proposed points schedule for the Earn preview. It is not a live cash p
 | Daily check-in | 10 | One successful server-side claim per Nigeria calendar day |
 | Rewarded advertisement | 25 | Explicit opt-in and verified completed rewarded-ad callback |
 | Qualified referral | 300 | New invitee, verified email, account at least 7 days old, genuine activity and anti-fraud review |
-| Approved community task | 50 | Task-specific server-side validation and one-time claim |
+| Community Post | 50 | One published, non-removed Post per Nigeria calendar day; Shorts remain subject to approval |
 
 ## Limits
 - Rewarded ads: maximum 5 verified completions per user per Nigeria calendar day (125 points/day).
@@ -45,7 +45,7 @@ During a claim attempt, the Earn page can display the 2Chat mark with a rotating
 
 ## Automatic pilot implementation
 - Daily check-in: 10 points, enforced by a unique server-side idempotency key for each user and Nigeria calendar day (Africa/Lagos).
-- Automatic Community Tasks: 50 points for one approved Post and one approved Short per Nigeria calendar day. The existing content moderation status must be approved; no per-user admin reward approval is required. Removed content is excluded.
+- Automatic Community Tasks: 50 points for one published, non-removed Post and one approved Short per Nigeria calendar day. A normal Post does not require an approval state; rejected or removed Posts are excluded. Shorts continue to require the existing approved moderation status. No per-user admin reward approval is required.
 - Earn points are stored in a dedicated append-only EarnLedger and are not added to the existing Wallet coin or creator-cash fields.
 - Invite attribution remains tracked. Referral rewards stay disabled until email verification/OTP and anti-fraud qualification are connected and tested.
 - Rewarded Ads remain disabled pending AdMob SDK integration and cryptographic server-side verification.

@@ -5,6 +5,10 @@ on:
     paths:
       - "controllers/referralController.js"
       - "tests/referral-controller.test.js"
+      - "controllers/earnController.js"
+      - "tests/earn-controller.test.js"
+      - "public/js/earn.js"
+      - "public/earn.html"
       - "package.json"
       - ".github/workflows/referral-tests.yml"
   push:
