@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 const path = require("path");
 const jwt = require("jsonwebtoken");
+const { getCurrencyPresentation } = require("./services/currencyPresentationService");
 
 require("dotenv").config();
 
@@ -459,6 +460,21 @@ app.use(
     })
 );
 
+
+// Public, cached exchange-rate display. This never changes Paystack charge currency.
+app.get("/api/payments/currency-presentation", async (req, res) => {
+    try {
+        const presentation = await getCurrencyPresentation();
+        res.set("Cache-Control", "public, max-age=900");
+        return res.json(presentation);
+    } catch (error) {
+        console.error("CURRENCY PRESENTATION ERROR:", error.message);
+        return res.status(503).json({
+            success: false,
+            message: "Local currency estimates are temporarily unavailable."
+        });
+    }
+});
 
 // =====================================================
 // API ROUTES
