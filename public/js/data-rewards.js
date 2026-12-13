@@ -21,42 +21,23 @@ async function rewardRequest(path, body) {
     return data;
 }
 
-function setBox(boxName, box, label) {
-    const progress = document.getElementById(boxName + "Progress");
-    const bar = document.getElementById(boxName + "Bar");
-    const button = document.querySelector('[data-box="' + boxName + '"]');
-    if (progress) progress.textContent = box.progress + " / " + box.target + " " + label;
-    if (bar) bar.style.width = Math.min(100, (box.progress / box.target) * 100) + "%";
-    if (button) {
-        button.disabled = !box.complete || box.claimed;
-        button.textContent = box.claimed ? "Claimed today" : (box.complete ? "Claim " + box.amountMB + "MB" : "Complete " + box.target + " " + label);
-    }
-}
-
 function renderRewards(data) {
-    rewardState = data;
-    document.getElementById("balanceMB").textContent = data.balanceMB.toLocaleString();
-    document.getElementById("lifetimeText").textContent = data.lifetimeEarnedMB.toLocaleString() + "MB earned total";
-    document.getElementById("remainingText").textContent = data.canClaim1GB ? "1GB claim unlocked" : (1000 - data.balanceMB).toLocaleString() + "MB needed to claim";
-    document.getElementById("balanceProgress").style.width = Math.min(100, data.balanceMB / 10) + "%";
-
-    setBox("post", data.boxes.post, "posts");
-    setBox("shorts", data.boxes.shorts, "Shorts");
-    setBox("share", data.boxes.share, "links");
-
-    document.getElementById("streakText").textContent = "Streak: " + data.streakDays + " / 7 days";
-    document.getElementById("weeklyBtn").disabled = !data.weeklyAvailable;
-    document.getElementById("weeklyBtn").textContent = data.weeklyAvailable ? "Claim 300MB" : "300MB";
+    document.getElementById("balanceMB").textContent = Number(data.balanceMB || 0).toLocaleString();
+    document.getElementById("lifetimeText").textContent = Number(data.lifetimeEarnedMB || 0).toLocaleString() + "MB earned total";
+    document.getElementById("remainingText").textContent = data.canClaim1GB
+        ? "1GB claim unlocked"
+        : Math.max(0, 1000 - Number(data.balanceMB || 0)).toLocaleString() + "MB needed to claim";
+    document.getElementById("balanceProgress").style.width = Math.min(100, Number(data.balanceMB || 0) / 10) + "%";
 
     const claimButton = document.getElementById("claimDataBtn");
     claimButton.disabled = !data.canClaim1GB;
-    const pending = data.claims.some(item => ["pending_api", "processing"].includes(item.status));
+    const pending = (data.claims || []).some(item => ["pending_api", "processing"].includes(item.status));
     document.getElementById("claimNote").textContent = pending
         ? "Your 1GB claim is saved and waiting for data API connection."
-        : "Claim requests will be queued now. Actual data delivery starts after API integration.";
+        : "Existing data balance can be claimed at 1GB. Actual delivery starts after API integration.";
 
     const history = document.getElementById("claimHistory");
-    if (!data.claims.length) {
+    if (!data.claims || !data.claims.length) {
         history.textContent = "You have no 1GB claims yet.";
     } else {
         history.innerHTML = data.claims.map(item => {
@@ -130,23 +111,6 @@ document.querySelectorAll(".dr-claim-box").forEach(button => {
             if (rewardClaimsInFlight.has(key)) unlockClaimButton(button, key);
         }
     });
-});
-
-document.getElementById("weeklyBtn").addEventListener("click", async () => {
-    const button = document.getElementById("weeklyBtn");
-    const key = "weekly";
-    if (!lockClaimButton(button, key, "Claiming...")) return;
-
-    try {
-        const result = await rewardRequest("claim-weekly", {});
-        await loadRewards();
-        alert("You earned " + result.amountMB + "MB weekly bonus.");
-    } catch (error) {
-        alert(error.message);
-        await loadRewards();
-    } finally {
-        if (rewardClaimsInFlight.has(key)) unlockClaimButton(button, key);
-    }
 });
 
 document.getElementById("claimDataBtn").addEventListener("click", async () => {
