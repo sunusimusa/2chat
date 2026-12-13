@@ -22,6 +22,7 @@
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
     >
 
+<link rel="stylesheet" href="/css/currency-display.css">
 </head>
 
 
@@ -145,7 +146,7 @@
             >
 
                 You will be redirected to Paystack
-                to complete your payment securely.
+                to complete your payment securely. Your Paystack charge is in NGN; your card issuer may convert it to your card currency.
 
             </div>
 
@@ -857,7 +858,7 @@ function renderPurchase() {
                 Amount
             </span>
 
-            <strong>
+            <strong data-ngn-price="${amount}">
                 ${currencySymbol(currency)}
                 ${formatNumber(amount)}
             </strong>
@@ -1406,6 +1407,7 @@ loadPurchase();
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/call.js"></script>
 
+<script src="/js/currency-display.js"></script>
 </body>
 
 </html>
