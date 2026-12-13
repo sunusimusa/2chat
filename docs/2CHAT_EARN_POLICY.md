@@ -18,6 +18,9 @@ This is a proposed points schedule for the Earn preview. It is not a live cash p
 - Referral: one inviter per invitee; no self-referrals; no reassignment after registration.
 - Community task: one credit per task per user unless the task definition explicitly allows repeat completion.
 
+## Referral verification dependency
+The current registration handler creates accounts with `emailVerified: false` but does not start email OTP delivery during signup, even though separate verify/resend OTP endpoints exist. Therefore referral qualification must remain disabled until the registration-to-OTP flow is connected and tested end to end. Do not treat account age alone or a pending referral record as a qualified referral.
+
 ## Rewarded advertisements
 The user must choose to watch the rewarded ad. Skipping or declining must not block normal app use. A reward is issued only after a trusted ad provider callback is cryptographically verified and its transaction ID is recorded idempotently. A client-side button or timer is never proof of completion.
 
