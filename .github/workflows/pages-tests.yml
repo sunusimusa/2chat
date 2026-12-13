@@ -54,6 +54,14 @@ on:
       - "public/js/home.js"
       - "public/css/home.css"
       - "package.json"
+      - "services/currencyPresentationService.js"
+      - "public/js/currency-display.js"
+      - "public/css/currency-display.css"
+      - "public/coinPackages.html"
+      - "public/coinPayment.html"
+      - "public/verified-badge.html"
+      - "tests/currency-presentation.test.js"
+      - "docs/2CHAT_GLOBAL_PAYMENT_PRESENTATION.md"
       - ".github/workflows/pages-tests.yml"
 
 jobs:
@@ -73,6 +81,8 @@ jobs:
         run: npm run test:pages
       - name: Run Admin Center regression tests
         run: npm run test:admin
+      - name: Run currency presentation tests
+        run: npm run test:currency
       - name: Check Page backend syntax
         run: |
           node --check controllers/pageController.js
@@ -95,6 +105,9 @@ jobs:
           node --check models/PageFollow.js
           node --check models/PageReport.js
           node --check server.js
+          node --check services/currencyPresentationService.js
+          node --check public/js/currency-display.js
+          node --check tests/currency-presentation.test.js
           node --check tests/page-models.test.js
           node --check tests/page-controller.test.js
           node --check tests/page-verification-flow.test.js
