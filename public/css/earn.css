@@ -5,11 +5,12 @@
 .ad-reward-panel{margin-top:18px;padding:20px 21px;background:linear-gradient(135deg,#fff 0%,#f4f6ff 100%);border:1px solid #dfe6fb;border-radius:22px;box-shadow:0 8px 24px #1d34720b}.ad-reward-top{display:flex;align-items:center;gap:12px}.ad-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;background:#e8edff;color:#365fe9;font-size:19px}.ad-reward-top h2{font-size:18px;margin:4px 0 0;color:var(--navy)}.ad-points{margin-left:auto;white-space:nowrap;padding:8px 10px;border-radius:12px;background:#eaf8ef;color:#14834c;font-size:12px;font-weight:900}.ad-reward-panel>p{font-size:12px;line-height:1.6;color:var(--muted);margin:14px 0}.ad-reward-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line)}.ad-reward-bottom span{font-size:10px;color:#66728e;font-weight:700}.ad-reward-bottom button{border:0;border-radius:11px;padding:11px 14px;background:#9ba6c4;color:white;font-size:11px;font-weight:850}.ad-reward-panel>small{display:block;margin-top:12px;font-size:10px;line-height:1.5;color:#8a6a2c}
 
 
-/* Branded reward-claim verification animation */
-.reward-claim-loader{display:flex;align-items:center;gap:11px;margin-top:14px;padding:12px 13px;border:1px solid #dce5ff;border-radius:14px;background:#eef3ff;color:#263f9d;font-size:12px;font-weight:750}
+/* Branded 2Chat Point coin animation shown while daily points are credited. */
+.reward-claim-loader{display:flex;align-items:center;gap:11px;margin-top:12px;padding:12px 13px;border:1px solid #dce5ff;border-radius:14px;background:#eef3ff;color:#263f9d;font-size:12px;font-weight:750}
 .reward-claim-loader[hidden]{display:none}
-.claim-logo-spin{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#477aff,#263fd1);color:#fff;font-size:17px;box-shadow:0 4px 12px #315cf433;animation:twoChatClaimSpin 1.15s linear infinite}
-.reward-claim-loader.claim-verified .claim-logo-spin{animation:none;background:#15965b}
+.claim-logo-spin{position:relative;width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:3px solid #b97919;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff1a8 0%,#f8c94d 42%,#d99120 78%,#a96312 100%);color:#56360a;box-shadow:inset 0 0 0 3px #ffe9a0,inset 0 0 0 5px #c27b19,0 4px 12px #b9791940;animation:twoChatClaimSpin 1.15s linear infinite}
+.claim-coin-text{display:block;text-align:center;font-size:7px;line-height:1.05;font-weight:1000;letter-spacing:.25px}
+.reward-claim-loader.claim-verified .claim-logo-spin{animation:none;background:radial-gradient(circle at 32% 26%,#c8f7dc 0%,#54c98c 65%,#15965b 100%);border-color:#12834e;color:#075c35;box-shadow:inset 0 0 0 3px #b7f0d0,inset 0 0 0 5px #168b57,0 4px 12px #15965b33}
 @keyframes twoChatClaimSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.claim-logo-spin{animation:none}}
 
