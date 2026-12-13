@@ -4105,3 +4105,9 @@ body [aria-disabled="true"] {
 .home-page-shelf-follow{width:100%;min-height:36px;display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 10px;border:1px solid #1877f2;border-radius:20px;background:#1877f2;color:#fff;font-size:12px;font-weight:800}
 .home-page-shelf-follow.is-following{background:#eaf2ff;border-color:#cfe0fb;color:#2166c5}
 .home-page-shelf-follow:disabled{opacity:.6;cursor:wait}
+
+
+/* Direct 2Chat Earn shortcut in the Home welcome links. */
+.home-welcome-links>a.home-earn-shortcut{position:relative;border:1px solid #f0dcae;background:linear-gradient(135deg,#fff9e9,#fff);color:#8c6418}
+.home-welcome-links>a.home-earn-shortcut i{color:#d89b20}
+.home-welcome-links>a.home-earn-shortcut small{display:block;font-size:9px;font-weight:800;letter-spacing:.5px;color:#a17a2d}

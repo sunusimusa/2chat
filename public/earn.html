@@ -30,6 +30,12 @@
     <div class="balance-top"><span>Your 2Chat points</span><span class="status"><i></i> Preview</span></div>
     <div class="balance-value" id="pointsBalance">0 <small>PTS</small></div>
     <p>Your points balance. Earn rates are shown below; rewards are in preview until the funded program launches.</p>
+    <div class="claim-preview-row">
+      <button type="button" id="claimPointsBtn" disabled aria-describedby="claimPreviewHelp">
+        <i class="fa-solid fa-lock"></i> Claim points — Coming soon
+      </button>
+      <p id="claimPreviewHelp">Claim is not available yet because points are not being issued. Your balance will only change after an approved reward is verified by 2Chat.</p>
+    </div>
     <div class="balance-foot"><i class="fa-solid fa-shield-heart"></i> Points are not cash. No conversion or withdrawals are enabled.</div>
   </section>
 
@@ -46,7 +52,7 @@
   <section class="ad-reward-panel">
     <div class="ad-reward-top"><div class="ad-icon"><i class="fa-solid fa-circle-play"></i></div><div><span class="eyebrow dark">OPTIONAL REWARDED AD</span><h2>Watch an ad, earn points</h2></div><span class="ad-points">+25 PTS</span></div>
     <p>Choose to watch a rewarded ad. Points are credited only after the ad provider confirms completion. You can skip ads without affecting normal use of 2Chat.</p>
-    <div class="ad-reward-bottom"><span><i class="fa-solid fa-gauge-high"></i> Daily limit: 5 ads · 125 PTS</span><button type="button" id="watchRewardAdBtn" disabled>Coming soon</button></div>
+    <div class="ad-reward-bottom"><span><i class="fa-solid fa-gauge-high"></i> Daily limit: 5 ads · 125 PTS</span><button type="button" id="watchRewardAdBtn" disabled aria-describedby="adRewardStatus">Coming soon</button></div>
     <div id="rewardClaimLoader" class="reward-claim-loader" role="status" aria-live="polite" hidden>
       <span class="claim-logo-spin" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
       <span id="rewardClaimMessage">2Chat na tabbatar da ladan ka…</span>

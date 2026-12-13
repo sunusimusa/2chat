@@ -29,3 +29,9 @@
 .referral-status.rejected{background:#fff0f0;color:#b53d3d}
 .referral-empty{margin:0;padding:15px 10px;text-align:center;color:#8993a9;font-size:11px;line-height:1.5}
 @media(max-width:360px){.referral-person{gap:7px;padding:8px}.referral-status{font-size:8px;padding:5px 6px}}
+
+
+/* Clear preview-only claim state: never imply that points can be claimed yet. */
+.claim-preview-row{margin:14px 0 15px;display:grid;gap:8px}
+.claim-preview-row button{width:100%;min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #e2e7f2;border-radius:12px;background:#f1f3f8;color:#7b86a0;font-size:12px;font-weight:850;cursor:not-allowed}
+.claim-preview-row p{margin:0;color:#7b86a0;font-size:10px;line-height:1.5}
