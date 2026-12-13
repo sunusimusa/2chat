@@ -6,7 +6,8 @@
     GR: "EUR", LU: "EUR", CY: "EUR", MT: "EUR", SK: "EUR", SI: "EUR",
     EE: "EUR", LV: "EUR", LT: "EUR", CA: "CAD", AU: "AUD"
   };
-  let rendering = false;
+  let ratesPromise = null;
+
   function preferredCurrency() {
     const locales = [navigator.language].concat(navigator.languages || []);
     for (const locale of locales) {
@@ -17,32 +18,54 @@
     }
     return "NGN";
   }
+
   function format(amount, currency) {
     return new Intl.NumberFormat(navigator.language || "en", {
-      style: "currency", currency, maximumFractionDigits: currency === "NGN" ? 0 : 2
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2
     }).format(amount);
   }
+
+  function loadRates() {
+    if (!ratesPromise) {
+      ratesPromise = fetch("/api/payments/currency-presentation", {
+        headers: { Accept: "application/json" }
+      }).then(async response => {
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.rates) {
+          throw new Error("Currency estimates unavailable.");
+        }
+        return data.rates;
+      }).catch(error => {
+        ratesPromise = null;
+        throw error;
+      });
+    }
+    return ratesPromise;
+  }
+
   async function renderLocalPrices() {
-    if (rendering) return;
-    rendering = true;
-    try {
     const nodes = Array.from(document.querySelectorAll("[data-ngn-price]"))
       .filter(node => !node.dataset.localPriceDone);
     if (!nodes.length) return;
+
     const currency = preferredCurrency();
     if (currency === "NGN") {
       nodes.forEach(node => { node.dataset.localPriceDone = "1"; });
       return;
     }
+
     let rates;
     try {
-      const response = await fetch("/api/payments/currency-presentation", { headers: { Accept: "application/json" } });
-      const data = await response.json();
-      if (!response.ok || !data.success || !data.rates) return;
-      rates = data.rates;
-    } catch (_) { return; }
+      rates = await loadRates();
+    } catch (_) {
+      return;
+    }
+
     const rate = Number(rates[currency]);
     if (!Number.isFinite(rate) || rate <= 0) return;
+
     nodes.forEach(node => {
       if (node.dataset.localPriceDone) return;
       const ngn = Number(node.dataset.ngnPrice);
@@ -53,15 +76,14 @@
       node.insertAdjacentElement("afterend", note);
       node.dataset.localPriceDone = "1";
     });
-    } finally {
-      rendering = false;
-    }
   }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", renderLocalPrices);
   } else {
     renderLocalPrices();
   }
+
   const observer = new MutationObserver(() => renderLocalPrices());
   observer.observe(document.documentElement, { childList: true, subtree: true });
   window.TwoChatCurrencyDisplay = { refresh: renderLocalPrices, preferredCurrency };
