@@ -7,13 +7,53 @@
 
 <meta
 name="viewport"
-content="width=device-width, initial-scale=1.0">
+content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
 <title>2Chat Home</title>
 
 <link
 rel="stylesheet"
 href="/css/home.css?v=facebook-feed-video-sizing-v1">
+
+<style>
+/* Keep the Home page within the phone viewport without changing feed behavior. */
+html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+}
+.home-welcome {
+    width: calc(100% - 40px);
+    max-width: 720px;
+    min-width: 0;
+    margin-left: auto;
+    margin-right: auto;
+}
+.home-welcome-copy,
+.home-welcome-links {
+    min-width: 0;
+    max-width: 100%;
+}
+.home-welcome-copy h1,
+.home-welcome-copy p {
+    overflow-wrap: anywhere;
+}
+.home-welcome-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.home-welcome-links > a {
+    min-width: 0;
+}
+@media (max-width: 380px) {
+    .home-welcome {
+        width: calc(100% - 24px);
+    }
+    .home-welcome-links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+</style>
 
 <link
 rel="stylesheet"
