@@ -38,7 +38,10 @@ async function syncAutomaticCommunityTasks(user) {
 
   const [approvedPost, approvedShort] = await Promise.all([
     Post.findOne({
-      userId, moderationStatus: "approved", isRemoved: { $ne: true },
+      userId,
+      isRemoved: { $ne: true },
+      moderationStatus: { $nin: ["rejected", "removed"] },
+      video: { $in: ["", null] },
       createdAt: { $gte: start, $lt: end }
     }).select("_id").sort({ createdAt: 1 }).lean(),
     ShortVideo.findOne({
@@ -53,9 +56,9 @@ async function syncAutomaticCommunityTasks(user) {
       idempotencyKey: "community-post:" + userId + ":" + key,
       metadata: { contentId: String(approvedPost._id), day: key }
     });
-    tasks.push({ id: "post", title: "Publish an approved Post", points: earnPolicy.points.communityTask, status: awarded ? "completed" : "already_completed" });
+    tasks.push({ id: "post", title: "Publish a Post", points: earnPolicy.points.communityTask, status: awarded ? "completed" : "already_completed" });
   } else {
-    tasks.push({ id: "post", title: "Publish an approved Post", points: earnPolicy.points.communityTask, status: "in_progress" });
+    tasks.push({ id: "post", title: "Publish a Post", points: earnPolicy.points.communityTask, status: "in_progress" });
   }
 
   if (approvedShort) {
@@ -95,7 +98,7 @@ exports.getEarnSummary = async (req, res) => {
       day: key,
       checkIn: { points: earnPolicy.points.dailyCheckIn, completed: Boolean(checkIn) },
       communityTasks: [
-        { id: "post", title: "Publish an approved Post", points: earnPolicy.points.communityTask, completed: Boolean(todayPost), automatic: true },
+        { id: "post", title: "Publish a Post", points: earnPolicy.points.communityTask, completed: Boolean(todayPost), automatic: true },
         { id: "short", title: "Publish an approved Short", points: earnPolicy.points.communityTask, completed: Boolean(todayShort), automatic: true }
       ],
       coinConversion: { enabled: false, message: "2Chat Coin conversion is not active. Points remain separate from Wallet coins." }
