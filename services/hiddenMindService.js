@@ -48,12 +48,18 @@ function makePuzzle(box) {
 function createChallenge(box) {
   const puzzle = makePuzzle(box);
   const length = Math.min(3 + Math.floor((box - 1) / 2), SIDES.length);
-  const rotationSequence = Array.from({ length }, () => DIRECTIONS[randomInt(0, 3)]);
-  const clues = rotationSequence.map((direction, index) => ({
-    side: SIDES[index],
-    direction,
+  // Every face receives an independent clue. The player solves the math
+  // code first, then uses answer % 6 as the starting face in SIDES order.
+  const clues = SIDES.map((side, index) => ({
+    side,
+    direction: DIRECTIONS[randomInt(0, 3)],
     mark: MARKS[index]
   }));
+  const startIndex = puzzle.answer % SIDES.length;
+  const rotationSequence = Array.from(
+    { length },
+    (_, offset) => clues[(startIndex + offset) % SIDES.length].direction
+  );
   return {
     id: crypto.randomUUID(),
     box,
