@@ -34,7 +34,7 @@ async function ensureChallenge(session) {
     session.challenge.box === session.currentBox &&
     typeof session.challenge.id === "string" && session.challenge.id.length > 0 &&
     typeof session.challenge.expression === "string" && session.challenge.expression.length > 0 &&
-    choices.length === 4 && choices.includes(session.challenge.answer);
+    (session.currentBox <= 6 ? choices.length === 4 && choices.includes(session.challenge.answer) : session.challenge.requiresTypedAnswer === true);
   if (!challengeIsValid) {
     session.challenge = createChallenge(session.currentBox);
     await session.save();
@@ -121,7 +121,7 @@ exports.submit = async (req, res) => {
     }
 
     const box = session.currentBox;
-    const points = box * 10 + 25;
+    const points = box * 10 + (box <= 6 ? 25 : box <= 12 ? 50 : box <= 18 ? 75 : box <= 24 ? 100 : 150);
     session.score += points;
     if (!session.completedBoxes.includes(box)) session.completedBoxes.push(box);
     const shareId = crypto.randomBytes(12).toString("hex");
