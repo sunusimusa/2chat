@@ -14,6 +14,10 @@ on:
       - "public/hidden-mind.html"
       - "public/css/hidden-mind.css"
       - "public/js/hidden-mind.js"
+      - "public/js/hidden-mind-select.js"
+      - "public/hidden-mind-play.html"
+      - "public/js/hidden-mind-select.js"
+      - "public/hidden-mind-play.html"
       - "controllers/hiddenMindController.js"
   push:
     branches:
@@ -49,6 +53,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Check Hidden Mind JavaScript syntax
-        run: node --check public/js/hidden-mind.js
+        run: node --check public/js/hidden-mind.js && node --check public/js/hidden-mind-select.js
       - name: Run Hidden Mind tests
         run: npm run test:hidden-mind
