@@ -1,7 +1,7 @@
 "use strict";
 (() => {
  const $ = id => document.getElementById(id);
- const state = { token: localStorage.getItem("hmGuestToken") || localStorage.getItem("token") || "", guestToken: localStorage.getItem("hmGuestToken") || "", guestId: localStorage.getItem("hmGuestId") || "", challenge: null, status: null, sequence: [], rotationX: -18, rotationY: 28, shareUrl: "" };
+ const state = { token: localStorage.getItem("hmGuestToken") || localStorage.getItem("token") || "", guestToken: localStorage.getItem("hmGuestToken") || "", guestId: localStorage.getItem("hmGuestId") || "", challenge: null, status: null, sequence: [], orientation: {x:0,y:0,z:0,w:1}, shareUrl: "" };
  const auth = () => state.token ? { Authorization: "Bearer " + state.token } : {};
  async function api(path, options={}) {
    const response = await fetch("/api/hidden-mind" + path, { ...options, headers: { "Content-Type":"application/json", ...auth(), ...(options.headers||{}) } });
@@ -18,7 +18,7 @@
    $("difficultyLabel").textContent=s.currentBox===1?"TUTORIAL":s.currentBox<=6?"LEVEL "+s.currentBox+" · SIMPLE":s.currentBox<=12?"LEVEL "+s.currentBox+" · ADVANCED":s.currentBox<=18?"LEVEL "+s.currentBox+" · EXPERT":s.currentBox<=24?"LEVEL "+s.currentBox+" · MASTER":"LEVEL "+s.currentBox+" · LEGEND";
  }
  function renderChallenge(c) {
-   state.challenge=c; state.sequence=[]; state.rotationX=0; state.rotationY=0; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(0deg) rotateY(0deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
+   state.challenge=c; state.sequence=[]; state.orientation={x:0,y:0,z:0,w:1}; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform=window.HiddenMindRotation.toMatrix3d(state.orientation); $("answerInput").value=""; $("equation").textContent=c.expression;
    $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.rotationCount+" ROTATIONS";
    const faceIndexes={front:0,right:1,back:2,left:3,top:4,bottom:5};
    c.clues.forEach(clue=>{const el=$("mark"+faceIndexes[clue.side]);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
@@ -28,10 +28,9 @@
    updateStatus();
  }
  function rotate(direction) {
-   const turns={up:[90,0],down:[-90,0],left:[0,-90],right:[0,90]};
-   const delta=turns[direction];if(!delta)return;
-   state.rotationX+=delta[0];state.rotationY+=delta[1];
-   $("vault").style.transform="rotateX("+state.rotationX+"deg) rotateY("+state.rotationY+"deg)";
+   if(!window.HiddenMindRotation || !["up","down","left","right"].includes(direction))return;
+   state.orientation=window.HiddenMindRotation.rotate(state.orientation,direction);
+   $("vault").style.transform=window.HiddenMindRotation.toMatrix3d(state.orientation);
    if(state.sequence.length>=state.challenge.rotationCount){ $("gameMessage").textContent="All required moves are entered. Test the lock."; return; }
    state.sequence.push(direction);
    $("sequenceCount").textContent=state.sequence.length+" / "+state.challenge.rotationCount+" ROTATIONS";
@@ -40,9 +39,8 @@
  document.querySelectorAll("[data-turn]").forEach(btn=>btn.addEventListener("click",()=>rotate(btn.dataset.turn)));
  $("resetRotations").addEventListener("click",()=>{
    state.sequence=[];
-   state.rotationX=0;
-   state.rotationY=0;
-   $("vault").style.transform="rotateX(0deg) rotateY(0deg)";
+   state.orientation={x:0,y:0,z:0,w:1};
+   $("vault").style.transform=window.HiddenMindRotation.toMatrix3d(state.orientation);
    $("sequenceCount").textContent="0 / "+state.challenge.rotationCount+" ROTATIONS";
    $("sequencePreview").textContent="Follow the direction clues on the vault. Your moves are counted automatically.";
  });

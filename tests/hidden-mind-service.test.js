@@ -51,3 +51,20 @@ test("all rotation clues are attached to real vault faces", () => {
     assert.deepEqual(challenge.clues.map(clue => clue.side), ["front","right","back","left","top","bottom"]);
   }
 });
+
+const HiddenMindRotation = require("../public/js/hidden-mind-rotation");
+test("arrow controls rotate the expected face to the front", () => {
+ const front={x:0,y:0,z:1};
+ const up=HiddenMindRotation.transformVector(HiddenMindRotation.rotate(HiddenMindRotation.IDENTITY,"up"),front);
+ const down=HiddenMindRotation.transformVector(HiddenMindRotation.rotate(HiddenMindRotation.IDENTITY,"down"),front);
+ const left=HiddenMindRotation.transformVector(HiddenMindRotation.rotate(HiddenMindRotation.IDENTITY,"left"),front);
+ const right=HiddenMindRotation.transformVector(HiddenMindRotation.rotate(HiddenMindRotation.IDENTITY,"right"),front);
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9);
+ close(up.x,0);close(up.y,1);close(up.z,0);
+ close(down.x,0);close(down.y,-1);close(down.z,0);
+ close(left.x,1);close(left.y,0);close(left.z,0);
+ close(right.x,-1);close(right.y,0);close(right.z,0);
+});
+test("four quarter-turns restore the original cube orientation",()=>{
+ for(const direction of ["up","down","left","right"]){let q=HiddenMindRotation.IDENTITY;for(let i=0;i<4;i++)q=HiddenMindRotation.rotate(q,direction);assert.equal(HiddenMindRotation.toMatrix3d(q),"matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)");}
+});
