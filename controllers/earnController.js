@@ -108,6 +108,37 @@ exports.getEarnSummary = async (req, res) => {
   }
 };
 
+// Returns only the authenticated user's ledger entries. Pagination is bounded to
+// prevent unbounded database reads and metadata is reduced to safe display fields.
+exports.getEarnHistory = async (req, res) => {
+  try {
+    const parsedPage = Number.parseInt(req.query.page, 10);
+    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? Math.min(parsedPage, 100000) : 1;
+    const parsedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 50) : 20;
+    const userId = req.user._id;
+    const filter = { userId };
+    const [entries, total] = await Promise.all([
+      EarnLedger.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      EarnLedger.countDocuments(filter)
+    ]);
+    return res.json({
+      success: true,
+      entries: entries.map(entry => ({
+        id: String(entry._id),
+        type: entry.type,
+        points: entry.points,
+        day: entry.metadata && entry.metadata.day ? entry.metadata.day : null,
+        createdAt: entry.createdAt
+      })),
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    });
+  } catch (error) {
+    console.error("GET EARN HISTORY ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load Earn history." });
+  }
+};
+
 exports.claimDailyCheckIn = async (req, res) => {
   try {
     const { key } = nigeriaDayWindow();

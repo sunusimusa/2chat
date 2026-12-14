@@ -45,3 +45,22 @@
 .earn-action-btn:disabled{background:#e9edf5;color:#75819a;cursor:not-allowed}
 .task-progress{display:block;margin-top:9px;color:#64739a;font-size:10px;font-weight:800;line-height:1.4}
 .earn-live-status{margin:8px 0 0!important;color:#71809c!important;font-size:10px!important}
+
+
+/* Earn points history */
+.earn-history-panel{margin-top:18px;padding:20px 21px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 5px 18px #1d347208}
+.earn-history-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:13px}
+.earn-history-heading h2{margin:5px 0 0;font-size:20px;letter-spacing:-.6px;color:var(--navy)}
+.earn-history-heading>span{font-size:10px;color:#8792aa}
+.earn-history-list{display:grid;gap:8px}
+.earn-history-row{display:flex;align-items:center;gap:11px;padding:11px 10px;border:1px solid #edf0f7;border-radius:13px;background:#fbfcff}
+.earn-history-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:12px;background:#eaf0ff;color:#315cf4}
+.earn-history-details{display:grid;gap:4px;min-width:0;flex:1}
+.earn-history-details strong{color:#253253;font-size:11px}
+.earn-history-details span{color:#8993a9;font-size:9px}
+.earn-history-points{white-space:nowrap;color:#14834c;font-size:12px;font-weight:900}
+.earn-history-points.negative{color:#b53d3d}
+.earn-history-empty{margin:0;padding:16px 10px;text-align:center;color:#8993a9;font-size:11px;line-height:1.5}
+.earn-history-more{width:100%;margin-top:12px;padding:11px;border:1px solid #dce4f7;border-radius:11px;background:#f5f7ff;color:#3155b5;font-size:11px;font-weight:850}
+.earn-history-more:disabled{opacity:.55}
+.earn-history-status{margin:9px 0 0;color:#77839c;font-size:10px;line-height:1.5}

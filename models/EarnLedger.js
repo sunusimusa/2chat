@@ -8,7 +8,17 @@ const earnLedgerSchema = new mongoose.Schema({
     required: true,
     index: true
   },
-  points: { type: Number, required: true, min: 1 },
+  points: {
+    type: Number,
+    required: true,
+    validate: {
+      validator(value) {
+        if (!Number.isFinite(value) || value === 0) return false;
+        return this.type === "reversal" ? value < 0 : value > 0;
+      },
+      message: "Earn ledger entries must be positive awards or negative reversals."
+    }
+  },
   idempotencyKey: { type: String, required: true, unique: true },
   metadata: { type: mongoose.Schema.Types.Mixed, default: {} }
 }, { timestamps: true });
