@@ -1,17 +1,20 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createChallenge, publicChallenge } = require("../services/hiddenMindService");
+const { MAX_VAULTS, createChallenge, publicChallenge } = require("../services/hiddenMindService");
 
-test("creates twelve vault challenges with increasing rotation complexity", () => {
+test("creates thirty vault challenges with increasing rotation complexity", () => {
   const first = createChallenge(1);
-  const last = createChallenge(12);
+  const last = createChallenge(MAX_VAULTS);
   assert.equal(first.box, 1);
   assert.equal(first.rotationSequence.length, 3);
-  assert.equal(last.box, 12);
+  assert.equal(last.box, 30);
   assert.equal(last.rotationSequence.length, 12);
-  for (let box = 1; box <= 12; box++) {
+  for (let box = 1; box <= MAX_VAULTS; box++) {
     assert.equal(createChallenge(box).rotationSequence.length, Math.min(box + 2, 12));
+    const challenge = createChallenge(box);
+    assert.ok(Number.isSafeInteger(challenge.answer));
+    assert.ok(challenge.expression.length > 0);
   }
   assert.ok(last.answer > 0);
 });
@@ -36,7 +39,7 @@ test("public challenge exposes face clues but never the answer or full expected 
 });
 
 test("all rotation clues are attached to real vault faces", () => {
-  for (let box = 1; box <= 12; box++) {
+  for (let box = 1; box <= MAX_VAULTS; box++) {
     const challenge = createChallenge(box);
     assert.equal(challenge.clues.length, 6);
     assert.deepEqual(challenge.clues.map(clue => clue.side), ["front","right","back","left","top","bottom"]);
