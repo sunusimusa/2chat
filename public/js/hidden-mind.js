@@ -10,6 +10,8 @@
    return data;
  }
  function show(id) { ["intro","game","successOverlay","registerOverlay","cooldownOverlay"].forEach(key => $(key).hidden = key !== id); }
+ let cooldownInterval=null;
+ function startCooldown(until){if(cooldownInterval)clearInterval(cooldownInterval);const tick=()=>{const ms=Math.max(0,new Date(until).getTime()-Date.now());const total=Math.ceil(ms/1000);$("cooldownTimer").textContent=String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");if(ms<=0){clearInterval(cooldownInterval);cooldownInterval=null;$("cooldownText").textContent="The vault is ready. You may try again.";}};tick();cooldownInterval=setInterval(tick,1000);}
  function updateStatus() {
    const s=state.status; if(!s)return;
    $("score").textContent=s.score; $("progressLabel").textContent=Math.min(s.currentBox,12)+" / 12";
@@ -19,7 +21,7 @@
    $("vaultGrid").innerHTML=Array.from({length:12},(_,i)=>{const n=i+1,done=s.completedBoxes.includes(n),active=n===s.currentBox;return '<div class="hm-vault-tile '+(done?"done ":"")+(active?"active":"")+'"><b>'+(done?"✓":String(n).padStart(2,"0"))+'</b>VAULT</div>';}).join("");
  }
  function renderChallenge(c) {
-   state.challenge=c; state.sequence=[]; $("answerInput").value=""; $("equation").textContent=c.expression;
+   state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").classList.remove("hm-open"); $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
    $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.clues.length+" ROTATIONS";
    c.clues.forEach((clue,i)=>{const el=$("mark"+i);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
    $("sequencePreview").textContent="Rotation sequence: follow the symbols on each vault face";
@@ -57,12 +59,13 @@
      const data=await api("/submit",{method:"POST",body:JSON.stringify({challengeId:state.challenge.id,answer:$("answerInput").value,rotationSequence:state.sequence})});
      state.status.score=data.totalScore;state.status.currentBox=data.nextBox||13;state.status.completedBoxes.push(data.box);state.shareUrl=data.shareUrl;
      $("successName").textContent=data.displayName;$("successText").textContent="Vault "+data.box+" has opened. The hidden mechanism recognised your mind.";$("earnedPoints").textContent="+"+data.points+" POINTS";
-     show("successOverlay");
+     $("vault").classList.add("hm-open");
+     setTimeout(()=>show("successOverlay"),650);
      if(data.registrationRequired){$("nextBtn").textContent="REGISTER TO CONTINUE";}
      else if(data.completed){$("nextBtn").textContent="FINISH";}
      else {$("nextBtn").textContent="NEXT VAULT";}
    } catch(e) {
-     if(e.data?.blockedUntil){$("cooldownText").textContent=e.message;$("cooldownTimer").textContent="30:00";show("cooldownOverlay");}
+     if(e.data?.blockedUntil){$("cooldownText").textContent=e.message;startCooldown(e.data.blockedUntil);show("cooldownOverlay");}
      else if(e.data?.registrationRequired)show("registerOverlay");
      else $("gameMessage").textContent=e.message;
    }
