@@ -48,6 +48,8 @@ function loadController(overrides = {}) {
     if (name === "../models/EarnLedger") return overrides.EarnLedger || ledger;
     if (name === "../models/Post") return overrides.Post || Post;
     if (name === "../models/ShortVideo") return overrides.ShortVideo || ShortVideo;
+    if (name === "../models/EarnQuizAttempt") return overrides.EarnQuizAttempt || { findOne: () => ({ lean: async () => null }), async create(entry) { return entry; } };
+    if (name === "../config/dailyEarnQuiz") return [{ id: "q1", prompt: "Test question?", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], correctOptionId: "a" }];
     if (name === "../config/earnPolicy") return policy;
     throw new Error("Unexpected dependency: " + name);
   };
@@ -162,4 +164,22 @@ test("Earn history defaults invalid pagination values safely", async () => {
   }, res);
   assert.equal(res.data.pagination.page, 1);
   assert.equal(res.data.pagination.limit, 20);
+});
+
+test("profile completion awards 30 points once only after names, bio and custom avatar exist", async () => {
+  const { controller, created } = loadController();
+  const user = { _id: "profile-user", firstName: "Ada", lastName: "Okafor", bio: "A complete profile biography.", avatar: "/uploads/avatar.jpg" };
+  const first = await controller._test.syncProfileCompletion(user);
+  const second = await controller._test.syncProfileCompletion(user);
+  assert.equal(first.status, "completed");
+  assert.equal(second.status, "completed");
+  assert.equal(created.filter(entry => entry.type === "profile_completion").length, 1);
+  assert.equal(created.find(entry => entry.type === "profile_completion").points, 30);
+});
+
+test("profile completion does not reward a default avatar or short bio", async () => {
+  const { controller, created } = loadController();
+  const result = await controller._test.syncProfileCompletion({ _id: "incomplete-user", firstName: "Ada", lastName: "Okafor", bio: "Hi", avatar: "/images/default.png" });
+  assert.equal(result.status, "in_progress");
+  assert.equal(created.length, 0);
 });
