@@ -62,7 +62,7 @@
      if(state.status.registrationRequired)show("registerOverlay");
    } catch(e) { $("gameMessage").textContent=e.message; }
  }
- document.querySelector(".hm-back").addEventListener("click",async event=>{event.preventDefault();try{await api("/exit",{method:"POST"});}catch(_){}location.href="/home.html";});
+ document.querySelector(".hm-back").addEventListener("click",async event=>{event.preventDefault();try{await api("/exit",{method:"POST"});}catch(error){$("gameMessage").textContent="Could not confirm save status. Your last server-saved progress remains available.";return;}location.href="/home.html";});
  $("startBtn").addEventListener("click",start);
  $("submitBtn").addEventListener("click",async()=>{
    try {
