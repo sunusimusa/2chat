@@ -47,7 +47,9 @@ function makePuzzle(box) {
 
 function createChallenge(box) {
   const puzzle = makePuzzle(box);
-  const length = Math.min(3 + Math.floor((box - 1) / 2), SIDES.length);
+  // The required sequence grows at every vault: 3 rotations at Vault 1,
+  // up to 12 rotations by Vault 10. Later vaults retain the maximum length.
+  const length = Math.min(3 + box - 1, 12);
   // Every face receives an independent clue. The player solves the math
   // code first, then uses answer % 6 as the starting face in SIDES order.
   const clues = SIDES.map((side, index) => ({
