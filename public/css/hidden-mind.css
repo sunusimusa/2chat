@@ -73,3 +73,12 @@ body{background:radial-gradient(ellipse at 50% 0%,#142b49 0,#080d18 52%,#050810 
 button.hm-vault-tile{cursor:pointer;appearance:none;-webkit-appearance:none;width:100%;font:inherit}
 button.hm-vault-tile:focus-visible{outline:2px solid #55c7ff;outline-offset:3px}
 .hm-lock-panel{scroll-margin-top:18px}
+
+/* Dedicated vault selector screen */
+.hm-vault-select{text-align:center;padding:26px 0 20px}.hm-vault-select .hm-orb{width:68px;height:68px;font-size:32px;margin-bottom:14px}
+.hm-vault-select h2{font-size:clamp(28px,7vw,42px);line-height:1.08;margin:10px 0}.hm-vault-select .hm-copy{max-width:430px;margin:0 auto 22px}
+.hm-vault-select .hm-progress-copy{margin:0 0 9px}.hm-vault-select .hm-grid{margin-top:16px}
+.hm-vault-select .hm-vault-tile{min-height:78px;padding:12px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.hm-vault-state{font-size:8px;letter-spacing:1.2px;color:#8fa9c6}.hm-vault-tile.active .hm-vault-state{color:#55c7ff}.hm-vault-tile.done .hm-vault-state{color:#8bc8ff}
+.hm-vault-select .hm-message{margin:18px 0;color:#b9cce0}.hm-vault-select .hm-message a{color:#55c7ff}
+.hm-vault-select .hm-text-link{display:inline-flex;justify-content:center;text-decoration:none;padding:12px 18px}
