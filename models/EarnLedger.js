@@ -4,7 +4,7 @@ const earnLedgerSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   type: {
     type: String,
-    enum: ["daily_checkin", "community_post", "community_short", "qualified_referral", "rewarded_ad", "reversal"],
+    enum: ["daily_checkin", "community_post", "community_short", "qualified_referral", "rewarded_ad", "profile_completion", "daily_quiz", "reversal"],
     required: true,
     index: true
   },
