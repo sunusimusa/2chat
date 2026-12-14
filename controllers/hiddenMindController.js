@@ -142,7 +142,7 @@ exports.submit = async (req, res) => {
       points,
       totalScore: session.score,
       displayName: req.user ? req.user.username : "GUEST",
-      shareUrl: "/hidden-mind-share/" + session.lastResult.shareId,
+      shareUrl: "/hidden-mind-share.html?share=" + session.lastResult.shareId,
       nextBox: session.currentBox <= 12 ? session.currentBox : null,
       registrationRequired: req.hiddenMindGuest && session.currentBox >= 3,
       completed: session.currentBox > 12,
