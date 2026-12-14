@@ -93,9 +93,9 @@ exports.submit = async (req, res) => {
   try {
     const session = req.hiddenMindSession;
     if (!session) return res.status(404).json({ success: false, message: "Start a Hidden Mind session first." });
-    if (session.blockedUntil && session.blockedUntil > new Date()) {
-      return res.status(429).json({ success: false, blockedUntil: session.blockedUntil, message: "Vault locked. Try again when the timer ends." });
-    }
+    // Learning mode: failed attempts do not trigger a cooldown. Clear any
+    // old lockout so players can practise the controls without waiting.
+    session.blockedUntil = null;
     if (session.currentBox > MAX_VAULTS) return res.status(409).json({ success: false, message: "All vaults have been completed." });
     if (req.hiddenMindGuest && session.currentBox > GUEST_LIMIT) {
       return res.status(403).json({ success: false, registrationRequired: true, message: "Create an account to unlock Vault 3." });
@@ -111,23 +111,17 @@ exports.submit = async (req, res) => {
     const success = Number.isSafeInteger(answer) && answer === challenge.answer && validSequence;
 
     if (!success) {
-      session.failures += 1;
-      session.blockedUntil = new Date(Date.now() + RETRY_MS);
-      if (session.failures >= 4) {
-        session.currentBox = 1;
-        session.failures = 0;
-        session.completedBoxes = [];
-        session.score = 0;
-      }
-      session.challenge = null;
+      session.failures = Math.min(3, session.failures + 1);
+      session.blockedUntil = null;
+      // Keep the same challenge and progress so the player can retry safely.
       await session.save();
       return res.status(400).json({
         success: false,
         failed: true,
         failures: session.failures,
-        resetToBoxOne: session.currentBox === 1,
-        blockedUntil: session.blockedUntil,
-        message: "Incorrect code or rotation sequence. This vault is locked for 30 minutes."
+        resetToBoxOne: false,
+        blockedUntil: null,
+        message: "Not quite. Your vault is still open for practice. Check the arrows and try again."
       });
     }
 

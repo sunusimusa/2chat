@@ -9,9 +9,7 @@
    if (!response.ok) { const error = new Error(data.message || "Request failed"); error.data=data; throw error; }
    return data;
  }
- function show(id) { ["intro","game","successOverlay","registerOverlay","cooldownOverlay"].forEach(key => $(key).hidden = key !== id); }
- let cooldownInterval=null;
- function startCooldown(until){if(cooldownInterval)clearInterval(cooldownInterval);const tick=()=>{const ms=Math.max(0,new Date(until).getTime()-Date.now());const total=Math.ceil(ms/1000);$("cooldownTimer").textContent=String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");if(ms<=0){clearInterval(cooldownInterval);cooldownInterval=null;$("cooldownText").textContent="The vault is ready. You may try again.";}};tick();cooldownInterval=setInterval(tick,1000);}
+ function show(id) { ["intro","game","successOverlay","registerOverlay"].forEach(key => $(key).hidden = key !== id); }
  function updateStatus() {
    const s=state.status; if(!s)return;
    $("score").textContent=s.score; $("progressLabel").textContent=Math.min(s.currentBox,30)+" / 30";
@@ -30,7 +28,7 @@
    updateStatus();
  }
  function rotate(direction) {
-   const turns={up:[-90,0],down:[90,0],left:[0,-90],right:[0,90]};
+   const turns={up:[90,0],down:[-90,0],left:[0,90],right:[0,-90]};
    const delta=turns[direction];if(!delta)return;
    state.rotationX+=delta[0];state.rotationY+=delta[1];
    $("vault").style.transform="rotateX("+state.rotationX+"deg) rotateY("+state.rotationY+"deg)";
@@ -81,9 +79,8 @@
      else {$("nextBtn").textContent="NEXT VAULT";}
    } catch(e) {
      submitButton.disabled=false; submitButton.textContent="TEST THE LOCK";
-     if(e.data?.blockedUntil){$("cooldownText").textContent=e.message;startCooldown(e.data.blockedUntil);show("cooldownOverlay");}
-     else if(e.data?.registrationRequired)show("registerOverlay");
-     else $("gameMessage").textContent=e.message;
+     if(e.data?.registrationRequired)show("registerOverlay");
+     else $("gameMessage").textContent=e.message || "That was not correct. Check the clues and try again.";
    }
  });
  $("nextBtn").addEventListener("click",async()=>{
@@ -97,16 +94,7 @@
    if(navigator.share){try{await navigator.share({title:"2Chat Hidden Mind",text:"I unlocked a Hidden Mind vault!",url});}catch(_){}}
    else if(navigator.clipboard){await navigator.clipboard.writeText(url);$("shareBtn").textContent="LINK COPIED";}
  });
- $("cooldownClose").addEventListener("click",async()=>{
-   try{
-     const data=await api("/session");
-     state.status=data.status;
-     if(data.challenge)renderChallenge(data.challenge);
-     show("game");
-   }catch(e){
-     $("cooldownText").textContent=e.message;
-   }
- });
+
  // If an account has just signed in after guest play, link the preserved guest run.
  async function claimGuestProgress(){
    const accountToken=localStorage.getItem("token");

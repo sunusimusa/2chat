@@ -17,6 +17,7 @@ on:
       - "public/js/hidden-mind-select.js"
       - "public/hidden-mind-play.html"
       - "controllers/hiddenMindController.js"
+      - "controllers/hiddenMindController.js"
   push:
     branches:
       - feature/2chat-hidden-mind-vaults

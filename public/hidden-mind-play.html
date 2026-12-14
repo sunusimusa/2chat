@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080d18">
 <title>2Chat Hidden Mind</title>
-<link rel="stylesheet" href="/css/hidden-mind.css?v=4">
+<link rel="stylesheet" href="/css/hidden-mind.css?v=5">
 </head>
 <body>
 <main class="hm-app">
@@ -41,14 +41,14 @@
           <div class="hm-face hm-bottom"><span class="hm-face-label">BOTTOM PLATE</span><b>⌘</b><span class="hm-mark" id="mark5">✧</span></div>
         </div>
       </div>
-      <p class="hm-rotate-hint">SWIPE OR SCROLL TO ROTATE THE VAULT</p>
+      <p class="hm-rotate-hint">USE THE ARROWS TO ROTATE THE VAULT</p>
       <div class="hm-controls">
         <button data-turn="up" aria-label="Rotate up">↑</button>
         <div><button data-turn="left" aria-label="Rotate left">←</button><button data-turn="down" aria-label="Rotate down">↓</button><button data-turn="right" aria-label="Rotate right">→</button></div>
       </div>
       <div class="hm-lock-panel" id="lockPanel">
         <div class="hm-lock-title"><span>LOCK TERMINAL</span><span id="sequenceCount">0 / 3 ROTATIONS</span></div>
-        <div class="hm-equation" id="equation">—</div><div class="hm-lock-number">LOCK NUMBER <strong id="lockNumber">?</strong></div>
+        <div class="hm-equation" id="equation">—</div><div class="hm-lock-number">SECOND NUMBER <strong id="lockNumber">?</strong></div>
         <label for="answerInput">ENTER THE MATH CODE</label>
         <input id="answerInput" inputmode="numeric" autocomplete="off" placeholder="Your answer">
         <div class="hm-sequence" id="sequencePreview">Solve the code, find the starting face, then read the face clues.</div>
@@ -65,11 +65,8 @@
   <section class="hm-overlay" id="registerOverlay" hidden>
     <div class="hm-result-card"><div class="hm-unlocked">GUEST JOURNEY SAVED</div><h2>Vault 3 is waiting.</h2><p>Your first two vaults are complete. Create a 2Chat account to unlock the remaining twenty-eight. Your guest progress will be linked to your account.</p><a class="hm-primary hm-link-button" href="/register.html" id="registerLink">CREATE 2CHAT ACCOUNT</a><a class="hm-secondary hm-text-link" href="/login.html">I ALREADY HAVE AN ACCOUNT</a></div>
   </section>
-  <section class="hm-overlay" id="cooldownOverlay" hidden>
-    <div class="hm-result-card"><div class="hm-unlocked">VAULT SEALED</div><h2>Take a moment.</h2><p id="cooldownText">This vault is locked for 30 minutes after a failed attempt.</p><strong id="cooldownTimer">30:00</strong><button id="cooldownClose" class="hm-primary">UNDERSTOOD</button></div>
-  </section>
   <footer class="hm-footer">A 2CHAT ORIGINAL · THINK. ROTATE. UNLOCK.</footer>
 </main>
-<script src="/js/hidden-mind.js?v=4"></script>
+<script src="/js/hidden-mind.js?v=5"></script>
 </body>
 </html>
