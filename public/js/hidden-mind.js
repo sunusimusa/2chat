@@ -18,7 +18,7 @@
    $("difficultyLabel").textContent=s.currentBox===1?"TUTORIAL":s.currentBox<=6?"LEVEL "+s.currentBox+" · SIMPLE":s.currentBox<=12?"LEVEL "+s.currentBox+" · ADVANCED":s.currentBox<=18?"LEVEL "+s.currentBox+" · EXPERT":s.currentBox<=24?"LEVEL "+s.currentBox+" · MASTER":"LEVEL "+s.currentBox+" · LEGEND";
  }
  function renderChallenge(c) {
-   state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
+   state.challenge=c; state.sequence=[]; state.rotationX=0; state.rotationY=0; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(0deg) rotateY(0deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
    $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.rotationCount+" ROTATIONS";
    const faceIndexes={front:0,right:1,back:2,left:3,top:4,bottom:5};
    c.clues.forEach(clue=>{const el=$("mark"+faceIndexes[clue.side]);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
@@ -28,7 +28,7 @@
    updateStatus();
  }
  function rotate(direction) {
-   const turns={up:[90,0],down:[-90,0],left:[0,90],right:[0,-90]};
+   const turns={up:[90,0],down:[-90,0],left:[0,-90],right:[0,90]};
    const delta=turns[direction];if(!delta)return;
    state.rotationX+=delta[0];state.rotationY+=delta[1];
    $("vault").style.transform="rotateX("+state.rotationX+"deg) rotateY("+state.rotationY+"deg)";
@@ -42,7 +42,7 @@
    state.sequence=[];
    state.rotationX=-18;
    state.rotationY=28;
-   $("vault").style.transform="rotateX(-18deg) rotateY(28deg)";
+   $("vault").style.transform="rotateX(0deg) rotateY(0deg)";
    $("sequenceCount").textContent="0 / "+state.challenge.rotationCount+" ROTATIONS";
    $("sequencePreview").textContent="Follow the direction clues on the vault. Your moves are counted automatically.";
  });
