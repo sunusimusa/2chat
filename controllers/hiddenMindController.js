@@ -176,6 +176,25 @@ exports.claimGuest = async (req, res) => {
   }
 };
 
+exports.exit = async (req, res) => {
+  try {
+    const session = req.hiddenMindSession;
+    if (!session) return res.json({ success: true });
+    session.currentBox = 1;
+    session.failures = 0;
+    session.blockedUntil = null;
+    session.score = 0;
+    session.completedBoxes = [];
+    session.challenge = createChallenge(1);
+    session.lastResult = null;
+    await session.save();
+    return res.json({ success: true, message: "Your next run will begin at Vault 1." });
+  } catch (error) {
+    console.error("HIDDEN MIND EXIT ERROR:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to close this run." });
+  }
+};
+
 exports.share = async (req, res) => {
   try {
     const shareId = String(req.params.shareId || "");
