@@ -23,6 +23,21 @@ function loadController(overrides = {}) {
     async exists(filter) {
       return created.some(item => item.userId === filter.userId && item.type === filter.type &&
         item.metadata.day === filter["metadata.day"]);
+    },
+    find(filter) {
+      let offset = 0;
+      let limit = 20;
+      const query = {
+        sort() { return this; },
+        skip(value) { offset = value; return this; },
+        limit(value) { limit = value; return this; },
+        lean: async () => created.filter(item => item.userId === filter.userId)
+          .slice().reverse().slice(offset, offset + limit)
+      };
+      return query;
+    },
+    async countDocuments(filter) {
+      return created.filter(item => item.userId === filter.userId).length;
     }
   };
   const emptyQuery = { select() { return this; }, sort() { return this; }, lean: async () => null };
@@ -111,4 +126,40 @@ test("automatic community tasks reward a published Post and an approved Short on
   const secondRun = await controller._test.syncAutomaticCommunityTasks({ _id: userId });
   assert.equal(secondRun.every(task => task.status === "already_completed"), true);
   assert.equal(created.length, 2);
+});
+
+
+test("Earn history returns only the signed-in user's entries with bounded pagination", async () => {
+  const { controller, created } = loadController();
+  await controller._test.recordReward({
+    userId: "user-history", type: "daily_checkin", points: 10,
+    idempotencyKey: "history-1", metadata: { day: "2026-12-14" }
+  });
+  await controller._test.recordReward({
+    userId: "another-user", type: "daily_checkin", points: 10,
+    idempotencyKey: "history-2", metadata: { day: "2026-12-14" }
+  });
+  const res = response();
+  await controller.getEarnHistory({
+    user: { _id: "user-history" },
+    query: { page: "1", limit: "500" }
+  }, res);
+  assert.equal(res.data.success, true);
+  assert.equal(res.data.entries.length, 1);
+  assert.equal(res.data.entries[0].type, "daily_checkin");
+  assert.equal(res.data.entries[0].points, 10);
+  assert.equal(res.data.pagination.limit, 50);
+  assert.equal(res.data.pagination.total, 1);
+  assert.equal(created.length, 2);
+});
+
+test("Earn history defaults invalid pagination values safely", async () => {
+  const { controller } = loadController();
+  const res = response();
+  await controller.getEarnHistory({
+    user: { _id: "user-empty" },
+    query: { page: "-4", limit: "0" }
+  }, res);
+  assert.equal(res.data.pagination.page, 1);
+  assert.equal(res.data.pagination.limit, 20);
 });
