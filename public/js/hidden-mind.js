@@ -22,7 +22,7 @@
  }
  function renderChallenge(c) {
    state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
-   $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.clues.length+" ROTATIONS";
+   $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.rotationCount+" ROTATIONS";
    const faceIndexes={front:0,right:1,back:2,left:3,top:4,bottom:5};
    c.clues.forEach(clue=>{const el=$("mark"+faceIndexes[clue.side]);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
    $("sequencePreview").textContent="Solve the code. Start at face (answer ÷ 6 remainder), then read FRONT → RIGHT → BACK → LEFT → TOP → BOTTOM.";
@@ -35,7 +35,7 @@
    state.rotationX+=delta[0];state.rotationY+=delta[1];
    $("vault").style.transform="rotateX("+state.rotationX+"deg) rotateY("+state.rotationY+"deg)";
    state.sequence.push(direction);
-   $("sequenceCount").textContent=state.sequence.length+" / "+state.challenge.clues.length+" ROTATIONS";
+   $("sequenceCount").textContent=state.sequence.length+" / "+state.challenge.rotationCount+" ROTATIONS";
    $("sequencePreview").textContent="Your rotations: "+state.sequence.map(x=>({up:"↑",down:"↓",left:"←",right:"→"}[x])).join("  ");
  }
  document.querySelectorAll("[data-turn]").forEach(btn=>btn.addEventListener("click",()=>rotate(btn.dataset.turn)));
@@ -44,7 +44,7 @@
    state.rotationX=-18;
    state.rotationY=28;
    $("vault").style.transform="rotateX(-18deg) rotateY(28deg)";
-   $("sequenceCount").textContent="0 / "+state.challenge.clues.length+" ROTATIONS";
+   $("sequenceCount").textContent="0 / "+state.challenge.rotationCount+" ROTATIONS";
    $("sequencePreview").textContent="Solve the code, find the starting face, then read the face clues.";
  });
  let touch=null;
