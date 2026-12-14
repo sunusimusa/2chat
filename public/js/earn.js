@@ -17,6 +17,12 @@
   const checkInButton = $("dailyCheckInBtn");
   const checkInStatus = $("checkInStatus");
   const taskProgress = $("communityTaskProgress");
+  const profileCompletionStatus = $("profileCompletionStatus");
+  const quizPrompt = $("dailyQuizPrompt");
+  const quizOptions = $("dailyQuizOptions");
+  const quizSubmit = $("dailyQuizSubmit");
+  const quizStatus = $("dailyQuizStatus");
+  let todayQuiz = null;
   const claimLoader = $("rewardClaimLoader");
   const claimMessage = $("rewardClaimMessage");
 
@@ -43,6 +49,8 @@
     community_short: "Approved Short",
     qualified_referral: "Qualified referral",
     rewarded_ad: "Rewarded ad",
+    profile_completion: "Complete profile",
+    daily_quiz: "Daily Quiz",
     reversal: "Points adjustment"
   };
 
@@ -160,6 +168,7 @@
     checkInStatus.textContent = data.checkIn.completed
       ? "You have checked in for today. Come back tomorrow."
       : "Your daily check-in is ready.";
+    if (profileCompletionStatus) profileCompletionStatus.textContent = data.profileCompletion?.completed ? "Completed · 30 PTS awarded" : "Add a photo and a bio of at least 20 characters.";
     const done = data.communityTasks.filter(task => task.completed).length;
     taskProgress.textContent = done + " of 2 automatic tasks completed today";
     liveStatus.textContent = "Earn pilot active · " + data.day + " (Nigeria time). Points are not cash or Wallet coins.";
@@ -170,8 +179,10 @@
     try {
       const data = await api("/api/earn/sync-tasks", { method: "POST", body: "{}" });
       renderBalance(data.points);
-      const completed = data.tasks.filter(task => task.status === "completed" || task.status === "already_completed").length;
+      const completed = data.tasks.filter(task => task.id !== "profile" && (task.status === "completed" || task.status === "already_completed")).length;
       taskProgress.textContent = completed + " of 2 automatic tasks completed today";
+      const profileTask = data.tasks.find(task => task.id === "profile");
+      if (profileCompletionStatus && profileTask) profileCompletionStatus.textContent = profileTask.status === "completed" ? "Completed · 30 PTS awarded" : "Add a photo and a bio of at least 20 characters.";
     } finally {
       hideClaimLoader();
     }
@@ -194,6 +205,51 @@
       checkInButton.textContent = "Try again";
     } finally {
       hideClaimLoader();
+    }
+  });
+
+
+  async function loadDailyQuiz() {
+    try {
+      const data = await api("/api/earn/quiz/today");
+      todayQuiz = data.question;
+      quizPrompt.textContent = todayQuiz.prompt;
+      quizOptions.replaceChildren();
+      todayQuiz.options.forEach(option => {
+        const label = document.createElement("label");
+        label.className = "daily-quiz-option";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "dailyQuizOption";
+        radio.value = option.id;
+        const text = document.createElement("span");
+        text.textContent = option.label;
+        label.append(radio, text);
+        quizOptions.appendChild(label);
+      });
+      quizSubmit.disabled = Boolean(data.answered);
+      quizStatus.textContent = data.answered ? (data.correct ? "You answered correctly today." : "You have used today's attempt.") : "One attempt per Nigeria day · +10 PTS for a correct answer.";
+    } catch (error) {
+      quizPrompt.textContent = "Today's quiz could not be loaded.";
+      quizStatus.textContent = error.message;
+    }
+  }
+  quizSubmit.addEventListener("click", async () => {
+    const selected = quizOptions.querySelector('input[name="dailyQuizOption"]:checked');
+    if (!selected || !todayQuiz) {
+      quizStatus.textContent = "Choose an answer first.";
+      return;
+    }
+    quizSubmit.disabled = true;
+    quizStatus.textContent = "Checking your answer…";
+    try {
+      const data = await api("/api/earn/quiz/answer", { method: "POST", body: JSON.stringify({ questionId: todayQuiz.id, optionId: selected.value }) });
+      quizStatus.textContent = data.message;
+      renderBalance(data.points);
+      await loadEarnSummary();
+    } catch (error) {
+      quizStatus.textContent = error.message;
+      if (!/already answered/i.test(error.message)) quizSubmit.disabled = false;
     }
   });
 
@@ -270,5 +326,6 @@
     }
     await loadReferralDetails();
     await loadEarnHistory();
+    await loadDailyQuiz();
   })();
 })();
