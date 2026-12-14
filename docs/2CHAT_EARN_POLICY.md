@@ -8,6 +8,8 @@ This is a proposed points schedule for the Earn preview. It is not a live cash p
 | Activity | Points | Qualification |
 | --- | ---: | --- |
 | Daily check-in | 10 | One successful server-side claim per Nigeria calendar day |
+| Complete profile | 30 | One-time award after first name and last name exist, a custom profile photo is uploaded, and bio contains at least 20 characters |
+| Daily quiz | 10 | One server-validated attempt per Nigeria calendar day; correct answer only |
 | Rewarded advertisement | 25 | Explicit opt-in and verified completed rewarded-ad callback |
 | Qualified referral | 300 | New invitee, verified email, account at least 7 days old, genuine activity and anti-fraud review |
 | Community Post | 50 | One published, non-removed Post per Nigeria calendar day; Shorts remain subject to approval |
@@ -50,3 +52,16 @@ During a claim attempt, the Earn page can display the 2Chat mark with a rotating
 - Invite attribution remains tracked. Referral rewards stay disabled until email verification/OTP and anti-fraud qualification are connected and tested.
 - Rewarded Ads remain disabled pending AdMob SDK integration and cryptographic server-side verification.
 - 2Chat Coin conversion is explicitly disabled. No points-to-coin rate is promised or credited. A future conversion must be funded, audited, versioned, and separately authorized; it must not silently alter the existing Wallet coin balance.
+
+## Profile completion
+- First name and last name are collected during registration and are immutable through the profile update API.
+- Username remains editable subject to uniqueness and existing validation.
+- The one-time 30-point profile award is credited only after the account has both registered names, a non-default avatar, and a bio of at least 20 characters.
+- The award uses a unique ledger idempotency key and does not change Wallet balances.
+
+## Daily quiz
+- The server selects one question for each Nigeria calendar day from a server-owned question bank.
+- The answer key is never returned to the client.
+- Each account may submit one answer per Nigeria calendar day. Only a correct answer earns 10 points.
+- Quiz attempts are stored separately with a unique user/day index; the EarnLedger remains the source of awarded points.
+- A wrong answer uses that day's attempt. The next quiz becomes available on the next Nigeria calendar day.
