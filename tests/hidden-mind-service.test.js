@@ -17,15 +17,25 @@ test("public challenge exposes face clues but never the answer or full expected 
   const challenge = createChallenge(8);
   const safe = publicChallenge(challenge);
   assert.equal(safe.expression, challenge.expression);
-  assert.equal(safe.clues.length, challenge.rotationSequence.length);
+  assert.equal(safe.clues.length, 6);
+  const faceOrder = ["front", "right", "back", "left", "top", "bottom"];
+  const start = challenge.answer % faceOrder.length;
+  const reconstructed = Array.from(
+    { length: challenge.rotationSequence.length },
+    (_, offset) => safe.clues.find(clue => clue.side === faceOrder[(start + offset) % faceOrder.length]).direction
+  );
+  assert.deepEqual(reconstructed, challenge.rotationSequence);
   assert.equal(Object.hasOwn(safe, "answer"), false);
   assert.equal(Object.hasOwn(safe, "rotationSequence"), false);
   assert.ok(safe.clues.every(clue => ["up","down","left","right"].includes(clue.direction)));
+  assert.equal(safe.clues.some((clue, index) => clue.direction === challenge.rotationSequence[index]), false,
+    "public face clues must not be exposed as the ordered expected sequence");
 });
 
 test("all rotation clues are attached to real vault faces", () => {
   for (let box = 1; box <= 12; box++) {
     const challenge = createChallenge(box);
-    assert.ok(challenge.clues.every(clue => ["front","right","back","left","top","bottom"].includes(clue.side)));
+    assert.equal(challenge.clues.length, 6);
+    assert.deepEqual(challenge.clues.map(clue => clue.side), ["front","right","back","left","top","bottom"]);
   }
 });
