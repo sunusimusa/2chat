@@ -16,13 +16,12 @@ on:
       - "public/js/hidden-mind.js"
       - "public/js/hidden-mind-select.js"
       - "public/hidden-mind-play.html"
-      - "public/js/hidden-mind-select.js"
-      - "public/hidden-mind-play.html"
       - "controllers/hiddenMindController.js"
   push:
     branches:
       - feature/2chat-hidden-mind-vaults
       - fix/hidden-mind-clean-gameplay
+      - feature/hidden-mind-separate-game-screen
     paths:
       - "services/hiddenMindService.js"
       - "models/HiddenMindSession.js"
@@ -33,6 +32,8 @@ on:
       - "public/hidden-mind.html"
       - "public/css/hidden-mind.css"
       - "public/js/hidden-mind.js"
+      - "public/js/hidden-mind-select.js"
+      - "public/hidden-mind-play.html"
       - "controllers/hiddenMindController.js"
 
 permissions:
