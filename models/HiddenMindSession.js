@@ -30,7 +30,7 @@ const hiddenMindSessionSchema = new mongoose.Schema({
   expiresAt: { type: Date, default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), index: { expires: 0 } }
 }, { timestamps: true });
 
-hiddenMindSessionSchema.index({ userId: 1 }, { unique: true, sparse: true });
-hiddenMindSessionSchema.index({ guestId: 1 }, { unique: true, sparse: true });
+hiddenMindSessionSchema.index({ userId: 1 }, { unique: true, partialFilterExpression: { userId: { $type: "objectId" } } });
+hiddenMindSessionSchema.index({ guestId: 1 }, { unique: true, partialFilterExpression: { guestId: { $type: "string" } } });
 
 module.exports = mongoose.models.HiddenMindSession || mongoose.model("HiddenMindSession", hiddenMindSessionSchema);
