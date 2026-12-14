@@ -1202,3 +1202,5 @@ body.profile-post-modal-open{overflow:hidden}
         max-height: min(68vh, 560px) !important;
     }
 }
+
+.profile-full-name{margin:5px 0 0;color:#64748b;font-size:14px;font-weight:600}.profile-locked-name{display:grid;grid-template-columns:1fr;gap:5px;margin:10px 0 16px;padding:13px;border:1px solid var(--border);border-radius:12px;background:#f8fafc}.profile-locked-name span{color:var(--muted);font-size:11px}.profile-locked-name strong{color:var(--text);font-size:14px;margin-bottom:5px}.profile-locked-name small{color:var(--muted);font-size:11px}
