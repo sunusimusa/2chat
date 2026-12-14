@@ -149,3 +149,7 @@ button.hm-vault-tile:focus-visible{outline:2px solid #55c7ff;outline-offset:3px}
 @media(min-width:600px){.hm-vault-wrap{height:330px}.hm-vault-scene{height:310px;transform:scale(1.08)}}
 @media(max-width:360px){.hm-vault{transform:scale(.9) rotateX(-5deg) rotateY(-12deg)}.hm-vault-wrap{height:260px}.hm-answer-choice{min-height:48px}}
 @media(prefers-reduced-motion:reduce){.hm-vault,.hm-vault-door,.hm-answer-choice{transition:none}}
+
+/* Keep the safe upright while its hinged door opens. */
+.hm-vault.hm-open{animation:hmSafeUnlock .72s ease both}
+@keyframes hmSafeUnlock{0%{transform:rotateX(-5deg) rotateY(-12deg) scale(1)}18%{transform:rotateX(-5deg) rotateY(-12deg) scale(1.035)}36%{transform:rotateX(-5deg) rotateY(-12deg) scale(.99)}58%{transform:rotateX(-5deg) rotateY(-12deg) scale(1.025)}100%{transform:rotateX(-5deg) rotateY(-12deg) scale(1)}}
