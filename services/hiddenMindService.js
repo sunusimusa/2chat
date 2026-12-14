@@ -13,7 +13,7 @@ function makePuzzle(box){
  else{c=randomInt(3,12);const quotient=randomInt(12,35);a=c*quotient;b=randomInt(9,30);d=randomInt(4,15);e=randomInt(5,40);expression="(("+a+" × "+b+") ÷ "+c+") + "+d+" − "+e;answer=quotient*b+d-e;}
  return{a,b,expression,answer};
 }
-function makeChoices(answer){const candidates=new Set([answer]);for(const offset of [2,5,9,13,17,23,29]){candidates.add(answer+offset);candidates.add(Math.max(0,answer-offset));}return shuffle([...candidates].slice(0,4));}
+function makeChoices(answer){const candidates=new Set();for(const offset of [2,5,9,13,17,23,29]){candidates.add(answer+offset);candidates.add(Math.max(0,answer-offset));}return shuffle([answer,...shuffle([...candidates]).slice(0,3)]);}
 function createChallenge(box){const puzzle=makePuzzle(box);return{id:crypto.randomUUID(),box,faceNumber:puzzle.a,lockNumber:puzzle.b,expression:puzzle.expression,answer:puzzle.answer,choices:box<=6?makeChoices(puzzle.answer):[],requiresTypedAnswer:box>6,rotationSequence:[],clues:[],issuedAt:new Date()};}
 function publicChallenge(challenge){return{id:challenge.id,box:challenge.box,expression:challenge.expression,choices:challenge.box<=6?[...(challenge.choices||[])]:[],requiresTypedAnswer:challenge.box>6};}
 module.exports={MAX_VAULTS,createChallenge,publicChallenge,makeChoices};
