@@ -17,6 +17,7 @@ const hiddenMindSessionSchema = new mongoose.Schema({
     lockNumber: Number,
     expression: String,
     answer: Number,
+    choices: [Number],
     rotationSequence: [String],
     clues: [{ side: String, direction: String, mark: String }],
     issuedAt: Date

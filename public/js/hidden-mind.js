@@ -1,111 +1,19 @@
 "use strict";
 (() => {
- const $ = id => document.getElementById(id);
- const state = { token: localStorage.getItem("hmGuestToken") || localStorage.getItem("token") || "", guestToken: localStorage.getItem("hmGuestToken") || "", guestId: localStorage.getItem("hmGuestId") || "", challenge: null, status: null, sequence: [], orientation: {x:0,y:0,z:0,w:1}, shareUrl: "" };
- const auth = () => state.token ? { Authorization: "Bearer " + state.token } : {};
- async function api(path, options={}) {
-   const response = await fetch("/api/hidden-mind" + path, { ...options, headers: { "Content-Type":"application/json", ...auth(), ...(options.headers||{}) } });
-   const data = await response.json().catch(() => ({}));
-   if (!response.ok) { const error = new Error(data.message || "Request failed"); error.data=data; throw error; }
-   return data;
- }
- function show(id) { ["intro","game","successOverlay","registerOverlay"].forEach(key => $(key).hidden = key !== id); }
- function updateStatus() {
-   const s=state.status; if(!s)return;
-   $("score").textContent=s.score; $("progressLabel").textContent=Math.min(s.currentBox,30)+" / 30";
-   $("progressBar").style.width=(Math.min(s.currentBox-1,30)/30*100)+"%";
-   $("vaultLabel").textContent="VAULT "+String(Math.min(s.currentBox,30)).padStart(2,"0");
-   $("difficultyLabel").textContent=s.currentBox===1?"TUTORIAL":s.currentBox<=6?"LEVEL "+s.currentBox+" · SIMPLE":s.currentBox<=12?"LEVEL "+s.currentBox+" · ADVANCED":s.currentBox<=18?"LEVEL "+s.currentBox+" · EXPERT":s.currentBox<=24?"LEVEL "+s.currentBox+" · MASTER":"LEVEL "+s.currentBox+" · LEGEND";
- }
- function renderChallenge(c) {
-   state.challenge=c; state.sequence=[]; state.orientation={x:0,y:0,z:0,w:1}; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform=window.HiddenMindRotation.toMatrix3d(state.orientation); $("answerInput").value=""; $("equation").textContent=c.expression;
-   $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.rotationCount+" ROTATIONS";
-   const faceIndexes={front:0,right:1,back:2,left:3,top:4,bottom:5};
-   c.clues.forEach(clue=>{const el=$("mark"+faceIndexes[clue.side]);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
-   $("sequencePreview").textContent="Follow the direction clues on the vault. Your moves are counted automatically.";
-   $("submitBtn").disabled=false; $("submitBtn").textContent="TEST THE LOCK";
-   $("gameMessage").textContent="";
-   updateStatus();
- }
- function rotate(direction) {
-   if(!window.HiddenMindRotation || !["up","down","left","right"].includes(direction))return;
-   state.orientation=window.HiddenMindRotation.rotate(state.orientation,direction);
-   $("vault").style.transform=window.HiddenMindRotation.toMatrix3d(state.orientation);
-   if(state.sequence.length>=state.challenge.rotationCount){ $("gameMessage").textContent="All required moves are entered. Test the lock."; return; }
-   state.sequence.push(direction);
-   $("sequenceCount").textContent=state.sequence.length+" / "+state.challenge.rotationCount+" ROTATIONS";
-   $("sequencePreview").textContent=state.sequence.length===state.challenge.rotationCount ? "All moves entered. You can test the lock." : "Move recorded. Continue following the face clues.";
- }
- document.querySelectorAll("[data-turn]").forEach(btn=>btn.addEventListener("click",()=>rotate(btn.dataset.turn)));
- $("resetRotations").addEventListener("click",()=>{
-   state.sequence=[];
-   state.orientation={x:0,y:0,z:0,w:1};
-   $("vault").style.transform=window.HiddenMindRotation.toMatrix3d(state.orientation);
-   $("sequenceCount").textContent="0 / "+state.challenge.rotationCount+" ROTATIONS";
-   $("sequencePreview").textContent="Follow the direction clues on the vault. Your moves are counted automatically.";
- });
- let touch=null;
- $("vaultWrap").addEventListener("touchstart",e=>{const t=e.touches[0];touch=[t.clientX,t.clientY];},{passive:true});
- $("vaultWrap").addEventListener("touchend",e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch[0],dy=t.clientY-touch[1];touch=null;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;rotate(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"));},{passive:true});
- $("vaultWrap").addEventListener("wheel",e=>{e.preventDefault();rotate(Math.abs(e.deltaX)>Math.abs(e.deltaY)?(e.deltaX>0?"right":"left"):(e.deltaY>0?"down":"up"));},{passive:false});
- async function start() {
-   try {
-     let data;
-     if(state.guestToken){state.token=state.guestToken;data=await api("/session");}
-     else if(localStorage.getItem("token")){state.token=localStorage.getItem("token");data=await api("/start",{method:"POST"});}
-     else {state.token="";data=await api("/start",{method:"POST"});}
-     if(data.token){state.guestToken=data.token;state.token=data.token;localStorage.setItem("hmGuestToken",data.token);const payload=JSON.parse(atob(data.token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));state.guestId=payload.guestId;localStorage.setItem("hmGuestId",state.guestId);}
-     state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");
-     if(state.status.registrationRequired)show("registerOverlay");
-   } catch(e) { $("gameMessage").textContent=e.message; }
- }
- document.querySelector(".hm-back").addEventListener("click",async event=>{event.preventDefault();try{await api("/exit",{method:"POST"});}catch(error){$("gameMessage").textContent="Could not confirm save status. Your last server-saved progress remains available.";return;}location.href="/hidden-mind.html";});
+ const $=id=>document.getElementById(id);
+ const state={token:localStorage.getItem("hmGuestToken")||localStorage.getItem("token")||"",guestToken:localStorage.getItem("hmGuestToken")||"",guestId:localStorage.getItem("hmGuestId")||"",challenge:null,status:null,selectedAnswer:null,shareUrl:""};
+ const auth=()=>state.token?{Authorization:"Bearer "+state.token}:{};
+ async function api(path,options={}){const response=await fetch("/api/hidden-mind"+path,{...options,headers:{"Content-Type":"application/json",...auth(),...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.message||"Request failed");error.data=data;throw error;}return data;}
+ function show(id){["intro","game","successOverlay","registerOverlay"].forEach(key=>$(key).hidden=key!==id);}
+ function updateStatus(){const s=state.status;if(!s)return;$("score").textContent=s.score;$("progressLabel").textContent=Math.min(s.currentBox,30)+" / 30";$("progressBar").style.width=(Math.min(s.currentBox-1,30)/30*100)+"%";$("vaultLabel").textContent="VAULT "+String(Math.min(s.currentBox,30)).padStart(2,"0");$("vaultNumber").textContent=String(Math.min(s.currentBox,30)).padStart(2,"0");$("difficultyLabel").textContent=s.currentBox===1?"TUTORIAL":s.currentBox<=6?"SIMPLE":s.currentBox<=12?"ADVANCED":s.currentBox<=18?"EXPERT":s.currentBox<=24?"MASTER":"LEGEND";}
+ function renderChallenge(c){state.challenge=c;state.selectedAnswer=null;$("vault").className="hm-vault hm-style-"+c.box;$("vault").classList.remove("hm-open");$("vault").style.setProperty("--vault-hue",String((c.box*47+195)%360));$("equation").textContent=c.expression;$("answerOptions").replaceChildren();c.choices.forEach((choice,index)=>{const button=document.createElement("button");button.type="button";button.className="hm-answer-choice";button.textContent=String(choice);button.setAttribute("aria-pressed","false");button.addEventListener("click",()=>selectAnswer(choice,button));$("answerOptions").appendChild(button);});$("submitBtn").disabled=true;$("submitBtn").textContent="▣  UNLOCK VAULT";$("hintText").textContent=c.box===1?"Start with the addition. Choose the answer you calculate.":"Solve the expression carefully, then select one answer."; $("gameMessage").textContent="";updateStatus();}
+ function selectAnswer(value,button){state.selectedAnswer=value;document.querySelectorAll(".hm-answer-choice").forEach(item=>{item.classList.remove("selected");item.setAttribute("aria-pressed","false");});button.classList.add("selected");button.setAttribute("aria-pressed","true");$("submitBtn").disabled=false;$("gameMessage").textContent="Answer selected. Tap UNLOCK VAULT to check it.";}
+ async function start(){try{let data;if(state.guestToken){state.token=state.guestToken;data=await api("/session");}else if(localStorage.getItem("token")){state.token=localStorage.getItem("token");data=await api("/start",{method:"POST"});}else{state.token="";data=await api("/start",{method:"POST"});}if(data.token){state.guestToken=data.token;state.token=data.token;localStorage.setItem("hmGuestToken",data.token);const payload=JSON.parse(atob(data.token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));state.guestId=payload.guestId;localStorage.setItem("hmGuestId",state.guestId);}state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");if(state.status.registrationRequired)show("registerOverlay");}catch(e){$("gameMessage").textContent=e.message;}}
+ document.querySelector(".hm-back").addEventListener("click",async event=>{event.preventDefault();try{await api("/exit",{method:"POST"});}catch(error){$("gameMessage").textContent="Your last saved progress remains available.";return;}location.href="/hidden-mind.html";});
  $("startBtn").addEventListener("click",start);
- $("submitBtn").addEventListener("click",async()=>{
-   if(!state.challenge || !Number.isInteger(state.challenge.rotationCount) || state.challenge.rotationCount<3){$("gameMessage").textContent="This vault challenge needs to refresh. Reload the game to continue.";return;}
-   if(!$("answerInput").value.trim()){ $("gameMessage").textContent="Enter the math answer before testing the lock."; $("answerInput").focus(); return; }
-   if(state.sequence.length!==state.challenge.rotationCount){ $("gameMessage").textContent="You need exactly "+state.challenge.rotationCount+" rotations. You have entered "+state.sequence.length+"."; return; }
-   const submitButton=$("submitBtn"); submitButton.disabled=true; submitButton.textContent="CHECKING LOCK…";
-   try {
-     const data=await api("/submit",{method:"POST",body:JSON.stringify({challengeId:state.challenge.id,answer:$("answerInput").value,rotationSequence:state.sequence})});
-     state.status.score=data.totalScore;state.status.currentBox=data.nextBox||31;state.status.completedBoxes.push(data.box);state.shareUrl=data.shareUrl; updateStatus();
-     $("successName").textContent=data.displayName;$("successText").textContent="Vault "+data.box+" has opened. The hidden mechanism recognised your mind.";$("earnedPoints").textContent="+"+data.points+" POINTS";
-     $("vault").classList.add("hm-open");
-     setTimeout(()=>show("successOverlay"),650);
-     if(data.registrationRequired){$("nextBtn").textContent="REGISTER TO CONTINUE";}
-     else if(data.completed){$("nextBtn").textContent="FINISH";}
-     else {$("nextBtn").textContent="NEXT VAULT";}
-   } catch(e) {
-     submitButton.disabled=false; submitButton.textContent="TEST THE LOCK";
-     if(e.data?.registrationRequired)show("registerOverlay");
-     else $("gameMessage").textContent=e.message || "That was not correct. Check the clues and try again.";
-   }
- });
- $("nextBtn").addEventListener("click",async()=>{
-   if(state.status.currentBox>30){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";return;}
-   if(state.status.guest && state.status.currentBox>=3){show("registerOverlay");return;}
-   try{const data=await api("/session");state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");}
-   catch(e){$("gameMessage").textContent=e.message;}
- });
- $("shareBtn").addEventListener("click",async()=>{
-   const url=location.origin+state.shareUrl;
-   if(navigator.share){try{await navigator.share({title:"2Chat Hidden Mind",text:"I unlocked a Hidden Mind vault!",url});}catch(_){}}
-   else if(navigator.clipboard){await navigator.clipboard.writeText(url);$("shareBtn").textContent="LINK COPIED";}
- });
-
- // If an account has just signed in after guest play, link the preserved guest run.
- async function claimGuestProgress(){
-   const accountToken=localStorage.getItem("token");
-   if(!accountToken||!state.guestId)return;
-   try{
-     const response=await fetch("/api/hidden-mind/claim-guest",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accountToken},body:JSON.stringify({guestId:state.guestId})});
-     if(response.ok){localStorage.removeItem("hmGuestToken");localStorage.removeItem("hmGuestId");state.guestToken="";state.guestId="";state.token=accountToken;}
-   }catch(_){}
- }
- // Link guest progress before loading the account session. Running these
- // concurrently can race: /session may execute before /claim-guest finishes.
- (async()=>{
-   await claimGuestProgress();
-   if(localStorage.getItem("hmGuestToken")||localStorage.getItem("token")) await start();
- })();
+ $("submitBtn").addEventListener("click",async()=>{if(!state.challenge||!Number.isSafeInteger(state.selectedAnswer)){$("gameMessage").textContent="Choose an answer first.";return;}const button=$("submitBtn");button.disabled=true;button.textContent="CHECKING VAULT…";try{const data=await api("/submit",{method:"POST",body:JSON.stringify({challengeId:state.challenge.id,answer:state.selectedAnswer})});state.status.score=data.totalScore;state.status.currentBox=data.nextBox||31;state.status.completedBoxes.push(data.box);state.shareUrl=data.shareUrl;updateStatus();$("successName").textContent=data.displayName;$("successText").textContent="Vault "+data.box+" is open. You solved the puzzle!";$("earnedPoints").textContent="+"+data.points+" POINTS";$("vault").classList.add("hm-open");setTimeout(()=>show("successOverlay"),700);$("nextBtn").textContent=data.registrationRequired?"REGISTER TO CONTINUE":data.completed?"FINISH":"NEXT VAULT";}catch(e){button.disabled=false;button.textContent="▣  UNLOCK VAULT";if(e.data?.registrationRequired)show("registerOverlay");else $("gameMessage").textContent=e.message||"Not quite. Try the puzzle again."; }});
+ $("nextBtn").addEventListener("click",async()=>{if(state.status.currentBox>30){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";return;}if(state.status.guest&&state.status.currentBox>=3){show("registerOverlay");return;}try{const data=await api("/session");state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");}catch(e){$("gameMessage").textContent=e.message;}});
+ $("shareBtn").addEventListener("click",async()=>{const url=location.origin+state.shareUrl;if(navigator.share){try{await navigator.share({title:"2Chat Hidden Mind",text:"I unlocked a Hidden Mind vault!",url});}catch(_){}}else if(navigator.clipboard){await navigator.clipboard.writeText(url);$("shareBtn").textContent="LINK COPIED";}});
+ async function claimGuestProgress(){const accountToken=localStorage.getItem("token");if(!accountToken||!state.guestId)return;try{const response=await fetch("/api/hidden-mind/claim-guest",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accountToken},body:JSON.stringify({guestId:state.guestId})});if(response.ok){localStorage.removeItem("hmGuestToken");localStorage.removeItem("hmGuestId");state.guestToken="";state.guestId="";state.token=accountToken;}}catch(_){}}
+ (async()=>{await claimGuestProgress();if(localStorage.getItem("hmGuestToken")||localStorage.getItem("token"))await start();})();
 })();

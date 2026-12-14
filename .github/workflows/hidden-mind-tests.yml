@@ -15,15 +15,17 @@ on:
       - "public/css/hidden-mind.css"
       - "public/js/hidden-mind.js"
       - "public/js/hidden-mind-rotation.js"
+      - "public/js/hidden-mind.js"
       - "public/js/hidden-mind-select.js"
+      - "public/js/hidden-mind-rotation.js"
       - "public/hidden-mind-play.html"
-      - "controllers/hiddenMindController.js"
       - "controllers/hiddenMindController.js"
   push:
     branches:
       - feature/2chat-hidden-mind-vaults
       - fix/hidden-mind-clean-gameplay
       - feature/hidden-mind-separate-game-screen
+      - feature/hidden-mind-smart-vault-gameplay
     paths:
       - "services/hiddenMindService.js"
       - "models/HiddenMindSession.js"
@@ -56,6 +58,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Check Hidden Mind JavaScript syntax
-        run: node --check public/js/hidden-mind.js && node --check public/js/hidden-mind-rotation.js && node --check public/js/hidden-mind-select.js
+        run: node --check public/js/hidden-mind.js && node --check public/js/hidden-mind-select.js
       - name: Run Hidden Mind tests
         run: npm run test:hidden-mind
