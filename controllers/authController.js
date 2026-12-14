@@ -555,6 +555,7 @@ exports.login = async (req, res) => {
 exports.updateProfile = async (req, res) => {
     try {
         const { username, bio } = req.body;
+        if (Object.prototype.hasOwnProperty.call(req.body, "firstName") || Object.prototype.hasOwnProperty.call(req.body, "lastName")) return res.status(400).json({ success: false, message: "First name and last name cannot be changed after registration." });
 
         const user = await User.findById(req.user._id);
 
@@ -632,6 +633,8 @@ exports.updateProfile = async (req, res) => {
             user: {
                 _id: user._id,
                 username: user.username,
+                firstName: user.firstName || "",
+                lastName: user.lastName || "",
                 bio: user.bio,
                 avatar: user.avatar,
                 cover: user.cover
