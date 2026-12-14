@@ -53,6 +53,7 @@
      if(state.status.registrationRequired)show("registerOverlay");
    } catch(e) { $("gameMessage").textContent=e.message; }
  }
+ document.querySelector(".hm-back").addEventListener("click",async event=>{event.preventDefault();try{await api("/exit",{method:"POST"});}catch(_){}location.href="/home.html";});
  $("startBtn").addEventListener("click",start);
  $("submitBtn").addEventListener("click",async()=>{
    try {
