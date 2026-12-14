@@ -74,7 +74,7 @@ function publicChallenge(challenge) {
     faceNumber: challenge.faceNumber,
     lockNumber: challenge.lockNumber,
     expression: challenge.expression,
-    clues: challenge.clues.map(({ side, mark }) => ({ side, mark }))
+    clues: challenge.clues.map(({ side, direction, mark }) => ({ side, direction, mark }))
   };
 }
 
