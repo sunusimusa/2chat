@@ -40,8 +40,8 @@
  document.querySelectorAll("[data-turn]").forEach(btn=>btn.addEventListener("click",()=>rotate(btn.dataset.turn)));
  $("resetRotations").addEventListener("click",()=>{
    state.sequence=[];
-   state.rotationX=-18;
-   state.rotationY=28;
+   state.rotationX=0;
+   state.rotationY=0;
    $("vault").style.transform="rotateX(0deg) rotateY(0deg)";
    $("sequenceCount").textContent="0 / "+state.challenge.rotationCount+" ROTATIONS";
    $("sequencePreview").textContent="Follow the direction clues on the vault. Your moves are counted automatically.";
