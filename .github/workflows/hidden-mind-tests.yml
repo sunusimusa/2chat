@@ -15,6 +15,7 @@ on:
       - "public/css/hidden-mind.css"
       - "public/js/hidden-mind.js"
       - "public/js/hidden-mind-rotation.js"
+      - "public/js/hidden-mind.js"
       - "public/js/hidden-mind-select.js"
       - "public/hidden-mind-play.html"
       - "controllers/hiddenMindController.js"
