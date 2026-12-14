@@ -29,14 +29,12 @@ function status(session, isGuest) {
 }
 
 async function ensureChallenge(session) {
-  const expectedMoves = Math.min(3 + session.currentBox - 1, 12);
+  const choices = session.challenge && Array.isArray(session.challenge.choices) ? session.challenge.choices : [];
   const challengeIsValid = session.challenge &&
     session.challenge.box === session.currentBox &&
     typeof session.challenge.id === "string" && session.challenge.id.length > 0 &&
     typeof session.challenge.expression === "string" && session.challenge.expression.length > 0 &&
-    Array.isArray(session.challenge.rotationSequence) &&
-    session.challenge.rotationSequence.length === expectedMoves &&
-    Array.isArray(session.challenge.clues) && session.challenge.clues.length === 6;
+    choices.length === 4 && choices.includes(session.challenge.answer);
   if (!challengeIsValid) {
     session.challenge = createChallenge(session.currentBox);
     await session.save();
@@ -105,10 +103,7 @@ exports.submit = async (req, res) => {
       return res.status(409).json({ success: false, message: "This vault challenge has expired. Reload the vault." });
     }
     const answer = Number(req.body.answer);
-    const sequence = req.body.rotationSequence;
-    const validSequence = Array.isArray(sequence) && sequence.length === challenge.rotationSequence.length &&
-      sequence.every((item, index) => item === challenge.rotationSequence[index]);
-    const success = Number.isSafeInteger(answer) && answer === challenge.answer && validSequence;
+    const success = Number.isSafeInteger(answer) && answer === challenge.answer && challenge.choices.includes(answer);
 
     if (!success) {
       session.failures = Math.min(3, session.failures + 1);
@@ -121,12 +116,12 @@ exports.submit = async (req, res) => {
         failures: session.failures,
         resetToBoxOne: false,
         blockedUntil: null,
-        message: "Not quite. Your vault is still open for practice. Check the arrows and try again."
+        message: "Not quite. Your vault is still open for practice. Try another answer."
       });
     }
 
     const box = session.currentBox;
-    const points = box * 10 + Math.min(50, challenge.rotationSequence.length * 5);
+    const points = box * 10 + 25;
     session.score += points;
     if (!session.completedBoxes.includes(box)) session.completedBoxes.push(box);
     const shareId = crypto.randomBytes(12).toString("hex");
