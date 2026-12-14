@@ -155,6 +155,11 @@ async function loadProfile() {
 
             if (saveProfileBtn) saveProfileBtn.style.display = "block";
 
+            const lockedFirstName = get("lockedFirstName");
+            const lockedLastName = get("lockedLastName");
+            if (lockedFirstName) lockedFirstName.textContent = profile.firstName || "Not provided";
+            if (lockedLastName) lockedLastName.textContent = profile.lastName || "Not provided";
+
             // Fill edit fields
             if (newUsername) {
                 newUsername.value = profile.username || "";
@@ -319,6 +324,13 @@ async function loadProfile() {
         if (usernameElement) {
             usernameElement.textContent =
                 "@" + (profile.username || "User");
+        }
+
+        const fullNameElement = get("profileFullName");
+        if (fullNameElement) {
+            const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim();
+            fullNameElement.textContent = fullName;
+            fullNameElement.hidden = !fullName;
         }
 
         // Verified badge is independent from the Creator Badge.
