@@ -92,6 +92,10 @@
      if(response.ok){localStorage.removeItem("hmGuestToken");localStorage.removeItem("hmGuestId");state.guestToken="";state.guestId="";state.token=accountToken;}
    }catch(_){}
  }
- claimGuestProgress();
- if(localStorage.getItem("hmGuestToken")||localStorage.getItem("token"))start();
+ // Link guest progress before loading the account session. Running these
+ // concurrently can race: /session may execute before /claim-guest finishes.
+ (async()=>{
+   await claimGuestProgress();
+   if(localStorage.getItem("hmGuestToken")||localStorage.getItem("token")) await start();
+ })();
 })();
