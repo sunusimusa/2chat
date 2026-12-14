@@ -14,6 +14,7 @@ router.post("/start", startLimiter, (req, res, next) => {
 }, controller.start);
 router.get("/session", auth, controller.resume);
 router.post("/submit", auth, submitLimiter, controller.submit);
+router.post("/exit", auth, controller.exit);
 router.post("/claim-guest", require("../middleware/auth"), controller.claimGuest);
 router.get("/share/:shareId", controller.share);
 
