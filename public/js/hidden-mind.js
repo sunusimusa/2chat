@@ -38,6 +38,14 @@
    $("sequencePreview").textContent="Your rotations: "+state.sequence.map(x=>({up:"↑",down:"↓",left:"←",right:"→"}[x])).join("  ");
  }
  document.querySelectorAll("[data-turn]").forEach(btn=>btn.addEventListener("click",()=>rotate(btn.dataset.turn)));
+ $("resetRotations").addEventListener("click",()=>{
+   state.sequence=[];
+   state.rotationX=-18;
+   state.rotationY=28;
+   $("vault").style.transform="rotateX(-18deg) rotateY(28deg)";
+   $("sequenceCount").textContent="0 / "+state.challenge.clues.length+" ROTATIONS";
+   $("sequencePreview").textContent="Rotation sequence: not entered";
+ });
  let touch=null;
  $("vaultWrap").addEventListener("touchstart",e=>{const t=e.touches[0];touch=[t.clientX,t.clientY];},{passive:true});
  $("vaultWrap").addEventListener("touchend",e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch[0],dy=t.clientY-touch[1];touch=null;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;rotate(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"));},{passive:true});
