@@ -14,11 +14,11 @@
  function startCooldown(until){if(cooldownInterval)clearInterval(cooldownInterval);const tick=()=>{const ms=Math.max(0,new Date(until).getTime()-Date.now());const total=Math.ceil(ms/1000);$("cooldownTimer").textContent=String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");if(ms<=0){clearInterval(cooldownInterval);cooldownInterval=null;$("cooldownText").textContent="The vault is ready. You may try again.";}};tick();cooldownInterval=setInterval(tick,1000);}
  function updateStatus() {
    const s=state.status; if(!s)return;
-   $("score").textContent=s.score; $("progressLabel").textContent=Math.min(s.currentBox,12)+" / 12";
-   $("progressBar").style.width=(Math.min(s.currentBox-1,12)/12*100)+"%";
-   $("vaultLabel").textContent="VAULT "+String(Math.min(s.currentBox,12)).padStart(2,"0");
+   $("score").textContent=s.score; $("progressLabel").textContent=Math.min(s.currentBox,30)+" / 30";
+   $("progressBar").style.width=(Math.min(s.currentBox-1,30)/30*100)+"%";
+   $("vaultLabel").textContent="VAULT "+String(Math.min(s.currentBox,30)).padStart(2,"0");
    $("difficultyLabel").textContent=s.currentBox===1?"TUTORIAL":s.currentBox<=6?"LEVEL "+s.currentBox+" · SIMPLE":"LEVEL "+s.currentBox+" · ADVANCED";
-   $("vaultGrid").innerHTML=Array.from({length:12},(_,i)=>{const n=i+1,done=s.completedBoxes.includes(n),active=n===s.currentBox;return '<div class="hm-vault-tile '+(done?"done ":"")+(active?"active":"")+'"><b>'+(done?"✓":String(n).padStart(2,"0"))+'</b>VAULT</div>';}).join("");
+   $("vaultGrid").innerHTML=Array.from({length:30},(_,i)=>{const n=i+1,done=s.completedBoxes.includes(n),active=n===s.currentBox;return '<div class="hm-vault-tile '+(done?"done ":"")+(active?"active":"")+'"><b>'+(done?"✓":String(n).padStart(2,"0"))+'</b>VAULT</div>';}).join("");
  }
  function renderChallenge(c) {
    state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
@@ -58,7 +58,7 @@
      else if(localStorage.getItem("token")){state.token=localStorage.getItem("token");data=await api("/start",{method:"POST"});}
      else {state.token="";data=await api("/start",{method:"POST"});}
      if(data.token){state.guestToken=data.token;state.token=data.token;localStorage.setItem("hmGuestToken",data.token);const payload=JSON.parse(atob(data.token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));state.guestId=payload.guestId;localStorage.setItem("hmGuestId",state.guestId);}
-     state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 12 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");
+     state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");
      if(state.status.registrationRequired)show("registerOverlay");
    } catch(e) { $("gameMessage").textContent=e.message; }
  }
@@ -81,9 +81,9 @@
    }
  });
  $("nextBtn").addEventListener("click",async()=>{
-   if(state.status.currentBox>=13){show("intro");$("intro").querySelector("h2").textContent="All 12 vaults opened";return;}
+   if(state.status.currentBox>=13){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";return;}
    if(state.status.guest && state.status.currentBox>=3){show("registerOverlay");return;}
-   try{const data=await api("/session");state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 12 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");}
+   try{const data=await api("/session");state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 30 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");}
    catch(e){$("gameMessage").textContent=e.message;}
  });
  $("shareBtn").addEventListener("click",async()=>{
