@@ -21,7 +21,7 @@
    $("vaultGrid").innerHTML=Array.from({length:12},(_,i)=>{const n=i+1,done=s.completedBoxes.includes(n),active=n===s.currentBox;return '<div class="hm-vault-tile '+(done?"done ":"")+(active?"active":"")+'"><b>'+(done?"✓":String(n).padStart(2,"0"))+'</b>VAULT</div>';}).join("");
  }
  function renderChallenge(c) {
-   state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").classList.remove("hm-open"); $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
+   state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
    $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.clues.length+" ROTATIONS";
    c.clues.forEach((clue,i)=>{const el=$("mark"+i);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
    $("sequencePreview").textContent="Rotation sequence: follow the symbols on each vault face";
