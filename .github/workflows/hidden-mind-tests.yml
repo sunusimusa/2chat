@@ -11,6 +11,9 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/hidden-mind-tests.yml"
+      - "public/hidden-mind.html"
+      - "public/css/hidden-mind.css"
+      - "public/js/hidden-mind.js"
   push:
     branches:
       - feature/2chat-hidden-mind-vaults
@@ -39,5 +42,7 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Check Hidden Mind JavaScript syntax
+        run: node --check public/js/hidden-mind.js
       - name: Run Hidden Mind tests
         run: npm run test:hidden-mind
