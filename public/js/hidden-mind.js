@@ -82,7 +82,16 @@
    if(navigator.share){try{await navigator.share({title:"2Chat Hidden Mind",text:"I unlocked a Hidden Mind vault!",url});}catch(_){}}
    else if(navigator.clipboard){await navigator.clipboard.writeText(url);$("shareBtn").textContent="LINK COPIED";}
  });
- $("cooldownClose").addEventListener("click",()=>show("game"));
+ $("cooldownClose").addEventListener("click",async()=>{
+   try{
+     const data=await api("/session");
+     state.status=data.status;
+     if(data.challenge)renderChallenge(data.challenge);
+     show("game");
+   }catch(e){
+     $("cooldownText").textContent=e.message;
+   }
+ });
  // If an account has just signed in after guest play, link the preserved guest run.
  async function claimGuestProgress(){
    const accountToken=localStorage.getItem("token");
