@@ -50,6 +50,7 @@ exports.start = async (req, res) => {
     return res.status(201).json({
       success: true,
       token: issueGuestToken(session),
+      guestId,
       status: status(session, true),
       challenge: publicChallenge(session.challenge)
     });
@@ -126,9 +127,9 @@ exports.submit = async (req, res) => {
     const points = box * 10 + Math.min(50, challenge.rotationSequence.length * 5);
     session.score += points;
     if (!session.completedBoxes.includes(box)) session.completedBoxes.push(box);
-    session.lastResult = {
-      box, points, completedAt: new Date(), shareId: crypto.randomBytes(12).toString("hex")
-    };
+    const shareId = crypto.randomBytes(12).toString("hex");
+    session.lastResult = { box, points, completedAt: new Date(), shareId };
+    session.shares.push({ shareId, box, points, completedAt: session.lastResult.completedAt });
     session.currentBox = box + 1;
     session.failures = 0;
     session.blockedUntil = null;
@@ -178,17 +179,10 @@ exports.claimGuest = async (req, res) => {
 exports.share = async (req, res) => {
   try {
     const shareId = String(req.params.shareId || "");
-    const session = await HiddenMindSession.findOne({ "lastResult.shareId": shareId }).populate("userId", "username");
-    if (!session || !session.lastResult) return res.status(404).json({ success: false, message: "Shared vault result not found." });
-    return res.json({
-      success: true,
-      result: {
-        displayName: session.userId?.username || "GUEST",
-        box: session.lastResult.box,
-        points: session.lastResult.points,
-        completedAt: session.lastResult.completedAt
-      }
-    });
+    const session = await HiddenMindSession.findOne({ "shares.shareId": shareId }).populate("userId", "username");
+    const result = session?.shares?.find(item => item.shareId === shareId);
+    if (!session || !result) return res.status(404).json({ success: false, message: "Shared vault result not found." });
+    return res.json({ success: true, result: { displayName: session.userId?.username || "GUEST", box: result.box, points: result.points, completedAt: result.completedAt } });
   } catch (error) {
     console.error("HIDDEN MIND SHARE ERROR:", error.message);
     return res.status(500).json({ success: false, message: "Unable to load this shared result." });
