@@ -29,7 +29,15 @@ function status(session, isGuest) {
 }
 
 async function ensureChallenge(session) {
-  if (!session.challenge || session.challenge.box !== session.currentBox) {
+  const expectedMoves = Math.min(3 + session.currentBox - 1, 12);
+  const challengeIsValid = session.challenge &&
+    session.challenge.box === session.currentBox &&
+    typeof session.challenge.id === "string" && session.challenge.id.length > 0 &&
+    typeof session.challenge.expression === "string" && session.challenge.expression.length > 0 &&
+    Array.isArray(session.challenge.rotationSequence) &&
+    session.challenge.rotationSequence.length === expectedMoves &&
+    Array.isArray(session.challenge.clues) && session.challenge.clues.length === 6;
+  if (!challengeIsValid) {
     session.challenge = createChallenge(session.currentBox);
     await session.save();
   }
@@ -41,7 +49,7 @@ exports.start = async (req, res) => {
     if (req.user) {
       let session = await HiddenMindSession.findOne({ userId: req.user._id });
       if (!session) session = await HiddenMindSession.create({ userId: req.user._id });
-      if (!session.challenge && session.currentBox <= MAX_VAULTS) await ensureChallenge(session);
+      if (session.currentBox <= MAX_VAULTS) await ensureChallenge(session);
       return res.json({ success: true, token: null, status: status(session, false), challenge: session.challenge ? publicChallenge(session.challenge) : null });
     }
     const guestId = crypto.randomBytes(24).toString("hex");
@@ -68,7 +76,7 @@ exports.resume = async (req, res) => {
       if (!session) session = await HiddenMindSession.create({ userId: req.user._id });
     }
     if (!session) return res.status(404).json({ success: false, message: "Hidden Mind progress not found." });
-    if (!session.challenge && session.currentBox <= MAX_VAULTS) await ensureChallenge(session);
+    if (session.currentBox <= MAX_VAULTS) await ensureChallenge(session);
     return res.json({
       success: true,
       token: req.hiddenMindGuest ? undefined : null,
