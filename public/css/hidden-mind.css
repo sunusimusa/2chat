@@ -153,3 +153,5 @@ button.hm-vault-tile:focus-visible{outline:2px solid #55c7ff;outline-offset:3px}
 /* Keep the safe upright while its hinged door opens. */
 .hm-vault.hm-open{animation:hmSafeUnlock .72s ease both}
 @keyframes hmSafeUnlock{0%{transform:rotateX(-5deg) rotateY(-12deg) scale(1)}18%{transform:rotateX(-5deg) rotateY(-12deg) scale(1.035)}36%{transform:rotateX(-5deg) rotateY(-12deg) scale(.99)}58%{transform:rotateX(-5deg) rotateY(-12deg) scale(1.025)}100%{transform:rotateX(-5deg) rotateY(-12deg) scale(1)}}
+
+.hm-typed-answer{width:100%;min-height:58px;padding:14px 16px;border:2px solid #398fd0;border-radius:14px;background:linear-gradient(145deg,#142e4b,#081a2e);color:#f7fbff;font-size:24px;font-weight:800;text-align:center;outline:none;box-shadow:inset 0 0 16px #1685f822}.hm-typed-answer:focus{border-color:#53caff;box-shadow:0 0 0 3px #1685f833,0 0 18px #1685f855}.hm-typed-answer::placeholder{font-size:14px;font-weight:500;color:#789bb9}
