@@ -183,3 +183,24 @@ test("profile completion does not reward a default avatar or short bio", async (
   assert.equal(result.status, "in_progress");
   assert.equal(created.length, 0);
 });
+
+test("daily quiz returns 10 points for a correct server-validated answer", async () => {
+  const { controller, created } = loadController();
+  const res = response();
+  await controller.submitDailyQuiz({ user: { _id: "quiz-user" }, body: { questionId: "q1", optionId: "a" } }, res);
+  assert.equal(res.data.success, true);
+  assert.equal(res.data.correct, true);
+  assert.equal(res.data.awarded, true);
+  assert.equal(res.data.points, 10);
+  assert.equal(created.length, 1);
+  assert.equal(created[0].type, "daily_quiz");
+  assert.equal(created[0].points, 10);
+});
+
+test("daily quiz rejects an unknown question or option without awarding points", async () => {
+  const { controller, created } = loadController();
+  const res = response();
+  await controller.submitDailyQuiz({ user: { _id: "quiz-user" }, body: { questionId: "other", optionId: "a" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(created.length, 0);
+});
