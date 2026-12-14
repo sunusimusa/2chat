@@ -64,3 +64,12 @@ body{background:radial-gradient(ellipse at 50% 0%,#142b49 0,#080d18 52%,#050810 
 .hm-result-card{border-color:#31577f;background:radial-gradient(circle at top,#183253,#0b1322 72%)}
 .hm-unlocked,.hm-result-card strong{color:#55c7ff}
 @media(max-width:420px){.hm-app{padding:14px 10px 26px}.hm-grid{gap:6px}.hm-vault-tile{padding:8px 2px;font-size:9px}.hm-vault-wrap{height:220px}.hm-lock-panel{padding:13px}.hm-lock-title{font-size:9px;letter-spacing:1.2px}}
+
+
+/* Clean gameplay: one clear progress line instead of a growing arrow history */
+.hm-sequence{min-height:0;padding:11px 13px;border:1px solid #31577f;border-radius:10px;background:#0d1b2d;color:#b9cce0;font-size:12px;line-height:1.45}
+.hm-sequence-title,.hm-sequence-moves{display:none!important}
+.hm-vault-tile{font-family:inherit;cursor:default}
+button.hm-vault-tile{cursor:pointer;appearance:none;-webkit-appearance:none;width:100%;font:inherit}
+button.hm-vault-tile:focus-visible{outline:2px solid #55c7ff;outline-offset:3px}
+.hm-lock-panel{scroll-margin-top:18px}

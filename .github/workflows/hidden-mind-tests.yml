@@ -14,9 +14,11 @@ on:
       - "public/hidden-mind.html"
       - "public/css/hidden-mind.css"
       - "public/js/hidden-mind.js"
+      - "controllers/hiddenMindController.js"
   push:
     branches:
       - feature/2chat-hidden-mind-vaults
+      - fix/hidden-mind-clean-gameplay
     paths:
       - "services/hiddenMindService.js"
       - "models/HiddenMindSession.js"
@@ -24,6 +26,10 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/hidden-mind-tests.yml"
+      - "public/hidden-mind.html"
+      - "public/css/hidden-mind.css"
+      - "public/js/hidden-mind.js"
+      - "controllers/hiddenMindController.js"
 
 permissions:
   contents: read
