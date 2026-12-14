@@ -26,6 +26,7 @@ on:
       - fix/hidden-mind-clean-gameplay
       - feature/hidden-mind-separate-game-screen
       - feature/hidden-mind-smart-vault-gameplay
+      - feature/hidden-mind-vault-difficulty
     paths:
       - "services/hiddenMindService.js"
       - "models/HiddenMindSession.js"
