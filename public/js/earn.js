@@ -29,6 +29,102 @@
   function hideClaimLoader() {
     if (claimLoader) claimLoader.hidden = true;
   }
+  const historyList = $("earnHistoryList");
+  const historyCount = $("earnHistoryCount");
+  const historyMore = $("earnHistoryMore");
+  const historyStatus = $("earnHistoryStatus");
+  let historyPage = 1;
+  let historyPages = 1;
+  let historyLoading = false;
+
+  const historyLabels = {
+    daily_checkin: "Daily check-in",
+    community_post: "Published Post",
+    community_short: "Approved Short",
+    qualified_referral: "Qualified referral",
+    rewarded_ad: "Rewarded ad",
+    reversal: "Points adjustment"
+  };
+
+  function renderHistoryEntries(entries, append) {
+    if (!append) historyList.replaceChildren();
+    if (!entries.length && !append) {
+      const empty = document.createElement("p");
+      empty.className = "earn-history-empty";
+      empty.textContent = "No points activity yet. Complete an eligible task to get started.";
+      historyList.appendChild(empty);
+      return;
+    }
+    entries.forEach(entry => {
+      const row = document.createElement("div");
+      row.className = "earn-history-row";
+      const icon = document.createElement("span");
+      icon.className = "earn-history-icon";
+      icon.setAttribute("aria-hidden", "true");
+      const iconNames = {
+        daily_checkin: "fa-calendar-check",
+        community_post: "fa-pen",
+        community_short: "fa-clapperboard",
+        qualified_referral: "fa-user-plus",
+        rewarded_ad: "fa-circle-play",
+        reversal: "fa-rotate-left"
+      };
+      const iconElement = document.createElement("i");
+      iconElement.className = "fa-solid " + (iconNames[entry.type] || "fa-star");
+      icon.appendChild(iconElement);
+
+      const details = document.createElement("div");
+      details.className = "earn-history-details";
+      const title = document.createElement("strong");
+      title.textContent = historyLabels[entry.type] || "Earn activity";
+      const date = document.createElement("span");
+      const parsedDate = entry.createdAt ? new Date(entry.createdAt) : null;
+      date.textContent = parsedDate && !Number.isNaN(parsedDate.getTime())
+        ? new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(parsedDate) + " · Nigeria time"
+        : (entry.day || "Date unavailable");
+      details.append(title, date);
+
+      const points = document.createElement("strong");
+      points.className = "earn-history-points" + (Number(entry.points) < 0 ? " negative" : "");
+      points.textContent = (Number(entry.points) > 0 ? "+" : "") + String(Number(entry.points) || 0) + " PTS";
+      row.append(icon, details, points);
+      historyList.appendChild(row);
+    });
+  }
+
+  async function loadEarnHistory(append = false) {
+    if (historyLoading) return;
+    historyLoading = true;
+    historyMore.disabled = true;
+    historyStatus.textContent = "Loading points activity…";
+    try {
+      const requestedPage = append ? historyPage + 1 : 1;
+      const data = await api("/api/earn/history?page=" + requestedPage + "&limit=10");
+      renderHistoryEntries(data.entries || [], append);
+      historyPage = data.pagination.page;
+      historyPages = data.pagination.pages;
+      historyCount.textContent = String(data.pagination.total) + " entries";
+      historyMore.hidden = historyPage >= historyPages;
+      historyStatus.textContent = data.pagination.total
+        ? "Your Earn points ledger. Entries are shown newest first."
+        : "Your points activity will appear here.";
+    } catch (error) {
+      historyStatus.textContent = error.message || "Unable to load points activity.";
+      if (!append) {
+        historyList.replaceChildren();
+        const empty = document.createElement("p");
+        empty.className = "earn-history-empty";
+        empty.textContent = "Points history is temporarily unavailable.";
+        historyList.appendChild(empty);
+      }
+    } finally {
+      historyLoading = false;
+      historyMore.disabled = false;
+    }
+  }
+
+  historyMore.addEventListener("click", () => loadEarnHistory(true));
+
   const referralList = $("referralList");
   const linkNode = $("referralLink");
   const copyButton = $("copyReferralBtn");
@@ -173,5 +269,6 @@
       liveStatus.textContent = error.message;
     }
     await loadReferralDetails();
+    await loadEarnHistory();
   })();
 })();
