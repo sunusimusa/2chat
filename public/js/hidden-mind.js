@@ -18,8 +18,6 @@
    $("progressBar").style.width=(Math.min(s.currentBox-1,30)/30*100)+"%";
    $("vaultLabel").textContent="VAULT "+String(Math.min(s.currentBox,30)).padStart(2,"0");
    $("difficultyLabel").textContent=s.currentBox===1?"TUTORIAL":s.currentBox<=6?"LEVEL "+s.currentBox+" · SIMPLE":s.currentBox<=12?"LEVEL "+s.currentBox+" · ADVANCED":s.currentBox<=18?"LEVEL "+s.currentBox+" · EXPERT":s.currentBox<=24?"LEVEL "+s.currentBox+" · MASTER":"LEVEL "+s.currentBox+" · LEGEND";
-   $("vaultGrid").innerHTML=Array.from({length:30},(_,i)=>{const n=i+1,done=s.completedBoxes.includes(n),active=n===s.currentBox;return active ? '<button type="button" class="hm-vault-tile active" data-current-vault="true" aria-label="Go to current vault '+n+'"><b>'+String(n).padStart(2,"0")+'</b>VAULT</button>' : '<div class="hm-vault-tile '+(done?"done":"locked")+'" aria-label="Vault '+n+(done?" completed":" locked")+'"><b>'+(done?"✓":String(n).padStart(2,"0"))+'</b>VAULT</div>';}).join("");
-   const currentTile=document.querySelector("[data-current-vault]"); if(currentTile) currentTile.addEventListener("click",()=> { $("lockPanel").scrollIntoView({behavior:"smooth",block:"center"}); $("answerInput").focus({preventScroll:true}); });
  }
  function renderChallenge(c) {
    state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
@@ -65,7 +63,7 @@
      if(state.status.registrationRequired)show("registerOverlay");
    } catch(e) { $("gameMessage").textContent=e.message; }
  }
- document.querySelector(".hm-back").addEventListener("click",async event=>{event.preventDefault();try{await api("/exit",{method:"POST"});}catch(error){$("gameMessage").textContent="Could not confirm save status. Your last server-saved progress remains available.";return;}location.href="/home.html";});
+ document.querySelector(".hm-back").addEventListener("click",async event=>{event.preventDefault();try{await api("/exit",{method:"POST"});}catch(error){$("gameMessage").textContent="Could not confirm save status. Your last server-saved progress remains available.";return;}location.href="/hidden-mind.html";});
  $("startBtn").addEventListener("click",start);
  $("submitBtn").addEventListener("click",async()=>{
    if(!state.challenge || !Number.isInteger(state.challenge.rotationCount) || state.challenge.rotationCount<3){$("gameMessage").textContent="This vault challenge needs to refresh. Reload the game to continue.";return;}

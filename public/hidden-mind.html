@@ -1,76 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080d18">
-<title>2Chat Hidden Mind</title>
-<link rel="stylesheet" href="/css/hidden-mind.css?v=3">
-</head>
-<body>
-<main class="hm-app">
-  <header class="hm-header">
-    <a class="hm-back" href="/home.html" aria-label="Back to 2Chat">‹</a>
-    <div><span class="hm-kicker">2CHAT ORIGINAL GAME</span><h1>HIDDEN MIND</h1></div>
-    <div class="hm-score"><small>YOUR POINTS</small><strong id="score">0</strong></div>
-  </header>
-
-  <section class="hm-intro" id="intro">
-    <div class="hm-orb">✧</div>
-    <p class="hm-eyebrow">30 VAULTS · ONE MIND</p>
-    <h2>Can you unlock<br>what is hidden?</h2>
-    <p class="hm-copy">Solve the math code. Divide your answer by 6 and use the remainder as your starting face (0 = FRONT). Then read the face clues in this order: FRONT → RIGHT → BACK → LEFT → TOP → BOTTOM, wrapping around as needed. Enter that rotation sequence.</p>
-    <button id="startBtn" class="hm-primary">ENTER THE VAULTS</button>
-    <p class="hm-small">Vault 1 is a free tutorial. Guests can explore the first two vaults.</p>
-  </section>
-
-  <section class="hm-game" id="game" hidden>
-    <div class="hm-progress">
-      <div class="hm-progress-copy"><span>VAULT PROGRESS</span><strong id="progressLabel">1 / 30</strong></div>
-      <div class="hm-progress-track"><i id="progressBar"></i></div>
-    </div>
-    <div class="hm-grid" id="vaultGrid" aria-label="Thirty vaults"></div>
-    <div class="hm-stage" id="stage">
-      <div class="hm-stage-top"><span id="vaultLabel">VAULT 01</span><span id="difficultyLabel">TUTORIAL</span></div>
-      <div class="hm-vault-wrap" id="vaultWrap">
-        <div class="hm-vault" id="vault">
-          <div class="hm-face hm-front"><span class="hm-face-label">FRONT PLATE</span><b id="faceNumber">?</b><span class="hm-mark" id="mark0">◆</span></div>
-          <div class="hm-face hm-back"><span class="hm-face-label">REAR PLATE</span><b>◈</b><span class="hm-mark" id="mark2">●</span></div>
-          <div class="hm-face hm-right"><span class="hm-face-label">SIDE PLATE</span><b>✦</b><span class="hm-mark" id="mark1">▲</span></div>
-          <div class="hm-face hm-left"><span class="hm-face-label">SIDE PLATE</span><b>✧</b><span class="hm-mark" id="mark3">✚</span></div>
-          <div class="hm-face hm-top"><span class="hm-face-label">TOP PLATE</span><b>⌑</b><span class="hm-mark" id="mark4">⬟</span></div>
-          <div class="hm-face hm-bottom"><span class="hm-face-label">BOTTOM PLATE</span><b>⌘</b><span class="hm-mark" id="mark5">✧</span></div>
-        </div>
-      </div>
-      <p class="hm-rotate-hint">SWIPE OR SCROLL TO ROTATE THE VAULT</p>
-      <div class="hm-controls">
-        <button data-turn="up" aria-label="Rotate up">↑</button>
-        <div><button data-turn="left" aria-label="Rotate left">←</button><button data-turn="down" aria-label="Rotate down">↓</button><button data-turn="right" aria-label="Rotate right">→</button></div>
-      </div>
-      <div class="hm-lock-panel" id="lockPanel">
-        <div class="hm-lock-title"><span>LOCK TERMINAL</span><span id="sequenceCount">0 / 3 ROTATIONS</span></div>
-        <div class="hm-equation" id="equation">—</div><div class="hm-lock-number">LOCK NUMBER <strong id="lockNumber">?</strong></div>
-        <label for="answerInput">ENTER THE MATH CODE</label>
-        <input id="answerInput" inputmode="numeric" autocomplete="off" placeholder="Your answer">
-        <div class="hm-sequence" id="sequencePreview">Solve the code, find the starting face, then read the face clues.</div>
-        <button id="resetRotations" class="hm-secondary" type="button">RESET ROTATIONS</button>
-        <button id="submitBtn" class="hm-primary">TEST THE LOCK</button>
-      </div>
-      <p id="gameMessage" class="hm-message" role="status"></p>
-    </div>
-  </section>
-
-  <section class="hm-overlay" id="successOverlay" hidden>
-    <div class="hm-result-card"><div class="hm-unlocked">VAULT UNLOCKED</div><div class="hm-open-icon">✧</div><h2 id="successName">GUEST</h2><p id="successText">You cracked the code.</p><strong id="earnedPoints">+0 POINTS</strong><button id="nextBtn" class="hm-primary">CONTINUE</button><button id="shareBtn" class="hm-secondary">SHARE MY RESULT</button></div>
-  </section>
-  <section class="hm-overlay" id="registerOverlay" hidden>
-    <div class="hm-result-card"><div class="hm-unlocked">GUEST JOURNEY SAVED</div><h2>Vault 3 is waiting.</h2><p>Your first two vaults are complete. Create a 2Chat account to unlock the remaining twenty-eight. Your guest progress will be linked to your account.</p><a class="hm-primary hm-link-button" href="/register.html" id="registerLink">CREATE 2CHAT ACCOUNT</a><a class="hm-secondary hm-text-link" href="/login.html">I ALREADY HAVE AN ACCOUNT</a></div>
-  </section>
-  <section class="hm-overlay" id="cooldownOverlay" hidden>
-    <div class="hm-result-card"><div class="hm-unlocked">VAULT SEALED</div><h2>Take a moment.</h2><p id="cooldownText">This vault is locked for 30 minutes after a failed attempt.</p><strong id="cooldownTimer">30:00</strong><button id="cooldownClose" class="hm-primary">UNDERSTOOD</button></div>
-  </section>
-  <footer class="hm-footer">A 2CHAT ORIGINAL · THINK. ROTATE. UNLOCK.</footer>
-</main>
-<script src="/js/hidden-mind.js?v=3"></script>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d18"><title>2Chat Hidden Mind · Vaults</title>
+<link rel="stylesheet" href="/css/hidden-mind.css?v=4"></head><body>
+<main class="hm-app hm-select-app">
+<header class="hm-header"><a class="hm-back" href="/home.html" aria-label="Back to 2Chat">‹</a>
+<div><span class="hm-kicker">2CHAT ORIGINAL GAME</span><h1>HIDDEN MIND</h1></div>
+<div class="hm-score"><small>YOUR POINTS</small><strong id="selectScore">0</strong></div></header>
+<section class="hm-vault-select"><div class="hm-orb">✧</div><p class="hm-eyebrow">CHOOSE YOUR VAULT</p>
+<h2>30 Vaults.<br>One Hidden Mind.</h2>
+<p class="hm-copy">Select your current vault to enter the game. Complete each vault to unlock the next one.</p>
+<div class="hm-progress-copy"><span>YOUR PROGRESS</span><strong id="selectProgress">1 / 30</strong></div>
+<div class="hm-progress-track"><i id="selectProgressBar"></i></div>
+<div class="hm-grid" id="vaultGrid" aria-label="Thirty vaults"></div>
+<p id="selectMessage" class="hm-message" role="status">Loading your vault progress…</p>
+<a class="hm-secondary hm-text-link" href="/home.html">BACK TO 2CHAT</a></section>
+<footer class="hm-footer">A 2CHAT ORIGINAL · THINK. ROTATE. UNLOCK.</footer></main>
+<script src="/js/hidden-mind-select.js?v=1"></script></body></html>
