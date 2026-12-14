@@ -20,8 +20,8 @@
  }
  function renderChallenge(c) {
    state.challenge=c; state.sequence=[]; $("answerInput").value=""; $("equation").textContent=c.expression;
-   $("faceNumber").textContent=c.faceNumber; $("sequenceCount").textContent="0 / "+c.clues.length+" ROTATIONS";
-   c.clues.forEach((clue,i)=>{const el=$("mark"+i);if(el)el.textContent=clue.mark;});
+   $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.clues.length+" ROTATIONS";
+   c.clues.forEach((clue,i)=>{const el=$("mark"+i);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
    $("sequencePreview").textContent="Rotation sequence: follow the symbols on each vault face";
    $("gameMessage").textContent="";
    updateStatus();
