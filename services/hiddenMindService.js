@@ -47,7 +47,7 @@ function makePuzzle(box) {
 
 function createChallenge(box) {
   const puzzle = makePuzzle(box);
-  const length = Math.min(3 + Math.floor((box - 1) / 2), 8);
+  const length = Math.min(3 + Math.floor((box - 1) / 2), SIDES.length);
   const rotationSequence = Array.from({ length }, () => DIRECTIONS[randomInt(0, 3)]);
   const clues = rotationSequence.map((direction, index) => ({
     side: SIDES[index],
