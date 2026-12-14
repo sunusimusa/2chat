@@ -23,8 +23,9 @@
  function renderChallenge(c) {
    state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
    $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.clues.length+" ROTATIONS";
-   c.clues.forEach((clue,i)=>{const el=$("mark"+i);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
-   $("sequencePreview").textContent="Rotation sequence: follow the symbols on each vault face";
+   const faceIndexes={front:0,right:1,back:2,left:3,top:4,bottom:5};
+   c.clues.forEach(clue=>{const el=$("mark"+faceIndexes[clue.side]);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
+   $("sequencePreview").textContent="Solve the code. Start at face (answer ÷ 6 remainder), then read FRONT → RIGHT → BACK → LEFT → TOP → BOTTOM.";
    $("gameMessage").textContent="";
    updateStatus();
  }
@@ -44,7 +45,7 @@
    state.rotationY=28;
    $("vault").style.transform="rotateX(-18deg) rotateY(28deg)";
    $("sequenceCount").textContent="0 / "+state.challenge.clues.length+" ROTATIONS";
-   $("sequencePreview").textContent="Rotation sequence: not entered";
+   $("sequencePreview").textContent="Solve the code, find the starting face, then read the face clues.";
  });
  let touch=null;
  $("vaultWrap").addEventListener("touchstart",e=>{const t=e.touches[0];touch=[t.clientX,t.clientY];},{passive:true});
