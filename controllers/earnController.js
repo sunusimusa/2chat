@@ -113,7 +113,6 @@ exports.getEarnSummary = async (req, res) => {
       day: key,
       checkIn: { points: earnPolicy.points.dailyCheckIn, completed: Boolean(checkIn) },
       profileCompletion: { points: 30, completed: Boolean(profileCompletion) },
-      profileCompletion: { points: 30, completed: Boolean(profileCompletion) },
       communityTasks: [
         { id: "post", title: "Publish a Post", points: earnPolicy.points.communityTask, completed: Boolean(todayPost), automatic: true },
         { id: "short", title: "Publish an approved Short", points: earnPolicy.points.communityTask, completed: Boolean(todayShort), automatic: true }
