@@ -1,0 +1,43 @@
+name: Hidden Mind Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "services/hiddenMindService.js"
+      - "models/HiddenMindSession.js"
+      - "tests/hidden-mind-service.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/hidden-mind-tests.yml"
+  push:
+    branches:
+      - feature/2chat-hidden-mind-vaults
+    paths:
+      - "services/hiddenMindService.js"
+      - "models/HiddenMindSession.js"
+      - "tests/hidden-mind-service.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/hidden-mind-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  hidden-mind-tests:
+    name: Hidden Mind unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Hidden Mind tests
+        run: npm run test:hidden-mind
