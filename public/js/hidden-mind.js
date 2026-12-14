@@ -49,7 +49,7 @@
      else if(localStorage.getItem("token")){state.token=localStorage.getItem("token");data=await api("/start",{method:"POST"});}
      else {state.token="";data=await api("/start",{method:"POST"});}
      if(data.token){state.guestToken=data.token;state.token=data.token;localStorage.setItem("hmGuestToken",data.token);const payload=JSON.parse(atob(data.token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));state.guestId=payload.guestId;localStorage.setItem("hmGuestId",state.guestId);}
-     state.status=data.status;renderChallenge(data.challenge);show("game");
+     state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 12 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");
      if(state.status.registrationRequired)show("registerOverlay");
    } catch(e) { $("gameMessage").textContent=e.message; }
  }
@@ -73,7 +73,7 @@
  $("nextBtn").addEventListener("click",async()=>{
    if(state.status.currentBox>=13){show("intro");$("intro").querySelector("h2").textContent="All 12 vaults opened";return;}
    if(state.status.guest && state.status.currentBox>=3){show("registerOverlay");return;}
-   try{const data=await api("/session");state.status=data.status;renderChallenge(data.challenge);show("game");}
+   try{const data=await api("/session");state.status=data.status;if(!data.challenge){show("intro");$("intro").querySelector("h2").textContent="All 12 vaults opened";$("startBtn").hidden=true;return;}renderChallenge(data.challenge);show("game");}
    catch(e){$("gameMessage").textContent=e.message;}
  });
  $("shareBtn").addEventListener("click",async()=>{
