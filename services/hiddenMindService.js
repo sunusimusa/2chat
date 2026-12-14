@@ -80,6 +80,7 @@ function publicChallenge(challenge) {
     faceNumber: challenge.faceNumber,
     lockNumber: challenge.lockNumber,
     expression: challenge.expression,
+    rotationCount: challenge.rotationSequence.length,
     clues: challenge.clues.map(({ side, direction, mark }) => ({ side, direction, mark }))
   };
 }
