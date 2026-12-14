@@ -205,8 +205,9 @@ exports.getDailyQuiz = async (req, res) => {
 exports.submitDailyQuiz = async (req, res) => {
   try {
     const { day, question } = getTodayQuiz();
-    const questionId = typeof req.body.questionId === "string" ? req.body.questionId : "";
-    const optionId = typeof req.body.optionId === "string" ? req.body.optionId : "";
+    const body = req.body || {};
+    const questionId = typeof body.questionId === "string" ? body.questionId : "";
+    const optionId = typeof body.optionId === "string" ? body.optionId : "";
     if (questionId !== question.id || !question.options.some(option => option.id === optionId)) return res.status(400).json({ success: false, message: "Please select a valid answer for today's question." });
     let attempt;
     try {
