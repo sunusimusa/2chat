@@ -24,9 +24,22 @@ module.exports = async function hiddenMindAuth(req, res, next) {
       return res.status(401).json({ success: false, message: "Invalid account session." });
     }
     const user = await User.findById(decoded.id).select("-password +tokenVersion");
-    if (!user || user.isSuspended || user.deletionScheduledFor ||
+    if (!user || user.deletionScheduledFor ||
         (decoded.tokenVersion || 0) !== (user.tokenVersion || 0)) {
       return res.status(401).json({ success: false, message: "Account session expired." });
+    }
+    // Match the app's standard auth middleware: automatically clear an
+    // expired temporary suspension instead of rejecting the account forever.
+    if (user.isSuspended) {
+      if (user.suspendedUntil && user.suspendedUntil <= new Date()) {
+        user.isSuspended = false;
+        user.suspensionReason = "";
+        user.suspendedUntil = null;
+        user.suspendedBy = null;
+        await user.save();
+      } else {
+        return res.status(403).json({ success: false, suspended: true, message: "Your account has been suspended." });
+      }
     }
     req.user = user;
     req.hiddenMindSession = await HiddenMindSession.findOne({ userId: user._id });
