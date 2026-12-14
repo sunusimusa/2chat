@@ -19,6 +19,7 @@
    $("vaultLabel").textContent="VAULT "+String(Math.min(s.currentBox,30)).padStart(2,"0");
    $("difficultyLabel").textContent=s.currentBox===1?"TUTORIAL":s.currentBox<=6?"LEVEL "+s.currentBox+" · SIMPLE":s.currentBox<=12?"LEVEL "+s.currentBox+" · ADVANCED":s.currentBox<=18?"LEVEL "+s.currentBox+" · EXPERT":s.currentBox<=24?"LEVEL "+s.currentBox+" · MASTER":"LEVEL "+s.currentBox+" · LEGEND";
    $("vaultGrid").innerHTML=Array.from({length:30},(_,i)=>{const n=i+1,done=s.completedBoxes.includes(n),active=n===s.currentBox;return active ? '<button type="button" class="hm-vault-tile active" data-current-vault="true" aria-label="Go to current vault '+n+'"><b>'+String(n).padStart(2,"0")+'</b>VAULT</button>' : '<div class="hm-vault-tile '+(done?"done":"locked")+'" aria-label="Vault '+n+(done?" completed":" locked")+'"><b>'+(done?"✓":String(n).padStart(2,"0"))+'</b>VAULT</div>';}).join("");
+   const currentTile=$("[data-current-vault]"); if(currentTile) currentTile.addEventListener("click",()=> $("stage").scrollIntoView({behavior:"smooth",block:"start"}));
  }
  function renderChallenge(c) {
    state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
