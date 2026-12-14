@@ -17,14 +17,15 @@ on:
       - "public/js/hidden-mind-rotation.js"
       - "public/js/hidden-mind.js"
       - "public/js/hidden-mind-select.js"
+      - "public/js/hidden-mind-rotation.js"
       - "public/hidden-mind-play.html"
-      - "controllers/hiddenMindController.js"
       - "controllers/hiddenMindController.js"
   push:
     branches:
       - feature/2chat-hidden-mind-vaults
       - fix/hidden-mind-clean-gameplay
       - feature/hidden-mind-separate-game-screen
+      - feature/hidden-mind-smart-vault-gameplay
     paths:
       - "services/hiddenMindService.js"
       - "models/HiddenMindSession.js"
