@@ -18,14 +18,15 @@
    $("progressBar").style.width=(Math.min(s.currentBox-1,30)/30*100)+"%";
    $("vaultLabel").textContent="VAULT "+String(Math.min(s.currentBox,30)).padStart(2,"0");
    $("difficultyLabel").textContent=s.currentBox===1?"TUTORIAL":s.currentBox<=6?"LEVEL "+s.currentBox+" · SIMPLE":s.currentBox<=12?"LEVEL "+s.currentBox+" · ADVANCED":s.currentBox<=18?"LEVEL "+s.currentBox+" · EXPERT":s.currentBox<=24?"LEVEL "+s.currentBox+" · MASTER":"LEVEL "+s.currentBox+" · LEGEND";
-   $("vaultGrid").innerHTML=Array.from({length:30},(_,i)=>{const n=i+1,done=s.completedBoxes.includes(n),active=n===s.currentBox;return '<div class="hm-vault-tile '+(done?"done ":"")+(active?"active":"")+'"><b>'+(done?"✓":String(n).padStart(2,"0"))+'</b>VAULT</div>';}).join("");
+   $("vaultGrid").innerHTML=Array.from({length:30},(_,i)=>{const n=i+1,done=s.completedBoxes.includes(n),active=n===s.currentBox;return active ? '<button type="button" class="hm-vault-tile active" data-current-vault="true" aria-label="Go to current vault '+n+'"><b>'+String(n).padStart(2,"0")+'</b>VAULT</button>' : '<div class="hm-vault-tile '+(done?"done":"locked")+'" aria-label="Vault '+n+(done?" completed":" locked")+'"><b>'+(done?"✓":String(n).padStart(2,"0"))+'</b>VAULT</div>';}).join("");
  }
  function renderChallenge(c) {
    state.challenge=c; state.sequence=[]; state.rotationX=-18; state.rotationY=28; $("vault").className="hm-vault hm-style-"+c.box; $("vault").style.transform="rotateX(-18deg) rotateY(28deg)"; $("answerInput").value=""; $("equation").textContent=c.expression;
    $("faceNumber").textContent=c.faceNumber; $("lockNumber").textContent=c.lockNumber; $("sequenceCount").textContent="0 / "+c.rotationCount+" ROTATIONS";
    const faceIndexes={front:0,right:1,back:2,left:3,top:4,bottom:5};
    c.clues.forEach(clue=>{const el=$("mark"+faceIndexes[clue.side]);if(el)el.textContent=({up:"↑",down:"↓",left:"←",right:"→"}[clue.direction]||clue.mark)+" "+clue.mark;});
-   $("sequencePreview").textContent="Solve the code. Start at face (answer ÷ 6 remainder), then read FRONT → RIGHT → BACK → LEFT → TOP → BOTTOM.";
+   $("sequencePreview").textContent="ROTATION LOG · "+c.rotationCount+" MOVES REQUIRED. Solve the math code, then follow the arrows on the vault faces in order.";
+   $("submitBtn").disabled=false; $("submitBtn").textContent="TEST THE LOCK";
    $("gameMessage").textContent="";
    updateStatus();
  }
@@ -36,7 +37,7 @@
    $("vault").style.transform="rotateX("+state.rotationX+"deg) rotateY("+state.rotationY+"deg)";
    state.sequence.push(direction);
    $("sequenceCount").textContent=state.sequence.length+" / "+state.challenge.rotationCount+" ROTATIONS";
-   $("sequencePreview").textContent="Your rotations: "+state.sequence.map(x=>({up:"↑",down:"↓",left:"←",right:"→"}[x])).join("  ");
+   $("sequencePreview").innerHTML='<span class="hm-sequence-title">YOUR ROTATIONS</span><span class="hm-sequence-moves">'+state.sequence.map((x,i)=>'<b aria-label="Move '+(i+1)+'">'+({up:"↑",down:"↓",left:"←",right:"→"}[x])+'</b>').join("")+'</span>';
  }
  document.querySelectorAll("[data-turn]").forEach(btn=>btn.addEventListener("click",()=>rotate(btn.dataset.turn)));
  $("resetRotations").addEventListener("click",()=>{
@@ -45,7 +46,7 @@
    state.rotationY=28;
    $("vault").style.transform="rotateX(-18deg) rotateY(28deg)";
    $("sequenceCount").textContent="0 / "+state.challenge.rotationCount+" ROTATIONS";
-   $("sequencePreview").textContent="Solve the code, find the starting face, then read the face clues.";
+   $("sequencePreview").textContent="ROTATION LOG · "+state.challenge.rotationCount+" MOVES REQUIRED. Follow the arrows on the vault faces in order.";
  });
  let touch=null;
  $("vaultWrap").addEventListener("touchstart",e=>{const t=e.touches[0];touch=[t.clientX,t.clientY];},{passive:true});
@@ -65,9 +66,13 @@
  document.querySelector(".hm-back").addEventListener("click",async event=>{event.preventDefault();try{await api("/exit",{method:"POST"});}catch(error){$("gameMessage").textContent="Could not confirm save status. Your last server-saved progress remains available.";return;}location.href="/home.html";});
  $("startBtn").addEventListener("click",start);
  $("submitBtn").addEventListener("click",async()=>{
+   if(!state.challenge){$("gameMessage").textContent="Please load a vault first.";return;}
+   if(!$("answerInput").value.trim()){ $("gameMessage").textContent="Enter the math answer before testing the lock."; $("answerInput").focus(); return; }
+   if(state.sequence.length!==state.challenge.rotationCount){ $("gameMessage").textContent="You need exactly "+state.challenge.rotationCount+" rotations. You have entered "+state.sequence.length+"."; return; }
+   const submitButton=$("submitBtn"); submitButton.disabled=true; submitButton.textContent="CHECKING LOCK…";
    try {
      const data=await api("/submit",{method:"POST",body:JSON.stringify({challengeId:state.challenge.id,answer:$("answerInput").value,rotationSequence:state.sequence})});
-     state.status.score=data.totalScore;state.status.currentBox=data.nextBox||31;state.status.completedBoxes.push(data.box);state.shareUrl=data.shareUrl;
+     state.status.score=data.totalScore;state.status.currentBox=data.nextBox||31;state.status.completedBoxes.push(data.box);state.shareUrl=data.shareUrl; updateStatus();
      $("successName").textContent=data.displayName;$("successText").textContent="Vault "+data.box+" has opened. The hidden mechanism recognised your mind.";$("earnedPoints").textContent="+"+data.points+" POINTS";
      $("vault").classList.add("hm-open");
      setTimeout(()=>show("successOverlay"),650);
@@ -75,6 +80,7 @@
      else if(data.completed){$("nextBtn").textContent="FINISH";}
      else {$("nextBtn").textContent="NEXT VAULT";}
    } catch(e) {
+     submitButton.disabled=false; submitButton.textContent="TEST THE LOCK";
      if(e.data?.blockedUntil){$("cooldownText").textContent=e.message;startCooldown(e.data.blockedUntil);show("cooldownOverlay");}
      else if(e.data?.registrationRequired)show("registerOverlay");
      else $("gameMessage").textContent=e.message;
