@@ -2,7 +2,7 @@
 const crypto = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const HiddenMindSession = require("../models/HiddenMindSession");
-const { createChallenge, publicChallenge } = require("../services/hiddenMindService");
+const { MAX_VAULTS, createChallenge, publicChallenge } = require("../services/hiddenMindService");
 
 const GUEST_LIMIT = 2;
 const RETRY_MS = 30 * 60 * 1000;
@@ -41,7 +41,7 @@ exports.start = async (req, res) => {
     if (req.user) {
       let session = await HiddenMindSession.findOne({ userId: req.user._id });
       if (!session) session = await HiddenMindSession.create({ userId: req.user._id });
-      if (!session.challenge && session.currentBox <= 12) await ensureChallenge(session);
+      if (!session.challenge && session.currentBox <= MAX_VAULTS) await ensureChallenge(session);
       return res.json({ success: true, token: null, status: status(session, false), challenge: session.challenge ? publicChallenge(session.challenge) : null });
     }
     const guestId = crypto.randomBytes(24).toString("hex");
@@ -68,12 +68,12 @@ exports.resume = async (req, res) => {
       if (!session) session = await HiddenMindSession.create({ userId: req.user._id });
     }
     if (!session) return res.status(404).json({ success: false, message: "Hidden Mind progress not found." });
-    if (!session.challenge && session.currentBox <= 12) await ensureChallenge(session);
+    if (!session.challenge && session.currentBox <= MAX_VAULTS) await ensureChallenge(session);
     return res.json({
       success: true,
       token: req.hiddenMindGuest ? undefined : null,
       status: status(session, req.hiddenMindGuest),
-      challenge: session.currentBox <= 12 ? publicChallenge(session.challenge) : null
+      challenge: session.currentBox <= MAX_VAULTS ? publicChallenge(session.challenge) : null
     });
   } catch (error) {
     console.error("HIDDEN MIND RESUME ERROR:", error.message);
@@ -88,7 +88,7 @@ exports.submit = async (req, res) => {
     if (session.blockedUntil && session.blockedUntil > new Date()) {
       return res.status(429).json({ success: false, blockedUntil: session.blockedUntil, message: "Vault locked. Try again when the timer ends." });
     }
-    if (session.currentBox > 12) return res.status(409).json({ success: false, message: "All vaults have been completed." });
+    if (session.currentBox > MAX_VAULTS) return res.status(409).json({ success: false, message: "All vaults have been completed." });
     if (req.hiddenMindGuest && session.currentBox > GUEST_LIMIT) {
       return res.status(403).json({ success: false, registrationRequired: true, message: "Create an account to unlock Vault 3." });
     }
@@ -133,7 +133,7 @@ exports.submit = async (req, res) => {
     session.currentBox = box + 1;
     session.failures = 0;
     session.blockedUntil = null;
-    session.challenge = session.currentBox <= 12 ? createChallenge(session.currentBox) : null;
+    session.challenge = session.currentBox <= MAX_VAULTS ? createChallenge(session.currentBox) : null;
     await session.save();
 
     return res.json({
@@ -144,9 +144,9 @@ exports.submit = async (req, res) => {
       totalScore: session.score,
       displayName: req.user ? req.user.username : "GUEST",
       shareUrl: "/hidden-mind-share.html?share=" + session.lastResult.shareId,
-      nextBox: session.currentBox <= 12 ? session.currentBox : null,
+      nextBox: session.currentBox <= MAX_VAULTS ? session.currentBox : null,
       registrationRequired: req.hiddenMindGuest && session.currentBox >= 3,
-      completed: session.currentBox > 12,
+      completed: session.currentBox > MAX_VAULTS,
       challenge: session.challenge ? publicChallenge(session.challenge) : null
     });
   } catch (error) {
