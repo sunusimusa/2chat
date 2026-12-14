@@ -91,8 +91,9 @@ exports.submit = async (req, res) => {
   try {
     const session = req.hiddenMindSession;
     if (!session) return res.status(404).json({ success: false, message: "Start a Hidden Mind session first." });
-    // Learning mode: failed attempts do not trigger a cooldown. Clear any
-    // old lockout so players can practise the controls without waiting.
+    if (session.blockedUntil && session.blockedUntil > new Date()) {
+      return res.status(429).json({ success: false, blockedUntil: session.blockedUntil, message: "This vault is locked temporarily. Try again when the timer ends." });
+    }
     session.blockedUntil = null;
     if (session.currentBox > MAX_VAULTS) return res.status(409).json({ success: false, message: "All vaults have been completed." });
     if (req.hiddenMindGuest && session.currentBox > GUEST_LIMIT) {
@@ -103,20 +104,28 @@ exports.submit = async (req, res) => {
       return res.status(409).json({ success: false, message: "This vault challenge has expired. Reload the vault." });
     }
     const answer = Number(req.body.answer);
-    const success = Number.isSafeInteger(answer) && answer === challenge.answer && challenge.choices.includes(answer);
+    const success = Number.isSafeInteger(answer) && answer === challenge.answer && (session.currentBox > 6 || challenge.choices.includes(answer));
 
     if (!success) {
-      session.failures = Math.min(3, session.failures + 1);
-      session.blockedUntil = null;
-      // Keep the same challenge and progress so the player can retry safely.
+      session.failures += 1;
+      let resetToBoxOne = false;
+      if (session.failures >= 4) {
+        session.currentBox = 1;
+        session.score = 0;
+        session.completedBoxes = [];
+        session.failures = 0;
+        session.challenge = createChallenge(1);
+        session.blockedUntil = new Date(Date.now() + RETRY_MS);
+        resetToBoxOne = true;
+      }
       await session.save();
       return res.status(400).json({
         success: false,
         failed: true,
         failures: session.failures,
-        resetToBoxOne: false,
-        blockedUntil: null,
-        message: "Not quite. Your vault is still open for practice. Try another answer."
+        resetToBoxOne,
+        blockedUntil: session.blockedUntil,
+        message: resetToBoxOne ? "Four failed attempts. Progress has returned to Vault 1 and this game is paused for 30 minutes." : "Incorrect code. Check your calculation and try again."
       });
     }
 
