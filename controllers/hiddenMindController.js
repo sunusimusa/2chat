@@ -42,7 +42,7 @@ exports.start = async (req, res) => {
       let session = await HiddenMindSession.findOne({ userId: req.user._id });
       if (!session) session = await HiddenMindSession.create({ userId: req.user._id });
       if (!session.challenge && session.currentBox <= 12) await ensureChallenge(session);
-      return res.json({ success: true, token: null, status: status(session, false), challenge: publicChallenge(session.challenge) });
+      return res.json({ success: true, token: null, status: status(session, false), challenge: session.challenge ? publicChallenge(session.challenge) : null });
     }
     const guestId = crypto.randomBytes(24).toString("hex");
     const session = await HiddenMindSession.create({ guestId, guestName: "GUEST" });
@@ -68,7 +68,7 @@ exports.resume = async (req, res) => {
       if (!session) session = await HiddenMindSession.create({ userId: req.user._id });
     }
     if (!session) return res.status(404).json({ success: false, message: "Hidden Mind progress not found." });
-    if (!session.challenge) await ensureChallenge(session);
+    if (!session.challenge && session.currentBox <= 12) await ensureChallenge(session);
     return res.json({
       success: true,
       token: req.hiddenMindGuest ? undefined : null,
