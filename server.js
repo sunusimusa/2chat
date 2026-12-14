@@ -103,10 +103,6 @@ const earnRoutes =
 
 const goalRoutes =
     require("./routes/goalRoutes");
-
-const hiddenMindRoutes =
-    require("./routes/hiddenMindRoutes");
-
 const verifiedBadgeRoutes =
     require("./routes/verifiedBadgeRoutes");
 
@@ -620,12 +616,6 @@ app.use(
     "/api/goals",
     goalRoutes
 );
-
-app.use(
-    "/api/hidden-mind",
-    hiddenMindRoutes
-);
-
 app.use(
     "/api/verified-badge",
     verifiedBadgeRoutes
