@@ -18,6 +18,7 @@ const hiddenMindSessionSchema = new mongoose.Schema({
     expression: String,
     answer: Number,
     choices: [Number],
+    requiresTypedAnswer: { type: Boolean, default: false },
     rotationSequence: [String],
     clues: [{ side: String, direction: String, mark: String }],
     issuedAt: Date
