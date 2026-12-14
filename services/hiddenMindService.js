@@ -1,6 +1,7 @@
 "use strict";
 const crypto = require("node:crypto");
 
+const MAX_VAULTS = 30;
 const DIRECTIONS = ["up", "down", "left", "right"];
 const SIDES = ["front", "right", "back", "left", "top", "bottom"];
 const MARKS = ["◆", "✦", "●", "▲", "✚", "⬟"];
@@ -10,37 +11,46 @@ function randomInt(min, max) {
 }
 
 function makePuzzle(box) {
-  const difficulty = box <= 6 ? box : box - 5;
-  let a, b, answer, expression;
+  let a, b, c, d, answer, expression;
   if (box <= 2) {
-    a = randomInt(2, 9 + difficulty);
-    b = randomInt(1, 8 + difficulty);
-    const subtract = box === 2 && a < b;
-    if (subtract) [a, b] = [b, a];
+    a = randomInt(2, 9 + box);
+    b = randomInt(1, 8 + box);
+    if (box === 2 && a < b) [a, b] = [b, a];
     expression = box === 1 ? a + " + " + b : a + " − " + b;
     answer = box === 1 ? a + b : a - b;
-  } else if (box <= 4) {
-    a = randomInt(10, 30 + difficulty * 5);
-    b = randomInt(2, 9 + difficulty);
-    expression = a + " + " + b;
-    answer = a + b;
   } else if (box <= 6) {
-    a = randomInt(20, 70);
-    b = randomInt(3, 12);
-    expression = a + " − " + b;
-    answer = a - b;
-  } else if (box <= 9) {
+    a = randomInt(10, 35 + box * 3);
+    b = randomInt(2, 12 + box);
+    const subtract = box >= 5;
+    if (subtract && a < b) [a, b] = [b, a];
+    expression = a + (subtract ? " − " : " + ") + b;
+    answer = subtract ? a - b : a + b;
+  } else if (box <= 12) {
     a = randomInt(11, 39);
     b = randomInt(12, 28);
     const op = box % 2 ? "×" : "+";
     expression = a + " " + op + " " + b;
     answer = op === "×" ? a * b : a + b;
-  } else {
-    a = randomInt(12, 45);
+  } else if (box <= 18) {
+    a = randomInt(12, 35);
     b = randomInt(3, 12);
-    const c = randomInt(7, 29);
+    c = randomInt(8, 45);
+    expression = "(" + a + " × " + b + ") + " + c;
+    answer = a * b + c;
+  } else if (box <= 24) {
+    a = randomInt(14, 45);
+    b = randomInt(4, 15);
+    c = randomInt(3, 12);
     expression = "(" + a + " × " + b + ") − " + c;
     answer = a * b - c;
+  } else {
+    // Exact division followed by multiplication and subtraction.
+    b = randomInt(3, 12);
+    c = randomInt(4, 18);
+    a = b * randomInt(8, 24);
+    d = randomInt(5, 25);
+    expression = "(" + a + " ÷ " + b + ") × " + c + " − " + d;
+    answer = (a / b) * c - d;
   }
   return { a, b, expression, answer };
 }
@@ -87,4 +97,4 @@ function publicChallenge(challenge) {
   };
 }
 
-module.exports = { createChallenge, publicChallenge };
+module.exports = { MAX_VAULTS, createChallenge, publicChallenge };
