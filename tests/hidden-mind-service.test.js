@@ -2,6 +2,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { MAX_VAULTS, createChallenge, publicChallenge } = require("../services/hiddenMindService");
+const HiddenMindSession = require("../models/HiddenMindSession");
+
+test("session schema accepts the completed state after Vault 30", () => {
+  const currentBox = HiddenMindSession.schema.path("currentBox");
+  assert.equal(currentBox.options.max, MAX_VAULTS + 1);
+});
 
 test("creates thirty vault challenges with increasing rotation complexity", () => {
   const first = createChallenge(1);
