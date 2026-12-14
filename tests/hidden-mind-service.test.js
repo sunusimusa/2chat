@@ -9,7 +9,10 @@ test("creates twelve vault challenges with increasing rotation complexity", () =
   assert.equal(first.box, 1);
   assert.equal(first.rotationSequence.length, 3);
   assert.equal(last.box, 12);
-  assert.equal(last.rotationSequence.length, 6);
+  assert.equal(last.rotationSequence.length, 12);
+  for (let box = 1; box <= 12; box++) {
+    assert.equal(createChallenge(box).rotationSequence.length, Math.min(box + 2, 12));
+  }
   assert.ok(last.answer > 0);
 });
 
