@@ -21,7 +21,8 @@ const hiddenMindSessionSchema = new mongoose.Schema({
     clues: [{ side: String, direction: String, mark: String }],
     issuedAt: Date
   },
-  shares: [{ shareId: String, box: Number, points: Number, completedAt: Date }],\n  lastResult: {
+  shares: [{ shareId: String, box: Number, points: Number, completedAt: Date }],
+  lastResult: {
     box: Number,
     points: Number,
     completedAt: Date,
