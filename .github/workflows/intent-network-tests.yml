@@ -2,7 +2,7 @@ name: 2Chat Intent Network Tests
 
 on:
   push:
-    branches: [main, "feature/intent-network-foundation"]
+    branches: [main, "feature/intent-network-foundation", "test/intent-network-backend-authorization"]
     paths:
       - "controllers/intentNetworkController.js"
       - "models/IntentCard.js"
@@ -14,6 +14,8 @@ on:
       - "tests/intent-network-controller.security.test.js"
       - "server.js"
       - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/intent-network-tests.yml"
   pull_request:
     branches: [main]
     paths:
@@ -23,8 +25,12 @@ on:
       - "routes/intentNetworkRoutes.js"
       - "utils/intentNetworkMatcher.js"
       - "tests/intent-network-matcher.test.js"
+      - "tests/intent-network-ui.test.js"
+      - "tests/intent-network-controller.security.test.js"
       - "server.js"
       - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/intent-network-tests.yml"
 
 permissions:
   contents: read
@@ -40,7 +46,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install dependencies\n        run: npm ci\n      - name: Check JavaScript syntax
+      - name: Install dependencies
+        run: npm ci
+      - name: Check JavaScript syntax
         run: |
           node --check server.js
           node --check controllers/intentNetworkController.js
@@ -50,5 +58,6 @@ jobs:
           node --check utils/intentNetworkMatcher.js
           node --check tests/intent-network-matcher.test.js
           node --check tests/intent-network-ui.test.js
-      - name: Run matcher tests
+          node --check tests/intent-network-controller.security.test.js
+      - name: Run matcher and controller security tests
         run: npm run test:intent-network
