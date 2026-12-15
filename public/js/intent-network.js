@@ -3,7 +3,7 @@
 const API="/api/intent-network", $=id=>document.getElementById(id);
 const state={cards:[],matchesByCard:{}};
 function authHeaders(json=false){const token=localStorage.getItem("token");if(!token){location.href="/login.html";throw new Error("Please log in.");}return {...(json?{"Content-Type":"application/json"}:{}),Authorization:"Bearer "+token};}
-async function api(path,options={}){const res=await fetch(API+path,{...options,headers:authHeaders(Boolean(options.body))});const data=await res.json().catch(()=>({}));if(res.status===401){location.href="/login.html";}if(!res.ok||data.success===false)throw new Error(data.message||"Request failed.");return data;}
+async function api(path,options={}){const res=await fetch((path.startsWith("/api/")?path:API+path),{...options,headers:authHeaders(Boolean(options.body))});const data=await res.json().catch(()=>({}));if(res.status===401){location.href="/login.html";}if(!res.ok||data.success===false)throw new Error(data.message||"Request failed.");return data;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 let toastTimer;function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2600);}
 function categoryLabel(v){return ({technology:"Technology",business:"Business",education:"Education",career:"Career",creator:"Creator",health:"Health",personal_growth:"Personal growth",other:"Other"})[v]||v;}
