@@ -253,3 +253,32 @@
 .intent-network-link{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border:1px solid rgba(143,119,255,.5);border-radius:12px;color:#d9d0ff;text-decoration:none;font-weight:700;background:rgba(82,62,150,.18)}
 .intent-network-link:hover{background:rgba(82,62,150,.32)}
 @media(max-width:520px){.goal-toolbar-actions{width:100%}.intent-network-link,.goal-toolbar-actions .primary-button{flex:1;text-align:center}}
+
+
+/* High-contrast navigation CTA for Intent Network */
+.intent-network-link{
+  min-height:44px;
+  padding:11px 16px;
+  border:1px solid #315fd0;
+  border-radius:13px;
+  background:#3869e8;
+  color:#fff;
+  font-size:13px;
+  font-weight:850;
+  line-height:1.2;
+  box-shadow:0 7px 15px rgba(56,105,232,.2);
+  cursor:pointer;
+  transition:transform .15s ease,background .15s ease,box-shadow .15s ease;
+}
+.intent-network-link::after{content:" →";font-weight:900}
+.intent-network-link:hover{
+  background:#2858d5;
+  color:#fff;
+  transform:translateY(-1px);
+  box-shadow:0 9px 18px rgba(56,105,232,.25);
+}
+.intent-network-link:active{transform:translateY(0);box-shadow:none}
+.intent-network-link:focus-visible{
+  outline:3px solid rgba(56,105,232,.35);
+  outline-offset:3px;
+}
