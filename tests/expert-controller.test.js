@@ -62,7 +62,7 @@ test("valid both free-and-paid expert profile is saved without allowing client v
   let update;
   await withStub(ExpertProfile, "findOneAndUpdate", async (query, changes) => {
     filter = query; update = changes;
-    return { _id: "profile-1", ...changes.$set, verificationStatus: changes.$setOnInsert.verificationStatus };
+    return { _id: "profile-1", ...changes.$set, verificationStatus: changes.$set.verificationStatus };
   }, async () => {
     const res = response();
     await controller.createOrUpdateProfile({
