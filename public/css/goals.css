@@ -248,3 +248,8 @@
 .goal-saved-item a{color:#315b9d;font-weight:750}
 .goal-saved-item .goal-remove-resource{margin-top:8px}
 @media(max-width:480px){.goal-external-actions{align-items:stretch;flex-direction:column}.goal-external-actions>*{width:100%}}
+
+.goal-toolbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.intent-network-link{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border:1px solid rgba(143,119,255,.5);border-radius:12px;color:#d9d0ff;text-decoration:none;font-weight:700;background:rgba(82,62,150,.18)}
+.intent-network-link:hover{background:rgba(82,62,150,.32)}
+@media(max-width:520px){.goal-toolbar-actions{width:100%}.intent-network-link,.goal-toolbar-actions .primary-button{flex:1;text-align:center}}

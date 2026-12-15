@@ -1,0 +1,54 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { normalize, overlapScore, scoreIntentMatch, rankIntentCandidates } = require("../utils/intentNetworkMatcher");
+
+test("normalizes Hausa and English text", () => {
+  assert.equal(normalize("Ina son koyon Turanci!"), "ina son koyon turanci");
+});
+
+test("scores a relevant offer against a stated need", () => {
+  const result = scoreIntentMatch(
+    { need: "I need help learning JavaScript programming", offer: "", category: "technology", languages: ["Hausa"] },
+    { offer: "I teach JavaScript programming", need: "", category: "technology", languages: ["Hausa"] }
+  );
+  assert.ok(result.score >= 55);
+  assert.ok(result.reasons.length >= 2);
+});
+
+test("returns zero when there is no meaningful overlap", () => {
+  assert.equal(overlapScore("learn programming", "grow tomatoes"), 0);
+});
+
+test("filters self, blocked, paused, private and expired cards", () => {
+  const viewer = { owner: "me", need: "learn coding", category: "technology" };
+  const candidates = [
+    { _id: "1", owner: "me", offer: "coding", category: "technology" },
+    { _id: "2", owner: "blocked", offer: "coding", category: "technology" },
+    { _id: "3", owner: "paused", status: "paused", offer: "coding", category: "technology" },
+    { _id: "4", owner: "private", visibility: "followers", offer: "coding", category: "technology" },
+    { _id: "5", owner: "expired", expiresAt: "2020-01-01", offer: "coding", category: "technology" },
+    { _id: "6", owner: "good", offer: "coding", category: "technology" }
+  ];
+  const ranked = rankIntentCandidates(viewer, candidates, {
+    viewerId: "me", blockedUserIds: ["blocked"], now: "2026-01-01"
+  });
+  assert.deepEqual(ranked.map(item => item.candidate._id), ["6"]);
+});
+
+test("ranks stronger offer-to-need matches first", () => {
+  const viewer = { owner: "me", need: "learn JavaScript programming", category: "technology" };
+  const ranked = rankIntentCandidates(viewer, [
+    { _id: "weak", owner: "u1", offer: "business advice", category: "business" },
+    { _id: "strong", owner: "u2", offer: "JavaScript programming mentor", category: "technology" }
+  ], { viewerId: "me" });
+  assert.equal(ranked[0].candidate._id, "strong");
+});
+
+test("allows follower-only cards only when the caller has pre-authorized them", () => {
+  const viewer = { owner: "me", need: "learn coding", category: "technology" };
+  const followerCard = { _id: "follower-card", owner: "friend", visibility: "followers", offer: "coding mentor", category: "technology" };
+  assert.equal(rankIntentCandidates(viewer, [followerCard], { viewerId: "me" }).length, 0);
+  assert.equal(rankIntentCandidates(viewer, [followerCard], {
+    viewerId: "me", allowedVisibility: ["public", "followers"]
+  }).length, 1);
+});
