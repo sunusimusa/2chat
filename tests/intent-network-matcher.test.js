@@ -43,3 +43,12 @@ test("ranks stronger offer-to-need matches first", () => {
   ], { viewerId: "me" });
   assert.equal(ranked[0].candidate._id, "strong");
 });
+
+test("allows follower-only cards only when the caller has pre-authorized them", () => {
+  const viewer = { owner: "me", need: "learn coding", category: "technology" };
+  const followerCard = { _id: "follower-card", owner: "friend", visibility: "followers", offer: "coding mentor", category: "technology" };
+  assert.equal(rankIntentCandidates(viewer, [followerCard], { viewerId: "me" }).length, 0);
+  assert.equal(rankIntentCandidates(viewer, [followerCard], {
+    viewerId: "me", allowedVisibility: ["public", "followers"]
+  }).length, 1);
+});
