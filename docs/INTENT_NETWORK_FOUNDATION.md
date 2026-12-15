@@ -88,3 +88,32 @@ No automatic DM, no scraping of private goals, and no public disclosure of a use
 - Blocks and privacy settings are enforced server-side.
 - No private Goal data is returned to another user.
 - Existing Goals tests and core app regression tests remain green.
+
+
+## Implemented on the isolated branch
+The first backend foundation slice is now present:
+- `models/IntentCard.js` — opt-in shareable card, private Goals remain separate.
+- `models/ConnectionRequest.js` — recipient-controlled request lifecycle.
+- `utils/intentNetworkMatcher.js` — deterministic, explainable lexical matching with no external API.
+- `controllers/intentNetworkController.js` and `routes/intentNetworkRoutes.js` — authenticated card CRUD, discovery, and connection request endpoints.
+- `server.js` mounts the new router at `/api/intent-network`; existing `/api/goals` routes are untouched.
+- `tests/intent-network-matcher.test.js` and `npm run test:intent-network` cover the pure matching utility.
+
+### Current API surface
+All routes require the existing Bearer-token auth middleware:
+- `GET /api/intent-network/cards`
+- `POST /api/intent-network/cards`
+- `PATCH /api/intent-network/cards/:cardId`
+- `DELETE /api/intent-network/cards/:cardId`
+- `GET /api/intent-network/cards/:cardId/matches`
+- `POST /api/intent-network/cards/:cardId/requests`
+- `GET /api/intent-network/requests`
+- `PATCH /api/intent-network/requests/:requestId/respond`
+- `PATCH /api/intent-network/requests/:requestId/cancel`
+
+### Remaining before a user-facing release
+- Add controller/API tests for owner isolation, visibility, blocks, expiry, duplicate requests, and recipient-only responses.
+- Review request lifecycle and privacy with the real account/block/follow behavior.
+- Build the UI and connect accepted connections to existing Chat only after explicit acceptance.
+- Run the new test command and existing Goals regression suite in CI.
+- Add integration/regression checks before considering merge. This branch is not production-enabled yet.
