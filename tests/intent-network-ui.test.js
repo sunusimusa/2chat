@@ -15,7 +15,7 @@ test("renders outgoing pending requests with a cancel action", () => {
   assert.match(source, /data-action=\"cancel\"/);
   assert.match(source, /data-action="cancel"/);
   assert.match(source, /action==="cancel"/);
-  assert.match(source, /encodeURIComponent\\(id\\).*cancel/);
+  assert.ok(source.includes('api("/requests/"+encodeURIComponent(id)+"/cancel"'));
 });
 
 test("refreshes the request list after sending a connection request", () => {
