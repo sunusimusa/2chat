@@ -63,6 +63,14 @@ on:
       - "tests/currency-presentation.test.js"
       - "docs/2CHAT_GLOBAL_PAYMENT_PRESENTATION.md"
       - ".github/workflows/pages-tests.yml"
+      - "public/js/intent-network.js"
+      - "tests/intent-network-ui.test.js"
+      - "tests/intent-network-matcher.test.js"
+      - "controllers/intentNetworkController.js"
+      - "utils/intentNetworkMatcher.js"
+      - "models/IntentCard.js"
+      - "models/ConnectionRequest.js"
+      - "routes/intentNetworkRoutes.js"
 
 jobs:
   page-tests:
@@ -83,8 +91,18 @@ jobs:
         run: npm run test:admin
       - name: Run currency presentation tests
         run: npm run test:currency
+      - name: Run Intent Network regression tests
+        run: npm run test:intent-network
       - name: Check Page backend syntax
         run: |
+          node --check public/js/intent-network.js
+          node --check tests/intent-network-ui.test.js
+          node --check tests/intent-network-matcher.test.js
+          node --check controllers/intentNetworkController.js
+          node --check utils/intentNetworkMatcher.js
+          node --check models/IntentCard.js
+          node --check models/ConnectionRequest.js
+          node --check routes/intentNetworkRoutes.js
           node --check controllers/pageController.js
           node --check controllers/pageDiscoveryController.js
           node --check tests/page-discovery.test.js
