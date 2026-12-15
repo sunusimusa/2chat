@@ -65,7 +65,7 @@ test("private Intent Cards cannot receive connection requests", async () => {
       _id: "card-1", owner: "owner-a", status: "active",
       visibility: "private", expiresAt: null
     }) }],
-    [User, { findOne: async () => ({ select: async () => { recipientLookupCalled = true; return null; } }) }]
+    [User, { findOne: () => ({ select: async () => { recipientLookupCalled = true; return null; } }) }]
   ], async () => {
     const res = response();
     await controller.sendConnectionRequest({
@@ -85,7 +85,7 @@ test("followers-only cards reject non-followers", async () => {
       _id: "card-1", owner: "owner-a", status: "active",
       visibility: "followers", expiresAt: null
     }) }],
-    [User, { findOne: async () => ({ select: async () => ({
+    [User, { findOne: () => ({ select: async () => ({
       _id: "owner-a", username: "member-a", followers: [], blockedUsers: []
     }) }) }],
     [ConnectionRequest, { create: async () => { createCalled = true; } }]
