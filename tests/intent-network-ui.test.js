@@ -45,3 +45,23 @@ test("uses English as the page and preferred-language default", () => {
   assert.match(html, /<option value="en" selected>English<\/option>/);
   assert.doesNotMatch(html, /Ƙirƙiri|Ka bayyana|Mutanen da za su taimaka/);
 });
+
+
+test("keeps expert profile and expert discovery behind the Intent Network menu", () => {
+  assert.match(html, /id="expertProfileSection" hidden/);
+  assert.match(html, /id="expertDiscoverySection" hidden/);
+  assert.match(html, /data-intent-target="expertProfileSection" data-reveal="true"/);
+  assert.match(html, /data-intent-target="expertDiscoverySection" data-reveal="true"/);
+});
+
+test("provides an accessible Intent Network drawer with Goals and section navigation", () => {
+  assert.match(html, /id="intentMenuOpen"/);
+  assert.match(html, /id="intentMenu" aria-label="Intent Network menu" aria-hidden="true" inert/);
+  assert.match(html, /href="\/goals\.html"/);
+  assert.match(html, /data-intent-target="createIntentSection"/);
+  assert.match(html, /data-intent-target="myIntentCardsSection"/);
+  assert.match(html, /data-intent-target="connectionRequestsSection"/);
+  assert.match(js, /function openIntentMenu\(\)/);
+  assert.match(js, /function closeIntentMenu\(\)/);
+  assert.match(js, /e\.key==="Escape"/);
+});
