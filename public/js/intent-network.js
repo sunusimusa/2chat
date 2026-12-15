@@ -24,7 +24,8 @@ async function loadExpertProfile(){
   $("expertDescription").value=p.description||"";$("expertYears").value=p.experienceYears??0;
   $("expertTeaching").value=(p.teachingLevels||["beginner"])[0];$("expertLanguages").value=(p.languages||["en"])[0];
   $("expertAvailability").value=p.availability||"not_specified";$("expertServiceMode").value=p.serviceMode||"free";
-  $("expertCurrency").value=p.priceCurrency||"NGN";$("expertPrice").value=p.priceAmount??"";\n  const toggle=$("expertToggle");toggle.hidden=false;toggle.dataset.status=p.status;toggle.textContent=p.status==="paused"?"Resume Expert Profile":"Pause Expert Profile";
+  $("expertCurrency").value=p.priceCurrency||"NGN";$("expertPrice").value=p.priceAmount??"";
+  const toggle=$("expertToggle");toggle.hidden=false;toggle.dataset.status=p.status;toggle.textContent=p.status==="paused"?"Resume Expert Profile":"Pause Expert Profile";
 }
 function renderExperts(items){
   if(!items.length)return '<div class="empty">No active expert profiles found yet. Be the first to share your expertise.</div>';
@@ -52,7 +53,14 @@ $("expertForm").addEventListener("submit",async e=>{
   catch(err){$("expertError").textContent=err.message;}
   finally{button.disabled=false;}
 });
-$("expertToggle").addEventListener("click",async()=>{\n  const button=$("expertToggle");button.disabled=true;\n  const nextStatus=button.dataset.status==="paused"?"active":"paused";\n  try{await api("/api/experts/me/status",{method:"PATCH",body:JSON.stringify({status:nextStatus})});button.dataset.status=nextStatus;button.textContent=nextStatus==="paused"?"Resume Expert Profile":"Pause Expert Profile";toast(nextStatus==="paused"?"Your expert profile is paused.":"Your expert profile is active.");await discoverExperts();}\n  catch(error){toast(error.message);}\n  finally{button.disabled=false;}\n});\n$("expertRefresh").addEventListener("click",discoverExperts);
+$("expertToggle").addEventListener("click",async()=>{
+  const button=$("expertToggle");button.disabled=true;
+  const nextStatus=button.dataset.status==="paused"?"active":"paused";
+  try{await api("/api/experts/me/status",{method:"PATCH",body:JSON.stringify({status:nextStatus})});button.dataset.status=nextStatus;button.textContent=nextStatus==="paused"?"Resume Expert Profile":"Pause Expert Profile";toast(nextStatus==="paused"?"Your expert profile is paused.":"Your expert profile is active.");await discoverExperts();}
+  catch(error){toast(error.message);}
+  finally{button.disabled=false;}
+});
+$("expertRefresh").addEventListener("click",discoverExperts);
 $("expertFilterCategory").addEventListener("change",discoverExperts);
 $("expertFilterMode").addEventListener("change",discoverExperts);
 
