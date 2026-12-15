@@ -156,7 +156,7 @@ exports.discoverIntentMatches = async (req, res) => {
       ...blockedByOthers.map(user => String(user._id))
     ]);
     const visibleOwnerIds = ownerIds.filter(id => !blockedIds.has(id));
-    const owners = visibleOwnerIds.length ? await User.find({ _id: { $in: visibleOwnerIds } })
+    const owners = visibleOwnerIds.length ? await User.find({ _id: { $in: visibleOwnerIds }, isSuspended: { $ne: true }, deletionScheduledFor: null })
       .select("username avatar bio followers following").lean() : [];
     const ownerMap = new Map(owners.map(user => [String(user._id), user]));
     const eligible = candidates.filter(card => {
@@ -194,7 +194,7 @@ exports.sendConnectionRequest = async (req, res) => {
     const card = await IntentCard.findOne({ _id: req.params.cardId, status: "active" });
     if (!card || String(card.owner) === String(req.user._id)) return fail(res, 404, "This Intent Card is unavailable.");
     if (card.expiresAt && card.expiresAt <= new Date()) return fail(res, 404, "This Intent Card has expired.");
-    const recipient = await User.findById(card.owner).select("_id username followers blockedUsers");
+    const recipient = await User.findOne({ _id: card.owner, isSuspended: { $ne: true }, deletionScheduledFor: null }).select("_id username followers blockedUsers");
     if (!recipient || (recipient.blockedUsers || []).some(id => String(id) === String(req.user._id)) ||
         (req.user.blockedUsers || []).some(id => String(id) === String(recipient._id))) {
       return fail(res, 404, "This Intent Card is unavailable.");
@@ -231,13 +231,12 @@ exports.respondConnectionRequest = async (req, res) => {
   try {
     if (!validId(req.params.requestId)) return fail(res, 400, "Invalid request ID.");
     if (!["accepted", "declined"].includes(req.body?.status)) return fail(res, 400, "Choose accepted or declined.");
-    const request = await ConnectionRequest.findOne({
-      _id: req.params.requestId, recipient: req.user._id, status: "pending"
-    });
+    const request = await ConnectionRequest.findOneAndUpdate(
+      { _id: req.params.requestId, recipient: req.user._id, status: "pending" },
+      { $set: { status: req.body.status, respondedAt: new Date() } },
+      { new: true }
+    );
     if (!request) return fail(res, 404, "Pending connection request not found.");
-    request.status = req.body.status;
-    request.respondedAt = new Date();
-    await request.save();
     return res.json({ success: true, request });
   } catch (error) {
     console.error("CONNECTION REQUEST RESPONSE ERROR:", error.message);
