@@ -153,3 +153,25 @@ footer{color:#8c97a9}
 .expert-item p{overflow-wrap:anywhere}
 .expert-filters{margin-bottom:12px}
 @media(max-width:600px){.expert-foundation{padding:17px}.expert-item{padding:14px}}
+
+
+/* Intent Network navigation drawer */
+.menu-trigger{display:inline-flex;align-items:center;gap:8px;border:1px solid #e3e9f3;background:#fff;color:#315fca;border-radius:13px;padding:10px 14px;font:700 14px system-ui;cursor:pointer;box-shadow:0 4px 12px rgba(25,45,80,.07)}
+.menu-trigger:focus-visible,.menu-close:focus-visible,.intent-menu-nav button:focus-visible,.intent-menu-nav a:focus-visible{outline:3px solid rgba(56,105,232,.35);outline-offset:3px}
+.intent-menu-backdrop{position:fixed;inset:0;background:rgba(13,24,45,.38);z-index:1000;opacity:1}
+.intent-menu-backdrop[hidden]{display:none}
+.intent-menu{position:fixed;z-index:1001;inset:0 auto 0 0;width:min(340px,86vw);padding:24px 18px;background:#fff;color:#19243a;box-shadow:18px 0 48px rgba(20,35,65,.18);transform:translateX(-105%);transition:transform .22s ease;display:flex;flex-direction:column;overflow-y:auto}
+.intent-menu.open{transform:translateX(0)}
+.intent-menu-head{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 22px;border-bottom:1px solid #edf0f5}
+.intent-menu-head h2{font-size:22px;margin:4px 0 0}
+.menu-close{width:40px;height:40px;border:0;border-radius:50%;background:#f1f4f9;color:#43516a;font-size:27px;cursor:pointer}
+.intent-menu-nav{display:grid;gap:7px;padding-top:18px}
+.intent-menu-nav button,.intent-menu-nav a{width:100%;display:flex;align-items:center;gap:13px;text-align:left;text-decoration:none;border:0;border-radius:12px;padding:13px 12px;background:transparent;color:#25334d;font:650 14px system-ui;cursor:pointer}
+.intent-menu-nav button:hover,.intent-menu-nav a:hover{background:#eef3ff;color:#315fca}
+.intent-menu-nav span{width:24px;text-align:center;color:#4775d8;font-size:20px}
+.intent-menu-nav small{margin-left:auto;color:#8b96a8}
+.intent-menu-note{margin-top:auto;padding:18px 8px 0;color:#8994a7;font-size:12px}
+body.intent-menu-open{overflow:hidden}
+[hidden]{display:none!important}
+@media(max-width:600px){.menu-trigger{padding:9px 11px}.menu-trigger span{display:inline}.intent-menu{padding-top:max(20px,env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){.intent-menu{transition:none}}
