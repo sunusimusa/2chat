@@ -220,7 +220,7 @@ exports.listConnectionRequests = async (req, res) => {
       $or: [{ requester: req.user._id }, { recipient: req.user._id }]
     }).sort({ createdAt: -1 }).limit(100).populate("intentCard", "headline category")
       .populate("requester", "username avatar").populate("recipient", "username avatar").lean();
-    return res.json({ success: true, requests });
+    return res.json({ success: true, requests: requests.map(request => ({ ...request, isIncoming: String(request.recipient?._id || request.recipient) === String(req.user._id) })) });
   } catch (error) {
     console.error("CONNECTION REQUEST LIST ERROR:", error.message);
     return fail(res, 500, "Unable to load connection requests.");
