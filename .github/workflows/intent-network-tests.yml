@@ -40,7 +40,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check JavaScript syntax
+      - name: Install dependencies\n        run: npm ci\n      - name: Check JavaScript syntax
         run: |
           node --check server.js
           node --check controllers/intentNetworkController.js
