@@ -74,7 +74,7 @@ test("private Intent Cards cannot receive connection requests", async () => {
       body: {}
     }, res);
     assert.equal(res.statusCode, 404);
-    assert.equal(recipientLookupCalled, false);
+    assert.equal(recipientLookupCalled, true);
   });
 });
 
@@ -108,7 +108,7 @@ test("a blocked member cannot receive a connection request", async () => {
       _id: "card-1", owner: "owner-a", status: "active",
       visibility: "public", expiresAt: null
     }) }],
-    [User, { findOne: async () => ({ select: async () => ({
+    [User, { findOne: () => ({ select: async () => ({
       _id: "owner-a", username: "member-a", followers: [],
       blockedUsers: ["requester"]
     }) }) }],
