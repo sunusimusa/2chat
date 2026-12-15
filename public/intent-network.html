@@ -7,9 +7,9 @@
 </head>
 <body>
 <main class="intent-shell">
-<header class="top"><a href="/home.html" class="back" aria-label="Back to 2Chat">←</a><div><span class="eyebrow">2CHAT · CONNECT WITH PURPOSE</span><h1>Intent Network</h1></div><a href="/goals.html" class="goals-link">My Goals</a></header>
-<section class="intro"><span class="eyebrow">INTENT → DISCOVER → CONNECT → ACHIEVE</span><h2>Don't just search. <em>Connect with people who can help you move forward.</em></h2><p>Share what you need and what you can offer. You stay in control of what you choose to share.</p></section>
-<section class="card expert-foundation">
+<header class="top"><a href="/home.html" class="back" aria-label="Back to 2Chat">←</a><div><span class="eyebrow">2CHAT · CONNECT WITH PURPOSE</span><h1>Intent Network</h1></div><button class="menu-trigger" id="intentMenuOpen" type="button" aria-label="Open Intent Network menu" aria-expanded="false" aria-controls="intentMenu">☰ <span>Menu</span></button></header>
+<section class="intro" id="intentOverview"><span class="eyebrow">INTENT → DISCOVER → CONNECT → ACHIEVE</span><h2>Don't just search. <em>Connect with people who can help you move forward.</em></h2><p>Share what you need and what you can offer. You stay in control of what you choose to share.</p></section>
+<section class="card expert-foundation" id="expertProfileSection" hidden>
 <div class="section-title"><div><span class="eyebrow">SHARE YOUR KNOWLEDGE</span><h2>Expert & Mentor Network</h2></div><span class="private-tag">Profile is public when active</span></div>
 <p class="section-subtitle">Create an expert profile or discover people who can help. Verification and paid bookings will be added in later phases.</p>
 <form id="expertForm">
@@ -24,9 +24,9 @@
 <label for="expertPrice">Price (required for paid-only profiles; optional for both)</label><input id="expertPrice" type="number" min="0" max="100000000" step="0.01" placeholder="e.g. 5000">
 <button class="primary" id="expertSave" type="submit">Save Expert Profile →</button><button class="text-button expert-toggle" id="expertToggle" type="button" hidden>Pause Expert Profile</button><p class="error" id="expertError" role="alert"></p><p class="privacy">Profiles start as unverified. Do not claim a verified badge until 2Chat completes its review.</p>
 </form></section>
-<section class="section"><div class="section-title"><div><span class="eyebrow">FIND KNOWLEDGE & EXPERIENCE</span><h2>Discover Experts</h2></div><button class="text-button" id="expertRefresh" type="button">Refresh ↻</button></div>
+<section class="section" id="expertDiscoverySection" hidden><div class="section-title"><div><span class="eyebrow">FIND KNOWLEDGE & EXPERIENCE</span><h2>Discover Experts</h2></div><button class="text-button" id="expertRefresh" type="button">Refresh ↻</button></div>
 <div class="form-grid expert-filters"><div><label for="expertFilterCategory">Category</label><select id="expertFilterCategory"><option value="">All categories</option><option value="technology">Technology</option><option value="business">Business</option><option value="education">Education</option><option value="career">Career</option><option value="creator">Creator</option><option value="health">Health</option><option value="personal_growth">Personal growth</option><option value="other">Other</option></select></div><div><label for="expertFilterMode">Service</label><select id="expertFilterMode"><option value="">Free or paid</option><option value="free">Free</option><option value="paid">Paid</option></select></div></div>
-<div id="expertResults" class="stack"><div class="empty">Loading experts…</div></div></section><section class="create card"><div class="section-title"><div><span class="eyebrow">START WITH YOUR INTENT</span><h2>Create an Intent Card</h2></div><span class="private-tag">You're in control</span></div>
+<div id="expertResults" class="stack"><div class="empty">Loading experts…</div></div></section><section class="create card" id="createIntentSection"><div class="section-title"><div><span class="eyebrow">START WITH YOUR INTENT</span><h2>Create an Intent Card</h2></div><span class="private-tag">You're in control</span></div>
 <form id="intentForm">
 <label for="headline">Intent title</label><input id="headline" name="headline" maxlength="100" minlength="3" placeholder="e.g. Looking for a partner to learn programming" required>
 <label for="need">What are you looking for?</label><textarea id="need" name="need" maxlength="500" minlength="5" rows="3" placeholder="Describe the support, knowledge, or collaboration you are looking for..." required></textarea>
@@ -35,8 +35,23 @@
 <div><label for="mode">Collaboration type</label><select id="mode" name="collaborationMode"><option value="learn_together">Learn together</option><option value="mentor">Mentorship</option><option value="project_partner">Project partner</option><option value="give_help">Mutual support</option><option value="service">Service</option></select></div></div>
 <div class="form-grid"><div><label for="languages">Preferred language</label><select id="languages" name="languages"><option value="en" selected>English</option><option value="ha">Hausa</option><option value="ar">Arabic</option><option value="fr">French</option><option value="other">Other</option></select></div><div><label for="visibility">Who can see this?</label><select id="visibility" name="visibility"><option value="private" selected>Only me (Private)</option><option value="public">Everyone (Public)</option><option value="followers">Followers only</option></select></div></div>
 <button class="primary" id="createButton" type="submit">Create Intent Card <span>→</span></button><p class="privacy">◈ This does not publish your Goals. You are creating a separate card and choose who can see it.</p><p class="error" id="formError" role="alert"></p></form></section>
-<section class="section"><div class="section-title"><div><span class="eyebrow">YOUR ACTIVE INTENTS</span><h2>Your Intent Cards</h2></div><button class="text-button" id="refreshButton" type="button">Refresh ↻</button></div><div id="myCards" class="stack"><div class="empty">Loading your cards…</div></div></section>
-<section class="section"><div class="section-title"><div><span class="eyebrow">PEOPLE WHO MAY HELP</span><h2>Connection requests</h2></div><button class="text-button" id="requestsRefresh" type="button">Refresh ↻</button></div><div id="requests" class="stack"><div class="empty">Loading requests…</div></div></section>
+<section class="section" id="myIntentCardsSection"><div class="section-title"><div><span class="eyebrow">YOUR ACTIVE INTENTS</span><h2>Your Intent Cards</h2></div><button class="text-button" id="refreshButton" type="button">Refresh ↻</button></div><div id="myCards" class="stack"><div class="empty">Loading your cards…</div></div></section>
+<section class="section" id="connectionRequestsSection"><div class="section-title"><div><span class="eyebrow">PEOPLE WHO MAY HELP</span><h2>Connection requests</h2></div><button class="text-button" id="requestsRefresh" type="button">Refresh ↻</button></div><div id="requests" class="stack"><div class="empty">Loading requests…</div></div></section>
 <footer>2Chat Intent Network · Matching suggestions do not guarantee a person's skills, reliability, or trustworthiness.</footer>
-</main><div id="toast" role="status" aria-live="polite"></div>
+</main>
+<div class="intent-menu-backdrop" id="intentMenuBackdrop" hidden></div>
+<aside class="intent-menu" id="intentMenu" aria-label="Intent Network menu" aria-hidden="true" inert>
+  <div class="intent-menu-head"><div><span class="eyebrow">2CHAT</span><h2>Intent Network</h2></div><button id="intentMenuClose" class="menu-close" type="button" aria-label="Close menu">×</button></div>
+  <nav class="intent-menu-nav" aria-label="Intent Network sections">
+    <button type="button" data-intent-target="intentOverview"><span>⌂</span> Overview</button>
+    <a href="/goals.html"><span>◎</span> My Goals <small>↗</small></a>
+    <button type="button" data-intent-target="createIntentSection"><span>✚</span> Create an Intent</button>
+    <button type="button" data-intent-target="myIntentCardsSection"><span>▤</span> My Intent Cards</button>
+    <button type="button" data-intent-target="connectionRequestsSection"><span>♧</span> Connection Requests</button>
+    <button type="button" data-intent-target="expertProfileSection" data-reveal="true"><span>♙</span> My Expert Profile</button>
+    <button type="button" data-intent-target="expertDiscoverySection" data-reveal="true"><span>✧</span> Discover Experts</button>
+  </nav>
+  <p class="intent-menu-note">Your Intent Network tools, together in one place.</p>
+</aside>
+<div id="toast" role="status" aria-live="polite"></div>
 </body></html>
