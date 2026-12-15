@@ -29,7 +29,7 @@ exports.createIntentCard = async (req, res) => {
     if (headline.length < 3 || need.length < 5) return fail(res, 400, "Add a clear headline and explain what help you need.");
     if (!CATEGORIES.has(body.category)) return fail(res, 400, "Choose a valid category.");
     if (!MODES.has(body.collaborationMode)) return fail(res, 400, "Choose a valid collaboration mode.");
-    if (body.visibility !== undefined && !["public", "followers"].includes(body.visibility)) return fail(res, 400, "Choose a valid visibility setting.");
+    if (body.visibility !== undefined && !["private", "public", "followers"].includes(body.visibility)) return fail(res, 400, "Choose a valid visibility setting.");
     const languages = Array.isArray(body.languages) ? [...new Set(body.languages.map(x => String(x).toLowerCase()))] : [];
     if (languages.length > 8 || languages.some(x => !LANGUAGES.has(x))) return fail(res, 400, "Choose up to 8 supported languages.");
     let expiresAt = null;
@@ -42,7 +42,7 @@ exports.createIntentCard = async (req, res) => {
       collaborationMode: body.collaborationMode, languages,
       region: cleanText(body.region, 80),
       availability: ["flexible", "weekdays", "weekends", "evenings", "not_specified"].includes(body.availability) ? body.availability : "not_specified",
-      visibility: body.visibility || "public", expiresAt
+      visibility: body.visibility || "private", expiresAt
     });
     return res.status(201).json({ success: true, card });
   } catch (error) {
@@ -87,7 +87,7 @@ exports.updateMyIntentCard = async (req, res) => {
       card.collaborationMode = body.collaborationMode;
     }
     if (Object.hasOwn(body, "visibility")) {
-      if (!["public", "followers"].includes(body.visibility)) return fail(res, 400, "Choose a valid visibility.");
+      if (!["private", "public", "followers"].includes(body.visibility)) return fail(res, 400, "Choose a valid visibility.");
       card.visibility = body.visibility;
     }
     if (Object.hasOwn(body, "status")) {
@@ -199,6 +199,7 @@ exports.sendConnectionRequest = async (req, res) => {
         (req.user.blockedUsers || []).some(id => String(id) === String(recipient._id))) {
       return fail(res, 404, "This Intent Card is unavailable.");
     }
+    if (card.visibility === "private") return fail(res, 404, "This Intent Card is unavailable.");
     if (card.visibility === "followers" && !(recipient.followers || []).includes(req.user.username)) {
       return fail(res, 404, "This Intent Card is unavailable.");
     }
