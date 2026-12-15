@@ -166,7 +166,7 @@ exports.discoverIntentMatches = async (req, res) => {
       return true;
     });
     const ranked = rankIntentCandidates(ownCard, eligible, {
-      viewerId: String(req.user._id), blockedUserIds: [...blockedIds]
+      viewerId: String(req.user._id), blockedUserIds: [...blockedIds], allowedVisibility: ["public", "followers"]
     }).slice(0, 30);
     const matches = ranked.map(item => {
       const owner = ownerMap.get(String(item.candidate.owner));
