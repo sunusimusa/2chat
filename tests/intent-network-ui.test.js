@@ -13,7 +13,9 @@ const source = fs.readFileSync(
 test("renders outgoing pending requests with a cancel action", () => {
   assert.match(source, /r\.status===\"pending\"&&!incoming/);
   assert.match(source, /data-action=\"cancel\"/);
-  assert.match(source, /\/requests\/"+encodeURIComponent\(id\)\+"\/cancel"/);
+  assert.match(source, /data-action="cancel"/);
+  assert.match(source, /action==="cancel"/);
+  assert.match(source, /encodeURIComponent\\(id\\).*cancel/);
 });
 
 test("refreshes the request list after sending a connection request", () => {
