@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const ExpertProfile = require("../models/ExpertProfile");
+const User = require("../models/User");
 const controller = require("../controllers/expertController");
 
 function response() {
