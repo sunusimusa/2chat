@@ -1,0 +1,157 @@
+"use strict";
+
+const mongoose = require("mongoose");
+const ExpertProfile = require("../models/ExpertProfile");
+const User = require("../models/User");
+
+const CATEGORIES = new Set(["technology", "business", "education", "career", "creator", "health", "personal_growth", "other"]);
+const LANGUAGES = new Set(["ha", "en", "ar", "fr", "es", "pt", "other"]);
+const LEVELS = new Set(["beginner", "intermediate", "advanced"]);
+const EXPERIENCE = new Set(["beginner", "intermediate", "advanced", "professional"]);
+const MODES = new Set(["free", "paid", "both"]);
+const AVAILABILITY = new Set(["flexible", "weekdays", "weekends", "evenings", "not_specified"]);
+
+function fail(res, status, message) {
+  return res.status(status).json({ success: false, message });
+}
+function text(value, max) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+function list(value, max, allowed) {
+  if (!Array.isArray(value) || value.length > max) return null;
+  const values = [...new Set(value.map(item => String(item).trim().toLowerCase()).filter(Boolean))];
+  if (values.some(item => item.length > 60 || (allowed && !allowed.has(item)))) return null;
+  return values;
+}
+function profilePayload(body) {
+  const title = text(body.title, 100);
+  const description = text(body.description, 1200);
+  const skills = list(body.skills, 20);
+  const languages = body.languages === undefined ? [] : list(body.languages, 8, LANGUAGES);
+  const teachingLevels = body.teachingLevels === undefined ? ["beginner"] : list(body.teachingLevels, 3, LEVELS);
+  if (title.length < 3 || description.length < 20 || !CATEGORIES.has(body.category) ||
+      !skills || skills.length < 1 || skills.some(skill => skill.length < 2) ||
+      !languages || !teachingLevels || teachingLevels.length < 1 ||
+      !EXPERIENCE.has(body.experienceLevel) || !MODES.has(body.serviceMode)) return null;
+
+  const years = body.experienceYears === undefined ? 0 : Number(body.experienceYears);
+  if (!Number.isFinite(years) || years < 0 || years > 60) return null;
+  const availability = body.availability === undefined ? "not_specified" : body.availability;
+  if (!AVAILABILITY.has(availability)) return null;
+
+  const currency = body.priceCurrency === undefined ? "NGN" : body.priceCurrency;
+  if (!["NGN", "USD", "GBP", "EUR"].includes(currency)) return null;
+  let priceAmount = null;
+  if (body.priceAmount !== undefined && body.priceAmount !== null && body.priceAmount !== "") {
+    priceAmount = Number(body.priceAmount);
+    if (!Number.isFinite(priceAmount) || priceAmount <= 0 || priceAmount > 100000000) return null;
+  }
+  if (body.serviceMode === "paid" && priceAmount === null) return null;
+  return { title, description, category: body.category, skills, languages, teachingLevels,
+    experienceLevel: body.experienceLevel, experienceYears: years, serviceMode: body.serviceMode,
+    priceAmount, priceCurrency: currency, availability };
+}
+
+function publicProfile(profile, user) {
+  return {
+    id: String(profile._id), title: profile.title, category: profile.category,
+    skills: profile.skills, description: profile.description,
+    experienceLevel: profile.experienceLevel, experienceYears: profile.experienceYears,
+    languages: profile.languages, teachingLevels: profile.teachingLevels,
+    serviceMode: profile.serviceMode, priceAmount: profile.priceAmount,
+    priceCurrency: profile.priceCurrency, availability: profile.availability,
+    verificationStatus: profile.verificationStatus, updatedAt: profile.updatedAt,
+    member: { username: user.username, avatar: user.avatar || "", bio: user.bio || "" }
+  };
+}
+
+exports.getMyProfile = async (req, res) => {
+  try {
+    const profile = await ExpertProfile.findOne({ user: req.user._id }).lean();
+    return res.json({ success: true, profile });
+  } catch (error) {
+    console.error("EXPERT PROFILE READ ERROR:", error.message);
+    return fail(res, 500, "Unable to load your expert profile.");
+  }
+};
+
+exports.createOrUpdateProfile = async (req, res) => {
+  try {
+    const payload = profilePayload(req.body || {});
+    if (!payload) return fail(res, 400, "Check your title, description, category, skills, experience, service mode, price and other selections.");
+    const profile = await ExpertProfile.findOneAndUpdate(
+      { user: req.user._id },
+      { $set: payload, $setOnInsert: { user: req.user._id, verificationStatus: "unverified" } },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
+    return res.status(200).json({ success: true, profile, message: "Expert profile saved. Verification has not been granted." });
+  } catch (error) {
+    console.error("EXPERT PROFILE SAVE ERROR:", error.message);
+    return fail(res, 500, "Unable to save your expert profile.");
+  }
+};
+
+exports.updateStatus = async (req, res) => {
+  try {
+    if (!["active", "paused"].includes(req.body?.status)) return fail(res, 400, "Choose active or paused.");
+    const profile = await ExpertProfile.findOneAndUpdate(
+      { user: req.user._id }, { $set: { status: req.body.status } }, { new: true, runValidators: true }
+    );
+    if (!profile) return fail(res, 404, "Expert profile not found.");
+    return res.json({ success: true, profile });
+  } catch (error) {
+    console.error("EXPERT PROFILE STATUS ERROR:", error.message);
+    return fail(res, 500, "Unable to update your expert profile.");
+  }
+};
+
+exports.discoverExperts = async (req, res) => {
+  try {
+    const filter = { status: "active" };
+    if (req.query.category) {
+      if (!CATEGORIES.has(req.query.category)) return fail(res, 400, "Choose a valid category.");
+      filter.category = req.query.category;
+    }
+    if (req.query.serviceMode) {
+      if (!MODES.has(req.query.serviceMode)) return fail(res, 400, "Choose a valid service mode.");
+      filter.serviceMode = { $in: req.query.serviceMode === "both" ? ["both"] : [req.query.serviceMode, "both"] };
+    }
+    if (req.query.language) {
+      if (!LANGUAGES.has(req.query.language)) return fail(res, 400, "Choose a supported language.");
+      filter.languages = req.query.language;
+    }
+    if (req.query.skill) {
+      const skill = text(req.query.skill, 60);
+      if (skill.length < 2) return fail(res, 400, "Enter at least 2 characters for a skill search.");
+      filter.skills = { $regex: skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    }
+    const profiles = await ExpertProfile.find(filter).sort({ updatedAt: -1 }).limit(50).lean();
+    const userIds = profiles.map(profile => profile.user);
+    const users = userIds.length ? await User.find({
+      _id: { $in: userIds }, isSuspended: { $ne: true }, deletionScheduledFor: null
+    }).select("username avatar bio").lean() : [];
+    const userMap = new Map(users.map(user => [String(user._id), user]));
+    const results = profiles.filter(profile => userMap.has(String(profile.user)))
+      .map(profile => publicProfile(profile, userMap.get(String(profile.user))));
+    return res.json({ success: true, experts: results });
+  } catch (error) {
+    console.error("EXPERT DISCOVERY ERROR:", error.message);
+    return fail(res, 500, "Unable to discover experts.");
+  }
+};
+
+exports.getExpertProfile = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.expertId)) return fail(res, 400, "Invalid expert profile ID.");
+    const profile = await ExpertProfile.findOne({ _id: req.params.expertId, status: "active" }).lean();
+    if (!profile) return fail(res, 404, "Expert profile not found.");
+    const user = await User.findOne({
+      _id: profile.user, isSuspended: { $ne: true }, deletionScheduledFor: null
+    }).select("username avatar bio").lean();
+    if (!user) return fail(res, 404, "Expert profile not found.");
+    return res.json({ success: true, expert: publicProfile(profile, user) });
+  } catch (error) {
+    console.error("EXPERT PROFILE DETAIL ERROR:", error.message);
+    return fail(res, 500, "Unable to load this expert profile.");
+  }
+};
