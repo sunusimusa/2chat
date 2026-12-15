@@ -34,7 +34,13 @@ test("uses bearer authentication for Intent Network API calls", () => {
   assert.match(source, /Authorization:"Bearer \"\+token/);
 });
 
-test("provides an owner control to pause and resume an expert profile", () => {\n  assert.match(html, /id="expertToggle"[^>]*hidden/);\n  assert.match(source, /api\("\/api\/experts\/me\/status",\{method:"PATCH"/);\n  assert.match(source, /nextStatus==="paused"\?"Resume Expert Profile":"Pause Expert Profile"/);\n});\n\ntest("uses English as the page and preferred-language default", () => {
+test("provides an owner control to pause and resume an expert profile", () => {
+  assert.match(html, /id="expertToggle"[^>]*hidden/);
+  assert.match(source, /api\("\/api\/experts\/me\/status",\{method:"PATCH"/);
+  assert.match(source, /nextStatus==="paused"\?"Resume Expert Profile":"Pause Expert Profile"/);
+});
+
+test("uses English as the page and preferred-language default", () => {
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<option value="en" selected>English<\/option>/);
   assert.doesNotMatch(html, /Ƙirƙiri|Ka bayyana|Mutanen da za su taimaka/);
