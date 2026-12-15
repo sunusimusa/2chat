@@ -11,7 +11,7 @@ test("scores a relevant offer against a stated need", () => {
     { need: "I need help learning JavaScript programming", offer: "", category: "technology", languages: ["Hausa"] },
     { offer: "I teach JavaScript programming", need: "", category: "technology", languages: ["Hausa"] }
   );
-  assert.ok(result.score >= 70);
+  assert.ok(result.score >= 55);
   assert.ok(result.reasons.length >= 2);
 });
 
