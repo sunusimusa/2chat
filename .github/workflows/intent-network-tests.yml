@@ -11,6 +11,7 @@ on:
       - "utils/intentNetworkMatcher.js"
       - "tests/intent-network-matcher.test.js"
       - "tests/intent-network-ui.test.js"
+      - "tests/intent-network-controller.security.test.js"
       - "server.js"
       - "package.json"
   pull_request:
