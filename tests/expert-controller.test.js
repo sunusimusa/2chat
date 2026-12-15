@@ -96,3 +96,85 @@ test("expert status endpoint accepts only active or paused", async () => {
     assert.equal(writeCalled, false);
   });
 });
+
+
+test("pause and resume only updates the authenticated member's own profile", async () => {
+  const calls = [];
+  await withStub(ExpertProfile, "findOneAndUpdate", async (filter, update) => {
+    calls.push({ filter, update });
+    return { _id: "profile-1", user: filter.user, status: update.$set.status };
+  }, async () => {
+    const paused = response();
+    await controller.updateStatus({ user: { _id: "member-1" }, body: { status: "paused" } }, paused);
+    assert.equal(paused.statusCode, 200);
+    assert.equal(paused.body.profile.status, "paused");
+    const resumed = response();
+    await controller.updateStatus({ user: { _id: "member-2" }, body: { status: "active" } }, resumed);
+    assert.equal(resumed.statusCode, 200);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls.map(call => String(call.filter.user)), ["member-1", "member-2"]);
+    assert.deepEqual(calls.map(call => call.update.$set.status), ["paused", "active"]);
+  });
+});
+
+test("pause endpoint returns not found when the authenticated member owns no profile", async () => {
+  await withStub(ExpertProfile, "findOneAndUpdate", async () => null, async () => {
+    const res = response();
+    await controller.updateStatus({ user: { _id: "member-1" }, body: { status: "paused" } }, res);
+    assert.equal(res.statusCode, 404);
+  });
+});
+
+test("public expert profile response contains only approved public member fields", async () => {
+  const profileId = "507f1f77bcf86cd799439011";
+  const profile = {
+    _id: profileId, user: "507f191e810c19729de860ea", status: "active",
+    title: "Web Development Mentor", category: "technology",
+    skills: ["JavaScript"], description: "I teach practical web development to beginners.",
+    experienceLevel: "professional", experienceYears: 5, languages: ["en"],
+    teachingLevels: ["beginner"], serviceMode: "free", priceAmount: null,
+    priceCurrency: "NGN", availability: "flexible", verificationStatus: "unverified",
+    updatedAt: new Date("2026-01-01T00:00:00Z"), privateAdminNote: "must never leak"
+  };
+  const user = {
+    _id: profile.user, username: "mentor", avatar: "/avatar.png", bio: "Web developer",
+    email: "private@example.com", role: "admin", isSuspended: false
+  };
+  await withStub(ExpertProfile, "findOne", () => ({ lean: async () => profile }), async () => {
+    await withStub(User, "findOne", () => ({
+      select() { return this; }, lean: async () => user
+    }), async () => {
+      const res = response();
+      await controller.getExpertProfile({ params: { expertId: profileId } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.expert.member.username, "mentor");
+      assert.deepEqual(Object.keys(res.body.expert.member).sort(), ["avatar", "bio", "username"]);
+      assert.equal(Object.hasOwn(res.body.expert, "privateAdminNote"), false);
+      assert.equal(Object.hasOwn(res.body.expert, "user"), false);
+    });
+  });
+});
+
+test("public expert profile is hidden when the member is suspended", async () => {
+  const profileId = "507f1f77bcf86cd799439011";
+  const profile = { _id: profileId, user: "507f191e810c19729de860ea", status: "active" };
+  await withStub(ExpertProfile, "findOne", () => ({ lean: async () => profile }), async () => {
+    await withStub(User, "findOne", () => ({
+      select() { return this; }, lean: async () => null
+    }), async () => {
+      const res = response();
+      await controller.getExpertProfile({ params: { expertId: profileId } }, res);
+      assert.equal(res.statusCode, 404);
+    });
+  });
+});
+
+test("invalid expert profile identifiers are rejected before database reads", async () => {
+  let readCalled = false;
+  await withStub(ExpertProfile, "findOne", () => { readCalled = true; }, async () => {
+    const res = response();
+    await controller.getExpertProfile({ params: { expertId: "not-an-object-id" } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(readCalled, false);
+  });
+});
