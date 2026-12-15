@@ -3,7 +3,7 @@
 const API="/api/intent-network", $=id=>document.getElementById(id);
 const state={cards:[],matchesByCard:{}};
 function authHeaders(json=false){const token=localStorage.getItem("token");if(!token){location.href="/login.html";throw new Error("Please log in.");}return {...(json?{"Content-Type":"application/json"}:{}),Authorization:"Bearer "+token};}
-async function api(path,options={}){const res=await fetch(API+path,{...options,headers:authHeaders(Boolean(options.body))});const data=await res.json().catch(()=>({}));if(res.status===401){location.href="/login.html";}if(!res.ok||data.success===false)throw new Error(data.message||"Request failed.");return data;}
+async function api(path,options={}){const res=await fetch((path.startsWith("/api/")?path:API+path),{...options,headers:authHeaders(Boolean(options.body))});const data=await res.json().catch(()=>({}));if(res.status===401){location.href="/login.html";}if(!res.ok||data.success===false)throw new Error(data.message||"Request failed.");return data;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 let toastTimer;function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2600);}
 function categoryLabel(v){return ({technology:"Technology",business:"Business",education:"Education",career:"Career",creator:"Creator",health:"Health",personal_growth:"Personal growth",other:"Other"})[v]||v;}
@@ -15,5 +15,54 @@ async function loadRequests(){const data=await api("/requests");const list=data.
 $("intentForm").addEventListener("submit",async e=>{e.preventDefault();$("formError").textContent="";const b=$("createButton");b.disabled=true;const payload={headline:$("headline").value,need:$("need").value,offer:$("offer").value,category:$("category").value,collaborationMode:$("mode").value,languages:[$("languages").value],visibility:$("visibility").value};try{await api("/cards",{method:"POST",body:JSON.stringify(payload)});$("intentForm").reset();toast("Your Intent Card has been created.");await loadCards();}catch(err){$("formError").textContent=err.message;}finally{b.disabled=false;}});
 document.addEventListener("click",async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const action=b.dataset.action,id=b.dataset.id;b.disabled=true;try{if(action==="matches")await discover(id);if(action==="pause"){await api("/cards/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status:b.dataset.status==="paused"?"active":"paused"})});await loadCards();toast("Intent Card updated.");}if(action==="delete"){if(!confirm("Are you sure you want to delete this Intent Card?"))return;await api("/cards/"+encodeURIComponent(id),{method:"DELETE"});await loadCards();toast("Intent Card deleted.");}if(action==="connect"){await api("/cards/"+encodeURIComponent(b.dataset.card)+"/requests",{method:"POST",body:JSON.stringify({message:"Hello, I saw your Intent Card and would like to discuss how we could help each other."})});toast("Connection request sent.");b.textContent="Sent";await loadRequests();}if(action==="cancel"){await api("/requests/"+encodeURIComponent(id)+"/cancel",{method:"PATCH"});await loadRequests();toast("Connection request cancelled.");}if(action==="respond"){await api("/requests/"+encodeURIComponent(id)+"/respond",{method:"PATCH",body:JSON.stringify({status:b.dataset.status})});await loadRequests();toast("Request updated.");}}catch(err){toast(err.message);}finally{b.disabled=false;}});
 $("refreshButton").addEventListener("click",()=>loadCards().catch(e=>toast(e.message)));$("requestsRefresh").addEventListener("click",()=>loadRequests().catch(e=>toast(e.message)));
-Promise.all([loadCards(),loadRequests()]).catch(e=>toast(e.message));
+
+async function loadExpertProfile(){
+  const data=await api("/api/experts/me").catch(async error=>{throw error;});
+  const p=data.profile;if(!p){$("expertToggle").hidden=true;return;}
+  $("expertTitle").value=p.title||"";$("expertCategory").value=p.category||"technology";
+  $("expertLevel").value=p.experienceLevel||"beginner";$("expertSkills").value=(p.skills||[]).join(", ");
+  $("expertDescription").value=p.description||"";$("expertYears").value=p.experienceYears??0;
+  $("expertTeaching").value=(p.teachingLevels||["beginner"])[0];$("expertLanguages").value=(p.languages||["en"])[0];
+  $("expertAvailability").value=p.availability||"not_specified";$("expertServiceMode").value=p.serviceMode||"free";
+  $("expertCurrency").value=p.priceCurrency||"NGN";$("expertPrice").value=p.priceAmount??"";
+  const toggle=$("expertToggle");toggle.hidden=false;toggle.dataset.status=p.status;toggle.textContent=p.status==="paused"?"Resume Expert Profile":"Pause Expert Profile";
+}
+function renderExperts(items){
+  if(!items.length)return '<div class="empty">No active expert profiles found yet. Be the first to share your expertise.</div>';
+  return items.map(x=>`<article class="expert-item"><div class="item-top"><strong>${esc(x.member.username)}</strong><span class="chip">${esc(x.verificationStatus==="verified"?"Verified":"Unverified")}</span></div><h3>${esc(x.title)}</h3><p class="muted">${esc(categoryLabel(x.category))} · ${esc(x.experienceLevel)} · ${esc(x.experienceYears)} years</p><p>${esc(x.description)}</p><p><b>Skills:</b> ${esc((x.skills||[]).join(", "))}</p><p class="muted">Languages: ${esc((x.languages||[]).join(", ")||"Not specified")} · Teaching: ${esc((x.teachingLevels||[]).join(", "))}</p><span class="chip">${esc(x.serviceMode==="both"?"Free and paid":x.serviceMode)}</span>${x.priceAmount?'<span class="chip">From '+esc(x.priceAmount)+' '+esc(x.priceCurrency)+'</span>':""}<p class="muted">Availability: ${esc(x.availability)}</p></article>`).join("");
+}
+async function discoverExperts(){
+  const params=new URLSearchParams();
+  if($("expertFilterCategory").value)params.set("category",$("expertFilterCategory").value);
+  if($("expertFilterMode").value)params.set("serviceMode",$("expertFilterMode").value);
+  $("expertResults").innerHTML='<div class="empty">Finding experts…</div>';
+  try{const data=await api("/api/experts/discover?"+params.toString());$("expertResults").innerHTML=renderExperts(data.experts||[]);}
+  catch(e){$("expertResults").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
+}
+$("expertForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("expertError").textContent="";const button=$("expertSave");button.disabled=true;
+  const payload={
+    title:$("expertTitle").value,category:$("expertCategory").value,experienceLevel:$("expertLevel").value,
+    skills:$("expertSkills").value.split(",").map(v=>v.trim()).filter(Boolean),
+    description:$("expertDescription").value,experienceYears:Number($("expertYears").value),
+    teachingLevels:[$("expertTeaching").value],languages:[$("expertLanguages").value],
+    availability:$("expertAvailability").value,serviceMode:$("expertServiceMode").value,
+    priceCurrency:$("expertCurrency").value,priceAmount:$("expertPrice").value||null
+  };
+  try{await api("/api/experts/me",{method:"PUT",body:JSON.stringify(payload)});toast("Expert profile saved. It is not verified yet.");await discoverExperts();}
+  catch(err){$("expertError").textContent=err.message;}
+  finally{button.disabled=false;}
+});
+$("expertToggle").addEventListener("click",async()=>{
+  const button=$("expertToggle");button.disabled=true;
+  const nextStatus=button.dataset.status==="paused"?"active":"paused";
+  try{await api("/api/experts/me/status",{method:"PATCH",body:JSON.stringify({status:nextStatus})});button.dataset.status=nextStatus;button.textContent=nextStatus==="paused"?"Resume Expert Profile":"Pause Expert Profile";toast(nextStatus==="paused"?"Your expert profile is paused.":"Your expert profile is active.");await discoverExperts();}
+  catch(error){toast(error.message);}
+  finally{button.disabled=false;}
+});
+$("expertRefresh").addEventListener("click",discoverExperts);
+$("expertFilterCategory").addEventListener("change",discoverExperts);
+$("expertFilterMode").addEventListener("change",discoverExperts);
+
+Promise.all([loadCards(),loadRequests(),loadExpertProfile(),discoverExperts()]).catch(e=>toast(e.message));
 })();

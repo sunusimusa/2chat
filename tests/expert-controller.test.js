@@ -1,0 +1,181 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const ExpertProfile = require("../models/ExpertProfile");
+const User = require("../models/User");
+const controller = require("../controllers/expertController");
+
+function response() {
+  return {
+    statusCode: 200, body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; }
+  };
+}
+async function withStub(target, name, implementation, run) {
+  const original = target[name];
+  target[name] = implementation;
+  try { await run(); }
+  finally { if (original === undefined) delete target[name]; else target[name] = original; }
+}
+
+test("ExpertProfile has unique user ownership and server-controlled unverified default", () => {
+  const schema = ExpertProfile.schema;
+  assert.equal(schema.path("user").options.unique, true);
+  assert.equal(schema.path("verificationStatus").defaultValue, "unverified");
+  assert.deepEqual(schema.path("serviceMode").enumValues, ["free", "paid", "both"]);
+  assert.deepEqual(schema.path("status").enumValues, ["active", "paused"]);
+});
+
+test("expert profile rejects paid-only listing without a valid price", async () => {
+  let writeCalled = false;
+  await withStub(ExpertProfile, "findOneAndUpdate", async () => { writeCalled = true; }, async () => {
+    const res = response();
+    await controller.createOrUpdateProfile({
+      user: { _id: "member-1" },
+      body: {
+        title: "Web Developer", category: "technology", skills: ["JavaScript"],
+        description: "I teach practical web development to new learners.",
+        experienceLevel: "professional", serviceMode: "paid", languages: ["en"]
+      }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(writeCalled, false);
+  });
+});
+
+test("expert profile validates required fields before database writes", async () => {
+  let writeCalled = false;
+  await withStub(ExpertProfile, "findOneAndUpdate", async () => { writeCalled = true; }, async () => {
+    const res = response();
+    await controller.createOrUpdateProfile({
+      user: { _id: "member-1" },
+      body: { title: "X", category: "unknown", skills: [], description: "short", experienceLevel: "expert", serviceMode: "both" }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(writeCalled, false);
+  });
+});
+
+test("valid both free-and-paid expert profile is saved without allowing client verification claims", async () => {
+  let filter;
+  let update;
+  await withStub(ExpertProfile, "findOneAndUpdate", async (query, changes) => {
+    filter = query; update = changes;
+    return { _id: "profile-1", ...changes.$set, verificationStatus: changes.$set.verificationStatus };
+  }, async () => {
+    const res = response();
+    await controller.createOrUpdateProfile({
+      user: { _id: "member-1" },
+      body: {
+        title: "Web Development Mentor", category: "technology",
+        skills: ["JavaScript", "Node.js"],
+        description: "I help beginners build and understand practical web applications.",
+        experienceLevel: "professional", experienceYears: 5,
+        teachingLevels: ["beginner", "intermediate"], languages: ["en", "ha"],
+        serviceMode: "both", priceAmount: 5000, priceCurrency: "NGN",
+        verificationStatus: "verified", status: "suspended"
+      }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(String(filter.user), "member-1");
+    assert.equal(update.$set.serviceMode, "both");
+    assert.equal(update.$set.priceAmount, 5000);
+    assert.equal(update.$set.verificationStatus, "unverified");
+    assert.equal(Object.hasOwn(update.$set, "status"), false);
+    assert.equal(res.body.profile.verificationStatus, "unverified");
+  });
+});
+
+test("expert status endpoint accepts only active or paused", async () => {
+  let writeCalled = false;
+  await withStub(ExpertProfile, "findOneAndUpdate", async () => { writeCalled = true; }, async () => {
+    const res = response();
+    await controller.updateStatus({ user: { _id: "member-1" }, body: { status: "verified" } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(writeCalled, false);
+  });
+});
+
+
+test("pause and resume only updates the authenticated member's own profile", async () => {
+  const calls = [];
+  await withStub(ExpertProfile, "findOneAndUpdate", async (filter, update) => {
+    calls.push({ filter, update });
+    return { _id: "profile-1", user: filter.user, status: update.$set.status };
+  }, async () => {
+    const paused = response();
+    await controller.updateStatus({ user: { _id: "member-1" }, body: { status: "paused" } }, paused);
+    assert.equal(paused.statusCode, 200);
+    assert.equal(paused.body.profile.status, "paused");
+    const resumed = response();
+    await controller.updateStatus({ user: { _id: "member-2" }, body: { status: "active" } }, resumed);
+    assert.equal(resumed.statusCode, 200);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls.map(call => String(call.filter.user)), ["member-1", "member-2"]);
+    assert.deepEqual(calls.map(call => call.update.$set.status), ["paused", "active"]);
+  });
+});
+
+test("pause endpoint returns not found when the authenticated member owns no profile", async () => {
+  await withStub(ExpertProfile, "findOneAndUpdate", async () => null, async () => {
+    const res = response();
+    await controller.updateStatus({ user: { _id: "member-1" }, body: { status: "paused" } }, res);
+    assert.equal(res.statusCode, 404);
+  });
+});
+
+test("public expert profile response contains only approved public member fields", async () => {
+  const profileId = "507f1f77bcf86cd799439011";
+  const profile = {
+    _id: profileId, user: "507f191e810c19729de860ea", status: "active",
+    title: "Web Development Mentor", category: "technology",
+    skills: ["JavaScript"], description: "I teach practical web development to beginners.",
+    experienceLevel: "professional", experienceYears: 5, languages: ["en"],
+    teachingLevels: ["beginner"], serviceMode: "free", priceAmount: null,
+    priceCurrency: "NGN", availability: "flexible", verificationStatus: "unverified",
+    updatedAt: new Date("2026-01-01T00:00:00Z"), privateAdminNote: "must never leak"
+  };
+  const user = {
+    _id: profile.user, username: "mentor", avatar: "/avatar.png", bio: "Web developer",
+    email: "private@example.com", role: "admin", isSuspended: false
+  };
+  await withStub(ExpertProfile, "findOne", () => ({ lean: async () => profile }), async () => {
+    await withStub(User, "findOne", () => ({
+      select() { return this; }, lean: async () => user
+    }), async () => {
+      const res = response();
+      await controller.getExpertProfile({ params: { expertId: profileId } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.expert.member.username, "mentor");
+      assert.deepEqual(Object.keys(res.body.expert.member).sort(), ["avatar", "bio", "username"]);
+      assert.equal(Object.hasOwn(res.body.expert, "privateAdminNote"), false);
+      assert.equal(Object.hasOwn(res.body.expert, "user"), false);
+    });
+  });
+});
+
+test("public expert profile is hidden when the member is suspended", async () => {
+  const profileId = "507f1f77bcf86cd799439011";
+  const profile = { _id: profileId, user: "507f191e810c19729de860ea", status: "active" };
+  await withStub(ExpertProfile, "findOne", () => ({ lean: async () => profile }), async () => {
+    await withStub(User, "findOne", () => ({
+      select() { return this; }, lean: async () => null
+    }), async () => {
+      const res = response();
+      await controller.getExpertProfile({ params: { expertId: profileId } }, res);
+      assert.equal(res.statusCode, 404);
+    });
+  });
+});
+
+test("invalid expert profile identifiers are rejected before database reads", async () => {
+  let readCalled = false;
+  await withStub(ExpertProfile, "findOne", () => { readCalled = true; }, async () => {
+    const res = response();
+    await controller.getExpertProfile({ params: { expertId: "not-an-object-id" } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(readCalled, false);
+  });
+});

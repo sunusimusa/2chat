@@ -145,3 +145,11 @@ footer{color:#8c97a9}
 @media(max-width:600px){
   .actions button{min-height:44px;padding:10px 13px}
 }
+
+.expert-foundation{margin-top:18px}
+.expert-foundation h2{margin:3px 0;font-size:21px}
+.expert-item{background:#fff;border:1px solid var(--intent-line);border-radius:16px;padding:16px;box-shadow:0 5px 17px rgba(29,45,76,.045)}
+.expert-item h3{margin:10px 0 4px;font-size:18px;color:var(--intent-ink)}
+.expert-item p{overflow-wrap:anywhere}
+.expert-filters{margin-bottom:12px}
+@media(max-width:600px){.expert-foundation{padding:17px}.expert-item{padding:14px}}

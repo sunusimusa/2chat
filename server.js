@@ -105,6 +105,8 @@ const goalRoutes =
     require("./routes/goalRoutes");
 const intentNetworkRoutes =
     require("./routes/intentNetworkRoutes");
+const expertRoutes =
+    require("./routes/expertRoutes");
 const verifiedBadgeRoutes =
     require("./routes/verifiedBadgeRoutes");
 
@@ -621,6 +623,10 @@ app.use(
 app.use(
     "/api/intent-network",
     intentNetworkRoutes
+);
+app.use(
+    "/api/experts",
+    expertRoutes
 );
 app.use(
     "/api/verified-badge",
