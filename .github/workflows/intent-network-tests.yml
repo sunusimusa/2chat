@@ -1,0 +1,51 @@
+name: 2Chat Intent Network Tests
+
+on:
+  push:
+    branches: [main, "feature/intent-network-foundation"]
+    paths:
+      - "controllers/intentNetworkController.js"
+      - "models/IntentCard.js"
+      - "models/ConnectionRequest.js"
+      - "routes/intentNetworkRoutes.js"
+      - "utils/intentNetworkMatcher.js"
+      - "tests/intent-network-matcher.test.js"
+      - "server.js"
+      - "package.json"
+  pull_request:
+    branches: [main]
+    paths:
+      - "controllers/intentNetworkController.js"
+      - "models/IntentCard.js"
+      - "models/ConnectionRequest.js"
+      - "routes/intentNetworkRoutes.js"
+      - "utils/intentNetworkMatcher.js"
+      - "tests/intent-network-matcher.test.js"
+      - "server.js"
+      - "package.json"
+
+permissions:
+  contents: read
+
+jobs:
+  intent-network:
+    name: Validate Intent Network foundation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check controllers/intentNetworkController.js
+          node --check routes/intentNetworkRoutes.js
+          node --check models/IntentCard.js
+          node --check models/ConnectionRequest.js
+          node --check utils/intentNetworkMatcher.js
+          node --check tests/intent-network-matcher.test.js
+      - name: Run matcher tests
+        run: npm run test:intent-network
