@@ -173,3 +173,66 @@ test("request responses reject statuses outside accepted and declined", async ()
     assert.equal(updateCalled, false);
   });
 });
+
+
+test("Intent Card creation rejects invalid categories before writing", async () => {
+  let createCalled = false;
+  await withStubs([[IntentCard, { create: async () => { createCalled = true; } }]], async () => {
+    const res = response();
+    await controller.createIntentCard({
+      user: { _id: "member-a" },
+      body: { headline: "Need a mentor", need: "Help me learn coding", category: "admin", collaborationMode: "mentor" }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(createCalled, false);
+  });
+});
+
+test("Intent Card creation rejects unsupported languages before writing", async () => {
+  let createCalled = false;
+  await withStubs([[IntentCard, { create: async () => { createCalled = true; } }]], async () => {
+    const res = response();
+    await controller.createIntentCard({
+      user: { _id: "member-a" },
+      body: {
+        headline: "Need a mentor", need: "Help me learn coding",
+        category: "technology", collaborationMode: "mentor",
+        languages: ["ha", "en", "xx"]
+      }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(createCalled, false);
+  });
+});
+
+test("Intent Card creation rejects expired dates before writing", async () => {
+  let createCalled = false;
+  await withStubs([[IntentCard, { create: async () => { createCalled = true; } }]], async () => {
+    const res = response();
+    await controller.createIntentCard({
+      user: { _id: "member-a" },
+      body: {
+        headline: "Need a mentor", need: "Help me learn coding",
+        category: "technology", collaborationMode: "mentor",
+        expiresAt: "2020-01-01T00:00:00.000Z"
+      }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(createCalled, false);
+  });
+});
+
+test("Intent Card updates reject unsupported statuses without saving", async () => {
+  let saveCalled = false;
+  const card = { save: async () => { saveCalled = true; } };
+  await withStubs([[IntentCard, { findOne: async () => card }]], async () => {
+    const res = response();
+    await controller.updateMyIntentCard({
+      params: { cardId: "507f1f77bcf86cd799439011" },
+      user: { _id: "owner-a" },
+      body: { status: "deleted" }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(saveCalled, false);
+  });
+});
