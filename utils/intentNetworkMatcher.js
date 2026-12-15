@@ -72,13 +72,14 @@ function rankIntentCandidates(viewer, candidates, options = {}) {
   const blocked = new Set((options.blockedUserIds || []).map(String));
   const viewerId = String(options.viewerId || viewer?.owner || "");
   const now = options.now ? new Date(options.now) : new Date();
+  const allowedVisibility = new Set(options.allowedVisibility || ["public"]);
 
   return (Array.isArray(candidates) ? candidates : [])
     .filter(candidate => {
       const ownerId = String(candidate.owner || "");
       if (!ownerId || ownerId === viewerId || blocked.has(ownerId)) return false;
       if (candidate.status && candidate.status !== "active") return false;
-      if (candidate.visibility && candidate.visibility !== "public") return false;
+      if (candidate.visibility && !allowedVisibility.has(candidate.visibility)) return false;
       if (candidate.expiresAt && new Date(candidate.expiresAt) <= now) return false;
       return true;
     })
