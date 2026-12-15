@@ -12,7 +12,8 @@
     "test:pages": "node --test tests/page-models.test.js tests/page-controller.test.js tests/page-verification-flow.test.js tests/page-verification-http.integration.test.js tests/page-admin-ui.test.js tests/page-studio-owner.test.js tests/page-social.test.js tests/page-discovery.test.js",
     "test:referrals": "node --test tests/referral-controller.test.js",
     "test:earn": "node --test tests/earn-controller.test.js",
-    "test:currency": "node --test tests/currency-presentation.test.js"
+    "test:currency": "node --test tests/currency-presentation.test.js",
+    "test:intent-network": "node --test tests/intent-network-matcher.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
