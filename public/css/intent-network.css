@@ -96,3 +96,52 @@ footer{color:#8c97a9}
   .top h1{color:var(--intent-ink)}
   .card{padding:17px}
 }
+
+
+/* Make every Intent Network action look unmistakably interactive */
+.actions{gap:10px}
+.actions button{
+  min-height:43px;
+  padding:10px 14px;
+  border:1px solid #c9d8f5;
+  border-radius:12px;
+  background:#eef4ff;
+  color:#2856a8;
+  font-weight:800;
+  font-size:13px;
+  cursor:pointer;
+  box-shadow:0 2px 0 rgba(34,73,139,.07);
+  transition:transform .15s ease,background .15s ease,box-shadow .15s ease;
+}
+.actions button[data-action="matches"],
+.actions button[data-action="connect"]{
+  background:#3869e8;
+  border-color:#3869e8;
+  color:#fff;
+  box-shadow:0 5px 12px rgba(56,105,232,.22);
+}
+.actions button.danger{
+  background:#fff5f6;
+  border-color:#efcbd2;
+  color:#a94456;
+}
+.actions button:hover:not(:disabled){
+  transform:translateY(-1px);
+  box-shadow:0 5px 12px rgba(34,73,139,.14);
+}
+.actions button:active:not(:disabled){transform:translateY(0);box-shadow:none}
+.actions button:focus-visible,
+.text-button:focus-visible,
+.primary:focus-visible,
+.goals-link:focus-visible,
+.back:focus-visible{
+  outline:3px solid rgba(56,105,232,.35);
+  outline-offset:3px;
+}
+.actions button:disabled{cursor:wait;opacity:.6}
+.text-button{cursor:pointer;font-weight:750;min-height:40px}
+.primary{cursor:pointer}
+.primary:hover:not(:disabled){filter:brightness(.96);box-shadow:0 8px 18px rgba(56,105,232,.24)}
+@media(max-width:600px){
+  .actions button{min-height:44px;padding:10px 13px}
+}
