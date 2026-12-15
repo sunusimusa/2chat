@@ -9,17 +9,20 @@ const source = fs.readFileSync(
   path.join(__dirname, "../public/js/intent-network.js"),
   "utf8"
 );
+const html = fs.readFileSync(
+  path.join(__dirname, "../public/intent-network.html"),
+  "utf8"
+);
 
 test("renders outgoing pending requests with a cancel action", () => {
-  assert.match(source, /r\.status===\"pending\"&&!incoming/);
-  assert.match(source, /data-action=\"cancel\"/);
+  assert.match(source, /r\.status==="pending"&&!incoming/);
   assert.match(source, /data-action="cancel"/);
   assert.match(source, /action==="cancel"/);
   assert.ok(source.includes('api("/requests/"+encodeURIComponent(id)+"/cancel"'));
 });
 
 test("refreshes the request list after sending a connection request", () => {
-  assert.match(source, /toast\("An aika connection request\."\);b\.textContent="An aika";await loadRequests\(\)/);
+  assert.match(source, /toast\("Connection request sent\."\);b\.textContent="Sent";await loadRequests\(\)/);
 });
 
 test("escapes untrusted text before inserting it into HTML", () => {
@@ -29,4 +32,10 @@ test("escapes untrusted text before inserting it into HTML", () => {
 
 test("uses bearer authentication for Intent Network API calls", () => {
   assert.match(source, /Authorization:"Bearer \"\+token/);
+});
+
+test("uses English as the page and preferred-language default", () => {
+  assert.match(html, /<html lang="en">/);
+  assert.match(html, /<option value="en" selected>English<\/option>/);
+  assert.doesNotMatch(html, /Ƙirƙiri|Ka bayyana|Mutanen da za su taimaka/);
 });
