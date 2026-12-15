@@ -16,7 +16,7 @@ const intentCardSchema = new mongoose.Schema({
   languages: { type: [String], default: [], validate: value => value.length <= 8 },
   region: { type: String, trim: true, maxlength: 80, default: "" },
   availability: { type: String, enum: ["flexible", "weekdays", "weekends", "evenings", "not_specified"], default: "not_specified" },
-  visibility: { type: String, enum: ["public", "followers"], default: "public", index: true },
+  visibility: { type: String, enum: ["private", "public", "followers"], default: "private", index: true },
   status: { type: String, enum: ["active", "paused"], default: "active", index: true },
   expiresAt: { type: Date, default: null, index: true }
 }, { timestamps: true });
