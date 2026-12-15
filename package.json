@@ -13,7 +13,8 @@
     "test:referrals": "node --test tests/referral-controller.test.js",
     "test:earn": "node --test tests/earn-controller.test.js",
     "test:currency": "node --test tests/currency-presentation.test.js",
-    "test:intent-network": "node --test tests/intent-network-matcher.test.js tests/intent-network-ui.test.js tests/intent-network-controller.security.test.js"
+    "test:intent-network": "node --test tests/intent-network-matcher.test.js tests/intent-network-ui.test.js tests/intent-network-controller.security.test.js && npm run test:experts",
+    "test:experts": "node --test tests/expert-controller.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
