@@ -81,7 +81,7 @@ test("valid both free-and-paid expert profile is saved without allowing client v
     assert.equal(String(filter.user), "member-1");
     assert.equal(update.$set.serviceMode, "both");
     assert.equal(update.$set.priceAmount, 5000);
-    assert.equal(update.$setOnInsert.verificationStatus, "unverified");
+    assert.equal(update.$set.verificationStatus, "unverified");
     assert.equal(Object.hasOwn(update.$set, "status"), false);
     assert.equal(res.body.profile.verificationStatus, "unverified");
   });
