@@ -11,6 +11,7 @@ on:
       - "utils/intentNetworkMatcher.js"
       - "tests/intent-network-matcher.test.js"
       - "tests/intent-network-ui.test.js"
+      - "tests/intent-network-controller.test.js"
       - "server.js"
       - "package.json"
   pull_request:
@@ -49,5 +50,6 @@ jobs:
           node --check utils/intentNetworkMatcher.js
           node --check tests/intent-network-matcher.test.js
           node --check tests/intent-network-ui.test.js
+          node --check tests/intent-network-controller.test.js
       - name: Run matcher tests
         run: npm run test:intent-network
