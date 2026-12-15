@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ha">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a33"><title>2Chat Intent Network</title>
+<link rel="stylesheet" href="/css/intent-network.css"><script defer src="/js/intent-network.js"></script>
+</head>
+<body>
+<main class="intent-shell">
+<header class="top"><a href="/home.html" class="back" aria-label="Back to 2Chat">←</a><div><span class="eyebrow">2CHAT · CONNECT WITH PURPOSE</span><h1>Intent Network</h1></div><a href="/goals.html" class="goals-link">My Goals</a></header>
+<section class="intro"><span class="eyebrow">INTENT → DISCOVER → CONNECT → ACHIEVE</span><h2>Ba burinka kawai ba. <em>Mutanen da za su taimaka maka.</em></h2><p>Ka bayyana abin da kake nema da abin da za ka iya bayarwa. Kai ne ke da iko kan abin da za ka raba.</p></section>
+<section class="create card"><div class="section-title"><div><span class="eyebrow">START WITH YOUR INTENT</span><h2>Ƙirƙiri Intent Card</h2></div><span class="private-tag">Kana da iko</span></div>
+<form id="intentForm">
+<label for="headline">Taken bukatarka</label><input id="headline" name="headline" maxlength="100" minlength="3" placeholder="Misali: Ina neman abokin koyon programming" required>
+<label for="need">Me kake nema?</label><textarea id="need" name="need" maxlength="500" minlength="5" rows="3" placeholder="Bayyana irin taimako, ilimi ko haɗin gwiwar da kake nema..." required></textarea>
+<label for="offer">Me za ka iya bayarwa? <small>Ba dole ba</small></label><textarea id="offer" name="offer" maxlength="500" rows="2" placeholder="Misali: Zan iya taimakawa da Hausa, design ko kasuwanci..."></textarea>
+<div class="form-grid"><div><label for="category">Rukuni</label><select id="category" name="category"><option value="technology">Fasaha / Technology</option><option value="business">Kasuwanci</option><option value="education">Ilimi</option><option value="career">Aiki / Career</option><option value="creator">Content Creator</option><option value="health">Lafiya</option><option value="personal_growth">Ci gaban kai</option><option value="other">Sauran</option></select></div>
+<div><label for="mode">Irin haɗin gwiwa</label><select id="mode" name="collaborationMode"><option value="learn_together">Koyo tare</option><option value="mentor">Mentor / koyarwa</option><option value="project_partner">Abokin project</option><option value="give_help">Taimakon juna</option><option value="service">Sabis</option></select></div></div>
+<div class="form-grid"><div><label for="languages">Harshe</label><select id="languages" name="languages"><option value="ha">Hausa</option><option value="en">English</option><option value="ar">Arabic</option><option value="fr">French</option><option value="other">Other</option></select></div><div><label for="visibility">Wa zai gani?</label><select id="visibility" name="visibility"><option value="public">Kowa (Public)</option><option value="followers">Followers kawai</option></select></div></div>
+<button class="primary" id="createButton" type="submit">Wallafa Intent Card <span>→</span></button><p class="privacy">◈ Wannan ba ya wallafa Goals ɗinka. Kana ƙirƙirar sabon katin da ka zaɓi rabawa.</p><p class="error" id="formError" role="alert"></p></form></section>
+<section class="section"><div class="section-title"><div><span class="eyebrow">YOUR ACTIVE INTENTS</span><h2>Intent Cards ɗinka</h2></div><button class="text-button" id="refreshButton" type="button">Sabunta ↻</button></div><div id="myCards" class="stack"><div class="empty">Ana loda katunanka…</div></div></section>
+<section class="section"><div class="section-title"><div><span class="eyebrow">PEOPLE WHO MAY HELP</span><h2>Connection requests</h2></div><button class="text-button" id="requestsRefresh" type="button">Sabunta ↻</button></div><div id="requests" class="stack"><div class="empty">Ana loda requests…</div></div></section>
+<footer>2Chat Intent Network · Matching suggestions ba tabbacin ƙwarewa ko amincewa ba ne.</footer>
+</main><div id="toast" role="status" aria-live="polite"></div>
+</body></html>
