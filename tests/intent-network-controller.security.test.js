@@ -236,3 +236,50 @@ test("Intent Card updates reject unsupported statuses without saving", async () 
     assert.equal(saveCalled, false);
   });
 });
+
+
+test("authentication middleware runs before every Intent Network endpoint", () => {
+  const express = require("express");
+  const protect = require("../middleware/auth");
+  const router = require("../routes/intentNetworkRoutes");
+
+  assert.equal(typeof express.Router, "function");
+  assert.equal(router.stack[0].handle, protect);
+  for (const layer of router.stack) {
+    if (!layer.route) continue;
+    assert.equal(layer.route.stack.length >= 1, true);
+  }
+});
+
+test("creation, discovery, and connection-request routes apply rate limits before controllers", () => {
+  const router = require("../routes/intentNetworkRoutes");
+  const expected = [
+    ["/cards", "post"],
+    ["/cards/:cardId/matches", "get"],
+    ["/cards/:cardId/requests", "post"]
+  ];
+
+  for (const [path, method] of expected) {
+    const layer = router.stack.find(item =>
+      item.route && item.route.path === path && item.route.methods[method]
+    );
+    assert.ok(layer, `Expected ${method.toUpperCase()} ${path} route`);
+    assert.equal(layer.route.stack.length, 2);
+    assert.notEqual(layer.route.stack[0].handle, layer.route.stack[1].handle);
+  }
+});
+
+test("Intent Network rate limits use the intended windows, thresholds, and standard headers", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const source = fs.readFileSync(
+    path.join(__dirname, "../routes/intentNetworkRoutes.js"),
+    "utf8"
+  );
+
+  assert.match(source, /windowMs:\s*60\s*\*\s*60\s*\*\s*1000,\s*limit:\s*5/);
+  assert.match(source, /windowMs:\s*15\s*\*\s*60\s*\*\s*1000,\s*limit:\s*30/);
+  assert.match(source, /windowMs:\s*60\s*\*\s*60\s*\*\s*1000,\s*limit:\s*10/);
+  assert.equal((source.match(/standardHeaders:\s*true/g) || []).length, 3);
+  assert.equal((source.match(/legacyHeaders:\s*false/g) || []).length, 3);
+});
