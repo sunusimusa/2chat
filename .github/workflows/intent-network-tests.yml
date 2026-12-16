@@ -46,6 +46,12 @@ on:
       - "tests/intent-network-matcher.test.js"
       - "tests/intent-network-ui.test.js"
       - "tests/intent-network-controller.security.test.js"
+      - "public/js/intent-network-profile.js"
+      - "public/css/intent-network-profile.css"
+      - "models/ProfessionalConnection.js"
+      - "controllers/professionalConnectionController.js"
+      - "routes/professionalConnectionRoutes.js"
+      - "public/intent-network-profile.html"
       - "server.js"
       - "package.json"
       - "package-lock.json"
@@ -82,6 +88,10 @@ jobs:
           node --check controllers/expertController.js
           node --check routes/expertRoutes.js
           node --check tests/expert-controller.test.js
-          node --check public/js/intent-network.js\n          node --check public/js/intent-network-profile.js\n          node --check controllers/professionalConnectionController.js\n          node --check routes/professionalConnectionRoutes.js
+          node --check public/js/intent-network.js
+          node --check public/js/intent-network-profile.js
+          node --check controllers/professionalConnectionController.js
+          node --check routes/professionalConnectionRoutes.js
+          node --check models/ProfessionalConnection.js
       - name: Run matcher and controller security tests
         run: npm run test:intent-network
