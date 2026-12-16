@@ -233,3 +233,54 @@ test("expert discovery filters by skill, language, teaching level and ranks exac
     });
   });
 });
+
+
+test("expert discovery excludes members blocked by either side", async () => {
+  const profiles = [
+    { _id: "p-a", user: "u-a", skills: ["Design"], experienceYears: 2 },
+    { _id: "p-b", user: "u-b", skills: ["Design"], experienceYears: 3 }
+  ];
+  let userFilter;
+  await withStub(ExpertProfile, "find", () => ({
+    sort() { return this; }, limit() { return this; }, lean: async () => profiles
+  }), async () => {
+    await withStub(User, "find", filter => {
+      userFilter = filter;
+      return {
+        select() { return this; },
+        lean: async () => [
+          { _id: "u-a", username: "blocked-by-me", blockedUsers: [] },
+          { _id: "u-b", username: "blocked-me", blockedUsers: ["viewer-id"] }
+        ]
+      };
+    }, async () => {
+      const res = response();
+      await controller.discoverExperts({
+        user: { _id: "viewer-id", blockedUsers: ["u-a"] },
+        query: {}
+      }, res);
+      assert.deepEqual(userFilter.blockedUsers.$nin, ["viewer-id"]);
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(res.body.experts, []);
+    });
+  });
+});
+
+test("public expert profiles are hidden when either member has blocked the other", async () => {
+  const profileId = "507f1f77bcf86cd799439011";
+  const profile = { _id: profileId, user: "expert-id", status: "active" };
+  await withStub(ExpertProfile, "findOne", () => ({ lean: async () => profile }), async () => {
+    await withStub(User, "findOne", () => ({
+      select() { return this; },
+      lean: async () => ({ _id: "expert-id", username: "expert", blockedUsers: ["viewer-id"] })
+    }), async () => {
+      const res = response();
+      await controller.getExpertProfile({
+        params: { expertId: profileId },
+        user: { _id: "viewer-id", blockedUsers: [] }
+      }, res);
+      assert.equal(res.statusCode, 404);
+      assert.equal(res.body.message, "Expert profile not found.");
+    });
+  });
+});
