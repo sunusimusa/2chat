@@ -130,7 +130,8 @@ test("a blocked member cannot receive a connection request", async () => {
 test("only the intended recipient can accept or decline a pending request", async () => {
   let query;
   await withStubs([[ConnectionRequest, {
-    findOneAndUpdate: async filter => { query = filter; return null; }
+    findOne: filter => { query = filter; return { lean: async () => null }; },
+    findOneAndUpdate: async () => { throw new Error("Must not update an unauthorized request."); }
   }]], async () => {
     const res = response();
     await controller.respondConnectionRequest({
