@@ -112,3 +112,13 @@ test("provides owner editing controls and optional region, availability and expi
   assert.match(source, /method:editingId\?"PATCH":"POST"/);
   assert.match(source, /function resetIntentEditor\(\)/);
 });
+
+test("offers a private Goal-to-Intent draft without auto-publishing the Goal", () => {
+  const goals = require("node:fs").readFileSync(require("node:path").join(__dirname, "../public/js/goals.js"), "utf8");
+  assert.match(goals, /data-action="intent-draft"/);
+  assert.match(goals, /intent-network\.html\?goalId=/);
+  assert.match(js, /async function prefillFromPrivateGoal\(\)/);
+  assert.match(js, /api\("\/api\/goals"\)/);
+  assert.match(js, /\$\("visibility"\)\.value="private"/);
+  assert.match(html, /id="goalDraftNotice" hidden/);
+});
