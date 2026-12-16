@@ -73,3 +73,8 @@ test("uses bilingual concept matching in the ranked results", () => {
   assert.equal(ranked[0].candidate._id, "teacher");
   assert.equal(ranked.length, 1);
 });
+
+
+test("does not treat a computer as proof of programming intent", () => {
+  assert.equal(overlapScore("Ina neman gyaran kwamfuta", "I offer programming lessons"), 0);
+});
