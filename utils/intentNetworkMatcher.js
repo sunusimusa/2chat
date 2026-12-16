@@ -52,12 +52,12 @@ function tokens(value) {
   // Hausa expressions are often written as two-word phrases. Normalize only
   // well-known phrases so unrelated words do not gain broad semantic matches.
   const phrases = [
-    [/\\bshirin kwamfuta\\b/g, "programming"],
-    [/\\bgina shafi\\b/g, "website"],
-    [/\\bgyaran hoto\\b/g, "design"],
-    [/\\koyon turanci\\b/g, "english"],
-    [/\\bkasuwanci\\b/g, "business"],
-    [/\\btallace tallace\\b/g, "marketing"]
+    [/\bshirin kwamfuta\b/g, "programming"],
+    [/\bgina shafi\b/g, "website"],
+    [/\bgyaran hoto\b/g, "design"],
+    [/\bkoyon turanci\b/g, "english"],
+    [/\bkasuwanci\b/g, "business"],
+    [/\btallace tallace\b/g, "marketing"]
   ];
   for (const [pattern, canonical] of phrases) {
     if (pattern.test(text)) result.add(canonical);
