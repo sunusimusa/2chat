@@ -81,7 +81,7 @@ exports.createOrUpdateProfile = async (req, res) => {
     if (!payload) return fail(res, 400, "Check your title, description, category, skills, experience, service mode, price and other selections.");
     const profile = await ExpertProfile.findOneAndUpdate(
       { user: req.user._id },
-      { $set: payload, $setOnInsert: { user: req.user._id } },
+      { $set: payload, $setOnInsert: { user: req.user._id, verificationStatus: "unverified" } },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     return res.status(200).json({ success: true, profile, message: "Expert profile saved. Verification has not been granted." });
