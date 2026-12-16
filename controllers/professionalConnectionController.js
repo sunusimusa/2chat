@@ -52,8 +52,8 @@ exports.sendRequest = async (req, res) => {
     if (existing?.status === "accepted") return fail(res, 409, "You are already connected.");
     if (existing?.status === "pending") return fail(res, 409,
       String(existing.requester) === String(req.user._id) ? "Your invitation is already pending." : "This member has already invited you. Check your invitations.");
-    const pairKey = [String(req.user._id), String(target._id)].sort().join(":");
-    const request = await ProfessionalConnection.create({ requester: req.user._id, recipient: target._id, pairKey });
+    const activePairKey = [String(req.user._id), String(target._id)].sort().join(":");
+    const request = await ProfessionalConnection.create({ requester: req.user._id, recipient: target._id, activePairKey });
     return res.status(201).json({ success: true, status: "pending_sent", requestId: String(request._id) });
   } catch (error) {
     console.error("NETWORK CONNECT ERROR:", error.message);
@@ -66,7 +66,7 @@ exports.respondRequest = async (req, res) => {
     if (!["accepted", "declined"].includes(req.body?.status)) return fail(res, 400, "Choose accept or decline.");
     const request = await ProfessionalConnection.findOneAndUpdate(
       { _id: req.params.requestId, recipient: req.user._id, status: "pending" },
-      { $set: { status: req.body.status, respondedAt: new Date() } }, { new: true }
+      { $set: { status: req.body.status, respondedAt: new Date() }, ...(req.body.status === "declined" ? { $unset: { activePairKey: 1 } } : {}) }, { new: true }
     );
     if (!request) return fail(res, 404, "Pending invitation not found.");
     return res.json({ success: true, status: request.status });
@@ -82,7 +82,7 @@ exports.removeConnection = async (req, res) => {
     if (!target) return fail(res, 404, "Member not found.");
     const result = await ProfessionalConnection.findOneAndUpdate(
       { $or: [{ requester: req.user._id, recipient: target._id }, { requester: target._id, recipient: req.user._id }], status: "accepted" },
-      { $set: { status: "removed", respondedAt: new Date() } }, { new: true }
+      { $set: { status: "removed", respondedAt: new Date() }, $unset: { activePairKey: 1 } }, { new: true }
     );
     if (!result) return fail(res, 404, "Connection not found.");
     return res.json({ success: true, status: "none" });
