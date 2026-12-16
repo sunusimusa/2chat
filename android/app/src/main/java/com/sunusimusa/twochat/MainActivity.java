@@ -1299,7 +1299,9 @@ private void deliverFcmToken() {
         String postId = intent.getStringExtra("twochat_page_post_id");
         String targetUrl = APP_URL + "/pages/view.html?username=" + Uri.encode(username.trim());
         if (postId != null && !postId.trim().isEmpty()) targetUrl += "&post=" + Uri.encode(postId.trim());
-        webView.post(() -> webView.loadUrl(targetUrl));
+        final WebView targetWebView = webView;
+        final String pageUrl = targetUrl;
+        targetWebView.post(() -> targetWebView.loadUrl(pageUrl));
         intent.removeExtra("twochat_page_username");
         intent.removeExtra("twochat_page_post_id");
     }
