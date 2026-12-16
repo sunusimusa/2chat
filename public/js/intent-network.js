@@ -30,12 +30,16 @@ async function loadExpertProfile(){
 }
 function renderExperts(items){
   if(!items.length)return '<div class="empty">No active expert profiles found yet. Be the first to share your expertise.</div>';
-  return items.map(x=>`<article class="expert-item"><div class="item-top"><a class="network-member-link" href="/intent-network-profile.html?username=${encodeURIComponent(x.member.username)}"><img class="network-member-avatar" src="${esc(x.member.avatar||"/images/default.png")}" alt=""><strong>${esc(x.member.username)}</strong></a><span class="chip">${esc(x.verificationStatus==="verified"?"Verified":"Unverified")}</span></div><h3>${esc(x.title)}</h3><p class="muted">${esc(categoryLabel(x.category))} · ${esc(x.experienceLevel)} · ${esc(x.experienceYears)} years</p><p>${esc(x.description)}</p><p><b>Skills:</b> ${esc((x.skills||[]).join(", "))}</p><p class="muted">Languages: ${esc((x.languages||[]).join(", ")||"Not specified")} · Teaching: ${esc((x.teachingLevels||[]).join(", "))}</p><span class="chip">${esc(x.serviceMode==="both"?"Free and paid":x.serviceMode)}</span>${x.priceAmount?'<span class="chip">From '+esc(x.priceAmount)+' '+esc(x.priceCurrency)+'</span>':""}<p class="muted">Availability: ${esc(x.availability)}</p></article>`).join("");
+  return items.map(x=>`<article class="expert-item"><div class="item-top"><a class="network-member-link" href="/intent-network-profile.html?username=${encodeURIComponent(x.member.username)}"><img class="network-member-avatar" src="${esc(x.member.avatar||"/images/default.png")}" alt=""><strong>${esc(x.member.username)}</strong></a><span class="chip">${esc(x.verificationStatus==="verified"?"Verified":"Unverified")}</span></div><h3>${esc(x.title)}</h3><p class="muted">${esc(categoryLabel(x.category))} · ${esc(x.experienceLevel)} · ${esc(x.experienceYears)} years</p>${x.matchReason?`<p class="reason">${esc(x.matchReason)}</p>`:""}<p>${esc(x.description)}</p><p><b>Skills:</b> ${esc((x.skills||[]).join(", "))}</p><p class="muted">Languages: ${esc((x.languages||[]).join(", ")||"Not specified")} · Teaching: ${esc((x.teachingLevels||[]).join(", "))}</p><span class="chip">${esc(x.serviceMode==="both"?"Free and paid":x.serviceMode)}</span>${x.priceAmount?'<span class="chip">From '+esc(x.priceAmount)+' '+esc(x.priceCurrency)+'</span>':""}<p class="muted">Availability: ${esc(x.availability)}</p></article>`).join("");
 }
 async function discoverExperts(){
   const params=new URLSearchParams();
   if($("expertFilterCategory").value)params.set("category",$("expertFilterCategory").value);
   if($("expertFilterMode").value)params.set("serviceMode",$("expertFilterMode").value);
+  if($("expertFilterSkill").value.trim())params.set("skill",$("expertFilterSkill").value.trim());
+  if($("expertFilterLanguage").value)params.set("language",$("expertFilterLanguage").value);
+  if($("expertFilterTeaching").value)params.set("teachingLevel",$("expertFilterTeaching").value);
+  if($("expertFilterExperience").value)params.set("experienceLevel",$("expertFilterExperience").value);
   $("expertResults").innerHTML='<div class="empty">Finding experts…</div>';
   try{const data=await api("/api/experts/discover?"+params.toString());$("expertResults").innerHTML=renderExperts(data.experts||[]);}
   catch(e){$("expertResults").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
@@ -64,6 +68,10 @@ $("expertToggle").addEventListener("click",async()=>{
 $("expertRefresh").addEventListener("click",discoverExperts);
 $("expertFilterCategory").addEventListener("change",discoverExperts);
 $("expertFilterMode").addEventListener("change",discoverExperts);
+$("expertFilterLanguage").addEventListener("change",discoverExperts);
+$("expertFilterTeaching").addEventListener("change",discoverExperts);
+$("expertFilterExperience").addEventListener("change",discoverExperts);
+$("expertFilterSkill").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();discoverExperts();}});
 
 // Intent Network drawer navigation. Profile and expert discovery are opened from this menu.
 const menu=$("intentMenu"),menuBackdrop=$("intentMenuBackdrop"),menuOpen=$("intentMenuOpen"),menuClose=$("intentMenuClose");
