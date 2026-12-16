@@ -99,13 +99,24 @@ exports.listMyNetwork = async (req, res) => {
     const records = await ProfessionalConnection.find({
       $or: [{ requester: req.user._id }, { recipient: req.user._id }], status: { $in: ["pending", "accepted"] }
     }).sort({ updatedAt: -1 }).limit(200)
-      .populate("requester", "username firstName lastName avatar")
-      .populate("recipient", "username firstName lastName avatar").lean();
+      .populate("requester", "username firstName lastName avatar blockedUsers")
+      .populate("recipient", "username firstName lastName avatar blockedUsers").lean();
     const invitations = [], connections = [];
     for (const record of records) {
       const incoming = String(record.recipient?._id) === String(req.user._id);
       const other = incoming ? record.requester : record.recipient;
-      const item = { id: String(record._id), member: other, createdAt: record.createdAt };
+      if (!other) continue;
+      const viewerBlockedOther = (req.user.blockedUsers || []).some(id => String(id) === String(other._id));
+      const otherBlockedViewer = (other.blockedUsers || []).some(id => String(id) === String(req.user._id));
+      if (viewerBlockedOther || otherBlockedViewer) continue;
+
+      // Never expose internal block lists in the public network response.
+      const member = {
+        _id: other._id, username: other.username,
+        firstName: other.firstName || "", lastName: other.lastName || "",
+        avatar: other.avatar || "/images/default.png"
+      };
+      const item = { id: String(record._id), member, createdAt: record.createdAt };
       if (record.status === "accepted") connections.push(item);
       else invitations.push({ ...item, direction: incoming ? "incoming" : "outgoing" });
     }
