@@ -101,3 +101,14 @@ test("shows the other member profile photo in every connection request", () => {
   assert.match(source, /onerror="this\.onerror=null;this\.src=/);
   assert.match(source, /function safeAvatarUrl\(value\)/);
 });
+
+test("provides owner editing controls and optional region, availability and expiry fields", () => {
+  assert.match(html, /id="intentRegion"/);
+  assert.match(html, /id="intentAvailability"/);
+  assert.match(html, /id="intentExpiry"/);
+  assert.match(html, /id="cancelIntentEdit"[^>]*hidden/);
+  assert.match(source, /data-action="edit"/);
+  assert.match(source, /function startIntentEdit\(id\)/);
+  assert.match(source, /method:editingId\?"PATCH":"POST"/);
+  assert.match(source, /function resetIntentEditor\(\)/);
+});
