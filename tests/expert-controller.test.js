@@ -179,3 +179,57 @@ test("invalid expert profile identifiers are rejected before database reads", as
     assert.equal(readCalled, false);
   });
 });
+
+
+test("expert discovery validates teaching and experience filters before database reads", async () => {
+  let readCalled = false;
+  await withStub(ExpertProfile, "find", () => { readCalled = true; }, async () => {
+    const invalidTeaching = response();
+    await controller.discoverExperts({ query: { teachingLevel: "guru" } }, invalidTeaching);
+    assert.equal(invalidTeaching.statusCode, 400);
+    const invalidExperience = response();
+    await controller.discoverExperts({ query: { experienceLevel: "guru" } }, invalidExperience);
+    assert.equal(invalidExperience.statusCode, 400);
+    assert.equal(readCalled, false);
+  });
+});
+
+test("expert discovery filters by skill, language, teaching level and ranks exact skill matches first", async () => {
+  const profiles = [
+    { _id: "p-related", user: "u-related", title: "JavaScript Mentor", category: "technology",
+      skills: ["JavaScript basics"], description: "I teach JavaScript to new developers.",
+      experienceLevel: "professional", experienceYears: 8, languages: ["ha"],
+      teachingLevels: ["beginner"], serviceMode: "free", verificationStatus: "unverified" },
+    { _id: "p-exact", user: "u-exact", title: "Node.js Developer", category: "technology",
+      skills: ["Node.js"], description: "I teach Node.js and practical backend development.",
+      experienceLevel: "advanced", experienceYears: 4, languages: ["en", "ha"],
+      teachingLevels: ["beginner", "intermediate"], serviceMode: "both", verificationStatus: "unverified" }
+  ];
+  let queryFilter;
+  await withStub(ExpertProfile, "find", filter => {
+    queryFilter = filter;
+    return { sort() { return this; }, limit() { return this; }, lean: async () => profiles };
+  }, async () => {
+    await withStub(User, "find", () => ({
+      select() { return this; },
+      lean: async () => [
+        { _id: "u-related", username: "related", avatar: "/a.png" },
+        { _id: "u-exact", username: "exact", avatar: "/b.png" }
+      ]
+    }), async () => {
+      const res = response();
+      await controller.discoverExperts({
+        query: { skill: "Node.js", language: "ha", teachingLevel: "beginner", experienceLevel: "advanced" }
+      }, res);
+      assert.deepEqual(queryFilter.languages, "ha");
+      assert.deepEqual(queryFilter.teachingLevels, "beginner");
+      assert.equal(queryFilter.experienceLevel, "advanced");
+      assert.equal(queryFilter.skills.$options, "i");
+      assert.equal(queryFilter.skills.$regex, "Node\\.js");
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.experts[0].member.username, "exact");
+      assert.equal(res.body.experts[0].matchReason, "Exact skill match");
+      assert.equal(res.body.experts[1].matchReason, "Related skill match");
+    });
+  });
+});
