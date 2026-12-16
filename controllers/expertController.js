@@ -65,6 +65,74 @@ function publicProfile(profile, user) {
   };
 }
 
+
+exports.submitVerificationRequest = async (req, res) => {
+  try {
+    const fullName = text(req.body.fullName, 120);
+    const credentials = text(req.body.credentials, 1500);
+    const evidenceUrl = text(req.body.evidenceUrl, 500);
+    if (fullName.length < 3 || credentials.length < 30) return fail(res, 400, "Enter your full name and at least 30 characters explaining your qualifications and evidence.");
+    if (evidenceUrl) {
+      let parsed;
+      try { parsed = new URL(evidenceUrl); } catch (_) { return fail(res, 400, "Evidence link must be a valid URL."); }
+      if (!["http:", "https:"].includes(parsed.protocol)) return fail(res, 400, "Only HTTP or HTTPS evidence links are accepted.");
+    }
+    const profile = await ExpertProfile.findOne({ user: req.user._id });
+    if (!profile) return fail(res, 404, "Create and save your Expert Profile before requesting verification.");
+    if (profile.verificationStatus === "verified") return fail(res, 409, "Your Expert Profile is already verified.");
+    if (profile.verificationStatus === "pending") return fail(res, 409, "Your verification request is already under review.");
+    profile.verificationRequest = { fullName, credentials, evidenceUrl, submittedAt: new Date(), reviewedAt: null, reviewedBy: null, reviewNote: "" };
+    profile.verificationStatus = "pending";
+    await profile.save();
+    return res.status(201).json({ success: true, message: "Expert verification request submitted for admin review.", verificationStatus: "pending" });
+  } catch (error) {
+    console.error("EXPERT VERIFICATION SUBMIT ERROR:", error.message);
+    return fail(res, 500, "Could not submit your verification request.");
+  }
+};
+
+exports.listVerificationRequests = async (req, res) => {
+  try {
+    const requests = await ExpertProfile.find({ verificationStatus: "pending" })
+      .select("user title category skills verificationStatus verificationRequest createdAt")
+      .populate("user", "username avatar")
+      .sort({ "verificationRequest.submittedAt": 1 }).limit(100).lean();
+    return res.json({ success: true, requests });
+  } catch (error) {
+    console.error("EXPERT VERIFICATION LIST ERROR:", error.message);
+    return fail(res, 500, "Could not load expert verification requests.");
+  }
+};
+
+exports.reviewVerificationRequest = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, "Invalid expert profile ID.");
+    const status = req.body.status;
+    if (!["verified", "rejected"].includes(status)) return fail(res, 400, "Choose verified or rejected.");
+    const reviewNote = text(req.body.reviewNote, 500);
+    const profile = await ExpertProfile.findOne({ _id: req.params.id, verificationStatus: "pending" });
+    if (!profile) return fail(res, 404, "Pending verification request not found.");
+    profile.verificationStatus = status;
+    profile.verificationRequest.reviewedAt = new Date();
+    profile.verificationRequest.reviewedBy = req.admin._id;
+    profile.verificationRequest.reviewNote = reviewNote;
+    await profile.save();
+    const { writeAdminAuditLog } = require("../utils/adminAudit");
+    await writeAdminAuditLog(req, {
+      action: "expert_verification_" + status,
+      targetType: "expert_profile",
+      targetId: profile._id,
+      summary: "Admin " + status + " an expert verification request",
+      reason: reviewNote,
+      metadata: { memberId: String(profile.user) }
+    });
+    return res.json({ success: true, message: "Expert verification " + status + ".", verificationStatus: status });
+  } catch (error) {
+    console.error("EXPERT VERIFICATION REVIEW ERROR:", error.message);
+    return fail(res, 500, "Could not review this verification request.");
+  }
+};
+
 exports.getMyProfile = async (req, res) => {
   try {
     const profile = await ExpertProfile.findOne({ user: req.user._id }).lean();
