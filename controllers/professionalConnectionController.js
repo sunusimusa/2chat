@@ -2,7 +2,7 @@
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const ProfessionalConnection = require("../models/ProfessionalConnection");
-const escapeRegex = value => value.replace(/[.*+?^$|{}()\\[\\]\\\\]/g, "\\const escapeRegex = value => value.replace(/[.*+?^$\\{}()|[\\]\\]/g, "\\$&");");
+const escapeRegex = value => value.split("").map(ch => ".^$*+?()[]{}|\\\\".includes(ch) ? "\\\\" + ch : ch).join("");
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 function blocked(a, b) {
   return (a.blockedUsers || []).some(id => String(id) === String(b._id)) ||
