@@ -128,3 +128,13 @@ test("opens the existing 2Chat conversation after a professional connection is a
   assert.match(profile, /status==="connected"\)return .*chat\.html\?user=/);
   assert.match(profile, /encodeURIComponent\(m\.username\|\|""\)/);
 });
+
+
+test("verified expert badge is rendered beside the member name only for verified profiles", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const source = fs.readFileSync(path.join(__dirname, "../public/js/intent-network.js"), "utf8");
+  assert.match(source, /x\.verificationStatus==="verified"\?'<span class="expert-verified-badge"/);
+  assert.match(source, /Verified Expert/);
+  assert.doesNotMatch(source, /verificationStatus==="verified"\?"Verified":"Unverified"/);
+});
