@@ -19,6 +19,7 @@ const discoveryLimiter = rateLimit({
 
 router.use(protect);
 router.get("/me", controller.getMyProfile);
+router.post("/me/verification-request", writeLimiter, controller.submitVerificationRequest);
 router.put("/me", writeLimiter, controller.createOrUpdateProfile);
 router.patch("/me/status", writeLimiter, controller.updateStatus);
 router.get("/discover", discoveryLimiter, controller.discoverExperts);
