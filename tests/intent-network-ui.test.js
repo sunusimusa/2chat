@@ -89,5 +89,6 @@ test("provides LinkedIn-style member connection states and invitation actions", 
   assert.match(profile, /Connect/);
   assert.match(profile, /Remove connection/);
   assert.match(profile, /Accept invitation/);
-  assert.match(profile, /Connections/);
+  const profileHtml = fs.readFileSync(path.join(__dirname, "../public/intent-network-profile.html"), "utf8");
+  assert.match(profileHtml, /Connections/);
 });
