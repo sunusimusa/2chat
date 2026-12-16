@@ -466,3 +466,17 @@ test("editing an expert profile does not erase a verification decision", async (
     assert.equal(update.$setOnInsert.user, "member-a");
   });
 });
+
+
+test("connection request history exposes only verified booleans and renders badges conditionally", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const controller = fs.readFileSync(path.join(__dirname, "../controllers/intentNetworkController.js"), "utf8");
+  const client = fs.readFileSync(path.join(__dirname, "../public/js/intent-network.js"), "utf8");
+  assert.match(controller, /verificationStatus: "verified"/);
+  assert.match(controller, /requesterIsVerified:/);
+  assert.match(controller, /recipientIsVerified:/);
+  assert.match(client, /r\.requesterIsVerified\?/);
+  assert.match(client, /r\.recipientIsVerified\?/);
+  assert.match(client, /request-verified-badge/);
+});
