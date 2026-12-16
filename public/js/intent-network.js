@@ -22,7 +22,8 @@ $("refreshButton").addEventListener("click",()=>loadCards().catch(e=>toast(e.mes
 
 async function loadExpertProfile(){
   const data=await api("/api/experts/me").catch(async error=>{throw error;});
-  const p=data.profile;if(!p){$("expertToggle").hidden=true;return;}
+  const p=data.profile;if(!p){$("expertToggle").hidden=true;$("expertVerifySubmit").disabled=true;$("expertVerifyStatus").textContent="Save your Expert Profile before requesting verification.";return;}
+  $("expertVerifySubmit").disabled=p.verificationStatus==="pending"||p.verificationStatus==="verified";$("expertVerifyStatus").textContent=p.verificationStatus==="pending"?"Your request is awaiting admin review.":p.verificationStatus==="verified"?"Your Expert Profile is verified.":p.verificationStatus==="rejected"?"Your last request was rejected. You may submit a new request with updated evidence.":"Your profile is not verified yet.";
   $("expertTitle").value=p.title||"";$("expertCategory").value=p.category||"technology";
   $("expertLevel").value=p.experienceLevel||"beginner";$("expertSkills").value=(p.skills||[]).join(", ");
   $("expertDescription").value=p.description||"";$("expertYears").value=p.experienceYears??0;
@@ -61,7 +62,15 @@ $("expertForm").addEventListener("submit",async e=>{
   catch(err){$("expertError").textContent=err.message;}
   finally{button.disabled=false;}
 });
-$("expertToggle").addEventListener("click",async()=>{
+
+$("expertVerifySubmit").addEventListener("click",async()=>{
+  const button=$("expertVerifySubmit"),status=$("expertVerifyStatus");button.disabled=true;status.textContent="Submitting request…";
+  try{
+    const result=await api("/api/experts/me/verification-request",{method:"POST",body:JSON.stringify({fullName:$("expertVerifyName").value,credentials:$("expertVerifyCredentials").value,evidenceUrl:$("expertVerifyLink").value})});
+    status.textContent=result.message||"Request submitted."; 
+  }catch(error){status.textContent=error.message;button.disabled=false;}
+});
+\n$("expertToggle").addEventListener("click",async()=>{
   const button=$("expertToggle");button.disabled=true;
   const nextStatus=button.dataset.status==="paused"?"active":"paused";
   try{await api("/api/experts/me/status",{method:"PATCH",body:JSON.stringify({status:nextStatus})});button.dataset.status=nextStatus;button.textContent=nextStatus==="paused"?"Resume Expert Profile":"Pause Expert Profile";toast(nextStatus==="paused"?"Your expert profile is paused.":"Your expert profile is active.");await discoverExperts();}
