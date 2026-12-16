@@ -70,7 +70,8 @@ $("expertVerifySubmit").addEventListener("click",async()=>{
     status.textContent=result.message||"Request submitted."; 
   }catch(error){status.textContent=error.message;button.disabled=false;}
 });
-\n$("expertToggle").addEventListener("click",async()=>{
+
+$("expertToggle").addEventListener("click",async()=>{
   const button=$("expertToggle");button.disabled=true;
   const nextStatus=button.dataset.status==="paused"?"active":"paused";
   try{await api("/api/experts/me/status",{method:"PATCH",body:JSON.stringify({status:nextStatus})});button.dataset.status=nextStatus;button.textContent=nextStatus==="paused"?"Resume Expert Profile":"Pause Expert Profile";toast(nextStatus==="paused"?"Your expert profile is paused.":"Your expert profile is active.");await discoverExperts();}
