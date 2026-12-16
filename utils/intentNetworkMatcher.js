@@ -22,7 +22,7 @@ function normalize(value) {
 // Small, curated bilingual vocabulary. These are relevance synonyms, not
 // a claim that two people have equivalent qualifications or expertise.
 const SYNONYM_GROUPS = [
-  ["programming", "programmer", "coding", "code", "kodin", "shirye", "shiryen", "shirye-shirye", "kwamfuta"],
+  ["programming", "programmer", "coding", "code", "kodin", "shirye", "shiryen"],
   ["website", "websites", "webpage", "webpages", "shafin", "shafuka"],
   ["design", "designer", "zane", "tsara"],
   ["teach", "teacher", "teaching", "koyar", "koyarwa", "malami"],
