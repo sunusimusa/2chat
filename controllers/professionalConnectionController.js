@@ -53,7 +53,8 @@ exports.sendRequest = async (req, res) => {
     if (existing?.status === "accepted") return fail(res, 409, "You are already connected.");
     if (existing?.status === "pending") return fail(res, 409,
       String(existing.requester) === String(req.user._id) ? "Your invitation is already pending." : "This member has already invited you. Check your invitations.");
-    const request = await ProfessionalConnection.create({ requester: req.user._id, recipient: target._id });
+    const pairKey = [String(req.user._id), String(target._id)].sort().join(":");
+    const request = await ProfessionalConnection.create({ requester: req.user._id, recipient: target._id, pairKey });
     return res.status(201).json({ success: true, status: "pending_sent", requestId: String(request._id) });
   } catch (error) {
     console.error("NETWORK CONNECT ERROR:", error.message);
