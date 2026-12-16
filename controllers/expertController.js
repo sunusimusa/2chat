@@ -110,13 +110,18 @@ exports.reviewVerificationRequest = async (req, res) => {
     const status = req.body.status;
     if (!["verified", "rejected"].includes(status)) return fail(res, 400, "Choose verified or rejected.");
     const reviewNote = text(req.body.reviewNote, 500);
-    const profile = await ExpertProfile.findOne({ _id: req.params.id, verificationStatus: "pending" });
-    if (!profile) return fail(res, 404, "Pending verification request not found.");
-    profile.verificationStatus = status;
-    profile.verificationRequest.reviewedAt = new Date();
-    profile.verificationRequest.reviewedBy = req.admin._id;
-    profile.verificationRequest.reviewNote = reviewNote;
-    await profile.save();
+    const reviewedAt = new Date();
+    const profile = await ExpertProfile.findOneAndUpdate(
+      { _id: req.params.id, verificationStatus: "pending" },
+      { $set: {
+        verificationStatus: status,
+        "verificationRequest.reviewedAt": reviewedAt,
+        "verificationRequest.reviewedBy": req.admin._id,
+        "verificationRequest.reviewNote": reviewNote
+      } },
+      { new: true, runValidators: true }
+    );
+    if (!profile) return fail(res, 409, "This request has already been reviewed or is no longer pending.");
     const { writeAdminAuditLog } = require("../utils/adminAudit");
     await writeAdminAuditLog(req, {
       action: "expert_verification_" + status,
