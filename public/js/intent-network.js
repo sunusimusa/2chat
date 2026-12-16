@@ -90,5 +90,7 @@ menu.querySelectorAll("[data-intent-target]").forEach(item=>item.addEventListene
   closeIntentMenu();
   target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }));
+async function prefillFromPrivateGoal(){const goalId=new URLSearchParams(window.location.search).get("goalId");if(!goalId)return;try{const data=await api("/api/goals");const goal=(data.goals||[]).find(item=>String(item._id)===String(goalId));if(!goal){toast("That Goal could not be found. It remains private.");return;}const categoryMap={learn_skill:"technology",grow_business:"business",learn_english:"education",become_creator:"creator",fitness:"health",career:"career",personal_growth:"personal_growth",other:"other"};$("headline").value=("Looking for support with: "+goal.title).slice(0,100);$("need").value=("I am working toward: "+goal.title+(goal.description?" — "+goal.description:"")).slice(0,500);$("category").value=categoryMap[goal.category]||"other";$("mode").value="mentor";$("visibility").value="private";$("languages").value="en";$("goalDraftNotice").hidden=false; $("createIntentSection").scrollIntoView({behavior:"smooth",block:"start"});}catch(error){toast("Could not prepare a Goal draft: "+error.message);}}
 Promise.all([loadCards(),loadRequests(),loadExpertProfile(),discoverExperts()]).catch(e=>toast(e.message));
+prefillFromPrivateGoal();
 })();
