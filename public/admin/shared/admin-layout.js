@@ -4,6 +4,7 @@
     ["/admin/dashboard/index.html","Dashboard"],
     ["/admin/moderation/index.html","Moderation"],
     ["/admin/personal-verification/index.html","Personal Verification"],
+    ["/admin/expert-verification/index.html","Expert Verification"],
     ["/admin/page-management/index.html","Page Management"],
     ["/admin/page-verification/index.html","Page Verification"],
     ["/admin/user-management/index.html","User Management"],
