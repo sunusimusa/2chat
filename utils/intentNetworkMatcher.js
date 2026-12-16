@@ -19,8 +19,50 @@ function normalize(value) {
     .trim();
 }
 
+// Small, curated bilingual vocabulary. These are relevance synonyms, not
+// a claim that two people have equivalent qualifications or expertise.
+const SYNONYM_GROUPS = [
+  ["programming", "programmer", "coding", "code", "kodin", "shirye-shirye"],
+  ["website", "websites", "webpage", "webpages", "shafin", "shafuka"],
+  ["design", "designer", "zane", "tsara"],
+  ["teach", "teacher", "teaching", "koyar", "koyarwa", "malami"],
+  ["learn", "learning", "koyo", "koyon"],
+  ["business", "kasuwanci", "harkokin-kasuwanci"],
+  ["marketing", "talla", "tallace-tallace"],
+  ["video", "videos", "bidiyo"],
+  ["photography", "photographer", "hoto", "hotuna"],
+  ["writing", "writer", "rubutu", "marubuci"],
+  ["english", "turanci"],
+  ["translation", "translate", "fassara", "fassara"],
+  ["mobile", "phone", "waya", "wayar"],
+  ["android", "android"],
+  ["agriculture", "farming", "noma", "manomi"]
+];
+const SYNONYM_LOOKUP = new Map();
+for (const group of SYNONYM_GROUPS) {
+  const canonical = group[0];
+  for (const term of group) SYNONYM_LOOKUP.set(normalize(term), canonical);
+}
+
 function tokens(value) {
-  return new Set(normalize(value).split(" ").filter(word => word.length >= 3 && !STOP_WORDS.has(word)));
+  const text = normalize(value);
+  const words = text.split(" ").filter(word => word.length >= 3 && !STOP_WORDS.has(word));
+  const result = new Set(words.map(word => SYNONYM_LOOKUP.get(word) || word));
+
+  // Hausa expressions are often written as two-word phrases. Normalize only
+  // well-known phrases so unrelated words do not gain broad semantic matches.
+  const phrases = [
+    [/\\bshirin kwamfuta\\b/g, "programming"],
+    [/\\bgina shafi\\b/g, "website"],
+    [/\\bgyaran hoto\\b/g, "design"],
+    [/\\koyon turanci\\b/g, "english"],
+    [/\\bkasuwanci\\b/g, "business"],
+    [/\\btallace tallace\\b/g, "marketing"]
+  ];
+  for (const [pattern, canonical] of phrases) {
+    if (pattern.test(text)) result.add(canonical);
+  }
+  return result;
 }
 
 function overlapScore(left, right) {
