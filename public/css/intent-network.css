@@ -183,3 +183,9 @@ body.intent-menu-open{overflow:hidden}
 .request-person{display:flex;align-items:center;gap:12px;min-width:0}
 .request-person strong{min-width:0;overflow-wrap:anywhere;color:var(--intent-ink)}
 .request-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;object-position:center;background:#eaf0f8;border:2px solid #e6ecf5;display:block}
+
+
+/* Verified mark displayed directly beside the expert's name */
+.expert-item .network-member-link{flex-wrap:wrap;gap:7px}
+.expert-verified-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:#eaf2ff;color:#2457b8;font:700 11px/1.3 system-ui,sans-serif;white-space:nowrap}
+.expert-verified-badge span{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#2563c9;color:#fff;font-size:10px}
