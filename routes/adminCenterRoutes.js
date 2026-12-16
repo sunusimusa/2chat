@@ -7,5 +7,7 @@ router.use(protect, adminAuth);
 router.get("/session", controller.getAdminSession);
 router.get("/audit-logs", controller.listAuditLogs);
 router.get("/users", controller.listUsers);
+router.get("/expert-verification", require("../controllers/expertController").listVerificationRequests);
+router.patch("/expert-verification/:id", require("../controllers/expertController").reviewVerificationRequest);
 
 module.exports = router;
