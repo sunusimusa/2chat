@@ -164,7 +164,7 @@ test("public expert profile is hidden when the member is suspended", async () =>
       select() { return this; }, lean: async () => null
     }), async () => {
       const res = response();
-      await controller.getExpertProfile({ params: { expertId: profileId } }, res);
+      await controller.getExpertProfile({ params: { expertId: profileId }, user: { _id: "viewer-id", blockedUsers: [] } }, res);
       assert.equal(res.statusCode, 404);
     });
   });
