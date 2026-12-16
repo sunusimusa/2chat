@@ -141,7 +141,7 @@ exports.discoverExperts = async (req, res) => {
       _id: { $in: userIds }, isSuspended: { $ne: true }, deletionScheduledFor: null,
       blockedUsers: { $nin: [req.user._id] }
     }).select("username avatar bio blockedUsers").lean() : [];
-    const userMap = new Map(users.map(user => [String(user._id), user]));
+    const userMap = new Map(users.filter(user => !(user.blockedUsers || []).some(id => String(id) === String(req.user._id))).map(user => [String(user._id), user]));
     const callerBlockedIds = new Set((req.user.blockedUsers || []).map(id => String(id)));
     const results = profiles.filter(profile =>
       userMap.has(String(profile.user)) && !callerBlockedIds.has(String(profile.user))
