@@ -344,3 +344,42 @@ test("removing a connection returns 404 when no accepted connection exists", asy
     assert.equal(res.body.message, "Connection not found.");
   });
 });
+
+
+test("network lists hide connections and invitations when either member has blocked the other", async () => {
+  const records = [
+    {
+      _id: "blocked-incoming", status: "accepted",
+      requester: { _id: "blocked-a", username: "blockedA", blockedUsers: ["viewer"] },
+      recipient: { _id: "viewer", username: "viewer", blockedUsers: [] }
+    },
+    {
+      _id: "blocked-outgoing", status: "pending",
+      requester: { _id: "viewer", username: "viewer", blockedUsers: [] },
+      recipient: { _id: "blocked-b", username: "blockedB", blockedUsers: ["viewer"] }
+    },
+    {
+      _id: "visible-connection", status: "accepted",
+      requester: { _id: "viewer", username: "viewer", blockedUsers: [] },
+      recipient: { _id: "member-c", username: "memberC", firstName: "Member", avatar: "/c.png", blockedUsers: [] }
+    }
+  ];
+  const query = {
+    sort() { return this; },
+    limit() { return this; },
+    populate() { return this; },
+    lean: async () => records
+  };
+  await withStubs([[ProfessionalConnection, { find: () => query }]], async () => {
+    const res = response();
+    await professionalConnectionController.listMyNetwork({
+      user: { _id: "viewer", blockedUsers: [] }
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.invitations, []);
+    assert.equal(res.body.connections.length, 1);
+    assert.equal(res.body.connections[0].member.username, "memberC");
+    assert.equal(Object.hasOwn(res.body.connections[0].member, "blockedUsers"), false);
+  });
+});
