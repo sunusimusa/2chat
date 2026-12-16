@@ -52,3 +52,24 @@ test("allows follower-only cards only when the caller has pre-authorized them", 
     viewerId: "me", allowedVisibility: ["public", "followers"]
   }).length, 1);
 });
+
+
+test("matches curated Hausa and English equivalents without external AI", () => {
+  assert.ok(overlapScore("Ina son koyon Turanci", "I can teach English") > 0);
+  assert.ok(overlapScore("Ina neman mai taimaka min da shirye-shiryen kwamfuta", "I offer programming help") > 0);
+  assert.ok(overlapScore("Ina neman tallace-tallace", "I offer marketing services") > 0);
+});
+
+test("does not create a match from unrelated generic Hausa and English words", () => {
+  assert.equal(overlapScore("Ina neman aboki", "I grow tomatoes"), 0);
+});
+
+test("uses bilingual concept matching in the ranked results", () => {
+  const viewer = { owner: "me", need: "Ina son koyon Turanci", category: "education" };
+  const ranked = rankIntentCandidates(viewer, [
+    { _id: "teacher", owner: "teacher", offer: "I teach English", category: "education" },
+    { _id: "unrelated", owner: "other", offer: "I grow tomatoes", category: "agriculture" }
+  ], { viewerId: "me" });
+  assert.equal(ranked[0].candidate._id, "teacher");
+  assert.equal(ranked.length, 1);
+});
