@@ -92,3 +92,18 @@ test("provides LinkedIn-style member connection states and invitation actions", 
   const profileHtml = fs.readFileSync(path.join(__dirname, "../public/intent-network-profile.html"), "utf8");
   assert.match(profileHtml, /Connections/);
 });
+
+
+test("renders Intent Network request participants with linked profile photos", () => {
+  assert.match(source, /requestMemberMarkup\(r\.requester,"Member"\)/);
+  assert.match(source, /requestMemberMarkup\(r\.recipient,"Member"\)/);
+  assert.match(source, /request-member-avatar/);
+  assert.match(source, /intent-network-profile\.html\?username=/);
+});
+
+test("removes accepted professional connections through a loaded document save", () => {
+  const controller = fs.readFileSync(path.join(__dirname, "../controllers/professionalConnectionController.js"), "utf8");
+  assert.match(controller, /const connection = await ProfessionalConnection\.findOne\([\s\S]*?status: "accepted"[\s\S]*?connection\.status = "removed"/);
+  assert.match(controller, /connection\.activePairKey = undefined/);
+  assert.match(controller, /await connection\.save\(\)/);
+});
