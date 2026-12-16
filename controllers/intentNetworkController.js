@@ -5,6 +5,7 @@ const IntentCard = require("../models/IntentCard");
 const ConnectionRequest = require("../models/ConnectionRequest");
 const ProfessionalConnection = require("../models/ProfessionalConnection");
 const User = require("../models/User");
+const ExpertProfile = require("../models/ExpertProfile");
 const { rankIntentCandidates } = require("../utils/intentNetworkMatcher");
 
 const CATEGORIES = new Set(["technology", "business", "education", "career", "creator", "health", "personal_growth", "other"]);
@@ -222,7 +223,20 @@ exports.listConnectionRequests = async (req, res) => {
       $or: [{ requester: req.user._id }, { recipient: req.user._id }]
     }).sort({ createdAt: -1 }).limit(100).populate("intentCard", "headline category")
       .populate("requester", "username avatar").populate("recipient", "username avatar").lean();
-    return res.json({ success: true, requests: requests.map(request => ({ ...request, isIncoming: String(request.recipient?._id || request.recipient) === String(req.user._id) })) });
+    const memberIds = [...new Set(requests.flatMap(request => [
+      request.requester?._id || request.requester,
+      request.recipient?._id || request.recipient
+    ]).filter(Boolean).map(String))];
+    const verifiedProfiles = await ExpertProfile.find({
+      user: { $in: memberIds }, verificationStatus: "verified"
+    }).select("user").lean();
+    const verifiedUserIds = new Set(verifiedProfiles.map(profile => String(profile.user)));
+    return res.json({ success: true, requests: requests.map(request => ({
+      ...request,
+      isIncoming: String(request.recipient?._id || request.recipient) === String(req.user._id),
+      requesterIsVerified: verifiedUserIds.has(String(request.requester?._id || request.requester)),
+      recipientIsVerified: verifiedUserIds.has(String(request.recipient?._id || request.recipient))
+    })) });
   } catch (error) {
     console.error("CONNECTION REQUEST LIST ERROR:", error.message);
     return fail(res, 500, "Unable to load connection requests.");
