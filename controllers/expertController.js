@@ -138,10 +138,14 @@ exports.discoverExperts = async (req, res) => {
     const profiles = await ExpertProfile.find(filter).sort({ updatedAt: -1 }).limit(100).lean();
     const userIds = profiles.map(profile => profile.user);
     const users = userIds.length ? await User.find({
-      _id: { $in: userIds }, isSuspended: { $ne: true }, deletionScheduledFor: null
-    }).select("username avatar bio").lean() : [];
+      _id: { $in: userIds }, isSuspended: { $ne: true }, deletionScheduledFor: null,
+      blockedUsers: { $nin: [req.user._id] }
+    }).select("username avatar bio blockedUsers").lean() : [];
     const userMap = new Map(users.map(user => [String(user._id), user]));
-    const results = profiles.filter(profile => userMap.has(String(profile.user)))
+    const callerBlockedIds = new Set((req.user.blockedUsers || []).map(id => String(id)));
+    const results = profiles.filter(profile =>
+      userMap.has(String(profile.user)) && !callerBlockedIds.has(String(profile.user))
+    )
       .map(profile => {
         const matchingSkill = skill && (profile.skills || []).find(value => value.toLowerCase() === skill.toLowerCase());
         const relatedSkill = skill && !matchingSkill && (profile.skills || []).find(value => value.toLowerCase().includes(skill.toLowerCase()));
@@ -171,8 +175,10 @@ exports.getExpertProfile = async (req, res) => {
     if (!profile) return fail(res, 404, "Expert profile not found.");
     const user = await User.findOne({
       _id: profile.user, isSuspended: { $ne: true }, deletionScheduledFor: null
-    }).select("username avatar bio").lean();
-    if (!user) return fail(res, 404, "Expert profile not found.");
+    }).select("username avatar bio blockedUsers").lean();
+    const callerBlocked = (req.user.blockedUsers || []).some(id => String(id) === String(profile.user));
+    const memberBlocked = user && (user.blockedUsers || []).some(id => String(id) === String(req.user._id));
+    if (!user || callerBlocked || memberBlocked) return fail(res, 404, "Expert profile not found.");
     return res.json({ success: true, expert: publicProfile(profile, user) });
   } catch (error) {
     console.error("EXPERT PROFILE DETAIL ERROR:", error.message);
