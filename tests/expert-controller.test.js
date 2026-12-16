@@ -197,7 +197,7 @@ test("expert discovery validates teaching and experience filters before database
 test("expert discovery filters by skill, language, teaching level and ranks exact skill matches first", async () => {
   const profiles = [
     { _id: "p-related", user: "u-related", title: "JavaScript Mentor", category: "technology",
-      skills: ["JavaScript basics"], description: "I teach JavaScript to new developers.",
+      skills: ["Node.js Development"], description: "I teach JavaScript to new developers.",
       experienceLevel: "professional", experienceYears: 8, languages: ["ha"],
       teachingLevels: ["beginner"], serviceMode: "free", verificationStatus: "unverified" },
     { _id: "p-exact", user: "u-exact", title: "Node.js Developer", category: "technology",
