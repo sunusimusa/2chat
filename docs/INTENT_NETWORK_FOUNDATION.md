@@ -18,7 +18,7 @@ The repository already has 2Chat Goals:
 - Existing APIs live under authenticated `/api/goals`.
 - Existing Goals UI and client code are standalone.
 
-The current system does **not** yet provide direct person-to-person matching based on members' skills, offers, needs, availability or consent. It is not semantic AI. Do not rebuild or replace the existing Goals feature.
+The current system now provides direct person-to-person matching through the separate Intent Network layer. Matching remains deterministic and rule-based; it is not semantic AI. Do not rebuild or replace the existing Goals feature.
 
 ## MVP boundary
 Build a separate Intent Network layer that can later be surfaced from Goals and other 2Chat surfaces.
@@ -111,12 +111,10 @@ All routes require the existing Bearer-token auth middleware:
 - `PATCH /api/intent-network/requests/:requestId/respond`
 - `PATCH /api/intent-network/requests/:requestId/cancel`
 
-### Remaining before a user-facing release
-- Add controller/API tests for owner isolation, visibility, blocks, expiry, duplicate requests, and recipient-only responses.
-- Review request lifecycle and privacy with the real account/block/follow behavior.
-- Build the UI and connect accepted connections to existing Chat only after explicit acceptance.
-- Run the new test command and existing Goals regression suite in CI.
-- Add integration/regression checks before considering merge. This branch is not production-enabled yet.
+### Release validation
+- Core controller and UI regression tests are present and run in CI.
+- Continue end-to-end testing with separate accounts for owner isolation, visibility, blocks, expiry, duplicate requests, recipient-only responses and accepted chat handoff.
+- Keep matching explainable and do not present it as proof of expertise or trust.
 
 
 ## Current production implementation notes
