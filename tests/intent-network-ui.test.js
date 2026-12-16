@@ -69,3 +69,26 @@ test("provides an accessible Intent Network drawer with Goals and section naviga
   assert.match(js, /function closeIntentMenu\(\)/);
   assert.match(js, /e\.key==="Escape"/);
 });
+
+test("links matched members and experts to their Intent Network public profile", () => {
+  assert.ok(source.includes("intent-network-profile.html?username="));
+  assert.match(source, /network-member-avatar/);
+  assert.ok(source.includes("m.member.avatar"));
+});
+
+test("adds a My Network entry to the Intent Network menu", () => {
+  assert.ok(html.includes('href="/intent-network-profile.html"'));
+  assert.match(html, /> My Network/);
+});
+
+test("provides LinkedIn-style member connection states and invitation actions", () => {
+  const profile = fs.readFileSync(path.join(__dirname, "../public/js/intent-network-profile.js"), "utf8");
+  assert.match(profile, /pending_sent/);
+  assert.match(profile, /pending_received/);
+  assert.match(profile, /connected/);
+  assert.match(profile, /Connect/);
+  assert.match(profile, /Remove connection/);
+  assert.match(profile, /Accept invitation/);
+  const profileHtml = fs.readFileSync(path.join(__dirname, "../public/intent-network-profile.html"), "utf8");
+  assert.match(profileHtml, /Connections/);
+});

@@ -3,6 +3,7 @@
 const mongoose = require("mongoose");
 const IntentCard = require("../models/IntentCard");
 const ConnectionRequest = require("../models/ConnectionRequest");
+const ProfessionalConnection = require("../models/ProfessionalConnection");
 const User = require("../models/User");
 const { rankIntentCandidates } = require("../utils/intentNetworkMatcher");
 
@@ -238,6 +239,16 @@ exports.respondConnectionRequest = async (req, res) => {
       { new: true }
     );
     if (!request) return fail(res, 404, "Pending connection request not found.");
+    if (request.status === "accepted") {
+      const activePairKey = [String(request.requester), String(request.recipient)].sort().join(":");
+      try {
+        await ProfessionalConnection.create({
+          requester: request.requester, recipient: request.recipient, activePairKey
+        });
+      } catch (connectionError) {
+        if (connectionError?.code !== 11000) throw connectionError;
+      }
+    }
     return res.json({ success: true, request });
   } catch (error) {
     console.error("CONNECTION REQUEST RESPONSE ERROR:", error.message);
