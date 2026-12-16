@@ -64,5 +64,19 @@ $("expertRefresh").addEventListener("click",discoverExperts);
 $("expertFilterCategory").addEventListener("change",discoverExperts);
 $("expertFilterMode").addEventListener("change",discoverExperts);
 
+// Intent Network drawer navigation. Profile and expert discovery are opened from this menu.
+const menu=$("intentMenu"),menuBackdrop=$("intentMenuBackdrop"),menuOpen=$("intentMenuOpen"),menuClose=$("intentMenuClose");
+function openIntentMenu(){menu.classList.add("open");menuBackdrop.hidden=false;menu.setAttribute("aria-hidden","false");menu.removeAttribute("inert");menuOpen.setAttribute("aria-expanded","true");document.body.classList.add("intent-menu-open");menuClose.focus();}
+function closeIntentMenu(){menu.classList.remove("open");menuBackdrop.hidden=true;menu.setAttribute("aria-hidden","true");menu.setAttribute("inert","");menuOpen.setAttribute("aria-expanded","false");document.body.classList.remove("intent-menu-open");menuOpen.focus();}
+menuOpen.addEventListener("click",openIntentMenu);
+menuClose.addEventListener("click",closeIntentMenu);
+menuBackdrop.addEventListener("click",closeIntentMenu);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menuBackdrop.hidden)closeIntentMenu();});
+menu.querySelectorAll("[data-intent-target]").forEach(item=>item.addEventListener("click",()=>{
+  const target=$(item.dataset.intentTarget);if(!target)return;
+  if(item.dataset.reveal==="true")target.hidden=false;
+  closeIntentMenu();
+  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+}));
 Promise.all([loadCards(),loadRequests(),loadExpertProfile(),discoverExperts()]).catch(e=>toast(e.message));
 })();
