@@ -146,7 +146,7 @@ test("public expert profile response contains only approved public member fields
       select() { return this; }, lean: async () => user
     }), async () => {
       const res = response();
-      await controller.getExpertProfile({ params: { expertId: profileId } }, res);
+      await controller.getExpertProfile({ params: { expertId: profileId }, user: { _id: "viewer-id", blockedUsers: [] } }, res);
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.expert.member.username, "mentor");
       assert.deepEqual(Object.keys(res.body.expert.member).sort(), ["avatar", "bio", "username"]);
@@ -219,7 +219,8 @@ test("expert discovery filters by skill, language, teaching level and ranks exac
     }), async () => {
       const res = response();
       await controller.discoverExperts({
-        query: { skill: "Node.js", language: "ha", teachingLevel: "beginner", experienceLevel: "advanced" }
+        query: { skill: "Node.js", language: "ha", teachingLevel: "beginner", experienceLevel: "advanced" },
+        user: { _id: "viewer-id", blockedUsers: [] }
       }, res);
       assert.deepEqual(queryFilter.languages, "ha");
       assert.deepEqual(queryFilter.teachingLevels, "beginner");
