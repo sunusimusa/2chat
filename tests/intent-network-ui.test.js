@@ -13,6 +13,10 @@ const html = fs.readFileSync(
   path.join(__dirname, "../public/intent-network.html"),
   "utf8"
 );
+const js = fs.readFileSync(
+  path.join(__dirname, "../public/js/intent-network.js"),
+  "utf8"
+);
 
 test("renders outgoing pending requests with a cancel action", () => {
   assert.match(source, /r\.status==="pending"&&!incoming/);
