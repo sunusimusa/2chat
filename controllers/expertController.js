@@ -120,19 +120,43 @@ exports.discoverExperts = async (req, res) => {
       if (!LANGUAGES.has(req.query.language)) return fail(res, 400, "Choose a supported language.");
       filter.languages = req.query.language;
     }
-    if (req.query.skill) {
-      const skill = text(req.query.skill, 60);
-      if (skill.length < 2) return fail(res, 400, "Enter at least 2 characters for a skill search.");
+    if (req.query.teachingLevel) {
+      if (!LEVELS.has(req.query.teachingLevel)) return fail(res, 400, "Choose a valid teaching level.");
+      filter.teachingLevels = req.query.teachingLevel;
+    }
+    if (req.query.experienceLevel) {
+      if (!EXPERIENCE.has(req.query.experienceLevel)) return fail(res, 400, "Choose a valid experience level.");
+      filter.experienceLevel = req.query.experienceLevel;
+    }
+
+    const skill = text(req.query.skill, 60);
+    if (req.query.skill && skill.length < 2) return fail(res, 400, "Enter at least 2 characters for a skill search.");
+    if (skill) {
       filter.skills = { $regex: skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
     }
-    const profiles = await ExpertProfile.find(filter).sort({ updatedAt: -1 }).limit(50).lean();
+
+    const profiles = await ExpertProfile.find(filter).sort({ updatedAt: -1 }).limit(100).lean();
     const userIds = profiles.map(profile => profile.user);
     const users = userIds.length ? await User.find({
       _id: { $in: userIds }, isSuspended: { $ne: true }, deletionScheduledFor: null
     }).select("username avatar bio").lean() : [];
     const userMap = new Map(users.map(user => [String(user._id), user]));
     const results = profiles.filter(profile => userMap.has(String(profile.user)))
-      .map(profile => publicProfile(profile, userMap.get(String(profile.user))));
+      .map(profile => {
+        const matchingSkill = skill && (profile.skills || []).find(value => value.toLowerCase() === skill.toLowerCase());
+        const relatedSkill = skill && !matchingSkill && (profile.skills || []).find(value => value.toLowerCase().includes(skill.toLowerCase()));
+        return {
+          ...publicProfile(profile, userMap.get(String(profile.user))),
+          matchReason: matchingSkill ? "Exact skill match" : relatedSkill ? "Related skill match" : ""
+        };
+      });
+
+    if (skill) {
+      results.sort((a, b) => {
+        const rank = value => value.matchReason === "Exact skill match" ? 2 : value.matchReason === "Related skill match" ? 1 : 0;
+        return rank(b) - rank(a) || (b.experienceYears || 0) - (a.experienceYears || 0);
+      });
+    }
     return res.json({ success: true, experts: results });
   } catch (error) {
     console.error("EXPERT DISCOVERY ERROR:", error.message);
