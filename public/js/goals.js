@@ -169,6 +169,7 @@
           ${goal.status === "paused" ? `<button class="subtle-button" type="button" data-action="resume" data-goal="${goal._id}">Resume</button>` : ""}
           ${goal.status !== "completed" && goal.status !== "archived" ? `<button class="subtle-button" type="button" data-action="complete" data-goal="${goal._id}">Mark complete</button>` : ""}
           <button class="subtle-button discovery-button" type="button" data-action="discover" data-goal="${goal._id}">Find help / Nemo taimako</button>
+          <button class="subtle-button" type="button" data-action="intent-draft" data-goal="${goal._id}">Find people for this goal</button>
           <button class="subtle-button danger" type="button" data-action="delete" data-goal="${goal._id}">Delete</button>
         </div>
         ${renderExternalSearch(String(goal._id))}
@@ -343,6 +344,7 @@
     const goalId = button.dataset.goal;
 
     if (action === "create") return openGoalDialog();
+    if (action === "intent-draft") { location.href = "/intent-network.html?goalId=" + encodeURIComponent(goalId); return; }
     if (action === "reload") return loadGoals();
     if (action === "add-milestone") return openMilestoneDialog(goalId);
     if (action === "join-goal-group") {
