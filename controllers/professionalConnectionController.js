@@ -80,11 +80,15 @@ exports.removeConnection = async (req, res) => {
     const username = String(req.params.username || "").trim();
     const target = await User.findOne({ username: { $regex: "^" + escapeRegex(username) + "$", $options: "i" } }).select("_id");
     if (!target) return fail(res, 404, "Member not found.");
-    const result = await ProfessionalConnection.findOneAndUpdate(
-      { $or: [{ requester: req.user._id, recipient: target._id }, { requester: target._id, recipient: req.user._id }], status: "accepted" },
-      { $set: { status: "removed", respondedAt: new Date() }, $unset: { activePairKey: 1 } }, { new: true }
-    );
-    if (!result) return fail(res, 404, "Connection not found.");
+    const connection = await ProfessionalConnection.findOne({
+      $or: [{ requester: req.user._id, recipient: target._id }, { requester: target._id, recipient: req.user._id }],
+      status: "accepted"
+    });
+    if (!connection) return fail(res, 404, "Connection not found.");
+    connection.status = "removed";
+    connection.activePairKey = undefined;
+    connection.respondedAt = new Date();
+    await connection.save();
     return res.json({ success: true, status: "none" });
   } catch (error) {
     console.error("NETWORK REMOVE CONNECTION ERROR:", error.message);
