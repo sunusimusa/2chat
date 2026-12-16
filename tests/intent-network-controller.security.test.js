@@ -6,6 +6,8 @@ const IntentCard = require("../models/IntentCard");
 const ConnectionRequest = require("../models/ConnectionRequest");
 const User = require("../models/User");
 const controller = require("../controllers/intentNetworkController");
+const ProfessionalConnection = require("../models/ProfessionalConnection");
+const professionalConnectionController = require("../controllers/professionalConnectionController");
 
 function response() {
   return {
@@ -282,4 +284,63 @@ test("Intent Network rate limits use the intended windows, thresholds, and stand
   assert.match(source, /windowMs:\s*60\s*\*\s*60\s*\*\s*1000,\s*limit:\s*10/);
   assert.equal((source.match(/standardHeaders:\s*true/g) || []).length, 3);
   assert.equal((source.match(/legacyHeaders:\s*false/g) || []).length, 3);
+});
+
+
+test("members can remove an accepted professional connection using a safely escaped username", async () => {
+  let userQuery;
+  let connectionQuery;
+  let connectionUpdate;
+  await withStubs([
+    [User, {
+      findOne: query => {
+        userQuery = query;
+        return { select: async () => ({ _id: "target-user" }) };
+      }
+    }],
+    [ProfessionalConnection, {
+      findOneAndUpdate: async (query, update) => {
+        connectionQuery = query;
+        connectionUpdate = update;
+        return { _id: "connection-1" };
+      }
+    }]
+  ], async () => {
+    const res = response();
+    await professionalConnectionController.removeConnection({
+      params: { username: "sunusi.+" },
+      user: { _id: "current-user" }
+    }, res);
+
+    assert.equal(userQuery.username.$regex, "^sunusi\\.\\+$");
+    assert.equal(userQuery.username.$options, "i");
+    assert.deepEqual(connectionQuery.$or, [
+      { requester: "current-user", recipient: "target-user" },
+      { requester: "target-user", recipient: "current-user" }
+    ]);
+    assert.equal(connectionQuery.status, "accepted");
+    assert.equal(connectionUpdate.$set.status, "removed");
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { success: true, status: "none" });
+  });
+});
+
+test("removing a connection returns 404 when no accepted connection exists", async () => {
+  await withStubs([
+    [User, {
+      findOne: () => ({ select: async () => ({ _id: "target-user" }) })
+    }],
+    [ProfessionalConnection, {
+      findOneAndUpdate: async () => null
+    }]
+  ], async () => {
+    const res = response();
+    await professionalConnectionController.removeConnection({
+      params: { username: "member-a" },
+      user: { _id: "current-user" }
+    }, res);
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.message, "Connection not found.");
+  });
 });
