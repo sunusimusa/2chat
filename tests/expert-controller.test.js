@@ -286,3 +286,14 @@ test("public expert profiles are hidden when either member has blocked the other
     });
   });
 });
+
+test("expert verification routes require member auth and admin role", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const memberRoutes = fs.readFileSync(path.join(__dirname, "../routes/expertRoutes.js"), "utf8");
+  const adminRoutes = fs.readFileSync(path.join(__dirname, "../routes/adminCenterRoutes.js"), "utf8");
+  assert.match(memberRoutes, /router\.use\(protect\)/);
+  assert.match(memberRoutes, /\/me\/verification-request/);
+  assert.match(adminRoutes, /router\.use\(protect, adminAuth\)/);
+  assert.match(adminRoutes, /\/expert-verification/);
+});
