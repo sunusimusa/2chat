@@ -1,7 +1,7 @@
 # 2Chat Intent Network — Product & Engineering Foundation
 
 ## Status
-Planning foundation on the isolated branch `feature/intent-network-foundation`. This document does not change production behavior.
+The Intent Network MVP is integrated on `main` and is active in the application. This document records the product foundation and remaining roadmap; it is not a statement that every planned enhancement is complete.
 
 ## Product thesis
 2Chat should help people move from an expressed intention to useful human connections and measurable progress. The central loop is:
@@ -90,7 +90,7 @@ No automatic DM, no scraping of private goals, and no public disclosure of a use
 - Existing Goals tests and core app regression tests remain green.
 
 
-## Implemented on the isolated branch
+## Implemented on `main`
 The first backend foundation slice is now present:
 - `models/IntentCard.js` — opt-in shareable card, private Goals remain separate.
 - `models/ConnectionRequest.js` — recipient-controlled request lifecycle.
@@ -117,3 +117,26 @@ All routes require the existing Bearer-token auth middleware:
 - Build the UI and connect accepted connections to existing Chat only after explicit acceptance.
 - Run the new test command and existing Goals regression suite in CI.
 - Add integration/regression checks before considering merge. This branch is not production-enabled yet.
+
+
+## Current production implementation notes
+
+The production Intent Network now includes:
+- Member-owned Intent Cards with edit, pause, delete, broad region, availability, expiry, and explicit visibility.
+- Private Goal-to-Intent draft handoff that does not publish a Goal automatically.
+- Deterministic relevance matching with human-readable reasons; this is lexical/rule-based, not semantic AI.
+- Recipient-controlled connection requests, bilateral block/account-state checks, and accepted-connection handoff to existing 2Chat chat.
+- My Network connection management and conditional Expert Verification badges.
+- Expert Verification requests and admin-only review actions, with audit logging.
+
+Recent verification work:
+- A member submits their name, qualifications and optional evidence URL; status becomes pending.
+- Admin-only review can approve or reject; rejection requires a review note.
+- Only profiles whose stored status is verified receive the Verified badge.
+- Verification means 2Chat admin reviewed submitted evidence; it is not an external government or licensing-body certification.
+
+## Remaining roadmap (not yet implemented)
+1. **Semantic matching** — consider a measured, privacy-reviewed enhancement beyond lexical overlap. Keep deterministic fallback and explain match reasons.
+2. **Paid booking** — define booking lifecycle, provider onboarding, payment provider integration, refunds, cancellations, disputes, fraud controls and auditability before implementation.
+3. **Expert verification operations** — define acceptable evidence, reviewer checklist, re-submission rules, expiry/revocation and appeal process.
+4. **End-to-end production QA** — test with separate real accounts across Android browser/WebView, including blocked users, private/follower cards, expired cards, duplicate requests, admin review and messaging.
