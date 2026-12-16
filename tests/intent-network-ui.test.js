@@ -71,13 +71,13 @@ test("provides an accessible Intent Network drawer with Goals and section naviga
 });
 
 test("links matched members and experts to their Intent Network public profile", () => {
-  assert.match(source, /intent-network-profile\\.html\\?username=/);
+  assert.ok(source.includes("intent-network-profile.html?username="));
   assert.match(source, /network-member-avatar/);
-  assert.match(source, /m\\.member\\.avatar/);
+  assert.ok(source.includes("m.member.avatar"));
 });
 
 test("adds a My Network entry to the Intent Network menu", () => {
-  assert.match(html, /href="\\/intent-network-profile\\.html"/);
+  assert.ok(html.includes('href="/intent-network-profile.html"'));
   assert.match(html, /> My Network/);
 });
 
