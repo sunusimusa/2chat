@@ -175,3 +175,5 @@ body.intent-menu-open{overflow:hidden}
 [hidden]{display:none!important}
 @media(max-width:600px){.menu-trigger{padding:9px 11px}.menu-trigger span{display:inline}.intent-menu{padding-top:max(20px,env(safe-area-inset-top))}}
 @media(prefers-reduced-motion:reduce){.intent-menu{transition:none}}
+
+.network-member-link{display:inline-flex;align-items:center;gap:10px;min-width:0;color:#24324b;text-decoration:none}.network-member-link strong{overflow-wrap:anywhere}.network-member-link:hover strong{color:#315fca;text-decoration:underline}.network-member-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#e8edf6;flex:0 0 auto}
