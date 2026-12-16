@@ -3,6 +3,9 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const ProfessionalConnection = require("../models/ProfessionalConnection");
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\const fail = (res, status, message) => res.status(status).json({ success: false, message });");
+}
 function blocked(a, b) {
   return (a.blockedUsers || []).some(id => String(id) === String(b._id)) ||
     (b.blockedUsers || []).some(id => String(id) === String(a._id));
