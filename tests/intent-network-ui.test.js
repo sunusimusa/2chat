@@ -122,3 +122,9 @@ test("offers a private Goal-to-Intent draft without auto-publishing the Goal", (
   assert.match(js, /\$\("visibility"\)\.value="private"/);
   assert.match(html, /id="goalDraftNotice" hidden/);
 });
+
+test("opens the existing 2Chat conversation after a professional connection is accepted", () => {
+  const profile = fs.readFileSync(path.join(__dirname, "../public/js/intent-network-profile.js"), "utf8");
+  assert.match(profile, /status==="connected"\)return .*chat\.html\?user=/);
+  assert.match(profile, /encodeURIComponent\(m\.username\|\|""\)/);
+});
