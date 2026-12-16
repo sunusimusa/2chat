@@ -2,7 +2,6 @@
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const ProfessionalConnection = require("../models/ProfessionalConnection");
-const escapeRegex = value => value.split("").map(ch => ".^$*+?()[]{}|\\\\".includes(ch) ? "\\\\" + ch : ch).join("");
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 function blocked(a, b) {
   return (a.blockedUsers || []).some(id => String(id) === String(b._id)) ||
@@ -26,7 +25,7 @@ exports.getPublicProfile = async (req, res) => {
   try {
     const username = String(req.params.username || "").trim();
     if (!username) return fail(res, 400, "Username is required.");
-    const user = await User.findOne({ username: { $regex: "^" + escapeRegex(username) + "$", $options: "i" },
+    const user = await User.findOne({ username,
       isSuspended: { $ne: true }, deletionScheduledFor: null })
       .select("username firstName lastName avatar cover bio blockedUsers").lean();
     if (!user || blocked(req.user, user)) return fail(res, 404, "Member not found.");
