@@ -21,7 +21,16 @@ const expertProfileSchema = new mongoose.Schema({
   priceCurrency: { type: String, enum: ["NGN", "USD", "GBP", "EUR"], default: "NGN" },
   availability: { type: String, enum: ["flexible", "weekdays", "weekends", "evenings", "not_specified"], default: "not_specified" },
   status: { type: String, enum: ["active", "paused"], default: "active", index: true },
-  verificationStatus: { type: String, enum: ["unverified", "pending", "verified", "rejected"], default: "unverified", index: true }
+  verificationStatus: { type: String, enum: ["unverified", "pending", "verified", "rejected"], default: "unverified", index: true },
+  verificationRequest: {
+    fullName: { type: String, trim: true, maxlength: 120, default: "" },
+    credentials: { type: String, trim: true, maxlength: 1500, default: "" },
+    evidenceUrl: { type: String, trim: true, maxlength: 500, default: "" },
+    submittedAt: { type: Date, default: null },
+    reviewedAt: { type: Date, default: null },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    reviewNote: { type: String, trim: true, maxlength: 500, default: "" }
+  }
 }, { timestamps: true });
 
 expertProfileSchema.index({ status: 1, category: 1, updatedAt: -1 });
