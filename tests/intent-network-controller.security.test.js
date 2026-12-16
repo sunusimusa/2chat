@@ -383,3 +383,53 @@ test("network lists hide connections and invitations when either member has bloc
     assert.equal(Object.hasOwn(res.body.connections[0].member, "blockedUsers"), false);
   });
 });
+
+test("an Intent Network request cannot be accepted after either member blocks the other", async () => {
+  let updateCalled = false;
+  const pending = { requester: "requester-a", recipient: "recipient-b" };
+  const query = { lean: async () => pending };
+  const userQuery = { select() { return this; }, lean: async () => [
+    { _id: "requester-a", blockedUsers: ["recipient-b"] },
+    { _id: "recipient-b", blockedUsers: [] }
+  ] };
+  await withStubs([
+    [ConnectionRequest, {
+      findOne: () => query,
+      findOneAndUpdate: async () => { updateCalled = true; return pending; }
+    }],
+    [User, { find: () => userQuery }]
+  ], async () => {
+    const res = response();
+    await controller.respondConnectionRequest({
+      params: { requestId: "507f1f77bcf86cd799439011" },
+      user: { _id: "recipient-b" },
+      body: { status: "accepted" }
+    }, res);
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.success, false);
+    assert.equal(updateCalled, false);
+  });
+});
+
+test("an Intent Network request cannot be accepted if either account is unavailable", async () => {
+  let updateCalled = false;
+  const pending = { requester: "requester-a", recipient: "recipient-b" };
+  const query = { lean: async () => pending };
+  const userQuery = { select() { return this; }, lean: async () => [{ _id: "recipient-b", blockedUsers: [] }] };
+  await withStubs([
+    [ConnectionRequest, {
+      findOne: () => query,
+      findOneAndUpdate: async () => { updateCalled = true; return pending; }
+    }],
+    [User, { find: () => userQuery }]
+  ], async () => {
+    const res = response();
+    await controller.respondConnectionRequest({
+      params: { requestId: "507f1f77bcf86cd799439011" },
+      user: { _id: "recipient-b" },
+      body: { status: "accepted" }
+    }, res);
+    assert.equal(res.statusCode, 409);
+    assert.equal(updateCalled, false);
+  });
+});
