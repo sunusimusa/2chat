@@ -240,10 +240,10 @@ exports.respondConnectionRequest = async (req, res) => {
     );
     if (!request) return fail(res, 404, "Pending connection request not found.");
     if (request.status === "accepted") {
-      const pairKey = [String(request.requester), String(request.recipient)].sort().join(":");
+      const activePairKey = [String(request.requester), String(request.recipient)].sort().join(":");
       try {
         await ProfessionalConnection.create({
-          requester: request.requester, recipient: request.recipient, pairKey
+          requester: request.requester, recipient: request.recipient, activePairKey
         });
       } catch (connectionError) {
         if (connectionError?.code !== 11000) throw connectionError;
