@@ -8,6 +8,8 @@ const User = require("../models/User");
 const controller = require("../controllers/intentNetworkController");
 const ProfessionalConnection = require("../models/ProfessionalConnection");
 const professionalConnectionController = require("../controllers/professionalConnectionController");
+const ExpertProfile = require("../models/ExpertProfile");
+const expertController = require("../controllers/expertController");
 
 function response() {
   return {
@@ -432,5 +434,35 @@ test("an Intent Network request cannot be accepted if either account is unavaila
     }, res);
     assert.equal(res.statusCode, 409);
     assert.equal(updateCalled, false);
+  });
+});
+
+
+test("editing an expert profile does not erase a verification decision", async () => {
+  let update;
+  await withStubs([[ExpertProfile, {
+    findOneAndUpdate: async (filter, changes) => {
+      update = changes;
+      return { _id: "expert-1", verificationStatus: "verified" };
+    }
+  }]], async () => {
+    const res = response();
+    await expertController.createOrUpdateProfile({
+      user: { _id: "member-a" },
+      body: {
+        title: "Web Development Mentor",
+        category: "technology",
+        skills: ["JavaScript"],
+        description: "I teach practical web development to beginners.",
+        experienceLevel: "professional",
+        experienceYears: 5,
+        teachingLevels: ["beginner"],
+        languages: ["en"],
+        serviceMode: "free"
+      }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(Object.hasOwn(update.$set, "verificationStatus"), false);
+    assert.equal(update.$setOnInsert.user, "member-a");
   });
 });
