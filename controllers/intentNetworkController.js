@@ -233,6 +233,29 @@ exports.respondConnectionRequest = async (req, res) => {
   try {
     if (!validId(req.params.requestId)) return fail(res, 400, "Invalid request ID.");
     if (!["accepted", "declined"].includes(req.body?.status)) return fail(res, 400, "Choose accepted or declined.");
+
+    // Re-check both accounts and their current block lists at acceptance time.
+    // A block or account restriction may have changed after the request was sent.
+    if (req.body.status === "accepted") {
+      const pending = await ConnectionRequest.findOne({
+        _id: req.params.requestId, recipient: req.user._id, status: "pending"
+      }).lean();
+      if (!pending) return fail(res, 404, "Pending connection request not found.");
+      const members = await User.find({
+        _id: { $in: [pending.requester, pending.recipient] },
+        isSuspended: { $ne: true }, deletionScheduledFor: null
+      }).select("_id blockedUsers").lean();
+      if (members.length !== 2) return fail(res, 409, "This connection is no longer available.");
+      const memberMap = new Map(members.map(member => [String(member._id), member]));
+      const requester = memberMap.get(String(pending.requester));
+      const recipient = memberMap.get(String(pending.recipient));
+      const requesterBlockedRecipient = (requester.blockedUsers || []).some(id => String(id) === String(pending.recipient));
+      const recipientBlockedRequester = (recipient.blockedUsers || []).some(id => String(id) === String(pending.requester));
+      if (requesterBlockedRecipient || recipientBlockedRequester) {
+        return fail(res, 409, "This connection cannot be accepted because one member has blocked the other.");
+      }
+    }
+
     const request = await ConnectionRequest.findOneAndUpdate(
       { _id: req.params.requestId, recipient: req.user._id, status: "pending" },
       { $set: { status: req.body.status, respondedAt: new Date() } },
