@@ -53,6 +53,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "models/ExpertProfile.js"
+      - "controllers/expertController.js"
+      - "routes/expertRoutes.js"
+      - "tests/expert-controller.test.js"
       - "controllers/intentNetworkController.js"
       - "models/IntentCard.js"
       - "models/ConnectionRequest.js"
