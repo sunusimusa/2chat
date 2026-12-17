@@ -343,3 +343,33 @@ test("admin cannot approve an Expert Verification request without uploaded evide
     assert.deepEqual(filter["verificationRequest.evidenceDocuments.0"], { $exists: true });
   });
 });
+
+
+test("Expert Verification accepts a genuine PDF upload into authenticated Cloudinary storage", async () => {
+  const cloudinary = require("../config/cloudinary");
+  let uploadOptions;
+  let saved = false;
+  const profile = { verificationStatus: "unverified", save: async function() { saved = true; } };
+  const pdf = Buffer.from("%PDF-1.4\\n%EOF", "utf8").toString("base64");
+  await withStub(ExpertProfile, "findOne", async () => profile, async () => {
+    await withStub(cloudinary.uploader, "upload", async (data, options) => {
+      uploadOptions = options;
+      return { secure_url: "https://res.cloudinary.com/example/raw/authenticated/2chat/expert-verification/member-1/certificate.pdf",
+        public_id: "2chat/expert-verification/member-1/certificate" };
+    }, async () => {
+      const res = response();
+      await controller.submitVerificationRequest({ user: { _id: "member-1" }, body: {
+        fullName: "Test Expert",
+        credentials: "I have more than thirty characters describing my professional qualifications.",
+        documents: [{ name: "certificate.pdf", data: "data:application/pdf;base64," + pdf }]
+      } }, res);
+      assert.equal(res.statusCode, 201);
+      assert.equal(saved, true);
+      assert.equal(profile.verificationRequest.evidenceDocuments.length, 1);
+      assert.equal(profile.verificationRequest.evidenceDocuments[0].format, "pdf");
+      assert.equal(uploadOptions.resource_type, "raw");
+      assert.equal(uploadOptions.type, "authenticated");
+      assert.equal(uploadOptions.access_mode, "authenticated");
+    });
+  });
+});
