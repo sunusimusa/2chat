@@ -161,8 +161,10 @@ exports.reviewVerificationRequest = async (req, res) => {
     if (!["verified", "rejected"].includes(status)) return fail(res, 400, "Choose verified or rejected.");
     const reviewNote = text(req.body.reviewNote, 500);
     const reviewedAt = new Date();
+    const reviewFilter = { _id: req.params.id, verificationStatus: "pending" };
+    if (status === "verified") reviewFilter["verificationRequest.evidenceDocuments.0"] = { $exists: true };
     const profile = await ExpertProfile.findOneAndUpdate(
-      { _id: req.params.id, verificationStatus: "pending" },
+      reviewFilter,
       { $set: {
         verificationStatus: status,
         "verificationRequest.reviewedAt": reviewedAt,
