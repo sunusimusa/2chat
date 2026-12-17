@@ -9,22 +9,22 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
 </head>
 <body>
-<header class="topbar"><a href="/home.html" aria-label="Back to 2Chat Home">← 2Chat</a><h1>Explore Pages</h1><a href="/login.html" aria-label="Log in to 2Chat"><i class="fa-solid fa-right-to-bracket"></i></a></header>
+<header class="topbar"><a href="/home.html" aria-label="Back to 2Chat Home">← 2Chat</a><h1 data-i18n="pages.explore">Explore Pages</h1><a href="/login.html" aria-label="Log in to 2Chat"><i class="fa-solid fa-right-to-bracket"></i></a></header>
 <main class="wrap">
-<section class="hero"><span class="eyebrow">DISCOVER YOUR COMMUNITY</span><h2>Find Pages worth following.</h2><p>Explore businesses, creators, communities and more across 2Chat.</p>
-<label class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="pageSearch" type="search" maxlength="80" placeholder="Search Pages, topics or usernames…" autocomplete="off"><button id="clearSearch" type="button" aria-label="Clear search" hidden>×</button></label></section>
+<section class="hero"><span class="eyebrow" data-i18n="pages.discoverCommunity">DISCOVER YOUR COMMUNITY</span><h2 data-i18n="pages.findPages">Find Pages worth following.</h2><p><span data-i18n="pages.discoverDescription">Explore businesses, creators, communities and more across 2Chat.</span></p>
+<label class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="pageSearch" type="search" maxlength="80" placeholder="Search Pages, topics or usernames…" data-i18n-placeholder="pages.search" autocomplete="off"><button id="clearSearch" type="button" aria-label="Clear search" hidden>×</button></label></section>
 <nav class="directory-tabs" aria-label="Explore content">
-<button type="button" class="active" data-view="pages">Pages</button>
-<button type="button" data-view="posts">Page posts &amp; videos</button>
+<button type="button" class="active" data-view="pages" data-i18n="pages.pages">Pages</button>
+<button type="button" data-view="posts" data-i18n="pages.postsVideos">Page posts &amp; videos</button>
 </nav>
 <nav class="categories" id="categories" aria-label="Page categories">
-<button class="active" data-category="All" type="button">For you</button><button data-category="Business" type="button">Business</button><button data-category="Education" type="button">Education</button><button data-category="Entertainment" type="button">Entertainment</button><button data-category="Community" type="button">Community</button><button data-category="Creator" type="button">Creators</button>
+<button class="active" data-category="All" type="button" data-i18n="pages.forYou">For you</button><button data-category="Business" type="button" data-i18n="option.business">Business</button><button data-category="Education" type="button" data-i18n="option.education">Education</button><button data-category="Entertainment" type="button" data-i18n="pages.entertainment">Entertainment</button><button data-category="Community" type="button" data-i18n="home.community">Community</button><button data-category="Creator" type="button" data-i18n="pages.creators">Creators</button>
 </nav>
-<div class="section-heading"><div><h2 id="resultsTitle">Popular Pages</h2><p id="resultsMeta">Discover active Pages on 2Chat</p></div><span class="sort-note"><i class="fa-solid fa-arrow-trend-up"></i> Popular</span></div>
-<p id="status" role="status" aria-live="polite">Loading Pages…</p>
+<div class="section-heading"><div><h2 id="resultsTitle" data-i18n="pages.popular">Popular Pages</h2><p id="resultsMeta" data-i18n="pages.active">Discover active Pages on 2Chat</p></div><span class="sort-note"><i class="fa-solid fa-arrow-trend-up"></i data-i18n="pages.popularSort">Popular</span></div>
+<p id="status" role="status" aria-live="polite" data-i18n="pages.loading">Loading Pages…</p>
 <section id="pageGrid" class="page-grid" aria-live="polite"></section>
 <section id="pagePostFeed" class="page-post-feed" aria-live="polite" hidden></section>
-<button id="loadMore" class="load-more" type="button" hidden>Load more</button>
+<button id="loadMore" class="load-more" type="button" hidden data-i18n="common.loadMore">Load more</button>
 </main>
 <script src="/js/pages-discover.js?v=public-pages-post-feed-v1"></script>
 </body>
