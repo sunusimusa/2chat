@@ -322,5 +322,21 @@
   "status.write": "Escribir un estado...",
   "status.type": "Escribe tu estado...",
   "status.changeBackground": "Cambiar fondo",
-  "status.share": "Compartir estado"
+  "status.share": "Compartir estado",
+  "auth.currentPassword": "Contraseña actual",
+  "security.title": "Recuperación de cuenta de 2Chat",
+  "security.description": "Crea una clave de recuperación y cinco códigos de respaldo. Solo podrás verlos una vez.",
+  "security.generate": "Generar clave y códigos de respaldo",
+  "security.recoveryKey": "Tu clave de recuperación",
+  "security.copyKey": "Copiar clave de recuperación",
+  "security.backupCodes": "Cinco códigos de respaldo",
+  "security.copyAll": "Copiar todos los códigos",
+  "security.savedSafely": "He guardado estos códigos de forma segura",
+  "security.confirmSaved": "Los he guardado",
+  "deletion.scheduled": "Eliminación de cuenta programada",
+  "deletion.description": "La eliminación permanente de tu cuenta de 2Chat está programada. Durante el período de gracia de 30 días, tu cuenta estará restringida. Puedes cancelar la solicitud para restaurar el acceso.",
+  "deletion.cancel": "Cancelar solicitud de eliminación",
+  "calls.history": "Historial de llamadas",
+  "calls.loading": "Cargando historial de llamadas...",
+  "post.title": "Publicación"
 }
