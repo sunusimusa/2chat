@@ -5,7 +5,7 @@
 const STOP_WORDS = new Set([
   "ina", "son", "nake", "na", "ne", "ni", "zan", "in", "da", "don", "domin",
   "mai", "wata", "wani", "the", "and", "for", "with", "want", "to", "my", "i",
-  "a", "an", "of", "is", "learn", "koyon", "koyi", "need", "help", "can"
+  "a", "an", "of", "is", "need", "help", "can"
 ]);
 
 function normalize(value) {
