@@ -1195,3 +1195,205 @@ No interviews or product tests have been conducted in this pass. No demand or pe
 Do not rename it as an invention, build it immediately, or assume that 2027 trend predictions guarantee adoption. Continue the existing Consentful Capability Discovery research as a secondary track, because it may connect to cross-community knowledge discovery. The next step is direct competitor workflow testing and problem interviews.
 
 No production code is authorized. No changes to `main` are authorized.
+
+
+---
+
+# Research Addendum 04 — 2027 Social App Landscape: Direct Competitors and Strategic Reset
+
+**Date:** 17 December 2026  
+**Workstream:** 2 — 2027 product landscape and competitor teardown  
+**Status:** Public-source desk research; not hands-on testing; no user study
+
+## A. Critical discovery: the earlier 2Chat direction has direct competitors
+
+This research pass found two particularly important products that were not adequately represented in the earlier competitor map. They overlap with the central 2Chat thesis much more directly than generic social networks do.
+
+### 1. Intent — agentic social network
+
+Official site: https://intent.you/  
+Press page: https://intent.you/press
+
+Intent describes itself as an agentic social network. Its flow is:
+1. A person states what they want to do, build, learn or start.
+2. The user's agent finds people with matching intent.
+3. The agent privately asks relevant people.
+4. A chat opens only after someone accepts.
+
+The product explicitly positions agents as handling discovery, timing, context and private outreach while keeping consent and conversation with humans.
+
+**Overlap with 2Chat:** Extremely high with the broad Intent Protocol concept and the idea of AI-assisted discovery plus private, opt-in introductions. This is not a peripheral competitor. It is a direct competitor to the earlier product thesis.
+
+**Strategic consequence:** 2Chat must not present "state an intention, let an agent find people, privately ask them, then open a chat after consent" as its unique breakthrough. That workflow is already being marketed by Intent.
+
+### 2. Binder — intention-to-real-world social planning
+
+Official site: https://www.bindercommunity.app/  
+FAQ: https://www.bindercommunity.app/faq  
+Demo: https://www.bindercommunity.app/demo  
+Investor/product thesis: https://www.bindercommunity.app/investors
+
+Binder describes a profile built around different contexts and intentions, user-posted Signals, discovery of nearby people/events/communities, and turning interest into a Plan and group chat. Its stated purpose is to move people from passive feeds to real-world gatherings, creative projects, community spaces and collaboration.
+
+Binder's investor page states it was live in London on Google Play from 10 October 2026, with an open iPhone beta. The same page reports pre-revenue and early beta metrics as of 30 September 2026; these are company-reported, not independently audited.
+
+**Overlap with 2Chat:** High with stated intent, people discovery, nearby communities, group formation, plan creation and real-world outcomes. Binder is a particularly relevant benchmark for an Android-first social product.
+
+**Strategic consequence:** "Turn intentions into real plans and group chats" is not sufficient differentiation.
+
+### 3. Anuma Nearby — private-AI social discovery
+
+Discovery article: https://blog.zetachain.com/private-ai-goes-social-anuma-built-on-zetachain-launches-nearby-in-new-york-c4ecefb3b263
+
+The September 2026 announcement describes an opt-in nearby discovery product that uses user-controlled AI memory to suggest people worth meeting, with private conversations and user-selected permissions.
+
+**Overlap:** High with privacy-conscious AI-assisted people discovery. The source is a vendor ecosystem announcement, so its claims should be treated as product claims, not independent performance evidence.
+
+### 4. Bond — memory-led, post-feed social network
+
+Official announcement: https://bond.now/news/introducing-bond
+
+Bond says it uses narrated photos and interactions to create a searchable memory archive, then uses those memories for recommendations, discovery and friend connection. Its stated positioning rejects follower counts and infinite feeds.
+
+**Overlap:** Medium with personalized discovery and AI memory; lower with 2Chat's existing messaging/Goals direction. Still important because it competes for the broader "what should a social app become after the feed?" question.
+
+### 5. Yope — close-friend micro-communities
+
+TechCrunch coverage: https://techcrunch.com/2026/07/22/yope-raises-12-3m-to-build-a-private-social-network-without-algorithms-or-ads/
+
+Yope focuses on private micro-communities, close friends, photo/video sharing and AI-assisted social experiences. The article reports company-provided growth metrics and funding.
+
+**Overlap:** Medium with private social spaces and small-group engagement. It demonstrates that simply making 2Chat more private or adding small communities is not enough.
+
+## B. 2027 signals — what the evidence supports, and what it does not
+
+### Signal 1: Small, intentional communities
+
+IFTAS's 2026 Social Web Operations Report surveys administrators and moderators across a cohort collectively hosting millions of ActivityPub accounts. Its 2027 forecast highlights community-focused services, safety, privacy and constrained reach.
+
+Source: https://about.iftas.org/wp-content/uploads/2026/10/2026-IFTAS-Social-Web-Operations-and-Needs-Assessment-Report.pdf
+
+This is evidence about social-web operators and communities, not a representative survey of all consumers. It supports investigating smaller communities, but does not prove that users will migrate to a new app.
+
+### Signal 2: Human authenticity and direct relationships
+
+Accenture Life Trends 2027 reports a large global research programme (n=28,209 in the relevant research snapshot) and discusses demand for human presence, direct creator relationships and smaller interest-based communities.
+
+Source: https://www.accenture.com/content/dam/accenture/final/accenture-com/document-fy27/q1/LifeTrends-FY27-Report.pdf
+
+The report's findings support testing human trust, provenance and smaller communities. They do not prove a specific feature will succeed.
+
+### Signal 3: Agentic AI is becoming a product layer
+
+Intent is an example of agents handling social discovery and outreach; broader 2027 industry commentary also expects consumer agents to move from answering questions to carrying out tasks.
+
+Source: https://www.eu-startups.com/page/2/?ibsa=get_content&id=1418
+
+**Implication:** "We use AI agents" is not a defensible differentiator. The key questions are what problem the agent solves, what permissions it has, what errors it can make, and why users trust it.
+
+### Signal 4: Real-world plans and local discovery are crowded
+
+Meta's announced IRL app is described as local event discovery and coordination with friends, with a planned 2027 release.
+
+Source: https://techcrunch.com/2026/12/01/metas-next-social-app-irl-is-designed-to-get-people-offline/
+
+Binder also already works on intent-to-plan conversion. Therefore, event discovery, local meetups and simple plan formation are not open territory by themselves.
+
+## C. Updated competitor matrix
+
+| Product | Core user promise | Agentic discovery | Consent-gated contact | Real-world plans / groups | Memory-led discovery |
+|---|---|---:|---:|---:|---:|
+| Intent | Turn stated intent into opt-in human connection | Yes | Yes | Yes, via plans | Not established |
+| Binder | Turn signals and interests into real-world plans | Not established as autonomous agent flow | User-controlled interaction | Yes | Contextual profile dimensions |
+| Anuma Nearby | Discover people using private AI memory | AI-assisted | Opt-in | Nearby meetups | Yes |
+| Bond | Turn personal memories into useful discoveries | AI-assisted recommendations | Friend network | Recommendations for activities | Core |
+| Yope | Private close-friend social network | AI-assisted features, not core matching | Private communities | Group social activity | AI recaps |
+| Meta IRL (planned) | Find local events and coordinate with friends | Not established | Friend sharing | Core | Not established |
+| Existing 2Chat | Messaging, Shorts, Goals, Intent Network | Current matcher is deterministic; no autonomous agent claim | Recipient-controlled requests | Existing chats, goals and bookings | Not established as core |
+
+"Not established" means the reviewed public material did not clearly document the capability. It is not proof that the product lacks it. Features and launch status must be rechecked before publication.
+
+## D. Strategic reset — stop competing on the same promise
+
+The following are now disqualified as standalone 2Chat breakthrough claims:
+- an agent that finds people based on a stated goal or intent;
+- private asks and opening chats only after consent;
+- turning social intent into a real-world plan or group chat;
+- nearby event discovery and friend attendance;
+- AI memory used to recommend people or activities;
+- private micro-communities as the only differentiator;
+- capability cards or skill matching alone.
+
+These may remain useful product capabilities, but they are not a defensible unique category on current evidence.
+
+## E. New research territories to investigate
+
+Do not choose a feature yet. Investigate these user-problem territories independently:
+
+### Territory 1 — Social context portability
+People have separate social contexts (family, work, learning, local community, creative collaboration) and cannot safely or easily carry the right context between platforms. Research whether users need a portable, user-controlled context layer that is not another public profile or contact directory.
+
+### Territory 2 — Trust and authenticity infrastructure
+As AI-generated content, impersonation and agent activity increase, investigate whether ordinary users and communities lack a simple way to establish the provenance of a human statement, media item, commitment or contribution without invasive identity checks or public popularity scores. Distinguish media provenance, identity assurance, and factual truth; they are not the same problem.
+
+### Territory 3 — Community operations without volunteer burnout
+IFTAS reports operational strain among small community operators, including moderation and spam burdens. Investigate whether small groups need shared, transparent workflows for moderation, onboarding, conflict resolution, safety and continuity. This is an operator problem, not just a member-facing feature.
+
+### Territory 4 — Human-to-human service coordination across existing channels
+Investigate whether people and small businesses still coordinate real-world services through disconnected calls, chats and messages, and whether an agent can help without requiring every provider to join a new marketplace. This territory has strong competition from general AI agents and marketplace startups; test carefully.
+
+### Territory 5 — Multilingual group understanding
+Investigate whether mixed-language groups lose decisions, commitments, nuance and accountability across Hausa, English, Arabic and French. A generic translation button is not enough. The possible problem is preserving shared understanding: who agreed to what, what remains uncertain, and what action each person accepted. This needs direct user evidence and careful privacy design.
+
+### Territory 6 — Contribution and reputation portability
+Investigate whether a person's useful work, reliability and contributions are trapped in separate groups/platforms and cannot be carried forward with user control. Avoid proposing another global score. Test whether narrow, verifiable, context-specific proof is actually needed and whether it creates safety or discrimination risks.
+
+## F. Proposed independent review roles for the research team
+
+This document uses role-based work packages to make the investigation adversarial and auditable. These are research roles, not claims that external AI agents have been contacted or run.
+
+1. **Product strategist:** identify recurring user problems and assess whether a proposed solution creates a new user behavior.
+2. **Competitor analyst:** map direct competitors and recreate their actual workflows from official sources.
+3. **Patent/prior-art analyst:** search exact mechanisms, families, claims and priority dates; flag legal review requirements.
+4. **AI systems architect:** test technical feasibility, data requirements, privacy boundaries, cost and failure modes.
+5. **Trust-and-safety reviewer:** threat-model abuse, impersonation, scams, harassment, spam and moderation burden.
+6. **Skeptical investor:** reject ideas without a clear wedge, distribution path, retention mechanism and evidence of willingness to switch.
+7. **User researcher:** design interviews and usability experiments that seek disconfirming evidence rather than compliments.
+
+Every work package must return: problem, evidence, existing alternatives, overlap, failure modes, unresolved questions and a go/no-go recommendation. Conflicting conclusions must be preserved, not averaged away.
+
+## G. New decision
+
+**Decision: Retire the broad Intent Protocol as the proposed 2027 breakthrough. Keep the existing 2Chat Intent Network only as an already-built product foundation, subject to its separate QA.**
+
+This is a meaningful change in research direction. Direct competitors Intent and Binder make the old positioning too crowded. 2Chat must search for a more specific user problem in trust, multilingual group understanding, context portability, community operations or cross-channel coordination.
+
+No new feature is approved. No production code or main branch changes are authorized.
+
+## H. Next research sequence
+
+1. Conduct a workflow teardown of Intent, Binder, Anuma Nearby, Bond, Yope and Meta IRL using public product flows and available demos.
+2. Investigate the six research territories in section E with primary research and academic/patent searches.
+3. Compare each territory against existing 2Chat capabilities and identify true incremental value.
+4. Interview users in at least two language communities and three use contexts; do not fabricate findings.
+5. Score candidate problems on frequency, severity, current workaround, willingness to switch, distribution, technical feasibility, trust risk and competitive overlap.
+6. Select only one narrow problem for a manual prototype if evidence justifies it.
+
+## I. Sources added in this pass
+
+1. Intent official site: https://intent.you/
+2. Intent press page: https://intent.you/press
+3. Binder official site: https://www.bindercommunity.app/
+4. Binder FAQ: https://www.bindercommunity.app/faq
+5. Binder demo: https://www.bindercommunity.app/demo
+6. Binder product/investor thesis: https://www.bindercommunity.app/investors
+7. Anuma Nearby announcement: https://blog.zetachain.com/private-ai-goes-social-anuma-built-on-zetachain-launches-nearby-in-new-york-c4ecefb3b263
+8. Bond launch announcement: https://bond.now/news/introducing-bond
+9. Yope coverage: https://techcrunch.com/2026/07/22/yope-raises-12-3m-to-build-a-private-social-network-without-algorithms-or-ads/
+10. IFTAS 2026 Social Web Operations Report: https://about.iftas.org/wp-content/uploads/2026/10/2026-IFTAS-Social-Web-Operations-and-Needs-Assessment-Report.pdf
+11. Accenture Life Trends 2027: https://www.accenture.com/content/dam/accenture/final/accenture-com/document-fy27/q1/LifeTrends-FY27-Report.pdf
+12. Meta IRL coverage: https://techcrunch.com/2026/12/01/metas-next-social-app-irl-is-designed-to-get-people-offline/
+13. EU-Startups commentary on consumer AI agents in 2027: https://www.eu-startups.com/page/2/?ibsa=get_content&id=1418
+14. a16z Big Ideas 2027, tiny social networks and AI for offline commerce: https://a16z.com/newsletter/big-ideas-2027-part-2/
+
+**Limitations:** This is a public-source desk-research update. Product pages are vendor-authored; press coverage and forecasts are not proof of adoption or product-market fit. No competitor account testing, independent AI-agent delegation, user interviews, legal analysis or implementation was performed in this pass.
