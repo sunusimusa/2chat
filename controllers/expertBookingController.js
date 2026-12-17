@@ -69,7 +69,7 @@ exports.listMyBookings = async (req, res) => {
   try {
     const records = await ExpertBooking.find({ $or: [{ learner: req.user._id }, { expert: req.user._id }] })
       .sort({ createdAt: -1 }).limit(100).lean();
-    return res.json({ success: true, bookings: records.map(publicBooking) });
+    return res.json({ success: true, bookings: records.map(item => ({ ...publicBooking(item), viewerRole: String(item.expert) === String(req.user._id) ? "expert" : "learner" })) });
   } catch (error) {
     console.error("EXPERT BOOKING LIST ERROR:", error.message);
     return fail(res, 500, "Could not load bookings.");
