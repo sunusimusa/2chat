@@ -15,7 +15,7 @@ on:
       - ".github/workflows/dependency-security-audit.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   npm-audit:
@@ -29,10 +29,24 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Resolve package lock from reviewed dependency versions
+        run: npm install --package-lock-only --ignore-scripts
       - name: Install locked dependencies
         run: npm ci
-      - name: Apply non-breaking dependency security updates
+      - name: Apply remaining compatible security updates
         run: npm audit fix --package-lock-only --ignore-scripts || true
+      - name: Verify updated lockfile installs cleanly
+        run: npm ci
+      - name: Commit lockfile update on feature branch
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update dependency lockfile for security"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Generate npm audit report
         run: |
           npm audit --json > npm-audit.json || true
