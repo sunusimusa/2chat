@@ -120,3 +120,99 @@ test("legacy non-NGN expert prices cannot enter the NGN-only booking checkout", 
     });
   });
 });
+
+
+test("expert acceptance moves paid bookings to payment_pending and free bookings to confirmed", async () => {
+  for (const serviceMode of ["paid", "free"]) {
+    const booking = {
+      _id: "507f1f77bcf86cd799439016", serviceMode, status: "requested", expertResponse: "",
+      save: async function() {}
+    };
+    await stub(ExpertBooking, "findOne", async () => booking, async () => {
+      const res = response();
+      await controller.respondBooking({
+        params: { id: booking._id }, user: { _id: "expert-1" },
+        body: { status: "accepted", response: "I can help with this." }
+      }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(booking.status, serviceMode === "paid" ? "payment_pending" : "confirmed");
+      assert.equal(booking.expertResponse, "I can help with this.");
+    });
+  }
+});
+
+test("expert decline closes a requested booking without making it payable", async () => {
+  const booking = { _id: "507f1f77bcf86cd799439017", serviceMode: "paid", status: "requested",
+    save: async function() {} };
+  await stub(ExpertBooking, "findOne", async () => booking, async () => {
+    const res = response();
+    await controller.respondBooking({
+      params: { id: booking._id }, user: { _id: "expert-1" }, body: { status: "declined" }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(booking.status, "declined");
+  });
+});
+
+test("unpaid booking cancellation closes the slot without creating a refund", async () => {
+  const booking = { _id: "507f1f77bcf86cd799439018", status: "payment_pending", payment: {},
+    cancellation: {}, save: async function() {} };
+  await stub(ExpertBooking, "findOne", async () => booking, async () => {
+    const res = response();
+    await controller.cancelBooking({
+      params: { id: booking._id }, user: { _id: "learner-1" },
+      body: { reason: "Schedule changed" }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(booking.status, "cancelled");
+    assert.equal(res.body.refundRequired, false);
+    assert.equal(booking.cancellation.reason, "Schedule changed");
+  });
+});
+
+test("verified paid booking cancellation enters the admin refund review queue", async () => {
+  const booking = { _id: "507f1f77bcf86cd799439019", status: "confirmed",
+    payment: { verifiedAt: new Date() }, cancellation: {}, save: async function() {} };
+  await stub(ExpertBooking, "findOne", async () => booking, async () => {
+    const res = response();
+    await controller.cancelBooking({
+      params: { id: booking._id }, user: { _id: "learner-1" },
+      body: { reason: "Cannot attend" }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(booking.status, "refund_requested");
+    assert.equal(res.body.refundRequired, true);
+  });
+});
+
+test("only the assigned expert can complete a confirmed booking and release its slot", async () => {
+  let filter, update;
+  const completed = { _id: "507f1f77bcf86cd799439020", status: "completed" };
+  await stub(ExpertBooking, "findOneAndUpdate", async (query, changes) => {
+    filter = query; update = changes; return completed;
+  }, async () => {
+    const res = response();
+    await controller.completeBooking({
+      params: { id: completed._id }, user: { _id: "expert-1" }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(filter.expert, "expert-1");
+    assert.equal(filter.status, "confirmed");
+    assert.equal(update.$set.status, "completed");
+    assert.equal(update.$unset.activeSlotKey, 1);
+  });
+});
+
+test("booking history is scoped to the authenticated learner or expert", async () => {
+  let filter;
+  const query = {
+    sort() { return this; }, limit() { return this; },
+    lean: async () => []
+  };
+  await stub(ExpertBooking, "find", value => { filter = value; return query; }, async () => {
+    const res = response();
+    await controller.listMyBookings({ user: { _id: "member-1" } }, res);
+    assert.deepEqual(filter.$or, [{ learner: "member-1" }, { expert: "member-1" }]);
+    assert.deepEqual(res.body.bookings, []);
+  });
+});
