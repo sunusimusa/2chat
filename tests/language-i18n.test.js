@@ -33,3 +33,14 @@ test("English is the fallback and Arabic is a supported RTL language", () => {
   assert.match(manager, /normalized === "ar" \? "rtl" : "ltr"/);
   assert.match(manager, /return setLanguage\("en"/);
 });
+
+test("language preference is account-backed and exposed only through protected user routes", () => {
+  const model = fs.readFileSync(path.join(__dirname, "..", "models", "User.js"), "utf8");
+  const routes = fs.readFileSync(path.join(__dirname, "..", "routes", "userRoutes.js"), "utf8");
+  const controller = fs.readFileSync(path.join(__dirname, "..", "controllers", "userController.js"), "utf8");
+  assert.match(model, /preferredLanguage[\s\S]{0,180}enum: \["en", "ha", "fr", "es", "ar"\]/);
+  assert.match(routes, /router\.get\("\/language", protect, getInterfaceLanguage\)/);
+  assert.match(routes, /router\.put\("\/language", protect, updateInterfaceLanguage\)/);
+  assert.match(controller, /SUPPORTED_INTERFACE_LANGUAGES/);
+  assert.match(controller, /User\.findByIdAndUpdate/);
+});
