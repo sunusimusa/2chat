@@ -29,7 +29,7 @@ async function loadExpertProfile(){
   $("expertDescription").value=p.description||"";$("expertYears").value=p.experienceYears??0;
   $("expertTeaching").value=(p.teachingLevels||["beginner"])[0];$("expertLanguages").value=(p.languages||["en"])[0];
   $("expertAvailability").value=p.availability||"not_specified";$("expertServiceMode").value=p.serviceMode||"free";
-  $("expertCurrency").value=p.priceCurrency||"NGN";$("expertPrice").value=p.priceAmount??"";
+  $("expertCurrency").value="NGN";$("expertPrice").value=p.priceAmount??"";
   const toggle=$("expertToggle");toggle.hidden=false;toggle.dataset.status=p.status;toggle.textContent=p.status==="paused"?"Resume Expert Profile":"Pause Expert Profile";
 }
 function renderExperts(items){
