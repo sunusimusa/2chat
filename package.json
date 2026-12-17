@@ -13,8 +13,9 @@
     "test:referrals": "node --test tests/referral-controller.test.js",
     "test:earn": "node --test tests/earn-controller.test.js",
     "test:currency": "node --test tests/currency-presentation.test.js",
-    "test:intent-network": "node --test tests/intent-network-matcher.test.js tests/intent-network-ui.test.js tests/intent-network-controller.security.test.js && npm run test:experts",
-    "test:experts": "node --test tests/expert-controller.test.js"
+    "test:intent-network": "node --test tests/intent-network-matcher.test.js tests/intent-network-ui.test.js tests/intent-network-controller.security.test.js && npm run test:experts && npm run test:expert-bookings",
+    "test:experts": "node --test tests/expert-controller.test.js",
+    "test:expert-bookings": "node --test tests/expert-booking-model.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -30,8 +31,7 @@
     "mongoose": "^8.18.0",
     "multer": "^2.0.2",
     "nodemailer": "^10.6.1",
-    "socket.io": "^4.8.1",
-    "streamifier": "^0.1.1"
+    "socket.io": "^4.8.1"
   },
   "allowScripts": {
     "@firebase/util@1.15.3": true,
