@@ -372,5 +372,22 @@
   "earn.recentInvites": "Sabbin gayyata",
   "earn.creatorRecognition": "Abun ciki mai kyau ya cancanci yabo.",
   "earn.rewardRoadmap": "Yadda kyaututtuka za su bunƙasa",
-  "earn.fairRewards": "Kyaututtuka na gaskiya. Dokoki bayyanannu."
+  "earn.fairRewards": "Kyaututtuka na gaskiya. Dokoki bayyanannu.",
+  "groups.enterName": "Shigar da sunan ƙungiya",
+  "groups.description": "Bayanin ƙungiya (ba dole ba)",
+  "auth.resetPassword": "Sake saita kalmar sirrin 2Chat",
+  "auth.resetDescription": "Shigar da sunan mai amfani ko imel da maɓallin dawo da asusu ko lambar ajiyar gaggawa guda ɗaya da ba a yi amfani da ita ba.",
+  "auth.usernameEmail": "Sunan mai amfani ko imel",
+  "auth.recoveryCode": "Maɓallin dawo da asusu ko lambar ajiyar gaggawa",
+  "auth.newPassword": "Sabuwar kalmar sirri (haruffa 8 zuwa 128)",
+  "auth.confirmNewPassword": "Tabbatar da sabuwar kalmar sirri",
+  "auth.resetButton": "Sake saita kalmar sirri",
+  "auth.backLogin": "Koma shiga",
+  "intent.backNetwork": "← Cibiyar Manufofi",
+  "intent.professionalNetwork": "2CHAT · CIBIYAR ƘWARARRU",
+  "intent.connections": "Haɗin kai",
+  "intent.invitations": "Gayyata",
+  "intent.myNetwork": "Cibiyar haɗin kaina",
+  "pages.publicPage": "Shafin jama'a",
+  "pages.loadingPosts": "Ana loda wallafe-wallafe…"
 }
