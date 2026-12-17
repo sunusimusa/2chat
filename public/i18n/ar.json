@@ -322,5 +322,21 @@
   "status.write": "اكتب حالة...",
   "status.type": "اكتب حالتك...",
   "status.changeBackground": "تغيير الخلفية",
-  "status.share": "مشاركة الحالة"
+  "status.share": "مشاركة الحالة",
+  "auth.currentPassword": "كلمة المرور الحالية",
+  "security.title": "استرداد حساب 2Chat",
+  "security.description": "أنشئ مفتاح استرداد واحدًا وخمسة رموز احتياطية. لن تتمكن من رؤيتها إلا مرة واحدة.",
+  "security.generate": "إنشاء مفتاح الاسترداد والرموز الاحتياطية",
+  "security.recoveryKey": "مفتاح الاسترداد الخاص بك",
+  "security.copyKey": "نسخ مفتاح الاسترداد",
+  "security.backupCodes": "خمسة رموز احتياطية",
+  "security.copyAll": "نسخ جميع الرموز",
+  "security.savedSafely": "لقد حفظت هذه الرموز في مكان آمن",
+  "security.confirmSaved": "لقد حفظتها",
+  "deletion.scheduled": "تمت جدولة حذف الحساب",
+  "deletion.description": "تمت جدولة حذف حسابك في 2Chat نهائيًا. خلال فترة السماح البالغة 30 يومًا، سيكون حسابك مقيدًا. يمكنك إلغاء الطلب أدناه واستعادة الوصول.",
+  "deletion.cancel": "إلغاء طلب الحذف",
+  "calls.history": "سجل المكالمات",
+  "calls.loading": "جارٍ تحميل سجل المكالمات...",
+  "post.title": "منشور"
 }
