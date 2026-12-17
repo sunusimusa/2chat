@@ -173,6 +173,36 @@ async (
 
 
         // =========================================
+        // EXPERT BOOKING REFUND STATUS EVENTS
+        // =========================================
+        if (["refund.pending", "refund.processing", "refund.processed", "refund.failed", "refund.needs-attention"].includes(eventType)) {
+            const transactionReference = payment?.transaction_reference;
+            if (!transactionReference) return res.status(200).json({ success: true, message: "Refund event has no transaction reference." });
+            const booking = await ExpertBooking.findOne({ "payment.reference": transactionReference });
+            if (!booking) return res.status(200).json({ success: true, message: "No matching Expert booking refund." });
+            const refundStatus = String(payment.status || eventType.replace("refund.", "")).toLowerCase();
+            const eventAmount = Number(payment.amount);
+            if (payment.currency && String(payment.currency).toUpperCase() !== booking.currency) {
+                return res.status(400).json({ success: false, message: "Refund currency mismatch." });
+            }
+            if (Number.isFinite(eventAmount) && eventAmount !== Math.round(booking.amount * 100)) {
+                return res.status(400).json({ success: false, message: "Refund amount mismatch." });
+            }
+            if (eventType === "refund.processed") {
+                booking.status = "refunded";
+                booking.payment.refundedAt = new Date();
+            } else if (eventType === "refund.failed") {
+                booking.status = "refund_requested";
+            } else {
+                booking.status = "refund_processing";
+            }
+            booking.payment.refundStatus = refundStatus;
+            if (payment.refund_reference) booking.payment.refundReference = String(payment.refund_reference);
+            await booking.save();
+            return res.status(200).json({ success: true, message: "Expert booking refund status updated." });
+        }
+
+        // =========================================
         // ONLY PROCESS CHARGE.SUCCESS
         // =========================================
 
