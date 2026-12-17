@@ -52,19 +52,23 @@
     function applyTranslations(root) {
         const scope = root && root.querySelectorAll ? root : document;
         if (scope.nodeType === 1 && scope.hasAttribute("data-i18n")) {
-            scope.textContent = translate(scope.getAttribute("data-i18n"));
+            const value = translate(scope.getAttribute("data-i18n"));
+            if (scope.textContent !== value) scope.textContent = value;
         }
         scope.querySelectorAll("[data-i18n]").forEach(element => {
-            element.textContent = translate(element.getAttribute("data-i18n"));
+            const value = translate(element.getAttribute("data-i18n"));
+            if (element.textContent !== value) element.textContent = value;
         });
         const attrs = ["placeholder", "title", "aria-label", "value"];
         attrs.forEach(attribute => {
             const selector = "[data-i18n-" + attribute + "]";
             if (scope.nodeType === 1 && scope.matches && scope.matches(selector)) {
-                scope.setAttribute(attribute, translate(scope.getAttribute("data-i18n-" + attribute)));
+                const value = translate(scope.getAttribute("data-i18n-" + attribute));
+                if (scope.getAttribute(attribute) !== value) scope.setAttribute(attribute, value);
             }
             scope.querySelectorAll(selector).forEach(element => {
-                element.setAttribute(attribute, translate(element.getAttribute("data-i18n-" + attribute)));
+                const value = translate(element.getAttribute("data-i18n-" + attribute));
+                if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
             });
         });
     }
@@ -200,9 +204,16 @@
     }
 
     const observer = new MutationObserver(records => {
-        records.forEach(record => record.addedNodes.forEach(node => {
-            if (node.nodeType === 1) applyTranslations(node);
-        }));
+        records.forEach(record => {
+            // Re-translate an updated subtree as well as newly inserted nodes.
+            // This covers UI text rendered asynchronously by page scripts.
+            if (record.target && record.target.nodeType === 1) {
+                applyTranslations(record.target);
+            }
+            record.addedNodes.forEach(node => {
+                if (node.nodeType === 1) applyTranslations(node);
+            });
+        });
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
 })(window, document);
