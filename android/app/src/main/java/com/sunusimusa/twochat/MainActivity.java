@@ -734,7 +734,7 @@ private void deliverFcmToken() {
                 "button{margin-top:22px;width:100%;padding:15px;border:0;border-radius:12px;background:#168bff;" +
                 "color:white;font-size:16px;font-weight:700}small{display:block;color:#94a3b8;margin-top:16px;line-height:1.5}" +
                 "</style></head><body><main class='card'><div class='brand'>2Chat</div><div class='symbol'>📡</div>" +
-                "<h1>You're offline</h1><p>Ba a samu damar haɗawa da 2Chat ba. Duba data ko Wi-Fi ɗinka.</p>" +
+                "<h1>You're offline</h1><p>2Chat couldn't connect to the internet. Please check your mobile data or Wi-Fi connection.</p>" +
                 "<div class='status'><span class='dot'></span><span>Offline — ana jiran network</span></div>" +
                 "<button onclick='AndroidOfflineBridge.retry()'>Sake gwadawa</button>" +
                 "<small>Da zarar internet ya dawo, 2Chat zai sake buɗewa kai tsaye. Ba za a iya yin ayyukan online ba yayin offline.</small>" +
