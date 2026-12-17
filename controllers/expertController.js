@@ -119,6 +119,28 @@ exports.submitVerificationRequest = async (req, res) => {
   }
 };
 
+exports.getVerificationDocument = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, "Invalid expert profile ID.");
+    const index = Number(req.params.index);
+    if (!Number.isInteger(index) || index < 0 || index > 4) return fail(res, 400, "Invalid evidence document index.");
+    const profile = await ExpertProfile.findOne({ _id: req.params.id, verificationStatus: { $in: ["pending", "verified", "rejected"] } })
+      .select("verificationRequest.evidenceDocuments");
+    const doc = profile?.verificationRequest?.evidenceDocuments?.[index];
+    if (!doc?.publicId || !["pdf", "jpg", "jpeg", "png", "webp"].includes(doc.format)) return fail(res, 404, "Evidence document not found.");
+    const cloudinary = require("../config/cloudinary");
+    const url = cloudinary.utils.private_download_url(doc.publicId, doc.format, {
+      resource_type: doc.format === "pdf" ? "raw" : "image",
+      type: "authenticated",
+      expires_at: Math.floor(Date.now() / 1000) + 300
+    });
+    return res.json({ success: true, url });
+  } catch (error) {
+    console.error("EXPERT VERIFICATION DOCUMENT ACCESS ERROR:", error.message);
+    return fail(res, 500, "Could not create a secure document review link.");
+  }
+};
+
 exports.listVerificationRequests = async (req, res) => {
   try {
     const requests = await ExpertProfile.find({ verificationStatus: "pending" })
