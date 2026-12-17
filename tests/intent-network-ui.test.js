@@ -138,3 +138,9 @@ test("verified expert badge is rendered beside the member name only for verified
   assert.match(source, /Verified Expert/);
   assert.doesNotMatch(source, /verificationStatus==="verified"\?"Verified":"Unverified"/);
 });
+
+test("expert pricing UI exposes only NGN while checkout supports NGN only", () => {
+  assert.match(html, /<select id="expertCurrency"><option value="NGN" selected>/);
+  assert.doesNotMatch(html, /<option value="(?:USD|GBP|EUR)">/);
+  assert.match(source, /if \(profile\.priceCurrency !== "NGN" && mode === "paid"\)/);
+});
