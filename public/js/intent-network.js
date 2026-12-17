@@ -194,7 +194,8 @@ $("expertToggle").addEventListener("click",async()=>{
   catch(error){toast(error.message);}
   finally{button.disabled=false;}
 });
-$("expertRefresh").addEventListener("click",discoverExperts);\n$("expertBookingsRefresh").addEventListener("click",()=>loadExpertBookings().catch(e=>toast(e.message)));
+$("expertRefresh").addEventListener("click",discoverExperts);
+$("expertBookingsRefresh").addEventListener("click",()=>loadExpertBookings().catch(e=>toast(e.message)));
 $("expertFilterCategory").addEventListener("change",discoverExperts);
 $("expertFilterMode").addEventListener("change",discoverExperts);
 $("expertFilterLanguage").addEventListener("change",discoverExperts);
