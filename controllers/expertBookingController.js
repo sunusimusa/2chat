@@ -236,10 +236,14 @@ exports.reviewRefundRequest = async (req, res) => {
       await writeAdminAuditLog(req, { action: "expert_booking_refunded", targetType: "expert_booking", targetId: reserved._id, summary: "Admin approved and initiated expert booking refund", reason: note, metadata: { refundReference: reserved.payment.refundReference } });
       return res.json({ success: true, status: reserved.status });
     } catch (providerError) {
-      reserved.status = "refund_requested";
+      // The provider may have accepted the refund before the network failed.
+      // Keep the booking locked in refund_processing to prevent a duplicate refund.
+      reserved.payment.refundStatus = "needs-attention";
+      reserved.cancellation.reviewNote = (note ? note + " | " : "") + "Paystack response uncertain; reconcile in the Paystack Dashboard before retrying.";
       await reserved.save();
-      console.error("PAYSTACK REFUND ERROR:", providerError.message);
-      return fail(res, 502, "Paystack could not process the refund. The request remains pending for review.");
+      await writeAdminAuditLog(req, { action: "expert_booking_refund_outcome_uncertain", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack refund outcome is uncertain; manual reconciliation required", reason: providerError.message });
+      console.error("PAYSTACK REFUND OUTCOME UNCERTAIN:", providerError.message);
+      return fail(res, 502, "Paystack's response was uncertain. Do not retry automatically; reconcile this transaction in the Paystack Dashboard first.");
     }
   } catch (error) {
     console.error("EXPERT REFUND REVIEW ERROR:", error.message);
