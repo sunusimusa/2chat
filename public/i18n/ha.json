@@ -322,5 +322,21 @@
   "status.write": "Rubuta status...",
   "status.type": "Rubuta status ɗinka...",
   "status.changeBackground": "Canja bangon rubutu",
-  "status.share": "Raba status"
+  "status.share": "Raba status",
+  "auth.currentPassword": "Kalmar sirri ta yanzu",
+  "security.title": "Dawo da asusun 2Chat",
+  "security.description": "Ƙirƙiri maɓallin dawo da asusu guda ɗaya da lambobin ajiyar gaggawa guda biyar. Sau ɗaya kawai za ka gan su.",
+  "security.generate": "Ƙirƙiri maɓallin dawo da asusu da lambobin ajiyar gaggawa",
+  "security.recoveryKey": "Maɓallin dawo da asusunka",
+  "security.copyKey": "Kwafi maɓallin dawo da asusu",
+  "security.backupCodes": "Lambobin ajiyar gaggawa guda biyar",
+  "security.copyAll": "Kwafi duk lambobin",
+  "security.savedSafely": "Na adana waɗannan lambobin a wuri mai tsaro",
+  "security.confirmSaved": "Na adana su",
+  "deletion.scheduled": "An tsara goge asusu",
+  "deletion.description": "An tsara goge asusunka na 2Chat har abada. A cikin kwanaki 30 na jiran aiki, za a takaita asusunka. Za ka iya soke buƙatar da ke ƙasa domin dawo da damar shiga.",
+  "deletion.cancel": "Soke buƙatar goge asusu",
+  "calls.history": "Tarihin kira",
+  "calls.loading": "Ana loda tarihin kira...",
+  "post.title": "Wallafa"
 }
