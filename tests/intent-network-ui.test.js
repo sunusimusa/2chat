@@ -144,3 +144,38 @@ test("expert pricing UI exposes only NGN while checkout supports NGN only", () =
   assert.doesNotMatch(html, /<option value="(?:USD|GBP|EUR)">/);
   assert.match(source, /if \(profile\.priceCurrency !== "NGN" && mode === "paid"\)/);
 });
+
+test("Intent Network dynamically rendered UI uses shared translations and refreshes on language changes", () => {
+  const profile = fs.readFileSync(path.join(__dirname, "../public/js/intent-network-profile.js"), "utf8");
+  assert.match(source, /window\.TwoChatI18n\?\.t\(key,fallback\)/);
+  assert.match(profile, /window\.TwoChatI18n\?\.t\(key,fallback\)/);
+  assert.match(source, /2chat:languagechange/);
+  assert.match(profile, /2chat:languagechange/);
+  for (const key of ["intent.ui.noCards", "intent.ui.findingMatches", "intent.ui.noRequests", "intent.ui.noExperts", "intent.ui.noBookings", "intent.ui.bookingSent", "intent.ui.verifyPending"]) {
+    assert.ok(source.includes(key), "Missing dynamic translation binding: " + key);
+  }
+  for (const key of ["intent.ui.connect", "intent.ui.acceptInvitation", "intent.ui.invitationReceived", "intent.ui.noConnections"]) {
+    assert.ok(profile.includes(key), "Missing member profile translation binding: " + key);
+  }
+});
+
+test("every supported language contains the dynamic Intent Network translation keys", () => {
+  const root = path.join(__dirname, "../public/i18n");
+  const languages = ["en", "ha", "fr", "es", "ar"];
+  const required = [
+    "intent.ui.noCards", "intent.ui.noMatches", "intent.ui.noRequests", "intent.ui.noExperts",
+    "intent.ui.noBookings", "intent.ui.bookingSent", "intent.ui.verifyPending", "intent.ui.acceptInvitation",
+    "intent.ui.invitationReceived", "intent.ui.noConnections", "intent.ui.payment_pending", "intent.ui.refund_requested"
+  ];
+  for (const language of languages) {
+    const dictionary = JSON.parse(fs.readFileSync(path.join(root, language + ".json"), "utf8"));
+    for (const key of required) assert.equal(typeof dictionary[key], "string", language + " missing " + key);
+    for (const key of required) assert.ok(dictionary[key].trim(), language + " has empty " + key);
+  }
+});
+
+test("Intent Network member profile page marks connection labels for live translation", () => {
+  const profileHtml = fs.readFileSync(path.join(__dirname, "../public/intent-network-profile.html"), "utf8");
+  assert.match(profileHtml, /data-i18n="intent\.connections"/);
+  assert.match(profileHtml, /data-i18n="intent\.invitations"/);
+});
