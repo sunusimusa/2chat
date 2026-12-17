@@ -26,6 +26,7 @@ test("ExpertProfile has unique user ownership and server-controlled unverified d
   assert.equal(schema.path("verificationStatus").defaultValue, "unverified");
   assert.deepEqual(schema.path("serviceMode").enumValues, ["free", "paid", "both"]);
   assert.deepEqual(schema.path("status").enumValues, ["active", "paused"]);
+  assert.deepEqual(schema.path("priceCurrency").enumValues, ["NGN"]);
 });
 
 test("expert profile rejects paid-only listing without a valid price", async () => {
