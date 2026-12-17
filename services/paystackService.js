@@ -373,6 +373,22 @@ async function getPaystackTransaction(
 
 
 // =====================================================
+
+async function createPaystackRefund({ transaction, amount, currency = "NGN", customer_note = "", merchant_note = "", reference }) {
+    if (!transaction || !reference || !/^[A-Za-z0-9_-]{8,64}$/.test(reference)) throw new Error("A transaction and valid unique refund reference are required.");
+    if (!Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) throw new Error("Refund amount must be a positive integer in the currency subunit.");
+    const result = await paystackRequest("/refund", { method: "POST", body: {
+        transaction: String(transaction), amount: Number(amount), currency: String(currency).toUpperCase(),
+        customer_note: String(customer_note).slice(0, 500), merchant_note: String(merchant_note).slice(0, 500), reference
+    }});
+    const data = result.data || {};
+    if (String(data.reference || "") !== reference || Number(data.amount) !== Number(amount) ||
+        String(data.currency || "").toUpperCase() !== String(currency).toUpperCase()) {
+        throw new Error("Paystack refund response did not match the requested refund.");
+    }
+    return data;
+}
+
 // EXPORT
 // =====================================================
 
@@ -382,7 +398,7 @@ module.exports = {
 
     verifyPaystackTransaction,
 
-    getPaystackTransaction,
+    getPaystackTransaction,\n    createPaystackRefund,
 
     convertToSubunit
 
