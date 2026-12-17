@@ -515,5 +515,8 @@
   "intent.ui.invitationIgnored": "Invitation ignorée.",
   "intent.ui.confirmRemoveConnection": "Supprimer cette connexion ?",
   "intent.ui.connectionRemoved": "Connexion supprimée.",
-  "intent.ui.memberOn2Chat": "Membre de 2Chat."
+  "intent.ui.memberOn2Chat": "Membre de 2Chat.",
+  "intent.ui.loadingMember": "Chargement du profil du membre…",
+  "intent.networkTitle": "Réseau Intent",
+  "intent.openMenu": "Ouvrir le menu du réseau Intent"
 }
