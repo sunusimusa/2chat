@@ -506,5 +506,14 @@
   "intent.ui.refund_rejected": "Reembolso rechazado",
   "intent.ui.invitationPending": "Invitación pendiente",
   "intent.ui.paidSession": "Sesión de pago",
-  "intent.ui.profile": "Perfil"
+  "intent.ui.profile": "Perfil",
+  "common.loginRequired": "Inicia sesión.",
+  "common.requestFailed": "La solicitud falló.",
+  "intent.ui.acceptInvitation": "Aceptar invitación",
+  "intent.ui.ignore": "Ignorar",
+  "intent.ui.connectedNow": "Ahora estáis conectados.",
+  "intent.ui.invitationIgnored": "Invitación ignorada.",
+  "intent.ui.confirmRemoveConnection": "¿Eliminar esta conexión?",
+  "intent.ui.connectionRemoved": "Conexión eliminada.",
+  "intent.ui.memberOn2Chat": "Miembro de 2Chat."
 }
