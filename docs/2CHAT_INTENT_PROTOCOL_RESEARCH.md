@@ -334,3 +334,247 @@ When this document is opened in a new conversation:
 4. Existing 2Chat Intent Network product and engineering baseline: https://github.com/sunusimusa/2chat/blob/main/docs/INTENT_NETWORK_FOUNDATION.md
 
 **Source discipline:** This first version records a research direction and a small set of historical references. It does not claim an exhaustive competitor review, patent search, scientific literature review, user validation, or proof of novelty. Those are explicit next steps.
+
+
+---
+
+# Research Addendum 01 — Competitive Landscape & Product Overlap
+
+**Date:** 17 December 2026  
+**Workstream:** 2 — Competitive Research  
+**Status:** Preliminary desk research; not exhaustive
+
+## A. Executive finding
+
+The initial competitive scan materially narrows the original hypothesis.
+
+The broad idea — express a need or goal, use AI or matching to find people/resources, coordinate work, and track an outcome — is **not novel by itself**. Products and research already cover substantial parts of this workflow:
+
+- 2Help directly supports people asking for help, offering help, discovering nearby people, matching, chat, translation, and safety mechanisms.
+- HeroX supports open problem challenges, recruiting global solvers, team formation, submissions, judging, and rewards.
+- Kaggle supports community competitions, problem statements, participant teams, datasets, submissions, scoring, discussion, and leaderboards.
+- MIT's Center for Collective Intelligence has researched and operated online CoLabs for collective problem-solving since 2009, including large public participation.
+- Google Gemini Agent (announced in October 2026 and expanded in December 2026) is positioned around giving an agent objectives and allowing it to plan and execute multi-step work across connected tools, with governance and human approval.
+- Academic research has already studied intent-aware recommendation, user intent modeling, collective intelligence, human-AI collaboration, and multi-agent systems.
+
+Therefore, the current broad 2Chat Intent Protocol thesis is too broad to claim as an invention. The research must identify a narrower, measurable gap that existing platforms do not adequately solve, and determine whether 2Chat can solve it better.
+
+## B. Competitor and adjacent-system review
+
+### 1. 2Help — direct overlap with ask/offer/person matching
+
+Official sources:
+- Product overview: https://2help.app/en-us/
+- Getting started: https://2help.app/getting-started/
+- Launch announcement (27 November 2026): https://2help.app/en-us/news/2help-is-live/
+- Help center: https://2help.app/en-us/faq/
+
+Observed capabilities from official product material:
+- Users can ask for help and offer their own time, skills, or experience from one profile.
+- Users can search in natural language, browse people in card/list/map views, and discover nearby offers/needs.
+- Matching or accepted message requests open a chat to agree on details.
+- The product describes translation, profile/identity checks where available, suspicious-activity signals, reporting, blocking, warnings, and AI-assisted fraud detection.
+- Help may be voluntary or paid; the platform states it does not ordinarily perform, direct, insure, or guarantee the help.
+
+Implication for 2Chat:
+- A generic "What I Need / What I Can Offer" matching feature is already directly represented in a current product.
+- 2Chat's existing Intent Cards and connection requests overlap with this category.
+- Do not position nearby help matching, natural-language need descriptions, translation, or basic safety checks as unique differentiators.
+- Potential gap to investigate: multi-stage, long-horizon outcomes requiring several independent contributions, rather than one local person-to-person help connection. This is a hypothesis, not yet validated.
+
+### 2. HeroX — crowdsourced problem-solving and challenge management
+
+Official sources:
+- About: https://www.herox.com/about
+- How it works: https://www.herox.com/how-it-works
+- FAQ: https://www.herox.com/faq
+
+Observed capabilities:
+- Organizations or individuals define an outcome-based challenge and success criteria.
+- A global community of innovators can discover and contribute solutions.
+- Participants can form teams, work independently, submit entries, and compete.
+- Challenge owners can set timelines, rewards, judging and intellectual-property terms.
+- The platform supports challenge design, promotion, submissions, evaluation and winner selection.
+
+Implication for 2Chat:
+- "Post a problem and let people worldwide solve it" is not novel.
+- Crowdsourcing, team formation, challenge submissions, judging, and prize-based innovation are established product patterns.
+- A possible gap to investigate is continuous, non-contest collaboration for ordinary people and small teams, where partial contributions are assembled over time and no single winner is required. This remains unvalidated.
+
+### 3. Kaggle — problem competitions and measurable evaluation
+
+Official sources:
+- Competitions: https://www.kaggle.com/competitions/
+- Community competitions: https://www.kaggle.com/community/
+
+Observed capabilities:
+- People and organizations publish a defined problem and dataset.
+- Participants or teams build and submit solutions.
+- Evaluation metrics, automated scoring, leaderboards, notebooks and discussion are supported.
+- Community competitions allow a range of groups to host their own challenges.
+
+Implication for 2Chat:
+- Problem statements, public participation, team collaboration, measurable submissions and outcome leaderboards are established.
+- 2Chat should not recreate a competition platform unless a distinct user need and mechanism are proven.
+- A possible gap is coordinating heterogeneous non-code contributions (for example research, local knowledge, translation, design, access, testing, distribution) into one shared outcome. This needs real user validation.
+
+### 4. MIT Center for Collective Intelligence — research prior art
+
+Official sources:
+- About: https://cci.mit.edu/about/
+- Online group problem solving with CoLabs: https://cci.mit.edu/online-group-problem-solving-with-colabs/
+- Collective Intelligence Design Lab: https://cci.mit.edu/research/cidesignlab/
+- Designing collectively intelligent systems: https://cci.mit.edu/designing-collectively-intelligent-systems/
+
+Observed research:
+- MIT describes collective intelligence as connecting people and computers so that, together, they can act more intelligently than individuals, groups or computers alone.
+- CCI reports that it has fielded online CoLab platforms since 2009 to address complex challenges.
+- Examples include Climate CoLab, which gathered ideas from a global community of more than 125,000 participants, and other public problem-solving platforms.
+- The Collective Intelligence Design Lab explicitly works on designing systems that organize people and technology to solve important problems, not merely collecting answers.
+
+Implication for 2Chat:
+- The broad concept of combining human intelligence and computers to solve complex problems has deep academic and practical prior art.
+- "Collective Intelligence" cannot be the claimed novelty.
+- A 2Chat product must specify a distinctive mechanism, user population, coordination structure, data model, or validated outcome advantage.
+
+### 5. Google Gemini Agent — objective-driven multi-step AI execution
+
+Official sources:
+- Google Cloud announcement (8 October 2026): https://cloud.google.com/blog/products/ai-machine-learning/welcome-to-gemini-at-work-2026
+- Google Cloud expansion (9 December 2026): https://cloud.google.com/blog/products/ai-machine-learning/whats-new-gemini-agent
+- Google Workspace agent announcement (9 December 2026): https://workspace.google.com/blog/product-announcements/introducing-the-gemini-agent-and-minis-in-google-workspace
+
+Observed capabilities described by Google:
+- Users can provide objectives rather than detailed step-by-step instructions.
+- The agent plans and performs multi-step work across connected tools and organizational context.
+- Work can persist in the cloud and continue across devices.
+- Specialized agents can coordinate parts of a workflow.
+- Enterprise governance, permissions and human approval are part of the product framing.
+
+Implication for 2Chat:
+- "Tell AI what outcome you want and let it plan the steps" is no longer a credible differentiator by itself.
+- 2Chat should not compete head-on with a general-purpose cross-app agent on tool execution.
+- A potential distinction to investigate is a **human capability network**: discovering, consenting, assembling and coordinating real people whose partial capabilities are needed for an outcome. AI could assist coordination, but the human network would be the core value.
+- Even this distinction must be checked against marketplaces, crowdsourcing systems, team platforms and research.
+
+### 6. LinkedIn — professional network evolution
+
+Official source:
+- LinkedIn product announcement (2026): https://news.linkedin.com/2026/new-ways-to-build-meaningful-connections
+
+Observed capabilities:
+- Network feed for updates from connections and followed people.
+- Digital business cards and private profile notes intended to preserve context around professional relationships.
+
+Implication for 2Chat:
+- A professional network feed, profile context, and easier connection maintenance are not unique.
+- 2Chat must distinguish itself by the work users can accomplish through the network, not by another feed or contact surface.
+
+## C. Academic and research prior art
+
+### Intent-aware recommendation
+- Jannach and Zanker, *A Survey on Intent-aware Recommender Systems* (2024): https://arxiv.org/abs/2406.16350
+- The survey describes approaches that account for a user's changing reason for accessing a service, including intent prediction, latent intent modeling and diversification.
+
+Implication:
+- Modeling user intent for recommendations is an established research field.
+- The existence of an "Intent Graph" or intent-aware recommender alone is not enough to establish novelty.
+
+### Conversational user-intent modeling
+- *Understanding user intent modeling for conversational recommender systems: a systematic literature review* (2024): https://link.springer.com/article/10.1007/s11257-024-09398-x
+- The review analyzes multiple intent-modeling approaches and commonly used features in conversational recommendation.
+
+Implication:
+- Inferring goals and motivations from natural language is established research.
+- A product claim must be tied to a specific measurable advantage, not merely natural-language understanding.
+
+### Human-AI collective intelligence
+- *How large language models can reshape collective intelligence*, Nature Human Behaviour (20 September 2024): https://www.nature.com/articles/s41562-024-01959-9
+- The paper reviews how LLMs may change the aggregation and coordination of human knowledge and discusses opportunities, risks and open questions.
+
+- *AI-enhanced collective intelligence* (2024): https://pmc.ncbi.nlm.nih.gov/articles/PMC11573907/
+- This work considers AI as an assistive or participatory member of human collectives.
+
+Implication:
+- Human-AI collaboration for collective problem solving is already a substantial research direction.
+- 2Chat must define what its system does differently and how to evaluate it.
+
+## D. Comparative matrix
+
+| Capability | 2Help | HeroX | Kaggle | MIT CoLabs / CCI | Gemini Agent | Existing 2Chat |
+|---|---|---|---|---|---|---|
+| Express a need or goal | Yes | Challenge/problem | Competition problem | Challenge/problem | Objective | Goals and Intent Cards |
+| Find people/contributors | Nearby matching | Global solver community | Participants/teams | Public/community participants | Agents and connected coworkers | Deterministic people matching |
+| Multi-person collaboration | Chat/arrangements | Teams | Teams/discussions | Collective problem solving | Human-agent/team workflows | Connections and existing chat |
+| Multi-step coordination | Limited public product description | Challenge lifecycle | Competition lifecycle | Research-specific system design | Yes, agent workflows | Not a general outcome orchestrator |
+| Measurable outcomes | User-arranged help | Submissions/judging/rewards | Metrics/leaderboards | Challenge-specific outcomes | Completed agent tasks | Goals/milestones and booking states |
+| Local everyday help | Core use case | Not core | Not core | Not core | Not core | Not core |
+| Open global challenge solving | Not core | Core | Core within competition formats | Core in selected CoLabs | Agent execution rather than open human crowd | Not yet |
+| Cross-domain partial contribution assembly | Not established by reviewed public material | Team/solver contributions | Team contributions in technical competitions | Possible in designed CoLabs | Agent/sub-agent task division | Not yet demonstrated |
+
+"Not established by reviewed public material" means the reviewed sources did not clearly document the capability; it is not proof that the product cannot do it.
+
+## E. Revised research conclusion
+
+The original 2Chat Intent Protocol candidate is too broad. The following are already established and must not be marketed as new inventions:
+- ask/offer matching;
+- intent-aware recommendations;
+- AI-generated goal plans;
+- objective-driven AI agents;
+- crowdsourced problem challenges;
+- online collective intelligence;
+- team formation and collaboration;
+- progress tracking and outcome dashboards.
+
+The research should now narrow to this question:
+
+> Can 2Chat enable ordinary people to assemble and coordinate multiple independent, partial human contributions — skills, local access, knowledge, testing, translation, distribution, equipment or time — into one user-defined outcome, without requiring a formal contest, employer, expert marketplace, or pre-existing team?
+
+This is provisionally called **multi-contributor outcome orchestration**. The phrase is a research label, not a product name or novelty claim.
+
+A potentially distinctive 2Chat mechanism would need to demonstrate all of the following:
+1. One outcome can be decomposed into independently understandable contribution needs.
+2. Different people can offer only the part they can genuinely contribute.
+3. The system can identify dependencies and sequence contributions, not merely rank people.
+4. The outcome owner retains control over acceptance, scope, permissions and final decisions.
+5. Contributions can be assembled from weak ties and people who do not already know one another.
+6. Evidence of progress is captured without turning the system into a popularity leaderboard.
+7. The workflow produces better outcomes or lower coordination cost than existing groups, marketplaces, crowdsourcing platforms or general AI agents.
+
+This is still close to established crowdsourcing and collective intelligence. The next research must look for a narrower unmet need, especially in small, real-world, cross-domain tasks and underserved multilingual communities.
+
+## F. Revised go/no-go status
+
+**Current status: Continue research; no implementation approval.**
+
+The competitor scan has disproved the broad novelty framing. It has not disproved the possibility of a narrower product opportunity.
+
+Before prototype work, complete:
+- user interviews focused on real examples of multi-person coordination failure;
+- detailed workflow tests of 2Help, HeroX and relevant collaboration tools;
+- patent and scholarly prior-art searches for contribution decomposition, capability matching, task dependency orchestration, and outcome verification;
+- a comparison against a simple group-chat + task-board baseline;
+- a clear first user segment and one recurring problem.
+
+A prototype should be rejected if it merely recreates a project board, crowdsourcing contest, help marketplace, group chat, or AI task planner.
+
+## G. Sources added in this research pass
+
+1. 2Help official product overview: https://2help.app/en-us/
+2. 2Help official launch announcement, 27 November 2026: https://2help.app/en-us/news/2help-is-live/
+3. 2Help getting started: https://2help.app/getting-started/
+4. HeroX official overview: https://www.herox.com/about
+5. HeroX how it works: https://www.herox.com/how-it-works
+6. Kaggle community competitions: https://www.kaggle.com/community/
+7. Kaggle competitions: https://www.kaggle.com/competitions/
+8. MIT CCI online CoLabs: https://cci.mit.edu/online-group-problem-solving-with-colabs/
+9. MIT CCI Collective Intelligence Design Lab: https://cci.mit.edu/research/cidesignlab/
+10. Google Cloud Gemini Agent, 8 October 2026: https://cloud.google.com/blog/products/ai-machine-learning/welcome-to-gemini-at-work-2026
+11. Google Cloud Gemini Agent expansion, 9 December 2026: https://cloud.google.com/blog/products/ai-machine-learning/whats-new-gemini-agent
+12. LinkedIn 2026 networking features: https://news.linkedin.com/2026/new-ways-to-build-meaningful-connections
+13. Jannach & Zanker, intent-aware recommender systems (2024): https://arxiv.org/abs/2406.16350
+14. Nature Human Behaviour, LLMs and collective intelligence (2024): https://www.nature.com/articles/s41562-024-01959-9
+15. Systematic review of conversational recommender intent modeling (2024): https://link.springer.com/article/10.1007/s11257-024-09398-x
+16. AI-enhanced collective intelligence (2024): https://pmc.ncbi.nlm.nih.gov/articles/PMC11573907/
+
+**Limitations:** This is a desk-research scan based on public product and research pages. It is not a hands-on product teardown, complete global competitor census, legal patentability opinion, freedom-to-operate analysis, or user study. Competitor features and availability can change. All product claims should be rechecked before external publication.
