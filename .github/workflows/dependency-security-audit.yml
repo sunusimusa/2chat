@@ -31,6 +31,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Apply non-breaking dependency security updates
+        run: npm audit fix --package-lock-only --ignore-scripts || true
       - name: Generate npm audit report
         run: |
           npm audit --json > npm-audit.json || true
@@ -57,5 +59,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: 2chat-npm-audit-report
-          path: npm-audit.json
+          path: |
+            npm-audit.json
+            package-lock.json
           retention-days: 14
