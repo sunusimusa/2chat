@@ -389,5 +389,19 @@
   "intent.invitations": "Invitations",
   "intent.myNetwork": "My Network",
   "pages.publicPage": "Public Page",
-  "pages.loadingPosts": "Loading posts…"
+  "pages.loadingPosts": "Loading posts…",
+  "group.info": "Group Info",
+  "common.members": "Members",
+  "common.admins": "Admins",
+  "group.link": "Group Link",
+  "shorts.create": "🎬 Create a Short",
+  "shorts.selectVideo": "Select a Video",
+  "shorts.maxSize": "Maximum size: 100MB",
+  "shorts.videoDescription": "Write something about your video...",
+  "status.views": "0 views",
+  "status.reply": "Reply...",
+  "common.send": "Send",
+  "withdrawals.bankName": "e.g. Access Bank",
+  "withdrawals.accountHolder": "Account holder name",
+  "withdrawals.accountNumber": "Account number"
 }
