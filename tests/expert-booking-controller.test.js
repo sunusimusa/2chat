@@ -62,7 +62,7 @@ test("unverified expert cannot receive paid booking requests", async () => {
   await stub(ExpertProfile, "findOne", async () => profile, async () => {
     const res = response();
     await controller.createBooking({ user: { _id: "507f1f77bcf86cd799439011", blockedUsers: [] }, body: {
-      expertProfileId: profile._id, scheduledAt: new Date(Date.now() + 2 * 3600000).toISOString(), sessionMode: "chat"
+      expertProfileId: profile._id, scheduledAt: futureHour(), sessionMode: "chat"
     } }, res);
     assert.equal(res.statusCode, 403);
   });
