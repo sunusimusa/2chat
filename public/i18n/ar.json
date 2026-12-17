@@ -506,5 +506,14 @@
   "intent.ui.refund_rejected": "رُفض الاسترداد",
   "intent.ui.invitationPending": "الدعوة معلقة",
   "intent.ui.paidSession": "جلسة مدفوعة",
-  "intent.ui.profile": "الملف الشخصي"
+  "intent.ui.profile": "الملف الشخصي",
+  "common.loginRequired": "يرجى تسجيل الدخول.",
+  "common.requestFailed": "فشل الطلب.",
+  "intent.ui.acceptInvitation": "قبول الدعوة",
+  "intent.ui.ignore": "تجاهل",
+  "intent.ui.connectedNow": "أصبحتم متصلين الآن.",
+  "intent.ui.invitationIgnored": "تم تجاهل الدعوة.",
+  "intent.ui.confirmRemoveConnection": "هل تريد إزالة هذا الاتصال؟",
+  "intent.ui.connectionRemoved": "تمت إزالة الاتصال.",
+  "intent.ui.memberOn2Chat": "عضو في 2Chat."
 }
