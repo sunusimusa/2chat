@@ -12,68 +12,68 @@
 <header class="topbar">
   <a class="back" href="/home.html" aria-label="Back to 2Chat"><i class="fa-solid fa-arrow-left"></i></a>
   <a class="brand" href="/home.html"><span class="brand-mark"><i class="fa-solid fa-comments"></i></span> 2Chat</a>
-  <span class="preview-tag">PREVIEW</span>
+  <span class="preview-tag" data-i18n="common.preview">PREVIEW</span>
 </header>
 <main class="page">
   <section class="hero">
     <div class="hero-orb orb-one"></div><div class="hero-orb orb-two"></div>
     <div class="hero-copy">
-      <span class="eyebrow"><i class="fa-solid fa-sparkles"></i> YOUR COMMUNITY, YOUR PROGRESS</span>
-      <h1>Make your time<br><em>count.</em></h1>
-      <p>Take part, create meaningful content and grow with the 2Chat community.</p>
+      <span class="eyebrow"><i class="fa-solid fa-sparkles"></i> <span data-i18n="earn.eyebrow">YOUR COMMUNITY, YOUR PROGRESS</span></span>
+      <h1><span data-i18n="earn.heroTitle">Make your time</span><br><em data-i18n="earn.heroEmphasis">count.</em></h1>
+      <p><span data-i18n="earn.heroDescription">Take part, create meaningful content and grow with the 2Chat community.</span></p>
     </div>
     <div class="hero-app-icon-wrap"><img class="hero-app-icon" src="/images/2chat-app-icon.png" alt="2Chat app logo"></div>
-    <div class="preview-note"><i class="fa-solid fa-flask"></i> Earn pilot active — daily check-in and eligible community tasks can earn points.</div>
+    <div class="preview-note"><i class="fa-solid fa-flask"></i> <span data-i18n="earn.pilotNote">Earn pilot active — daily check-in and eligible community tasks can earn points.</span></div>
   </section>
 
   <section class="balance-card">
-    <div class="balance-top"><span>Your 2Chat points</span><span class="status"><i></i> Preview</span></div>
+    <div class="balance-top"><span data-i18n="earn.points">Your 2Chat points</span><span class="status"><i></i> <span data-i18n="common.preview">Preview</span></span></div>
     <div class="balance-value" id="pointsBalance">0 <small>PTS</small></div>
-    <p class="earn-live-status" id="earnLiveStatus" role="status" aria-live="polite">Loading your Earn account…</p>
-    <p>Your points balance. Daily check-in and eligible automatic community tasks can earn pilot points. Referral and ad rewards remain locked.</p>
+    <p class="earn-live-status" id="earnLiveStatus" role="status" aria-live="polite" data-i18n="earn.loading">Loading your Earn account…</p>
+    <p><span data-i18n="earn.pointsDescription">Your points balance. Daily check-in and eligible automatic community tasks can earn pilot points. Referral and ad rewards remain locked.</span></p>
     <div class="claim-preview-row">
       <button type="button" id="claimPointsBtn" disabled aria-describedby="claimPreviewHelp">
         <i class="fa-solid fa-lock"></i> Claim points — Coming soon
       </button>
-      <p id="claimPreviewHelp">Points can be earned in the pilot, but claiming, transferring and converting them into 2Chat Coin are not active yet.</p>
+      <p id="claimPreviewHelp"><span data-i18n="earn.claimDisabled">Points can be earned in the pilot, but claiming, transferring and converting them into 2Chat Coin are not active yet.</span></p>
     </div>
-    <div class="balance-foot"><i class="fa-solid fa-shield-heart"></i> Points are separate from Wallet coins. 2Chat Coin conversion and withdrawals are not enabled.</div>
+    <div class="balance-foot"><i class="fa-solid fa-shield-heart"></i> <span data-i18n="earn.coinNote">Points are separate from Wallet coins. 2Chat Coin conversion and withdrawals are not enabled.</span></div>
   </section>
 
   <section class="earn-history-panel" aria-labelledby="earnHistoryTitle">
-    <div class="earn-history-heading"><div><span class="eyebrow dark">YOUR ACTIVITY</span><h2 id="earnHistoryTitle">Points history</h2></div><span id="earnHistoryCount">Loading…</span></div>
-    <div id="earnHistoryList" class="earn-history-list" aria-live="polite"><p class="earn-history-empty">Loading your points activity…</p></div>
+    <div class="earn-history-heading"><div><span class="eyebrow dark" data-i18n="earn.activity">YOUR ACTIVITY</span><h2 id="earnHistoryTitle" data-i18n="earn.pointsHistory">Points history</h2></div><span id="earnHistoryCount">Loading…</span></div>
+    <div id="earnHistoryList" class="earn-history-list" aria-live="polite"><p class="earn-history-empty" data-i18n="earn.loadingActivity">Loading your points activity…</p></div>
     <button type="button" id="earnHistoryMore" class="earn-history-more" hidden>Load more</button>
     <p id="earnHistoryStatus" class="earn-history-status" role="status"></p>
   </section>
 
   <section class="section">
-    <div class="section-heading"><div><span class="eyebrow dark">GET INVOLVED</span><h2>Ways to take part</h2></div><span class="soon">PILOT RATES</span></div>
+    <div class="section-heading"><div><span class="eyebrow dark" data-i18n="earn.getInvolved">GET INVOLVED</span><h2 data-i18n="earn.ways">Ways to take part</h2></div><span class="soon" data-i18n="earn.pilotRates">PILOT RATES</span></div>
     <div class="ways-grid">
-      <article class="way-card"><div class="way-icon blue"><i class="fa-solid fa-calendar-check"></i></div><h3>Daily check-in</h3><p id="checkInStatus">One check-in per Nigeria calendar day.</p><span>10 PTS / day</span><button type="button" class="earn-action-btn" id="dailyCheckInBtn">Check in · +10 PTS</button><div id="rewardClaimLoader" class="reward-claim-loader" role="status" aria-live="polite" hidden><div class="claim-logo-box" aria-hidden="true"><span class="claim-logo-glow"></span><img src="/images/2chat-app-icon.png" alt="" class="claim-app-icon"></div><span id="rewardClaimMessage">2Chat Point na tabbatar da ladan ka…</span></div></article>
-      <article class="way-card"><div class="way-icon violet"><i class="fa-solid fa-clapperboard"></i></div><h3>Create content</h3><p>Share original Posts and Shorts people value. Eligible content earns automatically after moderation.</p><span>50 PTS / published Post or approved Short</span></article>
-      <article class="way-card"><div class="way-icon blue"><i class="fa-solid fa-user-check"></i></div><h3>Complete your profile</h3><p>Add a profile photo and write a bio of at least 20 characters. Your registered first and last names are included automatically.</p><span>30 PTS · one time</span><small id="profileCompletionStatus" class="task-progress">Checking your profile…</small></article>
-      <article class="way-card daily-quiz-card"><div class="way-icon gold"><i class="fa-solid fa-circle-question"></i></div><h3>Daily Quiz</h3><p id="dailyQuizPrompt">Loading the daily question…</p><div id="dailyQuizOptions" class="daily-quiz-options"></div><button type="button" id="dailyQuizSubmit" class="earn-action-btn" disabled>Submit answer · +10 PTS</button><small id="dailyQuizStatus" class="task-progress" role="status" aria-live="polite">One attempt per Nigeria day.</small></article>
-      <article class="way-card"><div class="way-icon cyan"><i class="fa-solid fa-user-group"></i></div><h3>Invite friends</h3><p>Reward only after the new account qualifies.</p><span>300 PTS / qualified invite</span></article>
-      <article class="way-card"><div class="way-icon gold"><i class="fa-solid fa-list-check"></i></div><h3>Community tasks</h3><p id="communityTaskStatus">Tasks are verified automatically after content moderation.</p><span>50 PTS / published Post or approved Short</span><small id="communityTaskProgress" class="task-progress">Checking today's tasks…</small></article>
+      <article class="way-card"><div class="way-icon blue"><i class="fa-solid fa-calendar-check"></i></div><h3 data-i18n="earn.dailyCheckIn">Daily check-in</h3><p id="checkInStatus"><span data-i18n="earn.oneCheckIn">One check-in per Nigeria calendar day.</span></p><span>10 PTS / day</span><button type="button" class="earn-action-btn" id="dailyCheckInBtn" data-i18n="earn.checkInButton">Check in · +10 PTS</button><div id="rewardClaimLoader" class="reward-claim-loader" role="status" aria-live="polite" hidden><div class="claim-logo-box" aria-hidden="true"><span class="claim-logo-glow"></span><img src="/images/2chat-app-icon.png" alt="" class="claim-app-icon"></div><span id="rewardClaimMessage">2Chat Point na tabbatar da ladan ka…</span></div></article>
+      <article class="way-card"><div class="way-icon violet"><i class="fa-solid fa-clapperboard"></i></div><h3 data-i18n="earn.createContent">Create content</h3><p><span data-i18n="earn.createContentDescription">Share original Posts and Shorts people value. Eligible content earns automatically after moderation.</span></p><span>50 PTS / published Post or approved Short</span></article>
+      <article class="way-card"><div class="way-icon blue"><i class="fa-solid fa-user-check"></i></div><h3 data-i18n="earn.completeProfile">Complete your profile</h3><p><span data-i18n="earn.completeProfileDescription">Add a profile photo and write a bio of at least 20 characters. Your registered first and last names are included automatically.</span></p><span>30 PTS · one time</span><small id="profileCompletionStatus" class="task-progress">Checking your profile…</small></article>
+      <article class="way-card daily-quiz-card"><div class="way-icon gold"><i class="fa-solid fa-circle-question"></i></div><h3 data-i18n="earn.dailyQuiz">Daily Quiz</h3><p id="dailyQuizPrompt">Loading the daily question…</p><div id="dailyQuizOptions" class="daily-quiz-options"></div><button type="button" id="dailyQuizSubmit" class="earn-action-btn" disabled data-i18n="earn.submitAnswer">Submit answer · +10 PTS</button><small id="dailyQuizStatus" class="task-progress" role="status" aria-live="polite">One attempt per Nigeria day.</small></article>
+      <article class="way-card"><div class="way-icon cyan"><i class="fa-solid fa-user-group"></i></div><h3 data-i18n="earn.inviteFriends">Invite friends</h3><p>Reward only after the new account qualifies.</p><span>300 PTS / qualified invite</span></article>
+      <article class="way-card"><div class="way-icon gold"><i class="fa-solid fa-list-check"></i></div><h3 data-i18n="earn.communityTasks">Community tasks</h3><p id="communityTaskStatus">Tasks are verified automatically after content moderation.</p><span>50 PTS / published Post or approved Short</span><small id="communityTaskProgress" class="task-progress">Checking today's tasks…</small></article>
     </div>
   </section>
 
   <section class="ad-reward-panel">
-    <div class="ad-reward-top"><div class="ad-icon"><i class="fa-solid fa-circle-play"></i></div><div><span class="eyebrow dark">OPTIONAL REWARDED AD</span><h2>Watch an ad, earn points</h2></div><span class="ad-points">+25 PTS</span></div>
+    <div class="ad-reward-top"><div class="ad-icon"><i class="fa-solid fa-circle-play"></i></div><div><span class="eyebrow dark">OPTIONAL REWARDED AD</span><h2 data-i18n="earn.watchAd">Watch an ad, earn points</h2></div><span class="ad-points">+25 PTS</span></div>
     <p>Choose to watch a rewarded ad. Points are credited only after the ad provider confirms completion. You can skip ads without affecting normal use of 2Chat.</p>
-    <div class="ad-reward-bottom"><span><i class="fa-solid fa-gauge-high"></i> Daily limit: 5 ads · 125 PTS</span><button type="button" id="watchRewardAdBtn" disabled aria-describedby="adRewardStatus">Coming soon</button></div>
+    <div class="ad-reward-bottom"><span><i class="fa-solid fa-gauge-high"></i> Daily limit: 5 ads · 125 PTS</span><button type="button" id="watchRewardAdBtn" disabled aria-describedby="adRewardStatus" data-i18n="common.comingSoon">Coming soon</button></div>
     <small id="adRewardStatus">Rewarded-ad SDK and server-side verification are not connected yet. No points are issued by this preview.</small>
   </section>
 
   <section class="referral-panel">
-    <div class="referral-head"><div class="referral-icon"><i class="fa-solid fa-user-plus"></i></div><div><span class="eyebrow dark">GROW THE COMMUNITY</span><h2>Invite friends to 2Chat</h2></div></div>
+    <div class="referral-head"><div class="referral-icon"><i class="fa-solid fa-user-plus"></i></div><div><span class="eyebrow dark">GROW THE COMMUNITY</span><h2 data-i18n="earn.inviteFriendsTitle">Invite friends to 2Chat</h2></div></div>
     <p class="referral-description">Share your personal invite link. Sign-ups are tracked automatically. The 300 PTS referral reward remains locked until email verification, account-age and anti-fraud requirements are active.</p>
     <div class="referral-link-row"><span id="referralLink">Loading your invite link…</span><button id="copyReferralBtn" type="button" disabled aria-label="Copy invite link"><i class="fa-regular fa-copy"></i></button></div>
     <div class="referral-stats"><div><b id="referralTotal">—</b><span>Total invited</span></div><div><b id="referralPending">—</b><span>Pending</span></div><div><b id="referralQualified">—</b><span>Qualified</span></div></div>
     <p class="referral-footnote" id="referralMessage">Invites are recorded automatically. Referral rewards are not active yet.</p>
     <div class="referral-list-section">
-      <div class="referral-list-heading"><h3>Recent invites</h3><span>Last 20</span></div>
+      <div class="referral-list-heading"><h3 data-i18n="earn.recentInvites">Recent invites</h3><span>Last 20</span></div>
       <div id="referralList" class="referral-list" aria-live="polite">
         <p class="referral-empty">Loading your invite activity…</p>
       </div>
@@ -82,12 +82,12 @@
 
   <section class="creator-panel">
     <div class="creator-symbol"><i class="fa-solid fa-crown"></i></div>
-    <div class="creator-copy"><span class="eyebrow">FOR CREATORS</span><h2>Good content deserves recognition.</h2><p>Future creator rewards will focus on originality, genuine engagement and community value — not fake views or spam.</p></div>
+    <div class="creator-copy"><span class="eyebrow">FOR CREATORS</span><h2 data-i18n="earn.creatorRecognition">Good content deserves recognition.</h2><p>Future creator rewards will focus on originality, genuine engagement and community value — not fake views or spam.</p></div>
     <i class="fa-solid fa-arrow-up-right-dots creator-art"></i>
   </section>
 
   <section class="section roadmap">
-    <div class="section-heading"><div><span class="eyebrow dark">BUILT RESPONSIBLY</span><h2>How rewards may grow</h2></div></div>
+    <div class="section-heading"><div><span class="eyebrow dark">BUILT RESPONSIBLY</span><h2 data-i18n="earn.rewardRoadmap">How rewards may grow</h2></div></div>
     <div class="roadmap-list">
       <div class="road-step active"><span class="step-dot"><i class="fa-solid fa-check"></i></span><div><b>1. Design & testing</b><p>Define fair rules and test abuse prevention.</p></div><span class="step-state">NOW</span></div>
       <div class="road-step"><span class="step-dot">2</span><div><b>2. Points pilot</b><p>Test points with clear limits and no cash promise.</p></div><span class="step-state">NEXT</span></div>
@@ -96,7 +96,7 @@
     </div>
   </section>
 
-  <section class="trust-note"><i class="fa-solid fa-lock"></i><div><b>Fair rewards. Clear rules.</b><p>2Chat will not promise earnings before a funded reward pool and verified payout process exist.</p></div></section>
+  <section class="trust-note"><i class="fa-solid fa-lock"></i><div><b data-i18n="earn.fairRewards">Fair rewards. Clear rules.</b><p>2Chat will not promise earnings before a funded reward pool and verified payout process exist.</p></div></section>
   <a class="home-link" href="/home.html"><i class="fa-solid fa-house"></i> Back to 2Chat</a>
 </main>
 <script src="/js/earn.js"></script>
