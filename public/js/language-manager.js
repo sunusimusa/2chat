@@ -52,19 +52,23 @@
     function applyTranslations(root) {
         const scope = root && root.querySelectorAll ? root : document;
         if (scope.nodeType === 1 && scope.hasAttribute("data-i18n")) {
-            scope.textContent = translate(scope.getAttribute("data-i18n"));
+            const value = translate(scope.getAttribute("data-i18n"));
+            if (scope.textContent !== value) scope.textContent = value;
         }
         scope.querySelectorAll("[data-i18n]").forEach(element => {
-            element.textContent = translate(element.getAttribute("data-i18n"));
+            const value = translate(element.getAttribute("data-i18n"));
+            if (element.textContent !== value) element.textContent = value;
         });
         const attrs = ["placeholder", "title", "aria-label", "value"];
         attrs.forEach(attribute => {
             const selector = "[data-i18n-" + attribute + "]";
             if (scope.nodeType === 1 && scope.matches && scope.matches(selector)) {
-                scope.setAttribute(attribute, translate(scope.getAttribute("data-i18n-" + attribute)));
+                const value = translate(scope.getAttribute("data-i18n-" + attribute));
+                if (scope.getAttribute(attribute) !== value) scope.setAttribute(attribute, value);
             }
             scope.querySelectorAll(selector).forEach(element => {
-                element.setAttribute(attribute, translate(element.getAttribute("data-i18n-" + attribute)));
+                const value = translate(element.getAttribute("data-i18n-" + attribute));
+                if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
             });
         });
     }
@@ -154,12 +158,41 @@
         }
     }
 
+    async function refreshFromAccount() {
+        const authToken = token();
+        if (!authToken) return initialize();
+
+        const response = await fetch("/api/users/language", {
+            headers: { "Authorization": "Bearer " + authToken },
+            cache: "no-store"
+        });
+        if (!response.ok) throw new Error("Unable to refresh account language.");
+        const result = await response.json();
+        const accountLanguage = normalizeLanguage(result.language);
+        if (accountLanguage) {
+            await setLanguage(accountLanguage, { persist: false });
+            initialized = true;
+        }
+        return currentLanguage;
+    }
+
+    // When the browser restores a previous page from its back/forward cache,
+    // re-read the account preference so the new language appears without logout.
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) {
+            refreshFromAccount().catch(error => {
+                console.warn("2Chat language refresh failed:", error);
+            });
+        }
+    });
+
     window.TwoChatI18n = {
         supportedLanguages: SUPPORTED.slice(),
         getLanguage: () => currentLanguage,
         t: translate,
         setLanguage,
         initialize,
+        refresh: refreshFromAccount,
         apply: applyTranslations,
         detectDeviceLanguage
     };
@@ -171,9 +204,16 @@
     }
 
     const observer = new MutationObserver(records => {
-        records.forEach(record => record.addedNodes.forEach(node => {
-            if (node.nodeType === 1) applyTranslations(node);
-        }));
+        records.forEach(record => {
+            // Re-translate an updated subtree as well as newly inserted nodes.
+            // This covers UI text rendered asynchronously by page scripts.
+            if (record.target && record.target.nodeType === 1) {
+                applyTranslations(record.target);
+            }
+            record.addedNodes.forEach(node => {
+                if (node.nodeType === 1) applyTranslations(node);
+            });
+        });
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
 })(window, document);

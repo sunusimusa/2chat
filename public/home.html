@@ -77,9 +77,9 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
 href="/goals.html"
 class="goals-prompt"
 id="goalsPrompt"
-aria-label="What do you want to achieve? Me kake son cimmawa?"
+aria-label="data-i18n="home.goalPrompt" Me kake son cimmawa?"
 >
-    <span id="goalsPromptText" aria-live="polite">What do you want to achieve?</span>
+    <span id="goalsPromptText" aria-live="polite">data-i18n="home.goalPrompt"</span>
 </a>
 
 <div class="header-actions">
@@ -184,15 +184,15 @@ id="notificationCount">
 ===================================================== -->
 <section class="home-welcome" aria-label="Welcome to 2Chat">
     <div class="home-welcome-copy">
-        <span class="home-welcome-kicker"><i class="fa-solid fa-sparkles"></i> YOUR 2CHAT SPACE</span>
-        <h1>Connect. Create. Achieve.</h1>
-        <p>Catch up with people, share what matters, and move toward your goals.</p>
+        <span class="home-welcome-kicker"><i class="fa-solid fa-sparkles"></i> data-i18n="home.space"</span>
+        <h1>data-i18n="home.heroTitle"</h1>
+        <p>data-i18n="home.heroDescription"</p>
     </div>
     <div class="home-welcome-links" aria-label="Explore 2Chat">
-        <a href="/messenger.html"><i class="fa-solid fa-comments"></i><span>Chats</span></a>
-        <a href="/shorts.html"><i class="fa-solid fa-clapperboard"></i><span>Shorts</span></a>
-        <a href="/goals.html"><i class="fa-solid fa-bullseye"></i><span>Goals</span></a>
-        <a href="/earn.html" class="home-earn-shortcut"><i class="fa-solid fa-star"></i><span>Earn</span><small>Preview</small></a>
+        <a href="/messenger.html"><i class="fa-solid fa-comments"></i><span data-i18n="nav.chats">Chats</span></a>
+        <a href="/shorts.html"><i class="fa-solid fa-clapperboard"></i><span data-i18n="nav.shorts">Shorts</span></a>
+        <a href="/goals.html"><i class="fa-solid fa-bullseye"></i><span data-i18n="nav.goals">Goals</span></a>
+        <a href="/earn.html" class="home-earn-shortcut"><i class="fa-solid fa-star"></i><span data-i18n="nav.earn">Earn</span><small data-i18n="common.preview">Preview</small></a>
     </div>
 </section>
 
@@ -216,7 +216,7 @@ onclick="closeSearch()">
 <input
 id="searchInput"
 type="search"
-placeholder="Search 2Chat...">
+placeholder="Search 2Chat..." data-i18n-placeholder="common.search">
 
 <button
 onclick="performSearch()">
@@ -255,7 +255,7 @@ class="side-menu">
 
 <strong>2Chat</strong>
 
-<small>Community</small>
+<small data-i18n="home.community">Community</small>
 
 </div>
 
@@ -281,7 +281,7 @@ onclick="closeMenu()">
 
 <b id="userName"></b>
 
-<small>View your profile</small>
+<small data-i18n="home.viewProfile">View your profile</small>
 
 </div>
 
@@ -292,7 +292,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-house"></i>
 
-<span>Home</span>
+<span data-i18n="common.home">Home</span>
 
 </a>
 
@@ -301,7 +301,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-comments"></i>
 
-<span>Chats</span>
+<span data-i18n="nav.chats">Chats</span>
 
 </a>
 
@@ -310,7 +310,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-users"></i>
 
-<span>Groups</span>
+<span data-i18n="nav.groups">Groups</span>
 
 </a>
 
@@ -319,7 +319,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-user-group"></i>
 
-<span>Friends</span>
+<span data-i18n="nav.friends">Friends</span>
 
 </a>
 
@@ -328,7 +328,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-clapperboard"></i>
 
-<span>Shorts</span>
+<span data-i18n="nav.shorts">Shorts</span>
 
 </a>
 
@@ -337,7 +337,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-bullseye"></i>
 
-<span>Goals</span>
+<span data-i18n="nav.goals">Goals</span>
 
 </a>
 
@@ -348,7 +348,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-star"></i>
 
-<span>Earn</span>
+<span data-i18n="nav.earn">Earn</span>
 
 </a>
 
@@ -357,7 +357,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-fire"></i>
 
-<span>Trending</span>
+<span data-i18n="nav.trending">Trending</span>
 
 </a>
 
@@ -366,7 +366,7 @@ onclick="closeMenu()">
 
 <i class="fa-solid fa-bell"></i>
 
-<span>Notifications</span>
+<span data-i18n="nav.notifications">Notifications</span>
 
 <span
 class="menu-notification"
@@ -380,7 +380,7 @@ id="menuNotificationCount">
 
 <i class="fa-solid fa-flag"></i>
 
-<span>My Pages</span>
+<span data-i18n="nav.myPages">My Pages</span>
 
 </a>
 
@@ -389,7 +389,7 @@ id="menuNotificationCount">
 
 <i class="fa-solid fa-user"></i>
 
-<span>Profile</span>
+<span data-i18n="common.profile">Profile</span>
 
 </a>
 
@@ -401,7 +401,7 @@ id="menuNotificationCount">
      
 <a href="/privacy-policy.html">
     <i class="fa-solid fa-shield-halved"></i>
-    <span>Privacy Policy</span>
+    <span data-i18n="nav.privacyPolicy">Privacy Policy</span>
 </a>
 
 <a
@@ -410,7 +410,7 @@ onclick="logout(); return false;">
 
 <i class="fa-solid fa-right-from-bracket"></i>
 
-<span>Logout</span>
+<span data-i18n="common.logout">Logout</span>
 
 </a>
 
@@ -436,8 +436,8 @@ class="friends-status">
     <div class="composer-heading">
         <div class="composer-heading-icon"><i class="fa-regular fa-pen-to-square"></i></div>
         <div>
-            <strong>Create a post</strong>
-            <span>Share something with your community</span>
+            <strong data-i18n="home.createPost">Create a post</strong>
+            <span data-i18n="home.shareCommunity">Share something with your community</span>
         </div>
     </div>
 
@@ -453,7 +453,7 @@ class="friends-status">
         <div class="post-input-wrap">
             <textarea
                 id="postText"
-                placeholder="What's happening?"></textarea>
+                placeholder="What's happening?" data-i18n-placeholder="home.whatsHappening"></textarea>
             <span class="post-input-caret" aria-hidden="true"></span>
         </div>
 
@@ -537,15 +537,15 @@ class="friends-status">
 <section class="home-feed-heading" aria-label="Community feed heading">
     <div class="home-feed-heading-icon"><i class="fa-solid fa-users"></i></div>
     <div>
-        <h2>Your Community</h2>
-        <p>Ideas, updates and moments from your people</p>
+        <h2 data-i18n="home.yourCommunity">Your Community</h2>
+        <p data-i18n="home.communityDescription">Ideas, updates and moments from your people</p>
     </div>
 </section>
 
 <section class="home-recommended-pages" id="homeRecommendedPages" aria-label="Recommended Pages" hidden>
     <div class="home-recommended-heading">
-        <div><h2>Recommended Pages</h2><p>Discover creators, businesses and communities on 2Chat</p></div>
-        <a href="/pages/discover.html">Explore all</a>
+        <div><h2 data-i18n="home.recommendedPages">Recommended Pages</h2><p data-i18n="home.discoverPages">Discover creators, businesses and communities on 2Chat</p></div>
+        <a href="/pages/discover.html" data-i18n="common.exploreAll">Explore all</a>
     </div>
     <div class="home-recommended-list" id="homeRecommendedList"></div>
 </section>
@@ -575,7 +575,7 @@ class="active">
 
 <i class="fa-solid fa-house"></i>
 
-<span>Home</span>
+<span data-i18n="common.home">Home</span>
 
 </a>
 
@@ -585,7 +585,7 @@ href="/shorts.html">
 
 <i class="fa-solid fa-clapperboard"></i>
 
-<span>Shorts</span>
+<span data-i18n="nav.shorts">Shorts</span>
 
 </a>
 
@@ -595,7 +595,7 @@ href="/trending.html">
 
 <i class="fa-solid fa-fire"></i>
 
-<span>Trending</span>
+<span data-i18n="nav.trending">Trending</span>
 
 </a>
 
@@ -609,7 +609,7 @@ class="chats-nav-link">
 <span id="chatsUnreadBadge" class="nav-unread-badge" hidden></span>
 </span>
 
-<span>Chats</span>
+<span data-i18n="nav.chats">Chats</span>
 
 </a>
 
@@ -619,7 +619,7 @@ href="/profile.html">
 
 <i class="fa-solid fa-user"></i>
 
-<span>Profile</span>
+<span data-i18n="common.profile">Profile</span>
 
 </a>
 
@@ -634,17 +634,17 @@ href="/profile.html">
     <div class="text-status-dialog-header">
       <div>
         <span class="text-status-kicker">2CHAT STATUS</span>
-        <h2 id="textStatusTitle">Create text status</h2>
+        <h2 id="textStatusTitle" data-i18n="home.createStatus">Create text status</h2>
       </div>
       <button type="button" class="text-status-close" onclick="closeTextStatusModal()" aria-label="Close">&times;</button>
     </div>
-    <p class="text-status-hint">Share what's on your mind. It disappears after 24 hours.</p>
-    <textarea id="textStatusInput" maxlength="500" placeholder="Write your status here..." rows="5"></textarea>
+    <p class="text-status-hint" data-i18n="home.statusHint">Share what's on your mind. It disappears after 24 hours.</p>
+    <textarea id="textStatusInput" maxlength="500" placeholder="Write your status here..." data-i18n-placeholder="home.writeStatus" rows="5"></textarea>
     <div class="text-status-dialog-footer">
       <span id="textStatusCounter">0/500</span>
       <div class="text-status-dialog-actions">
-        <button type="button" class="text-status-cancel" onclick="closeTextStatusModal()">Cancel</button>
-        <button type="button" id="publishTextStatusBtn" class="text-status-publish" onclick="publishTextStatus()">Publish Status</button>
+        <button type="button" class="text-status-cancel" onclick="closeTextStatusModal()" data-i18n="common.cancel">Cancel</button>
+        <button type="button" id="publishTextStatusBtn" class="text-status-publish" onclick="publishTextStatus()" data-i18n="home.publishStatus">Publish Status</button>
       </div>
     </div>
   </section>
@@ -656,16 +656,16 @@ href="/profile.html">
   <div class="edit-post-backdrop" onclick="closeEditPostModal()"></div>
   <section class="edit-post-dialog" role="dialog" aria-modal="true" aria-labelledby="editPostTitle">
     <div class="edit-post-header">
-      <div><span class="edit-post-kicker">2CHAT POST</span><h2 id="editPostTitle">Edit your post</h2></div>
+      <div><span class="edit-post-kicker">2CHAT POST</span><h2 id="editPostTitle" data-i18n="home.editPost">Edit your post</h2></div>
       <button type="button" class="edit-post-close" onclick="closeEditPostModal()" aria-label="Close">&times;</button>
     </div>
-    <p class="edit-post-hint">Make changes to your post and save when ready.</p>
-    <textarea id="editPostInput" rows="5" maxlength="5000" placeholder="Write your post..."></textarea>
+    <p class="edit-post-hint" data-i18n="home.editPostHint">Make changes to your post and save when ready.</p>
+    <textarea id="editPostInput" rows="5" maxlength="5000" placeholder="Write your post..." data-i18n-placeholder="home.writePost"></textarea>
     <div class="edit-post-footer">
       <span id="editPostCounter">0 characters</span>
       <div class="edit-post-actions">
-        <button type="button" class="edit-post-cancel" onclick="closeEditPostModal()">Cancel</button>
-        <button type="button" id="saveEditedPostBtn" class="edit-post-save" onclick="saveEditedPost()">Save Changes</button>
+        <button type="button" class="edit-post-cancel" onclick="closeEditPostModal()" data-i18n="common.cancel">Cancel</button>
+        <button type="button" id="saveEditedPostBtn" class="edit-post-save" onclick="saveEditedPost()" data-i18n="common.saveChanges">Save Changes</button>
       </div>
     </div>
   </section>

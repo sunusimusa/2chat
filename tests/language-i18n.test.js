@@ -75,3 +75,43 @@ test("language settings delegates account persistence to the shared language man
   assert.match(settings, /setLanguage\(language, \{ persist: true \}\)/);
   assert.doesNotMatch(settings, /fetch\("\/api\/users\/language"/);
 });
+
+test("profile screen labels are wired to the shared live translation manager", () => {
+  const profile = fs.readFileSync(path.join(__dirname, "..", "public", "profile.html"), "utf8");
+  for (const key of ["profile.personalTools", "profile.savedVideos", "profile.wallet", "profile.verifiedBadge", "profile.notifications", "profile.blockedUsers", "profile.monetization", "profile.giftsReceived", "profile.creatorStudio", "profile.accountSecurity", "profile.deleteAccount", "profile.myPosts", "profile.myVideos", "nav.shorts", "nav.trending", "nav.saved"]) {
+    assert.ok(profile.includes('data-i18n="' + key + '"'), "Missing profile translation binding: " + key);
+  }
+});
+
+test("language manager refreshes account language when returning to a cached page", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  assert.match(manager, /window\.addEventListener\("pageshow"/);
+  assert.match(manager, /if \(event\.persisted\)/);
+  assert.match(manager, /refreshFromAccount\(\)/);
+  assert.match(manager, /refresh: refreshFromAccount/);
+});
+
+test("core app screens use the shared language manager and have translated labels", () => {
+  const publicDir = path.join(__dirname, "..", "public");
+  const pages = ["home.html", "chat.html", "shorts.html", "trending.html", "wallet.html", "notification-settings.html", "search.html", "login.html", "register.html", "following.html", "saved-shorts.html", "blocked-users.html", "verified-badge.html", "goals.html", "intent-network.html", "profile.html", "language-settings.html", "messenger.html", "groups.html", "friends.html", "friend-requests.html", "pages/discover.html", "pages/manage.html", "status.html", "account-security.html", "account-deletion.html", "call-history.html", "post.html", "earn.html", "child-safety.html", "create-group.html", "delete-account.html", "forgot-password.html", "gift-history.html", "gifts-received.html", "gifts.html", "intent-network-profile.html", "pages/view.html", "users.html", "withdrawals.html", "group-admins.html", "group-info.html", "group-settings.html", "group-chat.html", "upload-short.html", "status-view.html"];
+  const dictionaries = Object.fromEntries(languages.map(language => [
+    language,
+    JSON.parse(fs.readFileSync(path.join(root, language + ".json"), "utf8"))
+  ]));
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(publicDir, page), "utf8");
+    assert.match(html, /\/js\/language-manager\.js/, page + " must load language manager");
+    const keys = [...html.matchAll(/data-i18n(?:-[a-z-]+)?="([^"]+)"/g)].map(match => match[1]);
+    for (const key of keys) {
+      for (const language of languages) {
+        assert.ok(Object.prototype.hasOwnProperty.call(dictionaries[language], key), page + ": missing " + key + " in " + language);
+      }
+    }
+  }
+});
+
+test("language manager reapplies translations after asynchronous DOM updates", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  assert.match(manager, /applyTranslations\(record\.target\)/);
+  assert.match(manager, /if \(element\.textContent !== value\) element\.textContent = value/);
+});

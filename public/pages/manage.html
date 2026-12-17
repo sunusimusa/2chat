@@ -8,17 +8,18 @@
 <link rel="stylesheet" href="/css/currency-display.css">
 </head>
 <body>
-<header class="topbar"><a href="/home.html" aria-label="Back to 2Chat">← 2Chat</a><h1>My Pages</h1><span id="pageCount">Loading…</span><a class="explore-link" href="/pages/discover.html">Explore Pages</a></header>
+<header class="topbar"><a href="/home.html" aria-label="Back to 2Chat">← 2Chat</a><h1 data-i18n="pages.myPages">My Pages</h1><span id="pageCount">Loading…</span><a class="explore-link" href="/pages/discover.html" data-i18n="pages.explore">Explore Pages</a></header>
 <main class="wrap">
-<section class="intro"><h2>Manage your Pages</h2><p>Create a Page for your business, community, creator identity or public presence. You can own up to five Pages. Apply for verification when your Page is ready; Page verification is separate from your personal verified badge.</p></section>
+<section class="intro"><h2 data-i18n="pages.manage">Manage your Pages</h2><p><span data-i18n="pages.manageDescription">Create a Page for your business, community, creator identity or public presence. You can own up to five Pages. Apply for verification when your Page is ready; Page verification is separate from your personal verified badge.</span></p></section>
 <section class="create-panel" aria-labelledby="createPageHeading">
- <div class="create-panel-copy"><h2 id="createPageHeading">Create a Page</h2><p>Set up your Page name and public username. You can update more details later.</p></div>
- <button type="button" id="createPageBtn" class="primary-button">＋ Create a Page</button>
+ <div class="create-panel-copy"><h2 id="createPageHeading" data-i18n="pages.create">Create a Page</h2><p><span data-i18n="pages.createDescription">Set up your Page name and public username. You can update more details later.</span></p></div>
+ <button type="button" id="createPageBtn" class="primary-button" data-i18n="pages.create">＋ Create a Page</button>
  <div id="createPageFormWrap" hidden></div>
 </section>
-<p id="notice" class="notice" role="status" aria-live="polite">Loading your Pages…</p>
+<p id="notice" class="notice" role="status" aria-live="polite" data-i18n="pages.loading">Loading your Pages…</p>
 <div id="pagesList"></div>
 </main>
+<script src="/js/language-manager.js"></script>
 <script src="/js/currency-display.js"></script>
 <script src="/js/pages-manage.js?v=global-currency-display-v1"></script>
 </body>

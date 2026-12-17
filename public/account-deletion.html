@@ -10,12 +10,12 @@
 </head>
 <body>
 <main class="card">
-<h1>Account deletion scheduled</h1>
-<p>Your 2Chat account is scheduled for permanent deletion. During the 30-day grace period, your account is restricted. You can cancel the request below and restore access.</p>
+<h1 data-i18n="deletion.scheduled">Account deletion scheduled</h1>
+<p><span data-i18n="deletion.description">Your 2Chat account is scheduled for permanent deletion. During the 30-day grace period, your account is restricted. You can cancel the request below and restore access.</span></p>
 <div class="date" id="deletionDate">Loading deletion date…</div>
 <p>After deletion, your profile, posts, Shorts, statuses, messages and related social data will be removed. Certain financial and safety records may be retained where required for accounting, fraud prevention or legal compliance.</p>
-<button class="btn cancel" id="cancelButton" type="button">Cancel deletion request</button>
-<button class="btn logout" id="logoutButton" type="button">Log out</button>
+<button class="btn cancel" id="cancelButton" type="button" data-i18n="deletion.cancel">Cancel deletion request</button>
+<button class="btn logout" id="logoutButton" type="button" data-i18n="common.logout">Log out</button>
 <p class="status" id="status" role="status"></p>
 </main>
 <script>
