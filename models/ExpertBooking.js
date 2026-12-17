@@ -10,6 +10,7 @@ const expertBookingSchema = new mongoose.Schema({
   serviceMode: { type: String, enum: ["free", "paid"], required: true },
   sessionMode: { type: String, enum: ["chat", "voice", "video"], required: true },
   scheduledAt: { type: Date, required: true, index: true },
+  durationMinutes: { type: Number, enum: [60], default: 60, required: true },
   learnerMessage: { type: String, trim: true, maxlength: 1000, default: "" },
   expertResponse: { type: String, trim: true, maxlength: 1000, default: "" },
 
