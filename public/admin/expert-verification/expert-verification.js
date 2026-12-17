@@ -19,7 +19,10 @@ card.append(el("h3","Qualifications and evidence"));
 card.append(el("p",request.credentials||"No qualifications supplied."));
 const docs=Array.isArray(request.evidenceDocuments)?request.evidenceDocuments:[];
 if(!docs.length)card.append(el("p","No uploaded certificate documents found. Do not approve this request without independently reviewing valid evidence."));
-docs.forEach((doc,index)=>{try{const url=new URL(doc.secureUrl);if(url.protocol==="https:"){const a=el("a",(doc.name||("Evidence document "+(index+1)))+" · "+(doc.format||"file")+" · "+Math.ceil((doc.bytes||0)/1024)+" KB");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";card.append(a);}}catch(_){}});
+docs.forEach((doc,index)=>{
+const view=el("button",(doc.name||("Evidence document "+(index+1)))+" · "+(doc.format||"file")+" · "+Math.ceil((doc.bytes||0)/1024)+" KB","admin-button");
+view.type="button";view.addEventListener("click",async()=>{view.disabled=true;try{const access=await api("/api/admin-center/expert-verification/"+encodeURIComponent(item._id)+"/documents/"+index);if(!access.url)throw new Error("Secure document link unavailable.");window.open(access.url,"_blank","noopener,noreferrer");}catch(error){notice.textContent=error.message;}finally{view.disabled=false;}});card.append(view);
+});
 if(request.evidenceUrl){try{const url=new URL(request.evidenceUrl);if(["http:","https:"].includes(url.protocol)){const a=el("a","Optional portfolio / reference link");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";card.append(a);}}catch(_){}}
 card.append(el("p","Submitted: "+(request.submittedAt?new Date(request.submittedAt).toLocaleString():"Unknown"),"expert-review-meta"));
 const note=el("textarea");note.maxLength=500;note.placeholder="Review note (recommended; required when rejecting)";card.append(note);
