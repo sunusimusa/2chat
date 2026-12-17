@@ -180,7 +180,7 @@ async (
             if (!transactionReference) return res.status(400).json({ success: false, message: "Refund transaction reference is required." });
             const booking = await ExpertBooking.findOne({ "payment.reference": transactionReference });
             if (!booking) return res.status(200).json({ success: true, message: "No matching Expert booking refund." });
-            if (booking.status !== "refund_processing" || !booking.payment?.refundReference) return res.status(200).json({ success: true, message: "Refund is no longer awaiting provider events." });
+            if (!["refund_processing", "refund_attention"].includes(booking.status) || !booking.payment?.refundReference) return res.status(200).json({ success: true, message: "Refund is no longer awaiting provider events." });
             const expectedRefundReference = String(booking.payment.refundReference);
             const eventRefundReference = payment.refund_reference == null ? "" : String(payment.refund_reference);
             // Paystack's initial pending notification may omit refund_reference.
@@ -191,11 +191,11 @@ async (
             if (!Number.isSafeInteger(Number(payment.amount)) || Number(payment.amount) !== expectedAmount) return res.status(400).json({ success: false, message: "Refund amount is missing or does not match the booking." });
             if (String(payment.currency || "").toUpperCase() !== booking.currency) return res.status(400).json({ success: false, message: "Refund currency is missing or does not match the booking." });
             const refundStatus = String(payment.status || eventType.replace("refund.", "")).toLowerCase();
-            const nextStatus = eventType === "refund.processed" ? "refunded" : eventType === "refund.failed" ? "refund_failed" : "refund_processing";
+            const nextStatus = eventType === "refund.processed" ? "refunded" : eventType === "refund.failed" ? "refund_failed" : eventType === "refund.needs-attention" ? "refund_attention" : "refund_processing";
             const set = { status: nextStatus, "payment.refundStatus": refundStatus };
             if (eventType === "refund.processed") set["payment.refundedAt"] = new Date();
             const updated = await ExpertBooking.findOneAndUpdate(
-                { _id: booking._id, status: "refund_processing", "payment.refundReference": expectedRefundReference },
+                { _id: booking._id, status: { $in: ["refund_processing", "refund_attention"] }, "payment.refundReference": expectedRefundReference },
                 { $set: set }, { new: true }
             );
             return res.status(200).json({ success: true, message: updated ? "Expert booking refund status updated." : "Refund event was already processed or superseded." });
