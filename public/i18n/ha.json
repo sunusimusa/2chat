@@ -506,5 +506,14 @@
   "intent.ui.refund_rejected": "An ƙi refund",
   "intent.ui.invitationPending": "Gayyata tana jira",
   "intent.ui.paidSession": "Zama na kuɗi",
-  "intent.ui.profile": "Profile"
+  "intent.ui.profile": "Profile",
+  "common.loginRequired": "Da fatan za a shiga asusu.",
+  "common.requestFailed": "Buƙatar ta gaza.",
+  "intent.ui.acceptInvitation": "Karɓi gayyata",
+  "intent.ui.ignore": "Yi watsi",
+  "intent.ui.connectedNow": "Yanzu kun haɗu.",
+  "intent.ui.invitationIgnored": "An yi watsi da gayyatar.",
+  "intent.ui.confirmRemoveConnection": "A cire wannan haɗin?",
+  "intent.ui.connectionRemoved": "An cire haɗin.",
+  "intent.ui.memberOn2Chat": "Mamba a 2Chat."
 }
