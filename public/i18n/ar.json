@@ -372,5 +372,22 @@
   "earn.recentInvites": "الدعوات الأخيرة",
   "earn.creatorRecognition": "المحتوى الجيد يستحق التقدير.",
   "earn.rewardRoadmap": "كيف يمكن أن تنمو المكافآت",
-  "earn.fairRewards": "مكافآت عادلة. قواعد واضحة."
+  "earn.fairRewards": "مكافآت عادلة. قواعد واضحة.",
+  "groups.enterName": "أدخل اسم المجموعة",
+  "groups.description": "وصف المجموعة (اختياري)",
+  "auth.resetPassword": "إعادة تعيين كلمة مرور 2Chat",
+  "auth.resetDescription": "أدخل اسم المستخدم أو البريد الإلكتروني ومفتاح الاسترداد أو رمزًا احتياطيًا غير مستخدم.",
+  "auth.usernameEmail": "اسم المستخدم أو البريد الإلكتروني",
+  "auth.recoveryCode": "مفتاح الاسترداد أو الرمز الاحتياطي",
+  "auth.newPassword": "كلمة المرور الجديدة (8-128 حرفًا)",
+  "auth.confirmNewPassword": "تأكيد كلمة المرور الجديدة",
+  "auth.resetButton": "إعادة تعيين كلمة المرور",
+  "auth.backLogin": "العودة إلى تسجيل الدخول",
+  "intent.backNetwork": "← شبكة النوايا",
+  "intent.professionalNetwork": "2CHAT · الشبكة المهنية",
+  "intent.connections": "الاتصالات",
+  "intent.invitations": "الدعوات",
+  "intent.myNetwork": "شبكتي",
+  "pages.publicPage": "صفحة عامة",
+  "pages.loadingPosts": "جارٍ تحميل المنشورات…"
 }
