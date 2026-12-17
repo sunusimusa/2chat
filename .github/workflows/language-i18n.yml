@@ -6,6 +6,11 @@ on:
     paths:
       - "public/i18n/**"
       - "public/js/language-manager.js"
+      - "public/js/language-settings.js"
+      - "public/language-settings.html"
+      - "models/User.js"
+      - "controllers/userController.js"
+      - "routes/userRoutes.js"
       - "tests/language-i18n.test.js"
       - "package.json"
       - ".github/workflows/language-i18n.yml"
