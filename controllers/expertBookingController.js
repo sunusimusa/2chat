@@ -205,7 +205,7 @@ exports.completeBooking = async (req, res) => {
 
 exports.listRefundRequests = async (req, res) => {
   try {
-    const requests = await ExpertBooking.find({ status: "refund_requested" }).sort({ updatedAt: 1 }).limit(100)
+    const requests = await ExpertBooking.find({ status: { $in: ["refund_requested", "refund_failed"] } }).sort({ updatedAt: 1 }).limit(100)
       .populate("learner", "username email").populate("expert", "username").lean();
     return res.json({ success: true, requests: requests.map(item => ({ ...publicBooking(item), learner: item.learner, expert: item.expert })) });
   } catch (error) {
@@ -218,43 +218,65 @@ exports.reviewRefundRequest = async (req, res) => {
   try {
     if (!validId(req.params.id) || !["approve", "reject"].includes(req.body?.decision)) return fail(res, 400, "Invalid refund decision.");
     const note = typeof req.body.note === "string" ? req.body.note.trim().slice(0, 500) : "";
-    const booking = await ExpertBooking.findOne({ _id: req.params.id, status: "refund_requested" });
+    const booking = await ExpertBooking.findOne({ _id: req.params.id, status: { $in: ["refund_requested", "refund_failed"] } });
     if (!booking) return fail(res, 409, "Refund request is no longer pending.");
-    if (req.body.decision === "reject") {
-      booking.status = "refund_rejected";
-      booking.cancellation.reviewedBy = req.admin._id;
-      booking.cancellation.reviewedAt = new Date();
-      booking.cancellation.reviewNote = note;
-      await booking.save();
-      await writeAdminAuditLog(req, { action: "expert_booking_refund_rejected", targetType: "expert_booking", targetId: booking._id, summary: "Admin rejected expert booking refund", reason: note });
-      return res.json({ success: true, status: booking.status });
+    const isRetry = booking.status === "refund_failed";
+    if (isRetry && booking.payment?.refundStatus !== "failed") {
+      return fail(res, 409, "A new refund attempt is allowed only after Paystack explicitly confirms the previous attempt failed.");
     }
+
+    if (req.body.decision === "reject") {
+      const rejectFilter = { _id: booking._id, status: booking.status };
+      if (isRetry) rejectFilter["payment.refundStatus"] = "failed";
+      const rejected = await ExpertBooking.findOneAndUpdate(rejectFilter, { $set: {
+        status: "refund_rejected",
+        "cancellation.reviewedBy": req.admin._id,
+        "cancellation.reviewedAt": new Date(),
+        "cancellation.reviewNote": note
+      } }, { new: true });
+      if (!rejected) return fail(res, 409, "Refund request changed while it was being reviewed. Reload the queue.");
+      await writeAdminAuditLog(req, { action: "expert_booking_refund_rejected", targetType: "expert_booking", targetId: rejected._id, summary: "Admin rejected expert booking refund", reason: note });
+      return res.json({ success: true, status: rejected.status });
+    }
+
     const reference = booking.payment?.reference;
-    if (!reference || !booking.payment?.transactionId) return fail(res, 409, "Verified payment transaction details are missing.");
-    // Reserve the review atomically before calling the payment provider to prevent duplicate refunds.
+    if (!reference || !booking.payment?.transactionId || !booking.payment?.verifiedAt) return fail(res, 409, "Verified payment transaction details are missing.");
+    // A retry is allowed only after an explicit Paystack failure; each attempt gets a new unique reference.
     const refundReference = "2CHAT-REFUND-" + crypto.randomBytes(12).toString("hex").toUpperCase();
+    const reserveFilter = { _id: booking._id, status: booking.status, "payment.verifiedAt": { $ne: null } };
+    if (isRetry) {
+      reserveFilter["payment.refundStatus"] = "failed";
+      reserveFilter["payment.refundReference"] = { $nin: [null, ""] };
+    } else {
+      reserveFilter["payment.refundReference"] = { $in: [null, ""] };
+    }
     const reserved = await ExpertBooking.findOneAndUpdate(
-      { _id: booking._id, status: "refund_requested", "payment.verifiedAt": { $ne: null }, "payment.refundReference": { $in: [null, ""] } },
+      reserveFilter,
       { $set: { status: "refund_processing", "payment.refundReference": refundReference, "payment.refundStatus": "pending",
         "cancellation.reviewedBy": req.admin._id, "cancellation.reviewedAt": new Date(), "cancellation.reviewNote": note } },
       { new: true }
     );
-    if (!reserved) return fail(res, 409, "Refund request is already being processed.");
+    if (!reserved) return fail(res, 409, "Refund request is already being processed or changed.");
+
     try {
       const { createPaystackRefund } = require("../services/paystackService");
       const refund = await createPaystackRefund({ transaction: reference, amount: Math.round(booking.amount * 100), currency: booking.currency,
         reference: refundReference, customer_note: note || "2Chat expert booking refund", merchant_note: "Expert booking " + String(booking._id) });
-      await ExpertBooking.updateOne({ _id: reserved._id, status: "refund_processing", "payment.refundReference": refundReference },
-        { $set: { "payment.refundStatus": String(refund.status || "pending").toLowerCase() } });
-      await writeAdminAuditLog(req, { action: "expert_booking_refund_initiated", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack accepted the expert booking refund request; awaiting processed webhook", reason: note, metadata: { refundReference } });
-      return res.json({ success: true, status: "refund_processing", message: "Refund accepted by Paystack and is awaiting final confirmation." });
+      const providerStatus = String(refund.status || "pending").toLowerCase();
+      const set = { "payment.refundStatus": providerStatus };
+      if (providerStatus === "failed") set.status = "refund_failed";
+      await ExpertBooking.updateOne({ _id: reserved._id, status: "refund_processing", "payment.refundReference": refundReference }, { $set: set });
+      await writeAdminAuditLog(req, { action: "expert_booking_refund_initiated", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack accepted the expert booking refund request; awaiting final confirmation", reason: note, metadata: { refundReference, providerStatus } });
+      return res.json({ success: true, status: providerStatus === "failed" ? "refund_failed" : "refund_processing",
+        message: providerStatus === "failed" ? "Paystack reported that this refund attempt failed. Review the failed attempt before retrying." : "Refund accepted by Paystack and is awaiting final confirmation." });
     } catch (providerError) {
-      // The provider may have accepted the refund before the network failed.
-      // Keep the booking locked in refund_processing to prevent a duplicate refund.
-      reserved.payment.refundStatus = "needs-attention";
-      reserved.cancellation.reviewNote = (note ? note + " | " : "") + "Paystack response uncertain; reconcile in the Paystack Dashboard before retrying.";
-      await reserved.save();
-      await writeAdminAuditLog(req, { action: "expert_booking_refund_outcome_uncertain", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack refund outcome is uncertain; manual reconciliation required", reason: providerError.message });
+      // A webhook may have completed the refund while the HTTP response was lost.
+      // Only mark attention if this exact attempt is still pending; never overwrite a completed webhook.
+      await ExpertBooking.updateOne({ _id: reserved._id, status: "refund_processing", "payment.refundReference": refundReference }, { $set: {
+        "payment.refundStatus": "needs-attention",
+        "cancellation.reviewNote": (note ? note + " | " : "") + "Paystack response uncertain; reconcile in the Paystack Dashboard before retrying."
+      } });
+      await writeAdminAuditLog(req, { action: "expert_booking_refund_outcome_uncertain", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack refund outcome is uncertain; manual reconciliation required", reason: providerError.message, metadata: { refundReference } });
       console.error("PAYSTACK REFUND OUTCOME UNCERTAIN:", providerError.message);
       return fail(res, 502, "Paystack's response was uncertain. Do not retry automatically; reconcile this transaction in the Paystack Dashboard first.");
     }
