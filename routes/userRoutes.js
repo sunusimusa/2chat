@@ -37,7 +37,9 @@ const {
     getBlockedUsers,
     syncContacts,
     getContactMatches,
-    updatePhoneNumber
+    updatePhoneNumber,
+    getInterfaceLanguage,
+    updateInterfaceLanguage
 } = require("../controllers/userController");
 
 // =========================================
@@ -91,6 +93,8 @@ router.get(
 );
     
 router.put("/phone-number", protect, updatePhoneNumber);
+router.get("/language", protect, getInterfaceLanguage);
+router.put("/language", protect, updateInterfaceLanguage);
 router.post("/contacts/sync", contactsSyncLimiter, protect, syncContacts);
 router.get("/contacts/matches", protect, getContactMatches);
 
