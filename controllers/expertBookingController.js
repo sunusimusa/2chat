@@ -264,7 +264,8 @@ exports.reviewRefundRequest = async (req, res) => {
         reference: refundReference, customer_note: note || "2Chat expert booking refund", merchant_note: "Expert booking " + String(booking._id) });
       const providerStatus = String(refund.status || "pending").toLowerCase();
       const set = { "payment.refundStatus": providerStatus };
-      if (providerStatus === "failed") set.status = "refund_failed";\n      if (providerStatus === "needs-attention") set.status = "refund_attention";
+      if (providerStatus === "failed") set.status = "refund_failed";
+      if (providerStatus === "needs-attention") set.status = "refund_attention";
       await ExpertBooking.updateOne({ _id: reserved._id, status: "refund_processing", "payment.refundReference": refundReference }, { $set: set });
       await writeAdminAuditLog(req, { action: "expert_booking_refund_initiated", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack accepted the expert booking refund request; awaiting final confirmation", reason: note, metadata: { refundReference, providerStatus } });
       const responseStatus = providerStatus === "failed" ? "refund_failed" : providerStatus === "needs-attention" ? "refund_attention" : "refund_processing";
