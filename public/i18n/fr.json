@@ -523,5 +523,6 @@
   "intent.ui.relatedSkillMatch": "Compétence associée",
   "intent.ui.browserNoDialog": "Votre navigateur ne prend pas en charge cette fenêtre de réservation.",
   "intent.ui.fileReadErrorPrefix": "Impossible de lire ",
-  "intent.ui.defaultConnectionNote": "Bonjour, j’ai vu votre carte Intent et souhaite discuter de la façon dont nous pourrions nous aider."
+  "intent.ui.defaultConnectionNote": "Bonjour, j’ai vu votre carte Intent et souhaite discuter de la façon dont nous pourrions nous aider.",
+  "intent.ui.paidUnavailable": "La réservation payante est indisponible jusqu’à ce que cet expert passe son tarif en NGN."
 }
