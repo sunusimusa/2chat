@@ -37,15 +37,11 @@ exports.createBooking = async (req, res) => {
     if (mode === "paid" && profile.verificationStatus !== "verified") {
       return fail(res, 403, "Paid bookings are available only from experts verified by 2Chat.");
     }
-    if (profile.serviceMode === "free") {
-      // Free profile is allowed. A profile marked both offers both options; default to its published paid price.
-    }
     if (profile.priceCurrency !== "NGN" && mode === "paid") {
       return fail(res, 400, "This booking currently supports NGN pricing only. The expert must set their price currency to NGN.");
     }
     const expert = await User.findOne({ _id: profile.user, isSuspended: { $ne: true }, deletionScheduledFor: null }).select("_id");
     if (!expert) return fail(res, 404, "This expert account is unavailable.");
-    const mode = profile.serviceMode === "free" ? "free" : "paid";
     const amount = mode === "free" ? 0 : Number(profile.priceAmount);
     if (mode === "paid" && (!Number.isFinite(amount) || amount <= 0)) return fail(res, 400, "This expert has not configured a valid price.");
     const slotStart = new Date(date.getTime() - 60 * 60 * 1000);
