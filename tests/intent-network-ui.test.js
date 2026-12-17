@@ -95,7 +95,7 @@ test("provides LinkedIn-style member connection states and invitation actions", 
 
 
 test("shows the other member profile photo in every connection request", () => {
-  assert.match(source, /const member=incoming\?r\.requester:r\.recipient/);
+  assert.match(source, /const incoming=Boolean\(r\.isIncoming\),member=incoming\?r\.requester:r\.recipient/);
   assert.match(source, /safeAvatarUrl\(member\?\.avatar\)/);
   assert.match(source, /class="request-avatar"/);
   assert.match(source, /onerror="this\.onerror=null;this\.src=/);
