@@ -32,7 +32,7 @@ const expertBookingSchema = new mongoose.Schema({
 
   payment: {
     provider: { type: String, enum: ["paystack"], default: "paystack" },
-    reference: { type: String, default: null, unique: true, sparse: true, index: true },
+    reference: { type: String, default: undefined, unique: true, sparse: true, index: true },
     transactionId: { type: String, default: null },
     paidAt: { type: Date, default: null },
     verifiedAt: { type: Date, default: null },
