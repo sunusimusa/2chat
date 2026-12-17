@@ -130,7 +130,7 @@
         }
 
         const selected = accountLanguage || saved || detectDeviceLanguage();
-        await setLanguage(selected, { persist: !accountLanguage && !saved && !!token() });
+        await setLanguage(selected, { persist: !accountLanguage && !!token() });
         return currentLanguage;
     }
 
