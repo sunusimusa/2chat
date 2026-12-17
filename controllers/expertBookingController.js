@@ -232,21 +232,22 @@ exports.reviewRefundRequest = async (req, res) => {
     const reference = booking.payment?.reference;
     if (!reference || !booking.payment?.transactionId) return fail(res, 409, "Verified payment transaction details are missing.");
     // Reserve the review atomically before calling the payment provider to prevent duplicate refunds.
+    const refundReference = "2CHAT-REFUND-" + crypto.randomBytes(12).toString("hex").toUpperCase();
     const reserved = await ExpertBooking.findOneAndUpdate(
-      { _id: booking._id, status: "refund_requested" },
-      { $set: { status: "refund_processing", "cancellation.reviewedBy": req.admin._id, "cancellation.reviewedAt": new Date(), "cancellation.reviewNote": note } },
+      { _id: booking._id, status: "refund_requested", "payment.verifiedAt": { $ne: null }, "payment.refundReference": { $in: [null, ""] } },
+      { $set: { status: "refund_processing", "payment.refundReference": refundReference, "payment.refundStatus": "pending",
+        "cancellation.reviewedBy": req.admin._id, "cancellation.reviewedAt": new Date(), "cancellation.reviewNote": note } },
       { new: true }
     );
     if (!reserved) return fail(res, 409, "Refund request is already being processed.");
     try {
       const { createPaystackRefund } = require("../services/paystackService");
-      const refund = await createPaystackRefund({ transaction: reference, amount: Math.round(booking.amount * 100), customer_note: note || "2Chat expert booking refund", merchant_note: "Expert booking " + String(booking._id) });
-      reserved.status = "refunded";
-      reserved.payment.refundReference = String(refund?.id || refund?.refund_reference || reference);
-      reserved.payment.refundedAt = new Date();
-      await reserved.save();
-      await writeAdminAuditLog(req, { action: "expert_booking_refunded", targetType: "expert_booking", targetId: reserved._id, summary: "Admin approved and initiated expert booking refund", reason: note, metadata: { refundReference: reserved.payment.refundReference } });
-      return res.json({ success: true, status: reserved.status });
+      const refund = await createPaystackRefund({ transaction: reference, amount: Math.round(booking.amount * 100), currency: booking.currency,
+        reference: refundReference, customer_note: note || "2Chat expert booking refund", merchant_note: "Expert booking " + String(booking._id) });
+      await ExpertBooking.updateOne({ _id: reserved._id, status: "refund_processing", "payment.refundReference": refundReference },
+        { $set: { "payment.refundStatus": String(refund.status || "pending").toLowerCase() } });
+      await writeAdminAuditLog(req, { action: "expert_booking_refund_initiated", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack accepted the expert booking refund request; awaiting processed webhook", reason: note, metadata: { refundReference } });
+      return res.json({ success: true, status: "refund_processing", message: "Refund accepted by Paystack and is awaiting final confirmation." });
     } catch (providerError) {
       // The provider may have accepted the refund before the network failed.
       // Keep the booking locked in refund_processing to prevent a duplicate refund.
