@@ -82,3 +82,11 @@ test("profile screen labels are wired to the shared live translation manager", (
     assert.ok(profile.includes('data-i18n="' + key + '"'), "Missing profile translation binding: " + key);
   }
 });
+
+test("language manager refreshes account language when returning to a cached page", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  assert.match(manager, /window\.addEventListener\("pageshow"/);
+  assert.match(manager, /if \(event\.persisted\)/);
+  assert.match(manager, /refreshFromAccount\(\)/);
+  assert.match(manager, /refresh: refreshFromAccount/);
+});
