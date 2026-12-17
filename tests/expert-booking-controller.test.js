@@ -7,6 +7,7 @@ const ExpertProfile = require("../models/ExpertProfile");
 const User = require("../models/User");
 const controller = require("../controllers/expertBookingController");
 
+function futureHour() { const value = new Date(); value.setHours(value.getHours() + 2, 0, 0, 0); return value.toISOString(); }
 function response() {
   return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }
@@ -40,7 +41,7 @@ test("paid booking uses the expert's server-side price and not the client amount
         await stub(ExpertBooking, "create", async value => { created = value; return { _id: "booking-1", ...value, createdAt: new Date(), updatedAt: new Date() }; }, async () => {
           const res = response();
           await controller.createBooking({ user: { _id: learnerId, blockedUsers: [] }, body: {
-            expertProfileId: profileId, scheduledAt: new Date(Date.now() + 2 * 3600000).toISOString(),
+            expertProfileId: profileId, scheduledAt: futureHour(),
             sessionMode: "chat", serviceMode: "free", amount: 1, priceAmount: 1
           } }, res);
           assert.equal(res.statusCode, 201);
