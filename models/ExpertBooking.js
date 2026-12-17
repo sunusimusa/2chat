@@ -24,7 +24,7 @@ const expertBookingSchema = new mongoose.Schema({
     enum: [
       "requested", "accepted", "declined", "payment_pending", "confirmed",
       "in_progress", "completed", "cancelled", "refund_requested",
-      "refund_processing", "refund_failed", "refunded", "refund_rejected"
+      "refund_processing", "refund_attention", "refund_failed", "refunded", "refund_rejected"
     ],
     default: "requested",
     index: true
