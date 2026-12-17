@@ -515,5 +515,8 @@
   "intent.ui.invitationIgnored": "An yi watsi da gayyatar.",
   "intent.ui.confirmRemoveConnection": "A cire wannan haɗin?",
   "intent.ui.connectionRemoved": "An cire haɗin.",
-  "intent.ui.memberOn2Chat": "Mamba a 2Chat."
+  "intent.ui.memberOn2Chat": "Mamba a 2Chat.",
+  "intent.ui.loadingMember": "Ana loda profile na mamba…",
+  "intent.networkTitle": "Cibiyar Haɗin Manufofi",
+  "intent.openMenu": "Buɗe menu na Intent Network"
 }
