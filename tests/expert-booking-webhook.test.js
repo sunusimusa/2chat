@@ -106,7 +106,7 @@ test("refund webhook requires the exact refund reference, amount and currency be
         const res = response();
         await controller.paystackWebhook(req, res);
         assert.equal(res.statusCode, 200);
-        assert.equal(updateFilter.status, "refund_processing");
+        assert.deepEqual(updateFilter.status.$in, ["refund_processing", "refund_attention"]);
         assert.equal(updateFilter["payment.refundReference"], "2CHAT-REFUND-EXPECTED");
       });
     });
