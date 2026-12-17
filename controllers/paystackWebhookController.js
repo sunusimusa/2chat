@@ -3,6 +3,7 @@ const crypto =
 
 const CoinPurchase =
     require("../models/CoinPurchase");
+const ExpertBooking = require("../models/ExpertBooking");
 
 const {
     verifyPaystackTransaction
@@ -248,25 +249,40 @@ async (
 
 
         if (!purchase) {
-
-            console.warn(
-                "⚠️ Coin purchase not found:",
-                reference
+            // Expert bookings share the Paystack webhook endpoint, but have a
+            // separate immutable booking record and never credit the coin wallet.
+            const booking = await ExpertBooking.findOne({ "payment.reference": reference });
+            if (!booking) {
+                return res.status(200).json({ success: true, message: "No matching payment order." });
+            }
+            if (booking.status === "confirmed" && booking.payment?.verifiedAt) {
+                return res.status(200).json({ success: true, message: "Booking payment already processed." });
+            }
+            if (booking.status !== "payment_pending") {
+                return res.status(200).json({ success: true, message: "Booking is not awaiting payment." });
+            }
+            const verified = await verifyPaystackTransaction(reference);
+            const expectedAmount = Math.round(Number(booking.amount) * 100);
+            if (!verified || verified.status !== "success" ||
+                Number(verified.amount) !== expectedAmount ||
+                String(verified.currency || "").toUpperCase() !== booking.currency ||
+                String(verified.reference || "") !== reference) {
+                return res.status(400).json({ success: false, message: "Booking payment verification failed." });
+            }
+            const updated = await ExpertBooking.findOneAndUpdate(
+                { _id: booking._id, status: "payment_pending", "payment.verifiedAt": null },
+                { $set: {
+                    status: "confirmed",
+                    "payment.transactionId": String(verified.id || ""),
+                    "payment.paidAt": verified.paid_at ? new Date(verified.paid_at) : new Date(),
+                    "payment.verifiedAt": new Date()
+                } },
+                { new: true }
             );
-
-
-            return res
-                .status(200)
-                .json({
-
-                    success:
-                        true,
-
-                    message:
-                        "Purchase not found."
-
-                });
-
+            return res.status(200).json({
+                success: true,
+                message: updated ? "Expert booking payment verified." : "Booking payment was already processed."
+            });
         }
 
 
