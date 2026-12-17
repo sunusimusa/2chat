@@ -692,6 +692,18 @@ private void deliverFcmToken() {
                     }
                 });
             }
+
+            @Override
+            public void onLost(Network network) {
+                runOnUiThread(() -> {
+                    if (!offlinePageVisible && webView != null && !isFinishing()) {
+                        String currentUrl = webView.getUrl();
+                        if (currentUrl != null && currentUrl.startsWith(APP_URL)) {
+                            showOfflinePage();
+                        }
+                    }
+                });
+            }
         };
         try {
             connectivityManager.registerNetworkCallback(
