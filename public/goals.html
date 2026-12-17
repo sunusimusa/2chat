@@ -41,7 +41,7 @@
       <div class="loading-card"><span class="spinner"></span><p data-i18n="goals.loading">Loading your goals…</p></div>
     </section>
 
-    <p class="privacy-note"><span aria-hidden="true">◈</span data-i18n="goals.privacy"> New goals are private by default. You control what you share.</p>
+    <p class="privacy-note"><span aria-hidden="true">◈</span> <span data-i18n="goals.privacy">New goals are private by default. You control what you share.</span></p>
   </main>
 
   <dialog id="goalDialog" class="goal-dialog">
@@ -58,13 +58,13 @@
         <label class="category-option"><input type="radio" name="category" value="personal_growth"><span>✦</span><b data-i18n="goals.personalGrowth">Personal growth</b></label>
         <label class="category-option"><input type="radio" name="category" value="other"><span>＋</span><b data-i18n="goals.somethingElse">Something else</b></label>
       </div>
-      <label for="goalTitle" data-i18n="goals.nameLabel">Give your goal a clear name <small>Hausa or English — Ka rubuta da Hausa ko Turanci; 2Chat zai fahimci manufarka.</small></label>
+      <label for="goalTitle"><span data-i18n="goals.nameLabel">Give your goal a clear name</span> <small>Hausa or English — Ka rubuta da Hausa ko Turanci; 2Chat zai fahimci manufarka.</small></label>
       <input id="goalTitle" name="title" maxlength="80" minlength="3" placeholder="e.g. Launch my online store" required>
-      <label for="goalDescription" data-i18n="goals.whyMatters">Why does this matter? <small>Optional</small></label>
+      <label for="goalDescription"><span data-i18n="goals.whyMatters">Why does this matter?</span> <small>Optional</small></label>
       <textarea id="goalDescription" name="description" maxlength="500" rows="3" placeholder="Write a little about what you want to achieve…"></textarea>
-      <label for="goalTargetDate" data-i18n="goals.targetDate">Target date <small>Optional</small></label>
+      <label for="goalTargetDate"><span data-i18n="goals.targetDate">Target date</span> <small>Optional</small></label>
       <input id="goalTargetDate" name="targetDate" type="date">
-      <button class="primary-button submit-goal" id="saveGoalButton" type="submit" data-i18n="goals.createSubmit">Create my goal <span>→</span></button>
+      <button class="primary-button submit-goal" id="saveGoalButton" type="submit"><span data-i18n="goals.createSubmit">Create my goal</span> <span>→</span></button>
       <p class="form-error" id="goalFormError" role="alert"></p>
     </form>
   </dialog>
@@ -77,7 +77,7 @@
       <label for="milestoneDescription" data-i18n="goals.detail">A little detail <small>Optional</small></label>
       <textarea id="milestoneDescription" maxlength="300" rows="2" placeholder="What does completing this step look like?"></textarea>
       <p class="form-error" id="milestoneFormError" role="alert"></p>
-      <button class="primary-button submit-goal" type="submit" data-i18n="goals.addStep">Add step <span>→</span></button>
+      <button class="primary-button submit-goal" type="submit"><span data-i18n="goals.addStep">Add step</span> <span>→</span></button>
     </form>
   </dialog>
 
