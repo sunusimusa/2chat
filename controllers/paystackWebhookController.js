@@ -191,7 +191,7 @@ async (
             if (!Number.isSafeInteger(Number(payment.amount)) || Number(payment.amount) !== expectedAmount) return res.status(400).json({ success: false, message: "Refund amount is missing or does not match the booking." });
             if (String(payment.currency || "").toUpperCase() !== booking.currency) return res.status(400).json({ success: false, message: "Refund currency is missing or does not match the booking." });
             const refundStatus = String(payment.status || eventType.replace("refund.", "")).toLowerCase();
-            const nextStatus = eventType === "refund.processed" ? "refunded" : eventType === "refund.failed" ? "refund_requested" : "refund_processing";
+            const nextStatus = eventType === "refund.processed" ? "refunded" : eventType === "refund.failed" ? "refund_failed" : "refund_processing";
             const set = { status: nextStatus, "payment.refundStatus": refundStatus };
             if (eventType === "refund.processed") set["payment.refundedAt"] = new Date();
             const updated = await ExpertBooking.findOneAndUpdate(
