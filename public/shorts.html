@@ -68,7 +68,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
 
         <i class="fa-solid fa-upload"></i>
 
-        <span>Upload Short</span>
+        <span data-i18n="shorts.upload">Upload Short</span>
 
     </button>
 
@@ -79,7 +79,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
 
         <i class="fa-solid fa-bookmark"></i>
 
-        <span>Saved Shorts</span>
+        <span data-i18n="shorts.saved">Saved Shorts</span>
 
     </button>
 
@@ -90,7 +90,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
 
         <i class="fa-solid fa-user-group"></i>
 
-        <span>Following</span>
+        <span data-i18n="shorts.following">Following</span>
 
     </button>
 
@@ -118,7 +118,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
     <input
         type="text"
         id="shortCommentText"
-        placeholder="Add a comment..."
+        placeholder="Add a comment..." data-i18n-placeholder="shorts.addComment"
         autocomplete="off"
         maxlength="1000"
     >
@@ -182,7 +182,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
             <input
                 type="text"
                 id="commentText"
-                placeholder="Write a comment...">
+                placeholder="Write a comment..." data-i18n-placeholder="shorts.writeComment">
 
 
             <button
@@ -277,7 +277,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
         <textarea
             id="reportDescription"
             maxlength="2000"
-            placeholder="Describe the problem...">
+            placeholder="Describe the problem..." data-i18n-placeholder="shorts.describeProblem">
         </textarea>
 
         <button
@@ -304,22 +304,22 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
     <div class="edit-short-box">
 
         <div class="edit-short-header">
-            <h3><i class="fa-solid fa-pen-to-square"></i> Edit My Short</h3>
+            <h3><i class="fa-solid fa-pen-to-square"></i> <span data-i18n="shorts.editMyShort">Edit My Short</span></h3>
 
             <button type="button" onclick="closeEditShortModal()">
                 &times;
             </button>
         </div>
 
-        <label for="editShortCaption">Caption</label>
+        <label for="editShortCaption" data-i18n="shorts.caption">Caption</label>
 
         <textarea
             id="editShortCaption"
             maxlength="1000"
-            placeholder="Write your caption..."
+            placeholder="Write your caption..." data-i18n-placeholder="shorts.writeCaption"
         ></textarea>
 
-        <label for="editShortHashtags">Hashtags</label>
+        <label for="editShortHashtags" data-i18n="shorts.hashtags">Hashtags</label>
 
         <input
             type="text"
@@ -367,7 +367,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
             <i class="fa-solid fa-trash"></i>
         </div>
 
-        <h3>Delete this Short?</h3>
+        <h3 data-i18n="shorts.deleteConfirm">Delete this Short?</h3>
 
         <p>
             This video will be permanently deleted.
