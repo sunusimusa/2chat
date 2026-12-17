@@ -133,8 +133,28 @@ Recent verification work:
 - Only profiles whose stored status is verified receive the Verified badge.
 - Verification means 2Chat admin reviewed submitted evidence; it is not an external government or licensing-body certification.
 
-## Remaining roadmap (not yet implemented)
-1. **Semantic matching** — consider a measured, privacy-reviewed enhancement beyond lexical overlap. Keep deterministic fallback and explain match reasons.
-2. **Paid booking** — define booking lifecycle, provider onboarding, payment provider integration, refunds, cancellations, disputes, fraud controls and auditability before implementation.
-3. **Expert verification operations** — define acceptable evidence, reviewer checklist, re-submission rules, expiry/revocation and appeal process.
-4. **End-to-end production QA** — test with separate real accounts across Android browser/WebView, including blocked users, private/follower cards, expired cards, duplicate requests, admin review and messaging.
+## Current implementation status — 17 December 2026
+
+### Expert pricing and checkout currency
+- The Paystack expert-booking checkout currently charges and verifies NGN amounts only.
+- The Expert Profile UI now exposes NGN only; the profile API rejects USD, GBP and EUR until the complete checkout, settlement and refund path supports those currencies.
+- Booking creation still rejects legacy paid profiles carrying a non-NGN currency. Owners must update those profiles to NGN before paid bookings can be requested.
+- Multi-currency support is deliberately deferred. Do not convert or relabel a foreign-currency amount as NGN; add each currency only after provider-account eligibility, subunit handling, settlement, refunds and reconciliation are implemented and tested.
+
+### Dynamic Intent Network localization
+- The Intent Network page now loads the shared language manager before its page script.
+- Client-rendered Intent Cards, match states, connection requests, expert discovery/profile states, booking cards and booking actions use shared translation dictionaries for English, Hausa, French, Spanish and Arabic.
+- Dynamic UI is re-rendered or refreshed after a language-change event. Arabic direction remains controlled by the shared language manager.
+- This is not yet a claim that every static label or every server-generated API validation/error message on the page is translated. Continue auditing the remaining static copy and API responses.
+
+### Remaining work, in priority order
+1. **Complete the translation audit.** Review every static label, placeholder, modal, menu, API validation/error response and edge state on both `intent-network.html` and `intent-network-profile.html` in all five supported languages. Confirm Arabic RTL layout.
+2. **Booking and payment QA.** Run two-account tests for free booking, verified paid booking, expert accept/decline, booking conflicts, Paystack test-mode initialization, successful and unsuccessful verification, duplicate callbacks, cancellation and admin refund review. Automated mocked tests do not prove a live test-mode transaction.
+3. **Connection end-to-end QA.** With separate accounts, test discover, send, accept, decline, cancel, remove connection, block in both directions, visibility rules, duplicate requests and accepted-chat handoff.
+4. **Operational policies.** Publish clear rules for expert evidence review, verification expiry/revocation/appeals, booking cancellations, no-shows, refunds, disputes, reporting and moderation.
+5. **Only after evidence:** consider semantic matching. Preserve the deterministic matcher as a fallback; require opt-in/privacy review, measurable relevance improvement, server-side provider keys, caching and strict cost controls.
+
+### Validation boundary
+- Add/maintain regression tests for NGN-only pricing enforcement, dynamic translation bindings and dictionary parity across all five languages.
+- CI success is necessary but not sufficient. Real two-account Android/WebView testing and Paystack test-mode verification remain required.
+- No Release AAB should be built until the user explicitly requests it after the planned QA.
