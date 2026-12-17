@@ -54,9 +54,10 @@ card.append(el("h2","Booking refund · "+(item.amount||0)+" "+(item.currency||"N
 card.append(el("p","Learner: @"+(learner.username||"Unknown")+" · Expert: @"+(expert.username||"Unknown")));
 card.append(el("p","Service: "+(item.serviceTitle||"Expert session")+" · Date: "+(item.scheduledAt?new Date(item.scheduledAt).toLocaleString():"Unknown")));
 card.append(el("p","Payment reference: "+(item.payment?.reference||"Not available")));
+card.append(el("p","Refund status: "+(item.status==="refund_failed"?"Previous attempt failed · "+(item.payment?.refundStatus||"failed"):"Awaiting admin review")));
 card.append(el("p","Cancellation reason: "+(item.cancellation?.reason||"Not supplied")));
 const note=el("textarea");note.maxLength=500;note.placeholder="Admin review note";card.append(note);
-const actions=el("div",undefined,"expert-review-actions"),approve=el("button","Approve & initiate refund","admin-button"),reject=el("button","Reject refund","admin-button reject");
+const actions=el("div",undefined,"expert-review-actions"),approve=el("button",item.status==="refund_failed"?"Retry refund after confirmed failure":"Approve & initiate refund","admin-button"),reject=el("button","Reject refund","admin-button reject");
 async function decide(decision){
 if(!window.confirm(decision==="approve"?"Initiate a Paystack refund for this booking? The refund may take time to complete.":"Reject this refund request?"))return;
 approve.disabled=true;reject.disabled=true;
