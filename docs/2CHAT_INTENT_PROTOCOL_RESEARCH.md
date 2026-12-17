@@ -578,3 +578,202 @@ A prototype should be rejected if it merely recreates a project board, crowdsour
 16. AI-enhanced collective intelligence (2024): https://pmc.ncbi.nlm.nih.gov/articles/PMC11573907/
 
 **Limitations:** This is a desk-research scan based on public product and research pages. It is not a hands-on product teardown, complete global competitor census, legal patentability opinion, freedom-to-operate analysis, or user study. Competitor features and availability can change. All product claims should be rechecked before external publication.
+
+
+---
+
+# Research Addendum 02 — Preliminary Patent / Prior-Art Scan
+
+**Date:** 17 December 2026  
+**Workstream:** 3 — Technical Novelty / Prior Art  
+**Status:** Preliminary keyword-based patent discovery; not a legal opinion
+
+## A. Critical finding
+
+The first patent scan found prior art that directly overlaps several mechanisms previously proposed for 2Chat:
+
+- combining human and machine contributions to solve tasks;
+- routing work to people based on skills, interests, and past performance;
+- decomposing complex work into subtasks and allocating them to multiple contributors;
+- matching task requirements with worker metadata;
+- assigning human-solvable and machine-solvable work separately and combining the results;
+- identifying collaborators, assigning tasks, verifying task completion, and scoring project feedback.
+
+This materially weakens any claim that the broad mechanism of "AI breaks a goal into tasks, matches people by capability, coordinates them, and combines their work" is new.
+
+A patent publication is not automatically a valid, enforceable, granted, unexpired, or applicable patent in every country. The search results are discovery leads only. Legal status, priority dates, claims, family members, jurisdictions, prosecution history, and claim construction require professional review.
+
+## B. Patent documents requiring detailed claim review
+
+### 1. US20120005131A1 — Combining Human and Machine Intelligence to Solve Tasks With Crowd Sourcing
+Google Patents: https://patents.google.com/patent/US20120005131A1/en
+
+The abstract and claims describe:
+- combining human contributions and computer-based guidance;
+- building predictive models from information about people's and machines' abilities;
+- routing tasks to people based on prior performance and interests;
+- optimally distributing tasks among participants;
+- combining human and machine contributions into a global solution.
+
+**Overlap:** High with the proposed human-capability matching and human-AI contribution aggregation concept.
+
+**Research implication:** Do not claim that matching people and machines by capability and combining their contributions is itself new.
+
+### 2. US20140214467A1 — Task Crowdsourcing Within an Enterprise
+Google Patents: https://patents.google.com/patent/US20140214467A1/en
+
+The abstract describes receiving task features and user features, comparing them, and recommending tasks to particular users.
+
+**Overlap:** Task-to-person matching based on user and task metadata.
+
+**Research implication:** Basic task/skill matching is established prior art.
+
+### 3. EP2905729A1 — System and Method for Providing Crowd Sourcing Platform for Task Allocation
+Google Patents: https://patents.google.com/patent/EP2905729A1/en
+
+The claims describe:
+- a user-configured protocol for task actions;
+- a hierarchy of micro-tasks;
+- assignment of actions to micro-tasks;
+- allocation of micro-tasks to users based on metadata, time, task size and interface context.
+
+**Overlap:** Configurable task decomposition and distribution to multiple users.
+
+**Research implication:** A task hierarchy and micro-task allocation are not, by themselves, a defensible novelty claim.
+
+### 4. US20140156325A1 — Selective Automated Transformation of Tasks in Crowdsourcing Systems
+Google Patents: https://patents.google.com/patent/US20140156325A1/en
+
+The publication describes determining whether complex tasks should be decomposed into atomic tasks or combined into bundled tasks before distribution through a crowdsourcing marketplace.
+
+**Overlap:** Automated task decomposition and bundling.
+
+**Research implication:** Merely using AI to split or combine tasks does not establish novelty.
+
+### 5. US20200293995A1 — Crowdsourcing Multi Disciplinary Creative Work Through a Network
+Google Patents: https://patents.google.com/patent/US20200293995A1/en
+
+The abstract describes:
+- identifying a creative request;
+- finding resources and collaborators;
+- mapping multiple tasks;
+- assigning tasks based on collaborator fit;
+- verifying task completion;
+- creating project feedback loops and project scores.
+
+**Overlap:** Particularly close to the earlier idea of multi-contributor project coordination, collaborator matching, completion verification and feedback.
+
+**Research implication:** The broad "multi-contributor outcome orchestration" concept is not sufficiently distinct on its current description.
+
+### 6. US20180240062A1 — Collaborative Algorithm Development, Deployment, and Tuning Platform
+Google Patents: https://patents.google.com/patent/US20180240062A1/en
+
+The claims describe dividing work into human-solvable and computer-solvable tasks, allocating them to crowdsourcing and AI systems, combining solutions, and potentially compensating contributors based on contributions.
+
+**Overlap:** Human/AI task division, contribution aggregation and contribution-based compensation.
+
+**Research implication:** A proposed human-plus-AI collaboration and reward system must be differentiated beyond task splitting and contribution accounting.
+
+### 7. US20150178134A1 — Hybrid Crowdsourcing Platform
+Google Patents: https://patents.google.com/patent/US20150178134A1/en
+
+Describes allocating units of work to either a computer-based resource or a crowdsourcing resource based on suitability and completion metrics.
+
+**Overlap:** Hybrid human-computer work allocation.
+
+### 8. US201603...? / other task recommendation families
+
+Additional search leads include:
+- US10445671B2 — crowdsourcing a task: https://patents.google.com/patent/US10445671B2/en
+- US20160232474A1 — recommending crowdsourcing tasks: https://patents.google.com/patent/US20160232474A1/en
+- US8794971B2 — assigning a task to a crowdsourcing platform: https://patents.google.com/patent/US8794971B2/en
+- US8789053 — task execution and delegation by autonomous mobile agents based on an intent knowledge base: https://patents.justia.com/patent/8789053
+- US20210278941A1 — collaboration user interface for computing device: https://patents.google.com/patent/US20210278941A1/en
+- CN119151267A — crowdsourced task distribution for complex multi-person collaboration: https://patents.google.com/patent/CN119151267A/en
+
+These are leads for claim-by-claim review, not conclusions about legal scope or enforceability.
+
+## C. What this means for the 2Chat concept
+
+The following proposed elements have significant prior-art exposure and must not be described as new inventions without a much narrower and supported claim:
+
+| Proposed element | Prior-art exposure |
+|---|---|
+| User states a goal/problem | High |
+| AI decomposes it into subtasks | High |
+| Match people to tasks using skills/metadata | High |
+| Route tasks to a crowd | High |
+| Combine human and AI contributions | High |
+| Assign partial contributions to multiple people | High |
+| Verify task completion | High |
+| Track project outcomes and feedback | High |
+| Reward people based on contribution | High |
+
+The broad protocol candidate should therefore be treated as **not novel on the evidence currently reviewed**.
+
+This is not a final legal conclusion. It is a product-research warning: we have not found a sufficiently distinctive mechanism yet.
+
+## D. Revised research direction — search for the unsolved coordination problem
+
+Do not continue polishing the current broad architecture. Instead, investigate whether a much narrower human-network problem remains poorly solved.
+
+Candidate research questions:
+
+1. **Cross-context capability discovery:** Can a person find a useful capability in someone outside their existing professional, geographic, or language network, without needing that person to register for a formal challenge or marketplace?
+2. **Contribution portability:** Can a contributor express a small, reusable offer of capability that can be safely discovered and accepted across multiple user-defined outcomes, without exposing a full CV, private profile, or sensitive data?
+3. **Consentful introduction:** Can the system make a high-value introduction between two people, explain the mutual value, and let each independently approve what context is shared?
+4. **Unmet-demand signal:** Can the system identify repeated, consented demand for a missing skill, service, resource or knowledge in a community, then help people decide whether to supply it — without exposing individual private needs?
+5. **Multilingual semantic bridge:** Can a user express a need in Hausa while another person offers a relevant capability in French or Arabic, and can the system preserve nuance, constraints and trust rather than merely translate keywords?
+6. **Proof without surveillance:** Can people confirm a specific contribution or outcome without continuous tracking, public scoring, invasive identity collection or forced public disclosure?
+
+These are not yet feature proposals. They are testable research questions.
+
+## E. A potentially stronger research candidate: Consentful Capability Discovery
+
+Working label only — not an approved product name or novelty claim.
+
+The narrow hypothesis is:
+
+> People have useful capabilities, resources and knowledge that are difficult for others to discover because they are expressed in different languages, contexts, formats, or social circles. 2Chat may be able to make those capabilities discoverable through explicit, granular consent and explainable introductions, while revealing only the minimum information needed for a mutually approved connection.
+
+This is different in emphasis from an AI project manager:
+- the primary object is a person's voluntarily shareable capability, not an AI-generated task plan;
+- the primary operation is safe discovery and mutual introduction, not autonomous execution;
+- the system should work across language and weak-tie boundaries;
+- the user controls what is disclosed and when;
+- a person can contribute without joining a formal competition or marketplace.
+
+However, this still overlaps with professional directories, talent marketplaces, volunteer matching, and 2Help's ask/offer model. It must pass competitive and user tests before adoption.
+
+## F. Next experiments before any code
+
+1. Interview at least 15 potential users across multiple languages and contexts. Ask for recent examples where they could not find a person with a capability, or where their own capability went unused.
+2. Test whether users would publish a narrowly scoped, revocable capability card separate from their CV and public profile.
+3. Test cross-language discovery with real Hausa, English, Arabic and French examples. Measure whether users judge the match relevant and whether translated context preserves constraints.
+4. Compare the proposed introduction flow with ordinary search, LinkedIn, 2Help, a WhatsApp group, and a generic AI assistant.
+5. Measure useful introductions per 100 searches, accepted-introduction rate, time to a useful next step, privacy concerns, and report/block rate.
+6. Stop if ordinary search or an existing marketplace achieves the same result with less friction.
+
+## G. Current decision after prior-art scan
+
+**Decision: Do not claim 2Chat Intent Protocol, Collective Intelligence, or multi-contributor task orchestration as a new invention. Continue research on the narrower problem of consentful, multilingual capability discovery and introductions.**
+
+The next required work is:
+- detailed patent family and claim review by jurisdiction;
+- additional competitor review of talent marketplaces, volunteer matching, mutual-aid networks, and multilingual discovery;
+- user interviews and workflow tests;
+- evidence that the narrow problem is frequent, painful and not adequately solved.
+
+No implementation is approved. No changes have been made to `main`.
+
+## H. Source and legal limitations
+
+Google Patents search results are useful for locating patent publications and claims, but they are not a legal opinion. This scan does not establish:
+- whether a document is granted, pending, abandoned, expired or enforceable;
+- the full patent family or priority chain;
+- the legal meaning of claims in any jurisdiction;
+- whether a proposed 2Chat implementation infringes a patent;
+- whether a future 2Chat implementation is patentable;
+- freedom to operate.
+
+Before making patentability, ownership or infringement claims, obtain a qualified patent professional's review.
