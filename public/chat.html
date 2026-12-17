@@ -25,22 +25,22 @@ MESSAGE MENU
   
     <div onclick="replySelected()">  
         <i class="fa-solid fa-reply"></i>  
-        <span>Reply</span>  
+        <span data-i18n="chat.reply">Reply</span>  
     </div>  
   
     <div onclick="reactSelected()">  
         <i class="fa-regular fa-face-smile"></i>  
-        <span>React</span>  
+        <span data-i18n="chat.react">React</span>  
     </div>  
   
     <div id="deleteMeOption" onclick="deleteSelected()">  
         <i class="fa-solid fa-trash"></i>  
-        <span>Delete for me</span>  
+        <span data-i18n="chat.deleteForMe">Delete for me</span>  
     </div>  
   
     <div id="deleteAllOption" onclick="deleteEveryoneSelected()">  
         <i class="fa-solid fa-trash-can"></i>  
-        <span>Delete for everyone</span>  
+        <span data-i18n="chat.deleteForEveryone">Delete for everyone</span>  
     </div>  
   
 </div>  
@@ -53,12 +53,12 @@ CHAT MENU
 
     <div onclick="clearChat()">
         <i class="fa-solid fa-trash"></i>
-        <span>Clear Chat</span>
+        <span data-i18n="chat.clearChat">Clear Chat</span>
     </div>
 
     <div onclick="blockCurrentUser()">
         <i class="fa-solid fa-ban"></i>
-        <span>Block User</span>
+        <span data-i18n="chat.blockUser">Block User</span>
     </div>
 
 </div>
@@ -182,7 +182,7 @@ style="display:none;">
   
     <div class="reply-info">  
   
-        <small>Replying to</small>  
+        <small data-i18n="chat.replyingTo">Replying to</small>  
   
         <p id="replyText"></p>  
   
@@ -224,7 +224,7 @@ MESSAGE BAR
     <textarea
         id="message"
         rows="1"
-        placeholder="Type a message..."
+        placeholder="Type a message..." data-i18n-placeholder="chat.typeMessage"
     ></textarea>
 
     <!-- SINGLE ACTION BUTTON -->
