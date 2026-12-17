@@ -515,5 +515,8 @@
   "intent.ui.invitationIgnored": "تم تجاهل الدعوة.",
   "intent.ui.confirmRemoveConnection": "هل تريد إزالة هذا الاتصال؟",
   "intent.ui.connectionRemoved": "تمت إزالة الاتصال.",
-  "intent.ui.memberOn2Chat": "عضو في 2Chat."
+  "intent.ui.memberOn2Chat": "عضو في 2Chat.",
+  "intent.ui.loadingMember": "جارٍ تحميل ملف العضو…",
+  "intent.networkTitle": "شبكة Intent",
+  "intent.openMenu": "فتح قائمة شبكة Intent"
 }
