@@ -1008,3 +1008,190 @@ The only remaining promising question is narrower: whether **ephemeral, purpose-
 13. US20260170039 — Trusted Introduction Orchestrator for Consent-Bound, Longitudinal Profiling and Matching: https://patents.justia.com/patent/20260170039
 
 **Limitations:** Public-page desk research only. This pass did not create accounts or test all product flows, did not conduct user interviews, did not inspect complete patent families/prosecution histories, and did not provide legal analysis.
+
+---
+
+# Research Addendum 04 — 2027 Social Product Opportunity Scan
+
+**Date:** 17 December 2026  
+**Workstream:** Strategic opportunity scan  
+**Status:** Initial desk research; trend signals are not proof of demand
+
+## A. Research question
+
+What kind of differentiated social-network capability could give 2Chat a meaningful reason to exist in 2027, beyond copying short-video feeds, messaging, creator tools, AI chatbots or generic communities?
+
+This pass treats the 2027 trend reports as directional signals only. Agency predictions and brand surveys are not equivalent to representative evidence of what all social-network users need.
+
+## B. Signals emerging across 2027 trend reporting
+
+### 1. Smaller, purpose-led communities
+
+Sprout Social's 16 December 2026 2027 outlook says smaller communities may gain traction as users tire of crowded feeds. Its Q4 2026 survey analysis reports that 40% of respondents would be most likely to join a Facebook Group to follow a brand they like, 27% a messaging group/channel, and 18% would not join a smaller brand space. The survey is specifically about brand/community preferences, not a universal measure of social-network demand.
+
+Sources:
+- https://sproutsocial.com/insights/future-of-social-media/
+- https://media.sproutsocial.com/uploads/2026/12/Sprout-Social-Q4-2026-Pulse-Survey-Analysis.pdf
+
+### 2. Private sharing and direct-message behavior
+
+Battenhall's 2027 trend coverage highlights private sharing, DMs and smaller spaces as important shifts. This is a trend interpretation from a marketing agency, not proof that a new private-social feature will win.
+
+Source:
+- https://lbbonline.com/news/private-social-cultural-fandoms-ai-slop-and-the-rise-of-reddit-headline-battenhall-s-year-ahead-in-social-2027-report
+
+### 3. Human authenticity and AI fatigue
+
+Sprout Social's 2027 predictions emphasize consumer interest in human-generated content and transparency when AI is used. This suggests that a social app should not assume more AI-generated posts will create more value. AI may be more useful behind the scenes: translation, accessibility, moderation assistance, search and organization, while users remain in control of what they publish.
+
+Sources:
+- https://sproutsocial.com/insights/social-media-trends/
+- https://blog.hootsuite.com/social-media-trends/
+
+### 4. Communities need a concrete reason to exist
+
+Sprout's survey analysis reports that respondents value practical benefits such as discounts, early access and support more than simply connecting with other fans. The implication is not "build groups"; it is that a community must reliably deliver an outcome members cannot easily get elsewhere.
+
+Source:
+- https://media.sproutsocial.com/uploads/2026/12/Sprout-Social-Q4-2026-Pulse-Survey-Analysis.pdf
+
+## C. What is not a breakthrough
+
+The following directions are already crowded and should not be selected as 2Chat's signature innovation by themselves:
+
+- another short-video feed;
+- AI-generated posts, captions or avatars;
+- AI chat assistant inside a social app;
+- private groups, channels or broadcast lists;
+- interest-based communities;
+- generic creator subscriptions or exclusive content;
+- group chats with polls, events or tasks;
+- algorithmic recommendations based on interests.
+
+These can be supporting capabilities, but none is sufficient as the defining 2Chat breakthrough.
+
+## D. Opportunity spaces worth testing
+
+The scan suggests three research spaces. They are hypotheses, not approved features.
+
+### Opportunity A — Community memory that becomes useful action
+
+A community accumulates answers, decisions, trusted local knowledge, repeated questions and member experience. Much of this value gets buried in old posts and chat histories.
+
+Research question:
+Can 2Chat turn a community's consented knowledge into a living, searchable, multilingual memory that answers with sources, dates, uncertainty and the original contributor's permission — while keeping private messages private and allowing people to correct or expire information?
+
+Differentiation test:
+This must be more than an AI chatbot over group messages. It would need reliable provenance, expiry, contradiction handling, contributor consent, language preservation, and correction/revocation controls. Compare with Discord forum/search, WhatsApp search, Slack AI, community knowledge bases and RAG chatbots.
+
+Potential value:
+New members can benefit from accumulated community experience without repeatedly asking the same questions; old knowledge remains useful without forcing people to scroll endlessly.
+
+Critical risks:
+Incorrect answers, stale advice, exposing private information, attribution disputes, moderation workload and users not trusting AI summaries.
+
+### Opportunity B — Cross-community discovery without forced public exposure
+
+People often belong to separate communities and languages. Valuable knowledge or a relevant person may exist outside the user's current group, but public profile exposure and unsolicited outreach can be undesirable.
+
+Research question:
+Can 2Chat discover a relevant answer or consenting contributor across communities while exposing only the minimum context, explaining why the result is relevant, and requiring permission before revealing identity or starting a conversation?
+
+Differentiation test:
+Must beat ordinary search, public groups, professional directories and existing mutual-consent matching. Must not silently inspect private content or infer that membership equals permission.
+
+Potential value:
+A person can reach relevant knowledge beyond their existing network without broadcasting a private need to everyone.
+
+Critical risks:
+This remains adjacent to existing capability matching, privacy-preserving search and introductions; no novelty claim is established.
+
+### Opportunity C — Small-group coordination that preserves context
+
+People coordinate across posts, DMs, events, tasks, voice notes and short videos. Context gets lost as conversations fragment.
+
+Research question:
+Can 2Chat preserve the shared context of a small group's decision and next steps across communication formats, with explicit participant confirmation and a clear history of what was agreed?
+
+Differentiation test:
+Must be materially better than group chat + pinned messages + polls + calendar + task board. A generic AI-generated summary is not enough; it must handle disagreement, uncertainty, ownership, consent and changes over time.
+
+Potential value:
+Reduce repeated explanations and forgotten commitments in groups that are actually trying to accomplish something together.
+
+Critical risks:
+This is close to project management and meeting-assistant products; the product must avoid becoming another task board.
+
+## E. Preliminary prioritization
+
+| Opportunity | User problem clarity | Competitive crowding | 2Chat fit | Research priority |
+|---|---|---|---|---|
+| Community memory to useful action | Plausible; needs interviews | High | High if integrated with groups/Shorts/chat | 1 |
+| Cross-community discovery | Plausible; needs interviews | High | High due to multilingual and Intent Network foundation | 2 |
+| Context-preserving group coordination | Common but broad | Very high | High | 3 |
+
+These are qualitative research judgments, not measured market scores. "Priority 1" means investigate first, not build first.
+
+## F. Strongest emerging hypothesis
+
+The most interesting direction from this pass may be **Community Memory → Useful Action**.
+
+Working hypothesis:
+A 2Chat community should not be only a place where people post and chat. It could become a consent-controlled knowledge asset that remembers what members have learned, makes that knowledge discoverable across languages, identifies when information is outdated or disputed, and helps members take a next step — without turning private conversations into training data or publishing private information.
+
+Why investigate it:
+- It responds to a real structural weakness of chat and social groups: useful knowledge disappears into the timeline.
+- It fits naturally beside 2Chat chat, Shorts, groups and multilingual support.
+- It can be tested with a narrow cohort and existing content that users explicitly nominate.
+- It does not require 2Chat to claim that it invented AI, groups, matching or task management.
+
+Why it may still fail:
+- Search, pinned messages, FAQs, wikis and existing AI knowledge tools already address parts of the problem.
+- The key challenge is trust and provenance, not simply retrieval.
+- If users do not want their contributions reused, or if the system cannot keep answers accurate and current, the feature has little value.
+- It may be a useful feature rather than a category-defining breakthrough.
+
+## G. Required competitor and prior-art review for the next pass
+
+Investigate these directly, with official product documentation and hands-on tests where possible:
+- Discord forum channels, server search, onboarding and community resources;
+- WhatsApp Communities, pinned messages, channels and search;
+- Slack AI search and channel summaries;
+- Circle community search and knowledge spaces;
+- Discourse AI features and trust-level/moderation model;
+- Reddit search, community wikis and contributor attribution;
+- Notion Q&A and knowledge retrieval;
+- Glean and enterprise knowledge search;
+- open-source RAG and community knowledge-base projects.
+
+Patent and academic search terms:
+- consent-aware conversational memory;
+- provenance-aware retrieval augmented generation;
+- community knowledge graphs;
+- temporal knowledge base and fact expiry;
+- contributor-controlled reuse of user-generated content;
+- cross-lingual retrieval with source attribution;
+- contradiction detection and correction workflows;
+- private group knowledge retrieval and access control.
+
+## H. Research design
+
+Do not start with a chatbot prototype. First test the pain:
+
+1. Interview admins and members of 10 active communities, not only app founders.
+2. Ask them to find five useful answers buried in their group's existing history; record time and failure rate.
+3. Ask which knowledge may be reused, who can see it, how long it remains valid and who can correct it.
+4. Use a manually curated sample of explicitly nominated public/community-approved posts to test retrieval.
+5. Compare plain search, pinned/FAQ content and an AI-assisted answer with citations to original posts.
+6. Test in Hausa and English first, then add Arabic/French if there is a real participant cohort.
+7. Measure answer correctness, source traceability, stale-answer rate, time saved, user trust, correction rate and privacy objections.
+
+No interviews or product tests have been conducted in this pass. No demand or performance claim is established.
+
+## I. Decision
+
+**Decision: Add Community Memory → Useful Action as the highest-priority research hypothesis, not as an approved feature.**
+
+Do not rename it as an invention, build it immediately, or assume that 2027 trend predictions guarantee adoption. Continue the existing Consentful Capability Discovery research as a secondary track, because it may connect to cross-community knowledge discovery. The next step is direct competitor workflow testing and problem interviews.
+
+No production code is authorized. No changes to `main` are authorized.
