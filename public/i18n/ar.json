@@ -518,5 +518,10 @@
   "intent.ui.memberOn2Chat": "عضو في 2Chat.",
   "intent.ui.loadingMember": "جارٍ تحميل ملف العضو…",
   "intent.networkTitle": "شبكة Intent",
-  "intent.openMenu": "فتح قائمة شبكة Intent"
+  "intent.openMenu": "فتح قائمة شبكة Intent",
+  "intent.ui.exactSkillMatch": "تطابق المهارة تمامًا",
+  "intent.ui.relatedSkillMatch": "مهارة ذات صلة",
+  "intent.ui.browserNoDialog": "متصفحك لا يدعم مربع الحجز هذا.",
+  "intent.ui.fileReadErrorPrefix": "تعذر قراءة ",
+  "intent.ui.defaultConnectionNote": "مرحبًا، رأيت بطاقة Intent الخاصة بك وأود مناقشة كيف يمكننا مساعدة بعضنا."
 }
