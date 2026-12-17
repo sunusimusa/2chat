@@ -851,7 +851,7 @@ exports.getInterfaceLanguage = async (req, res) => {
             success: true,
             language: SUPPORTED_INTERFACE_LANGUAGES.has(user.preferredLanguage)
                 ? user.preferredLanguage
-                : "en"
+                : null
         });
     } catch (error) {
         console.error("GET INTERFACE LANGUAGE ERROR:", error);
