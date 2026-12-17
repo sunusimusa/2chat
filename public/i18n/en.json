@@ -322,5 +322,21 @@
   "status.write": "Write a status...",
   "status.type": "Type your status...",
   "status.changeBackground": "Change background",
-  "status.share": "Share status"
+  "status.share": "Share status",
+  "auth.currentPassword": "Current password",
+  "security.title": "2Chat Account Recovery",
+  "security.description": "Create one Recovery Key and five Backup Codes. You will only see them once.",
+  "security.generate": "Generate Recovery Key & Backup Codes",
+  "security.recoveryKey": "Your Recovery Key",
+  "security.copyKey": "Copy Recovery Key",
+  "security.backupCodes": "Five Backup Codes",
+  "security.copyAll": "Copy All Codes",
+  "security.savedSafely": "I have saved these codes safely",
+  "security.confirmSaved": "I have saved them",
+  "deletion.scheduled": "Account deletion scheduled",
+  "deletion.description": "Your 2Chat account is scheduled for permanent deletion. During the 30-day grace period, your account is restricted. You can cancel the request below and restore access.",
+  "deletion.cancel": "Cancel deletion request",
+  "calls.history": "Call History",
+  "calls.loading": "Loading call history...",
+  "post.title": "Post"
 }
