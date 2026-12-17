@@ -210,3 +210,30 @@ test("refund webhook rejects a mismatched refund amount before changing booking 
     else process.env.PAYSTACK_SECRET_KEY = previous;
   }
 });
+
+
+test("Paystack refund.failed moves the booking into an explicit failed state", async () => {
+  const previous = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = "test-webhook-secret";
+  const booking = { _id: "booking-refund-failed", amount: 5000, currency: "NGN", status: "refund_processing",
+    payment: { reference: "2CHAT-BOOK-FAILED", refundReference: "2CHAT-REFUND-FAILED", refundStatus: "processing" } };
+  let update;
+  try {
+    await stub(ExpertBooking, "findOne", async () => booking, async () => {
+      await stub(ExpertBooking, "findOneAndUpdate", async (_filter, updateDoc) => { update = updateDoc; return { _id: booking._id }; }, async () => {
+        const req = await signedRequest({ event: "refund.failed", data: {
+          transaction_reference: "2CHAT-BOOK-FAILED", refund_reference: "2CHAT-REFUND-FAILED",
+          amount: "500000", currency: "NGN", status: "failed"
+        } });
+        const res = response();
+        await controller.paystackWebhook(req, res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(update.$set.status, "refund_failed");
+        assert.equal(update.$set["payment.refundStatus"], "failed");
+      });
+    });
+  } finally {
+    if (previous === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previous;
+  }
+});
