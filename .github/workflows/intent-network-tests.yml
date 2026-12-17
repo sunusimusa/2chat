@@ -42,6 +42,11 @@ on:
       - "controllers/paystackWebhookController.js"
       - "routes/adminCenterRoutes.js"
       - "tests/expert-booking-model.test.js"
+      - "public/admin/expert-verification/expert-verification.js"
+      - "public/admin/expert-verification/index.html"
+      - "public/css/intent-network.css"
+      - "public/js/intent-network.js"
+      - "public/intent-network.html"
 
   pull_request:
     branches: [main]
@@ -63,6 +68,18 @@ on:
       - "server.js"
       - "package.json"
       - "package-lock.json"
+      - "public/admin/expert-verification/expert-verification.js"
+      - "public/admin/expert-verification/index.html"
+      - "public/css/intent-network.css"
+      - "public/js/intent-network.js"
+      - "public/intent-network.html"
+      - "models/ExpertBooking.js"
+      - "controllers/expertBookingController.js"
+      - "routes/expertBookingRoutes.js"
+      - "services/paystackService.js"
+      - "controllers/paystackWebhookController.js"
+      - "routes/adminCenterRoutes.js"
+      - "tests/expert-booking-model.test.js"
       - ".github/workflows/intent-network-tests.yml"
 
 permissions:
@@ -78,7 +95,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install dependencies
         run: npm ci
       - name: Check JavaScript syntax
