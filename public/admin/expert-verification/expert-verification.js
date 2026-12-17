@@ -54,8 +54,9 @@ card.append(el("h2","Booking refund · "+(item.amount||0)+" "+(item.currency||"N
 card.append(el("p","Learner: @"+(learner.username||"Unknown")+" · Expert: @"+(expert.username||"Unknown")));
 card.append(el("p","Service: "+(item.serviceTitle||"Expert session")+" · Date: "+(item.scheduledAt?new Date(item.scheduledAt).toLocaleString():"Unknown")));
 card.append(el("p","Payment reference: "+(item.payment?.reference||"Not available")));
-card.append(el("p","Refund status: "+(item.status==="refund_failed"?"Previous attempt failed · "+(item.payment?.refundStatus||"failed"):"Awaiting admin review")));
+card.append(el("p","Refund status: "+(item.status==="refund_attention"?"Needs attention · "+(item.payment?.refundStatus||"manual review"):item.status==="refund_failed"?"Previous attempt failed · "+(item.payment?.refundStatus||"failed"):"Awaiting admin review")));
 card.append(el("p","Cancellation reason: "+(item.cancellation?.reason||"Not supplied")));
+if(item.status==="refund_attention"){card.append(el("p","Manual action required: check this exact refund in the Paystack Dashboard and resolve the customer bank-details or uncertain-response issue. Do not approve another refund or mark this booking refunded manually. This card will update when Paystack sends a verified webhook."));list.append(card);return;}
 const note=el("textarea");note.maxLength=500;note.placeholder="Admin review note";card.append(note);
 const actions=el("div",undefined,"expert-review-actions"),approve=el("button",item.status==="refund_failed"?"Retry refund after confirmed failure":"Approve & initiate refund","admin-button"),reject=el("button","Reject refund","admin-button reject");
 async function decide(decision){
