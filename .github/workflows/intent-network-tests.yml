@@ -52,6 +52,8 @@ on:
       - "public/css/intent-network.css"
       - "public/js/intent-network.js"
       - "public/intent-network.html"
+      - "public/i18n/*.json"
+      - "public/js/language-manager.js"
 
   pull_request:
     branches: [main]
