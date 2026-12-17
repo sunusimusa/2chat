@@ -518,5 +518,10 @@
   "intent.ui.memberOn2Chat": "Mamba a 2Chat.",
   "intent.ui.loadingMember": "Ana loda profile na mamba…",
   "intent.networkTitle": "Cibiyar Haɗin Manufofi",
-  "intent.openMenu": "Buɗe menu na Intent Network"
+  "intent.openMenu": "Buɗe menu na Intent Network",
+  "intent.ui.exactSkillMatch": "Daidaituwar ƙwarewa kai tsaye",
+  "intent.ui.relatedSkillMatch": "Daidaituwar ƙwarewa mai alaƙa",
+  "intent.ui.browserNoDialog": "Browser ɗinka ba ya tallafa wa wannan akwatin booking.",
+  "intent.ui.fileReadErrorPrefix": "An kasa karanta ",
+  "intent.ui.defaultConnectionNote": "Sannu, na ga Intent Card ɗinka kuma ina son mu tattauna yadda za mu taimaki juna."
 }
