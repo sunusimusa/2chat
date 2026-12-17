@@ -518,5 +518,10 @@
   "intent.ui.memberOn2Chat": "Membre de 2Chat.",
   "intent.ui.loadingMember": "Chargement du profil du membre…",
   "intent.networkTitle": "Réseau Intent",
-  "intent.openMenu": "Ouvrir le menu du réseau Intent"
+  "intent.openMenu": "Ouvrir le menu du réseau Intent",
+  "intent.ui.exactSkillMatch": "Correspondance exacte de compétence",
+  "intent.ui.relatedSkillMatch": "Compétence associée",
+  "intent.ui.browserNoDialog": "Votre navigateur ne prend pas en charge cette fenêtre de réservation.",
+  "intent.ui.fileReadErrorPrefix": "Impossible de lire ",
+  "intent.ui.defaultConnectionNote": "Bonjour, j’ai vu votre carte Intent et souhaite discuter de la façon dont nous pourrions nous aider."
 }
