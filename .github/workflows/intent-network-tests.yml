@@ -2,7 +2,7 @@ name: 2Chat Intent Network Tests
 
 on:
   push:
-    branches: [main, "feature/intent-network-foundation", "test/intent-network-backend-authorization"]
+    branches: [main, "feature/intent-network-foundation", "test/intent-network-backend-authorization", "feature/intent-network-booking-payments"]
     paths:
       - "controllers/intentNetworkController.js"
       - "models/IntentCard.js"
@@ -35,6 +35,14 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/intent-network-tests.yml"
+      - "models/ExpertBooking.js"
+      - "controllers/expertBookingController.js"
+      - "routes/expertBookingRoutes.js"
+      - "services/paystackService.js"
+      - "controllers/paystackWebhookController.js"
+      - "routes/adminCenterRoutes.js"
+      - "tests/expert-booking-model.test.js"
+
   pull_request:
     branches: [main]
     paths:
@@ -93,5 +101,11 @@ jobs:
           node --check controllers/professionalConnectionController.js
           node --check routes/professionalConnectionRoutes.js
           node --check models/ProfessionalConnection.js
+          node --check models/ExpertBooking.js
+          node --check controllers/expertBookingController.js
+          node --check routes/expertBookingRoutes.js
+          node --check services/paystackService.js
+          node --check controllers/paystackWebhookController.js
+          node --check tests/expert-booking-model.test.js
       - name: Run matcher and controller security tests
         run: npm run test:intent-network
