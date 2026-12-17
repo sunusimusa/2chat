@@ -331,3 +331,15 @@ test("Expert Verification rejects a forged PDF data URL before Cloudinary upload
     });
   });
 });
+
+
+test("admin cannot approve an Expert Verification request without uploaded evidence documents", async () => {
+  let filter;
+  await withStub(ExpertProfile, "findOneAndUpdate", async query => { filter = query; return null; }, async () => {
+    const res = response();
+    await controller.reviewVerificationRequest({ params: { id: "507f1f77bcf86cd799439011" },
+      body: { status: "verified", reviewNote: "Reviewed" }, admin: { _id: "admin-1" } }, res);
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(filter["verificationRequest.evidenceDocuments.0"], { $exists: true });
+  });
+});
