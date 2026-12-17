@@ -103,3 +103,20 @@ test("failed Paystack refund retry is restricted to an explicitly failed previou
     });
   });
 });
+
+test("legacy non-NGN expert prices cannot enter the NGN-only booking checkout", async () => {
+  const profile = { _id: "507f1f77bcf86cd799439012", user: "507f191e810c19729de860ea",
+    title: "Mentor", serviceMode: "paid", verificationStatus: "verified", priceCurrency: "USD", priceAmount: 50 };
+  let userRead = false;
+  await stub(ExpertProfile, "findOne", async () => profile, async () => {
+    await stub(User, "findOne", () => { userRead = true; }, async () => {
+      const res = response();
+      await controller.createBooking({ user: { _id: "507f1f77bcf86cd799439011", blockedUsers: [] }, body: {
+        expertProfileId: profile._id, scheduledAt: futureHour(), sessionMode: "chat", serviceMode: "paid"
+      } }, res);
+      assert.equal(res.statusCode, 400);
+      assert.match(res.body.message, /NGN pricing only/);
+      assert.equal(userRead, false);
+    });
+  });
+});
