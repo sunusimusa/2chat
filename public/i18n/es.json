@@ -518,5 +518,10 @@
   "intent.ui.memberOn2Chat": "Miembro de 2Chat.",
   "intent.ui.loadingMember": "Cargando el perfil del miembro…",
   "intent.networkTitle": "Red Intent",
-  "intent.openMenu": "Abrir el menú de la red Intent"
+  "intent.openMenu": "Abrir el menú de la red Intent",
+  "intent.ui.exactSkillMatch": "Coincidencia exacta de habilidad",
+  "intent.ui.relatedSkillMatch": "Habilidad relacionada",
+  "intent.ui.browserNoDialog": "Tu navegador no admite este diálogo de reserva.",
+  "intent.ui.fileReadErrorPrefix": "No se pudo leer ",
+  "intent.ui.defaultConnectionNote": "Hola, vi tu tarjeta Intent y me gustaría hablar sobre cómo podríamos ayudarnos."
 }
