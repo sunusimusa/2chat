@@ -42,6 +42,7 @@ on:
       - "controllers/paystackWebhookController.js"
       - "routes/adminCenterRoutes.js"
       - "tests/expert-booking-model.test.js"
+      - "tests/expert-booking-controller.test.js"
       - "public/admin/expert-verification/expert-verification.js"
       - "public/admin/expert-verification/index.html"
       - "public/css/intent-network.css"
@@ -124,6 +125,7 @@ jobs:
           node --check services/paystackService.js
           node --check controllers/paystackWebhookController.js
           node --check tests/expert-booking-model.test.js
+          node --check tests/expert-booking-controller.test.js
           node --check public/admin/expert-verification/expert-verification.js
       - name: Run matcher and controller security tests
         run: npm run test:intent-network
