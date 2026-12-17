@@ -84,3 +84,17 @@ test("retains learning concepts in Hausa and English tokens", () => {
   assert.ok(overlapScore("Ina son koyon programming", "I teach coding") > 0);
   assert.ok(overlapScore("Ina son koyi coding", "I teach programming") > 0);
 });
+
+
+test("matches practical Hausa and English service phrases across distinct wording", () => {
+  assert.ok(overlapScore("Ina bukatar gyaran bidiyo", "I provide video editing services") > 0);
+  assert.ok(overlapScore("Ina neman wanda zai kula da shafukan sada zumunta", "I manage social media accounts") > 0);
+  assert.ok(overlapScore("Ina neman gyaran kwamfuta", "I provide computer repair") > 0);
+  assert.ok(overlapScore("Ina bukatar binciken bayanai", "I offer data analysis") > 0);
+  assert.ok(overlapScore("Ina son koyon basirar wucin gadi", "I teach artificial intelligence") > 0);
+});
+
+test("does not confuse adjacent digital topics when their actual concepts differ", () => {
+  assert.equal(overlapScore("Ina neman gyaran kwamfuta", "I teach programming lessons"), 0);
+  assert.equal(overlapScore("Ina neman tallan kasuwanci", "I offer cybersecurity training"), 0);
+});
