@@ -875,8 +875,8 @@ exports.updateInterfaceLanguage = async (req, res) => {
         const user = await User.findByIdAndUpdate(
             req.user._id,
             { $set: { preferredLanguage: language } },
-            { new: true, runValidators: true, projection: { preferredLanguage: 1 } }
-        ).lean();
+            { new: true, runValidators: true }
+        ).select("preferredLanguage").lean();
 
         if (!user) return res.status(404).json({ success: false, message: "Account not found." });
 
