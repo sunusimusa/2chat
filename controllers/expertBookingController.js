@@ -273,6 +273,7 @@ exports.reviewRefundRequest = async (req, res) => {
       // A webhook may have completed the refund while the HTTP response was lost.
       // Only mark attention if this exact attempt is still pending; never overwrite a completed webhook.
       await ExpertBooking.updateOne({ _id: reserved._id, status: "refund_processing", "payment.refundReference": refundReference }, { $set: {
+        status: "refund_attention",
         "payment.refundStatus": "needs-attention",
         "cancellation.reviewNote": (note ? note + " | " : "") + "Paystack response uncertain; reconcile in the Paystack Dashboard before retrying."
       } });
