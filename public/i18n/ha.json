@@ -389,5 +389,19 @@
   "intent.invitations": "Gayyata",
   "intent.myNetwork": "Cibiyar haɗin kaina",
   "pages.publicPage": "Shafin jama'a",
-  "pages.loadingPosts": "Ana loda wallafe-wallafe…"
+  "pages.loadingPosts": "Ana loda wallafe-wallafe…",
+  "group.info": "Bayanan ƙungiya",
+  "common.members": "Mambobi",
+  "common.admins": "Masu gudanarwa",
+  "group.link": "Haɗin ƙungiya",
+  "shorts.create": "🎬 Ƙirƙiri gajeren bidiyo",
+  "shorts.selectVideo": "Zaɓi bidiyo",
+  "shorts.maxSize": "Mafi girman girma: 100MB",
+  "shorts.videoDescription": "Rubuta wani abu game da bidiyonka...",
+  "status.views": "kallo 0",
+  "status.reply": "Amsa...",
+  "common.send": "Aika",
+  "withdrawals.bankName": "Misali: Access Bank",
+  "withdrawals.accountHolder": "Sunan mai asusu",
+  "withdrawals.accountNumber": "Lambar asusu"
 }
