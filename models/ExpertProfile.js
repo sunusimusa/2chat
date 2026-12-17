@@ -18,7 +18,7 @@ const expertProfileSchema = new mongoose.Schema({
   teachingLevels: { type: [{ type: String, enum: ["beginner", "intermediate", "advanced"] }], default: ["beginner"], validate: value => value.length <= 3 },
   serviceMode: { type: String, enum: ["free", "paid", "both"], default: "free", index: true },
   priceAmount: { type: Number, min: 0, max: 100000000, default: null },
-  priceCurrency: { type: String, enum: ["NGN", "USD", "GBP", "EUR"], default: "NGN" },
+  priceCurrency: { type: String, enum: ["NGN"], default: "NGN" },
   availability: { type: String, enum: ["flexible", "weekdays", "weekends", "evenings", "not_specified"], default: "not_specified" },
   status: { type: String, enum: ["active", "paused"], default: "active", index: true },
   verificationStatus: { type: String, enum: ["unverified", "pending", "verified", "rejected"], default: "unverified", index: true },
