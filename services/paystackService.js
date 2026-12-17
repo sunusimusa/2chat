@@ -398,7 +398,8 @@ module.exports = {
 
     verifyPaystackTransaction,
 
-    getPaystackTransaction,\n    createPaystackRefund,
+    getPaystackTransaction,
+    createPaystackRefund,
 
     convertToSubunit
 
