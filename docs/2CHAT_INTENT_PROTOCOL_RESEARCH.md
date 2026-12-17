@@ -777,3 +777,234 @@ Google Patents search results are useful for locating patent publications and cl
 - freedom to operate.
 
 Before making patentability, ownership or infringement claims, obtain a qualified patent professional's review.
+
+
+---
+
+# Research Addendum 03 — Adjacent Market Review and Sharper Differentiation Test
+
+**Date:** 17 December 2026  
+**Workstreams:** 2 — Competitive Research; 3 — Technical Novelty / Prior Art  
+**Status:** Desk research; no user interviews or legal opinion
+
+## A. Competitive findings: capability discovery already exists in several forms
+
+### 1. LinkedIn volunteering discovery
+
+LinkedIn's official help documentation says members can opt into volunteering discovery, specify causes, skills they can offer, on-site/hybrid/remote preferences and locations, and become discoverable through People Search. Members can edit or remove these preferences.
+
+Source: https://www.linkedin.com/help/linkedin/answer/a6862361
+
+**Overlap:** Explicitly shareable skills and interests, discoverability, location filters, and opt-in availability. Therefore, simply creating a voluntary capability profile and matching it to opportunities is not a distinct 2Chat invention.
+
+### 2. Catchafire two-way volunteer matching
+
+Catchafire documents a two-way workflow: volunteers publish project proposals with availability, skills and interests; nonprofits browse those proposals, express interest, discuss scope and collaborate. Its organization workflow also lets nonprofits browse volunteer profiles and invite selected people to apply.
+
+Sources:
+- https://help.catchafire.org/en/articles/9967127-volunteering-with-two-way-matching
+- https://help.catchafire.org/en/articles/2274221-for-organizations-requesting-volunteers
+
+**Overlap:** Both sides can initiate discovery, capability/project proposals can be browsed, and parties negotiate scope before collaboration. This weakens any claim that two-sided capability discovery or mutual introductions alone are novel.
+
+### 3. Catchafire's volunteer supply channels
+
+Catchafire says volunteers arrive through employer programs, LinkedIn and its own site. Its volunteer profiles include personal/professional information, experience and project preferences.
+
+Source: https://help.catchafire.org/en/articles/2562700-how-does-catchafire-find-volunteers
+
+**Implication:** A capability-discovery product must prove it reaches people or contributions that existing professional/volunteer ecosystems systematically miss. Merely moving volunteer listings into a messenger is not enough.
+
+### 4. Upwork talent marketplace
+
+Upwork describes job posting, proposals, talent search, profiles, work history, reviews, invitations, secure messaging, project tracking and payment protection. It also allows profile visibility controls.
+
+Sources:
+- https://www.upwork.com/talent-marketplace/
+- https://www.upwork.com/trust-and-safety/talent
+
+**Overlap:** Skills discovery, controlled visibility, messaging and trust mechanisms are established in paid-work marketplaces. A 2Chat concept must identify a different job-to-be-done, not just a cheaper or more casual Upwork.
+
+### 5. Idealist / VolunteerMatch
+
+Idealist states that VolunteerMatch and Idealist completed their platform combination in September 2025. Its volunteer solutions describe a large network of organizations and skills-based, local, virtual and group opportunities.
+
+Sources:
+- https://www.idealist.org/en/about/volunteermatch-and-idealist-are-now-one-platform
+- https://www.idealist.org/volunteersolutions
+
+**Overlap:** Broad volunteer opportunity discovery and matching already operate at significant scale.
+
+### 6. Important market change: LinkedIn Volunteer Marketplace
+
+Reach Volunteering reported on 14 October 2026 that LinkedIn had ended its Volunteer Marketplace programme and that its role-sharing partnership ended after 30 September 2026. Reach said it still had approximately 10,000 people actively seeking to volunteer their skills and continued operating its own search and suggest tools.
+
+Source: https://reachvolunteering.org.uk/news-and-blogs/update-reach-roles-shared-linkedin
+
+**Interpretation:** This is evidence of a change in one distribution channel, not evidence that volunteer capability matching has disappeared or that there is an unserved global market. Do not treat a discontinued LinkedIn programme as proof of product opportunity.
+
+## B. Updated competitor overlap matrix
+
+| Mechanism being considered | Existing evidence | Current assessment |
+|---|---|---|
+| Publish skills/capabilities voluntarily | LinkedIn, Catchafire, Upwork | Established |
+| Discover people by skills/interests | LinkedIn People Search, Catchafire, Upwork | Established |
+| Two-sided discovery / either party initiates | Catchafire two-way matching | Established |
+| Control profile visibility | LinkedIn profile preferences, Upwork visibility settings | Established |
+| Match volunteers to needs | Idealist, Catchafire, LinkedIn volunteering | Established |
+| Message after mutual interest | Catchafire and marketplaces | Established |
+| Cross-language discovery across weak social ties | Not established by the sources reviewed in this pass | Unproven; investigate |
+| Share one narrow, revocable contribution without publishing a full profile | Not established by the sources reviewed in this pass | Unproven; investigate |
+| Reveal a minimum, staged amount of context only after each party consents | Some consent/privacy prior art exists; no unique 2Chat mechanism established | High prior-art risk; investigate claims |
+| Aggregate unmet demand without exposing individual needs | Not established by the sources reviewed in this pass | Unproven; investigate |
+
+"Not established" means the reviewed public sources did not document the capability; it does not prove that no competitor has it.
+
+## C. Additional patent leads — consent and privacy are not empty territory
+
+The following surfaced during discovery and need primary-document and claim-level review:
+
+1. **US20250328968A1 — Consent-based matching and social interaction methods**  
+   Discovery summary describes receiving inputs from multiple users, calculating compatibility, checking consent parameters, identifying matches and enabling secure communication.  
+   Search lead: https://patents.google.com/patent/US20250328968A1/en  
+   **Risk:** High conceptual overlap with consent-gated matching. The summary is not a substitute for reading the patent's actual claims and legal status.
+
+2. **US20260134408A1 — Orchestration Engine and System, and Method for Controlling Connections**  
+   The surfaced Google Patents result describes risk-aware matching/suppression, controlled disclosure, explanations and rollback, using compatibility and risk signals.  
+   Search lead: https://patents.google.com/patent/US20260134408A1/en  
+   **Risk:** Potential overlap with risk-aware introductions and staged disclosure. Confirm publication details, priority, claims, family and status from the primary record.
+
+3. **US10713386B2 — Method and system for protecting user privacy**  
+   A secondary patent-analysis page describes obfuscated contact discovery in which proximity or a matching personal attribute is disclosed only after mutual selection.  
+   Secondary discovery page: https://eureka.patsnap.com/triz-case/privacy-preserving-contact-discovery  
+   Primary patent record: https://patents.google.com/patent/US10713386B2/en  
+   **Risk:** Relevant to mutual opt-in and privacy-preserving contact discovery. Do not infer its exact claim scope from the secondary summary.
+
+4. **US20260170039 — Trusted Introduction Orchestrator for Consent-Bound, Longitudinal Profiling and Matching**  
+   A secondary legal-search page describes staged disclosure, consent tokens and introduction gating for relationships, employment and team formation.  
+   Discovery page: https://patents.justia.com/patent/20260170039  
+   **Risk:** Very close at the broad concept level to trusted, consent-bound introductions. Verify the primary publication and claims before drawing any conclusion.
+
+**Patent conclusion:** The idea of consent-based matching, privacy-protected discovery, mutual selection, risk-aware connection gating or staged disclosure is not safely claimable as new based on this research. These are strong prior-art leads. This is not a legal opinion on validity, enforceability, infringement, patentability or freedom to operate.
+
+## D. Revised hypothesis — a narrower problem, not a feature bundle
+
+The earlier label "Consentful Capability Discovery" remains too broad if it means only publishing a skill card and matching people.
+
+A more precise problem hypothesis to investigate is:
+
+> A person has a small, time-bounded capability or resource they are willing to contribute, but they do not want to join a professional marketplace, publish a permanent profile, expose a private need, or make their full identity and context visible to strangers. Another person has a specific need expressed in a different language or community context. Existing systems may force both sides into public profiles, formal listings, organization workflows or keyword-based discovery. Can 2Chat reduce that disclosure and language friction while still producing a safe, useful introduction?
+
+This is a **problem hypothesis**, not a claim that competitors cannot do it. The next research must test each asserted gap against real products and real users.
+
+### Candidate mechanism to test
+
+1. **Ephemeral contribution offer:** A user publishes a narrowly scoped offer with a purpose, capacity, availability window and expiry. It is not a permanent résumé or public skill badge.
+2. **Purpose-bound matching:** The offer is used only for the specific class of requests the user approved. Reuse for another purpose requires permission.
+3. **Language-preserving match explanation:** The requester sees why the offer may fit, with key constraints and uncertainty retained rather than a bare translated keyword.
+4. **Staged identity/context disclosure:** Before acceptance, each side sees only a safe summary. Each independently chooses whether to reveal more context and start a chat.
+5. **Immediate revocation/expiry:** The offer can be paused, withdrawn or automatically expired. Withdrawal stops future discovery; it cannot retract information already legitimately seen or copied.
+6. **No hidden inference:** Private messages, private goals, contact books and sensitive profile attributes are not silently mined to create offers or matches.
+
+The mechanism must be compared with ordinary temporary listings, existing privacy settings, group posts, and double-opt-in contact discovery. If it is merely a combination of known controls, it is not a breakthrough.
+
+## E. The hard questions the next research must answer
+
+- Is the problem frequent enough to matter, or is it an edge case?
+- Which users actually refuse existing marketplaces because of public-profile, registration, payment, identity or organizational friction?
+- Can cross-language matching create a genuinely useful match that keyword search misses?
+- What is the minimum context needed to make an introduction safe and useful?
+- Does staged disclosure increase acceptance, or does it create uncertainty and reduce trust?
+- Can an offer be made revocable in a technically honest way, given that already-viewed information cannot be recalled?
+- What prevents scammers from using short-lived offers to evade reputation and moderation?
+- Does this add value beyond the existing 2Chat Intent Cards and privacy controls, or duplicate them?
+
+## F. User interview protocol — evidence collection, not validation theatre
+
+Do not ask "Would you use this?" or "Do you like this idea?" Those questions invite polite, low-value approval.
+
+Interview at least 15 people across:
+- people seeking practical help or a small contribution;
+- people with skills/resources/time they sometimes offer;
+- people who operate community groups, volunteer networks or small businesses;
+- people who communicate across Hausa, English, Arabic or French.
+
+Ask each person for a specific recent incident:
+1. Tell me about the last time you needed a person with a particular skill, resource or local knowledge.
+2. How did you search, and which platforms or groups did you try?
+3. What did you do when you could not find the right person?
+4. Did you avoid posting publicly? Why?
+5. What information would you refuse to reveal before trusting a potential contact?
+6. Have you ever offered help or a skill but found no suitable way for people to discover it?
+7. What happened, how long did it take, and what did it cost?
+8. If the language of the request and offer differed, how was that handled?
+9. What existing service would you use again for the same situation?
+
+Record exact examples, current workarounds, observed frequency, costs, privacy objections and disconfirming evidence. Do not convert opinions into proof of demand.
+
+### Interview evidence sheet
+
+| Field | Record |
+|---|---|
+| Anonymous participant code | P01, P02… |
+| User context | Requester / contributor / community organizer / business |
+| Recent incident | Concrete event, not hypothetical |
+| Existing workaround | Actual tools and steps |
+| Failure point | What specifically failed |
+| Frequency | How often this occurs |
+| Cost | Time, money, missed outcome or risk |
+| Privacy barrier | What they would not disclose |
+| Language barrier | Languages involved and exact misunderstanding |
+| Existing solution satisfaction | What already works well |
+| Evidence against hypothesis | Reasons they would not need/use this |
+
+No interviews have been conducted in this research pass. The table is a template, not fabricated findings.
+
+## G. Experiment design and falsification thresholds
+
+Before building anything, prepare a manual concierge test using consented participants and fabricated/demo data only where appropriate. Do not scrape private profiles or infer hidden capabilities.
+
+Proposed pilot:
+- one narrow use case and one community with enough density;
+- 30–50 consenting participants if recruitment is feasible;
+- real requests and real, explicitly volunteered offers;
+- at least two language pairs, one of which should include Hausa;
+- compare a baseline (ordinary group post/search) against the staged-disclosure flow;
+- have users judge match relevance and whether the translation preserved constraints.
+
+Measure:
+- qualified matches per 100 requests;
+- percentage of matches both parties accept;
+- time to first useful next step;
+- percentage of users who understand what is disclosed at each stage;
+- privacy discomfort and withdrawal rate;
+- scam, spam, block and report rate;
+- incremental improvement over the baseline.
+
+**Provisional stop rules:** Stop or redesign if the new flow does not improve useful accepted introductions over ordinary search/group posting, if privacy comprehension is poor, if moderation burden is disproportionate, or if cross-language matches routinely lose important constraints. Set numerical thresholds only after baseline data is collected; do not invent success percentages in advance.
+
+## H. Updated decision
+
+**Decision: Continue research only. No product approval and no production implementation.**
+
+This pass further weakens broad capability-card, volunteer-matching and consentful-introduction novelty claims. LinkedIn, Catchafire, Upwork and Idealist already cover substantial parts of those workflows. Patent discovery also surfaced relevant consent and privacy-preserving matching documents.
+
+The only remaining promising question is narrower: whether **ephemeral, purpose-bound, multilingual contribution discovery with understandable staged disclosure** solves a frequent problem better than existing tools. This has not been proven. The next decisive evidence must come from hands-on workflow tests and interviews, not more feature brainstorming.
+
+## I. Sources added in this pass
+
+1. LinkedIn Help — Find volunteering opportunities: https://www.linkedin.com/help/linkedin/answer/a6862361
+2. Catchafire — Two-way matching: https://help.catchafire.org/en/articles/9967127-volunteering-with-two-way-matching
+3. Catchafire — Requesting volunteers: https://help.catchafire.org/en/articles/2274221-for-organizations-requesting-volunteers
+4. Catchafire — How volunteers are found: https://help.catchafire.org/en/articles/2562700-how-does-catchafire-find-volunteers
+5. Upwork — Talent Marketplace: https://www.upwork.com/talent-marketplace/
+6. Upwork — Trust and Safety for Talent: https://www.upwork.com/trust-and-safety/talent
+7. Idealist — VolunteerMatch and Idealist are now one platform: https://www.idealist.org/en/about/volunteermatch-and-idealist-are-now-one-platform
+8. Idealist — Volunteer Solutions: https://www.idealist.org/volunteersolutions
+9. Reach Volunteering — Update on roles shared to LinkedIn, 14 October 2026: https://reachvolunteering.org.uk/news-and-blogs/update-reach-roles-shared-linkedin
+10. US20250328968A1 — Consent-based matching and social interaction methods: https://patents.google.com/patent/US20250328968A1/en
+11. US20260134408A1 — Orchestration Engine and System, and Method for Controlling Connections: https://patents.google.com/patent/US20260134408A1/en
+12. US10713386B2 — Method and system for protecting user privacy: https://patents.google.com/patent/US10713386B2/en
+13. US20260170039 — Trusted Introduction Orchestrator for Consent-Bound, Longitudinal Profiling and Matching: https://patents.justia.com/patent/20260170039
+
+**Limitations:** Public-page desk research only. This pass did not create accounts or test all product flows, did not conduct user interviews, did not inspect complete patent families/prosecution histories, and did not provide legal analysis.
