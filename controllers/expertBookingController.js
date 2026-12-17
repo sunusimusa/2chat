@@ -93,6 +93,8 @@ exports.respondBooking = async (req, res) => {
 };
 
 exports.initializeBookingPayment = async (req, res) => {
+  let lockTime = null;
+  let reservedBooking = null;
   try {
     if (!validId(req.params.id)) return fail(res, 400, "Invalid booking ID.");
     const booking = await ExpertBooking.findOne({ _id: req.params.id, learner: req.user._id });
@@ -103,16 +105,26 @@ exports.initializeBookingPayment = async (req, res) => {
     }
     const user = await User.findById(req.user._id).select("email");
     if (!user?.email) return fail(res, 400, "Add a valid email to your 2Chat account before paying.");
+    lockTime = new Date();
+    reservedBooking = await ExpertBooking.findOneAndUpdate({
+      _id: booking._id, learner: req.user._id, status: "payment_pending",
+      $or: [{ "payment.initializingAt": null }, { "payment.initializingAt": { $lt: new Date(Date.now() - 5 * 60 * 1000) } }]
+    }, { $set: { "payment.initializingAt": lockTime } }, { new: true });
+    if (!reservedBooking) return fail(res, 409, "Payment initialization is already in progress. Wait a moment and refresh.");
     const reference = "2CHAT-BOOK-" + Date.now() + "-" + crypto.randomBytes(6).toString("hex").toUpperCase();
     const payment = await initializePaystackTransaction({
-      email: user.email, amount: booking.amount, currency: booking.currency, reference,
-      metadata: { type: "expert_booking", bookingId: String(booking._id), learnerId: String(booking.learner), expertId: String(booking.expert) }
+      email: user.email, amount: reservedBooking.amount, currency: reservedBooking.currency, reference,
+      metadata: { type: "expert_booking", bookingId: String(reservedBooking._id), learnerId: String(reservedBooking.learner), expertId: String(reservedBooking.expert) }
     });
-    booking.payment.reference = payment.reference || reference;
-    booking.payment.authorizationUrl = payment.authorization_url;
-    await booking.save();
-    return res.json({ success: true, payment: { reference: booking.payment.reference, authorization_url: booking.payment.authorizationUrl } });
+    reservedBooking.payment.reference = payment.reference || reference;
+    reservedBooking.payment.authorizationUrl = payment.authorization_url;
+    reservedBooking.payment.initializingAt = null;
+    await reservedBooking.save();
+    return res.json({ success: true, payment: { reference: reservedBooking.payment.reference, authorization_url: reservedBooking.payment.authorizationUrl } });
   } catch (error) {
+    if (reservedBooking && lockTime) {
+      await ExpertBooking.updateOne({ _id: reservedBooking._id, "payment.initializingAt": lockTime }, { $set: { "payment.initializingAt": null } }).catch(() => {});
+    }
     console.error("EXPERT BOOKING PAYMENT INIT ERROR:", error.message);
     return fail(res, 502, "Could not initialize booking payment. Please try again.");
   }
