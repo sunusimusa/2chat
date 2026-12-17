@@ -372,5 +372,22 @@
   "earn.recentInvites": "Invitaciones recientes",
   "earn.creatorRecognition": "El buen contenido merece reconocimiento.",
   "earn.rewardRoadmap": "Cómo pueden crecer las recompensas",
-  "earn.fairRewards": "Recompensas justas. Reglas claras."
+  "earn.fairRewards": "Recompensas justas. Reglas claras.",
+  "groups.enterName": "Introduce el nombre del grupo",
+  "groups.description": "Descripción del grupo (opcional)",
+  "auth.resetPassword": "Restablecer tu contraseña de 2Chat",
+  "auth.resetDescription": "Introduce tu nombre de usuario o correo y tu clave de recuperación o un código de respaldo sin usar.",
+  "auth.usernameEmail": "Nombre de usuario o correo",
+  "auth.recoveryCode": "Clave de recuperación o código de respaldo",
+  "auth.newPassword": "Nueva contraseña (8-128 caracteres)",
+  "auth.confirmNewPassword": "Confirmar nueva contraseña",
+  "auth.resetButton": "Restablecer contraseña",
+  "auth.backLogin": "Volver al inicio de sesión",
+  "intent.backNetwork": "← Red de Intenciones",
+  "intent.professionalNetwork": "2CHAT · RED PROFESIONAL",
+  "intent.connections": "Conexiones",
+  "intent.invitations": "Invitaciones",
+  "intent.myNetwork": "Mi red",
+  "pages.publicPage": "Página pública",
+  "pages.loadingPosts": "Cargando publicaciones…"
 }
