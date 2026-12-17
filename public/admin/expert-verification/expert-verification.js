@@ -32,5 +32,39 @@ approve.addEventListener("click",()=>review("verified"));reject.addEventListener
 });
 }catch(error){root.textContent=error.message;}
 }
+
+async function loadRefunds(){
+const list=document.getElementById("expertRefundList"),status=document.getElementById("expertRefundNotice");
+if(!list)return;
+list.textContent="Loading refund requests…";
+try{
+const data=await api("/api/admin-center/expert-booking-refunds");
+list.replaceChildren();
+const requests=Array.isArray(data.requests)?data.requests:[];
+if(!requests.length){list.append(el("p","There are no pending Expert Booking refunds."));return;}
+requests.forEach(item=>{
+const card=el("article",undefined,"expert-review-card"),learner=item.learner||{},expert=item.expert||{};
+card.append(el("h2","Booking refund · "+(item.amount||0)+" "+(item.currency||"NGN")));
+card.append(el("p","Learner: @"+(learner.username||"Unknown")+" · Expert: @"+(expert.username||"Unknown")));
+card.append(el("p","Service: "+(item.serviceTitle||"Expert session")+" · Date: "+(item.scheduledAt?new Date(item.scheduledAt).toLocaleString():"Unknown")));
+card.append(el("p","Payment reference: "+(item.payment?.reference||"Not available")));
+card.append(el("p","Cancellation reason: "+(item.cancellation?.reason||"Not supplied")));
+const note=el("textarea");note.maxLength=500;note.placeholder="Admin review note";card.append(note);
+const actions=el("div",undefined,"expert-review-actions"),approve=el("button","Approve & initiate refund","admin-button"),reject=el("button","Reject refund","admin-button reject");
+async function decide(decision){
+if(!window.confirm(decision==="approve"?"Initiate a Paystack refund for this booking? The refund may take time to complete.":"Reject this refund request?"))return;
+approve.disabled=true;reject.disabled=true;
+try{
+const result=await api("/api/admin-center/expert-booking-refunds/"+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({decision,note:note.value})});
+status.textContent=result.message||(decision==="approve"?"Refund initiated; waiting for Paystack confirmation.":"Refund request rejected.");
+card.remove();if(!list.querySelector(".expert-review-card"))list.append(el("p","There are no pending Expert Booking refunds."));
+}catch(error){status.textContent=error.message;approve.disabled=false;reject.disabled=false;}
+}
+approve.addEventListener("click",()=>decide("approve"));reject.addEventListener("click",()=>decide("reject"));actions.append(approve,reject);card.append(actions);list.append(card);
+});
+}catch(error){list.textContent=error.message;}
+}
+
 await load();
+await loadRefunds();
 })();
