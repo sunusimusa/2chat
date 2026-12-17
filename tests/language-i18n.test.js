@@ -1,0 +1,35 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..", "public", "i18n");
+const languages = ["en", "ha", "fr", "es", "ar"];
+
+test("all supported interface languages have valid, matching translation keys", () => {
+  const dictionaries = Object.fromEntries(languages.map(language => {
+    const file = path.join(root, language + ".json");
+    assert.ok(fs.existsSync(file), "Missing dictionary: " + language);
+    return [language, JSON.parse(fs.readFileSync(file, "utf8"))];
+  }));
+  const englishKeys = Object.keys(dictionaries.en).sort();
+  for (const language of languages) {
+    assert.deepEqual(
+      Object.keys(dictionaries[language]).sort(),
+      englishKeys,
+      "Translation keys must match English for " + language
+    );
+    for (const key of englishKeys) {
+      assert.equal(typeof dictionaries[language][key], "string", language + ": " + key);
+      assert.ok(dictionaries[language][key].trim(), "Empty translation: " + language + ": " + key);
+    }
+  }
+});
+
+test("English is the fallback and Arabic is a supported RTL language", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  assert.match(manager, /const SUPPORTED = \["en", "ha", "fr", "es", "ar"\]/);
+  assert.match(manager, /normalized === "ar" \? "rtl" : "ltr"/);
+  assert.match(manager, /return setLanguage\("en"/);
+});
