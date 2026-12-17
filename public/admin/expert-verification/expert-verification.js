@@ -17,7 +17,10 @@ card.append(el("p","Profile: "+(item.title||"Untitled")+" · Category: "+(item.c
 card.append(el("p","Applicant full name: "+(request.fullName||"Not provided")));
 card.append(el("h3","Qualifications and evidence"));
 card.append(el("p",request.credentials||"No qualifications supplied."));
-if(request.evidenceUrl){try{const url=new URL(request.evidenceUrl);if(["http:","https:"].includes(url.protocol)){const a=el("a",url.href);a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";card.append(a);}}catch(_){}}
+const docs=Array.isArray(request.evidenceDocuments)?request.evidenceDocuments:[];
+if(!docs.length)card.append(el("p","No uploaded certificate documents found. Do not approve this request without independently reviewing valid evidence."));
+docs.forEach((doc,index)=>{try{const url=new URL(doc.secureUrl);if(url.protocol==="https:"){const a=el("a",(doc.name||("Evidence document "+(index+1)))+" · "+(doc.format||"file")+" · "+Math.ceil((doc.bytes||0)/1024)+" KB");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";card.append(a);}}catch(_){}});
+if(request.evidenceUrl){try{const url=new URL(request.evidenceUrl);if(["http:","https:"].includes(url.protocol)){const a=el("a","Optional portfolio / reference link");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";card.append(a);}}catch(_){}}
 card.append(el("p","Submitted: "+(request.submittedAt?new Date(request.submittedAt).toLocaleString():"Unknown"),"expert-review-meta"));
 const note=el("textarea");note.maxLength=500;note.placeholder="Review note (recommended; required when rejecting)";card.append(note);
 const actions=el("div",undefined,"expert-review-actions"),approve=el("button","Approve as Verified","admin-button"),reject=el("button","Reject Request","admin-button reject");
