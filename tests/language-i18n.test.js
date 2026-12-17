@@ -93,7 +93,7 @@ test("language manager refreshes account language when returning to a cached pag
 
 test("core app screens use the shared language manager and have translated labels", () => {
   const publicDir = path.join(__dirname, "..", "public");
-  const pages = ["home.html", "chat.html", "shorts.html", "trending.html", "wallet.html", "notification-settings.html", "search.html", "login.html", "register.html", "following.html", "saved-shorts.html", "blocked-users.html", "verified-badge.html", "goals.html", "intent-network.html", "profile.html", "language-settings.html", "messenger.html", "groups.html", "friends.html", "friend-requests.html", "pages/discover.html", "pages/manage.html", "status.html", "account-security.html", "account-deletion.html", "call-history.html", "post.html", "earn.html"];
+  const pages = ["home.html", "chat.html", "shorts.html", "trending.html", "wallet.html", "notification-settings.html", "search.html", "login.html", "register.html", "following.html", "saved-shorts.html", "blocked-users.html", "verified-badge.html", "goals.html", "intent-network.html", "profile.html", "language-settings.html", "messenger.html", "groups.html", "friends.html", "friend-requests.html", "pages/discover.html", "pages/manage.html", "status.html", "account-security.html", "account-deletion.html", "call-history.html", "post.html", "earn.html", "child-safety.html", "create-group.html", "delete-account.html", "forgot-password.html", "gift-history.html", "gifts-received.html", "gifts.html", "intent-network-profile.html", "pages/view.html", "users.html", "withdrawals.html", "group-admins.html"];
   const dictionaries = Object.fromEntries(languages.map(language => [
     language,
     JSON.parse(fs.readFileSync(path.join(root, language + ".json"), "utf8"))
