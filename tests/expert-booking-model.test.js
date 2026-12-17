@@ -11,6 +11,8 @@ test("ExpertBooking records the supported service and session modes", () => {
   assert.equal(ExpertBooking.schema.path("payment.reference").defaultValue, undefined);
   assert.ok(ExpertBooking.schema.indexes().some(([keys, options]) => keys.activeSlotKey === 1 && options.unique === true));
   assert.equal(ExpertBooking.schema.path("durationMinutes").defaultValue, 60);
+  assert.ok(ExpertBooking.schema.path("status").enumValues.includes("refund_attention"));
+  assert.ok(ExpertBooking.schema.path("status").enumValues.includes("refund_failed"));
 });
 
 test("ExpertBooking rejects self-booking", async () => {
