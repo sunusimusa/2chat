@@ -32,7 +32,9 @@ exports.createBooking = async (req, res) => {
     }
     const profile = await ExpertProfile.findOne({ _id: expertProfileId, status: "active" });
     if (!profile || String(profile.user) === String(req.user._id)) return fail(res, 404, "This expert service is unavailable.");
-    const mode = profile.serviceMode === "both" ? requestedMode : profile.serviceMode;\n    if (!["free", "paid"].includes(mode) || (profile.serviceMode !== "both" && mode !== profile.serviceMode)) return fail(res, 400, "Choose a service mode offered by this expert.");\n    if (mode === "paid" && profile.verificationStatus !== "verified") {
+    const mode = profile.serviceMode === "both" ? requestedMode : profile.serviceMode;
+    if (!["free", "paid"].includes(mode) || (profile.serviceMode !== "both" && mode !== profile.serviceMode)) return fail(res, 400, "Choose a service mode offered by this expert.");
+    if (mode === "paid" && profile.verificationStatus !== "verified") {
       return fail(res, 403, "Paid bookings are available only from experts verified by 2Chat.");
     }
     if (profile.serviceMode === "free") {
@@ -46,7 +48,11 @@ exports.createBooking = async (req, res) => {
     const mode = profile.serviceMode === "free" ? "free" : "paid";
     const amount = mode === "free" ? 0 : Number(profile.priceAmount);
     if (mode === "paid" && (!Number.isFinite(amount) || amount <= 0)) return fail(res, 400, "This expert has not configured a valid price.");
-    const slotStart = new Date(date.getTime() - 60 * 60 * 1000);\n    const slotEnd = new Date(date.getTime() + 60 * 60 * 1000);\n    const conflict = await ExpertBooking.findOne({ expert: profile.user, status: { $in: ["requested", "accepted", "payment_pending", "confirmed", "in_progress"] }, scheduledAt: { $gte: slotStart, $lt: slotEnd } }).select("_id");\n    if (conflict) return fail(res, 409, "This expert already has a booking close to that time. Choose another time.");\n    const booking = await ExpertBooking.create({
+    const slotStart = new Date(date.getTime() - 60 * 60 * 1000);
+    const slotEnd = new Date(date.getTime() + 60 * 60 * 1000);
+    const conflict = await ExpertBooking.findOne({ expert: profile.user, status: { $in: ["requested", "accepted", "payment_pending", "confirmed", "in_progress"] }, scheduledAt: { $gte: slotStart, $lt: slotEnd } }).select("_id");
+    if (conflict) return fail(res, 409, "This expert already has a booking close to that time. Choose another time.");
+    const booking = await ExpertBooking.create({
       learner: req.user._id, expert: profile.user, expertProfile: profile._id,
       serviceTitle: profile.title, serviceMode: mode, sessionMode, scheduledAt: date, durationMinutes: 60,
       learnerMessage: learnerMessage.trim(), amount, currency: "NGN", status: "requested"
