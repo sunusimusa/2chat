@@ -518,5 +518,10 @@
   "intent.ui.memberOn2Chat": "Member on 2Chat.",
   "intent.ui.loadingMember": "Loading member profile…",
   "intent.networkTitle": "Intent Network",
-  "intent.openMenu": "Open Intent Network menu"
+  "intent.openMenu": "Open Intent Network menu",
+  "intent.ui.exactSkillMatch": "Exact skill match",
+  "intent.ui.relatedSkillMatch": "Related skill match",
+  "intent.ui.browserNoDialog": "Your browser does not support the booking dialog.",
+  "intent.ui.fileReadErrorPrefix": "Could not read ",
+  "intent.ui.defaultConnectionNote": "Hello, I saw your Intent Card and would like to discuss how we could help each other."
 }
