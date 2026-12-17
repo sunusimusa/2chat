@@ -55,6 +55,7 @@ exports.createBooking = async (req, res) => {
     });
     return res.status(201).json({ success: true, booking: publicBooking(booking) });
   } catch (error) {
+    if (error?.code === 11000) return fail(res, 409, "That expert time slot has just been booked. Choose another time.");
     console.error("EXPERT BOOKING CREATE ERROR:", error.message);
     return fail(res, 500, "Could not create this booking.");
   }
