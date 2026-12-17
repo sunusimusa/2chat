@@ -36,6 +36,63 @@ function renderExperts(items){
   if(!items.length)return '<div class="empty">No active expert profiles found yet. Be the first to share your expertise.</div>';
   return items.map(x=>`<article class="expert-item"><div class="item-top"><a class="network-member-link" href="/intent-network-profile.html?username=${encodeURIComponent(x.member.username)}"><img class="network-member-avatar" src="${esc(x.member.avatar||"/images/default.png")}" alt=""><strong>${esc(x.member.username)}</strong>${x.verificationStatus==="verified"?'<span class="expert-verified-badge" title="Verified Expert" aria-label="Verified Expert"><span aria-hidden="true">✓</span> Verified</span>':""}</a></div><h3>${esc(x.title)}</h3><p class="muted">${esc(categoryLabel(x.category))} · ${esc(x.experienceLevel)} · ${esc(x.experienceYears)} years</p>${x.matchReason?`<p class="reason">${esc(x.matchReason)}</p>`:""}<p>${esc(x.description)}</p><p><b>Skills:</b> ${esc((x.skills||[]).join(", "))}</p><p class="muted">Languages: ${esc((x.languages||[]).join(", ")||"Not specified")} · Teaching: ${esc((x.teachingLevels||[]).join(", "))}</p><span class="chip">${esc(x.serviceMode==="both"?"Free and paid":x.serviceMode)}</span>${x.priceAmount?'<span class="chip">From '+esc(x.priceAmount)+' '+esc(x.priceCurrency)+'</span>':""}<p class="muted">Availability: ${esc(x.availability)}</p></article>`).join("");
 }
+async function loadExpertBookings(){
+  const box=$("expertBookingsList");if(!box)return;
+  try{
+    const data=await api("/api/expert-bookings/me");
+    const items=data.bookings||[];
+    if(!items.length){box.innerHTML='<div class="empty">No expert bookings yet. Choose an expert above to request a session.</div>';return;}
+    box.innerHTML=items.map(b=>{
+      const isExpert=String(b.expert)===String(window.currentUserId||"");
+      const actions=[];
+      if(b.status==="requested"&&isExpert){actions.push('<button class="primary small" data-booking-action="accept" data-id="'+esc(b.id)+'">Accept</button>','<button class="secondary small" data-booking-action="decline" data-id="'+esc(b.id)+'">Decline</button>');}
+      if(b.status==="payment_pending"&&!isExpert)actions.push('<button class="primary small" data-booking-action="pay" data-id="'+esc(b.id)+'">Pay now</button>');
+      if(b.status==="payment_pending"&&!isExpert&&b.payment?.reference)actions.push('<button class="secondary small" data-booking-action="verify" data-id="'+esc(b.id)+'">Check payment</button>');
+      if(["requested","accepted","payment_pending","confirmed"].includes(b.status))actions.push('<button class="secondary small" data-booking-action="cancel" data-id="'+esc(b.id)+'">Cancel</button>');
+      if(b.status==="confirmed"&&isExpert)actions.push('<button class="primary small" data-booking-action="complete" data-id="'+esc(b.id)+'">Mark complete</button>');
+      return '<article class="expert-item"><div class="item-top"><strong>'+esc(b.serviceTitle)+'</strong><span class="chip">'+esc(b.status.replace(/_/g," "))+'</span></div><p class="muted">'+esc(new Date(b.scheduledAt).toLocaleString())+' · 60 minutes · '+esc(b.sessionMode)+'</p><p>'+(b.serviceMode==="free"?"Free session":esc(b.amount)+" "+esc(b.currency))+'</p>'+(b.learnerMessage?'<p>'+esc(b.learnerMessage)+'</p>':"")+(b.expertResponse?'<p class="muted">Expert: '+esc(b.expertResponse)+'</p>':"")+'<div class="actions">'+actions.join("")+'</div></article>';
+    }).join("");
+  }catch(error){box.innerHTML='<p class="error">'+esc(error.message)+'</p>';}
+}
+function openExpertBooking(button){
+  const dialog=$("expertBookingDialog");$("bookingExpertProfileId").value=button.dataset.profile;
+  $("bookingExpertTitle").textContent=button.dataset.title+" · "+(button.dataset.price?button.dataset.price+" "+button.dataset.currency:"Free");
+  const mode=$("bookingServiceMode");mode.innerHTML="";
+  if(button.dataset.mode==="both"&&button.dataset.price){mode.innerHTML='<option value="paid">Paid session · '+esc(button.dataset.price)+' '+esc(button.dataset.currency)+'</option><option value="free">Free session</option>';}
+  else if(button.dataset.mode==="free"){mode.innerHTML='<option value="free">Free session</option>';}
+  else {mode.innerHTML='<option value="paid">Paid session</option>';}
+  $("bookingDateTime").value="";$("bookingMessage").value="";$("bookingFormError").textContent="";
+  if(typeof dialog.showModal==="function")dialog.showModal();else toast("Your browser does not support the booking dialog.");
+}
+$("bookingClose").addEventListener("click",()=>$("expertBookingDialog").close());
+$("expertBookingForm").addEventListener("submit",async e=>{
+  e.preventDefault();const button=$("bookingSubmit");button.disabled=true;$("bookingFormError").textContent="";
+  try{
+    const local=$("bookingDateTime").value;if(!local)throw new Error("Choose a booking date and time.");
+    const date=new Date(local);if(date.getMinutes()!==0)throw new Error("Choose an exact hour, such as 10:00 or 11:00.");
+    const result=await api("/api/expert-bookings",{method:"POST",body:JSON.stringify({
+      expertProfileId:$("bookingExpertProfileId").value,scheduledAt:date.toISOString(),
+      sessionMode:$("bookingSessionMode").value,serviceMode:$("bookingServiceMode").value,
+      learnerMessage:$("bookingMessage").value
+    })});
+    $("expertBookingDialog").close();toast("Booking request sent. The expert must accept it first.");await loadExpertBookings();
+  }catch(error){$("bookingFormError").textContent=error.message;}
+  finally{button.disabled=false;}
+});
+document.addEventListener("click",async e=>{
+  const book=e.target.closest('[data-action="book-expert"]');if(book){openExpertBooking(book);return;}
+  const button=e.target.closest("[data-booking-action]");if(!button)return;
+  button.disabled=true;const id=encodeURIComponent(button.dataset.id),action=button.dataset.bookingAction;
+  try{
+    if(action==="accept"||action==="decline")await api("/api/expert-bookings/"+id+"/respond",{method:"PATCH",body:JSON.stringify({status:action==="accept"?"accepted":"declined"})});
+    if(action==="pay"){const d=await api("/api/expert-bookings/"+id+"/initialize-payment",{method:"POST",body:"{}"});if(!d.payment?.authorization_url)throw new Error("Payment link was not returned.");location.href=d.payment.authorization_url;return;}
+    if(action==="verify")await api("/api/expert-bookings/"+id+"/verify-payment",{method:"POST",body:"{}"});
+    if(action==="cancel"){if(!confirm("Cancel this booking? Paid bookings will require admin refund review."))return;await api("/api/expert-bookings/"+id+"/cancel",{method:"POST",body:JSON.stringify({reason:"Cancelled by booking participant."})});}
+    if(action==="complete")await api("/api/expert-bookings/"+id+"/complete",{method:"PATCH",body:"{}"});
+    toast("Booking updated.");await loadExpertBookings();
+  }catch(error){toast(error.message);await loadExpertBookings();}
+  finally{button.disabled=false;}
+});
 async function discoverExperts(){
   const params=new URLSearchParams();
   if($("expertFilterCategory").value)params.set("category",$("expertFilterCategory").value);
@@ -101,6 +158,6 @@ menu.querySelectorAll("[data-intent-target]").forEach(item=>item.addEventListene
   target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }));
 async function prefillFromPrivateGoal(){const goalId=new URLSearchParams(window.location.search).get("goalId");if(!goalId)return;try{const data=await api("/api/goals");const goal=(data.goals||[]).find(item=>String(item._id)===String(goalId));if(!goal){toast("That Goal could not be found. It remains private.");return;}const categoryMap={learn_skill:"technology",grow_business:"business",learn_english:"education",become_creator:"creator",fitness:"health",career:"career",personal_growth:"personal_growth",other:"other"};$("headline").value=("Looking for support with: "+goal.title).slice(0,100);$("need").value=("I am working toward: "+goal.title+(goal.description?" — "+goal.description:"")).slice(0,500);$("category").value=categoryMap[goal.category]||"other";$("mode").value="mentor";$("visibility").value="private";$("languages").value="en";$("goalDraftNotice").hidden=false; $("createIntentSection").scrollIntoView({behavior:"smooth",block:"start"});}catch(error){toast("Could not prepare a Goal draft: "+error.message);}}
-Promise.all([loadCards(),loadRequests(),loadExpertProfile(),discoverExperts()]).catch(e=>toast(e.message));
+Promise.all([loadCards(),loadRequests(),loadExpertProfile(),discoverExperts(),loadExpertBookings()]).catch(e=>toast(e.message));
 prefillFromPrivateGoal();
 })();
