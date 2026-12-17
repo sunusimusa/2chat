@@ -11,6 +11,7 @@
     let currentLanguage = "en";
     let dictionary = {};
     let initialized = false;
+    let initializationPromise = null;
 
     function normalizeLanguage(value) {
         const base = String(value || "").trim().toLowerCase().split(/[-_]/)[0];
@@ -71,6 +72,7 @@
     async function setLanguage(language, options) {
         const normalized = normalizeLanguage(language) || "en";
         const settings = options || {};
+        const authToken = token();
         let nextDictionary;
         try {
             nextDictionary = await loadDictionary(normalized);
@@ -82,6 +84,24 @@
             throw error;
         }
 
+        // Persist the account preference before changing the visible UI or local
+        // preference. A failed request must not leave the screen claiming that
+        // an unsaved language was selected.
+        if (settings.persist === true && authToken) {
+            const response = await fetch("/api/users/language", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + authToken
+                },
+                body: JSON.stringify({ language: normalized })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Unable to save language preference.");
+            }
+        }
+
         currentLanguage = normalized;
         dictionary = nextDictionary;
         document.documentElement.lang = normalized;
@@ -91,47 +111,47 @@
         window.dispatchEvent(new CustomEvent("2chat:languagechange", {
             detail: { language: normalized, direction: normalized === "ar" ? "rtl" : "ltr" }
         }));
-
-        if (settings.persist === true && token()) {
-            const response = await fetch("/api/users/language", {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token()
-                },
-                body: JSON.stringify({ language: normalized })
-            });
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok || !result.success) {
-                throw new Error(result.message || "Unable to save language preference.");
-            }
-        }
         return normalized;
     }
 
     async function initialize() {
         if (initialized) return currentLanguage;
-        initialized = true;
+        if (initializationPromise) return initializationPromise;
 
-        let saved = normalizeLanguage(localStorage.getItem(STORAGE_KEY));
-        let accountLanguage = null;
-        if (token()) {
-            try {
-                const response = await fetch("/api/users/language", {
-                    headers: { "Authorization": "Bearer " + token() }
-                });
-                if (response.ok) {
-                    const result = await response.json();
-                    accountLanguage = normalizeLanguage(result.language);
+        initializationPromise = (async function () {
+            const saved = normalizeLanguage(localStorage.getItem(STORAGE_KEY));
+            let accountLanguage = null;
+            const authToken = token();
+            if (authToken) {
+                try {
+                    const response = await fetch("/api/users/language", {
+                        headers: { "Authorization": "Bearer " + authToken }
+                    });
+                    if (response.ok) {
+                        const result = await response.json();
+                        accountLanguage = normalizeLanguage(result.language);
+                    }
+                } catch (error) {
+                    console.warn("2Chat account language unavailable; using local preference.", error);
                 }
-            } catch (error) {
-                console.warn("2Chat account language unavailable; using local preference.", error);
             }
-        }
 
-        const selected = accountLanguage || saved || detectDeviceLanguage();
-        await setLanguage(selected, { persist: !accountLanguage && !!token() });
-        return currentLanguage;
+            const selected = accountLanguage || saved || detectDeviceLanguage();
+            await setLanguage(selected, { persist: !accountLanguage && !!authToken });
+            initialized = true;
+            return currentLanguage;
+        })();
+
+        try {
+            return await initializationPromise;
+        } catch (error) {
+            // Permit a later initialization attempt after a transient API or
+            // dictionary failure instead of permanently locking the manager.
+            initialized = false;
+            throw error;
+        } finally {
+            initializationPromise = null;
+        }
     }
 
     window.TwoChatI18n = {
