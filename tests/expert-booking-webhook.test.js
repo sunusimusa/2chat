@@ -237,3 +237,43 @@ test("Paystack refund.failed moves the booking into an explicit failed state", a
     else process.env.PAYSTACK_SECRET_KEY = previous;
   }
 });
+
+
+test("Paystack refund.needs-attention is visible as manual attention and can resume on a later processing event", async () => {
+  const previous = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = "test-webhook-secret";
+  const booking = { _id: "booking-refund-attention", amount: 5000, currency: "NGN", status: "refund_processing",
+    payment: { reference: "2CHAT-BOOK-ATTENTION", refundReference: "2CHAT-REFUND-ATTENTION", refundStatus: "processing" } };
+  const updates = [];
+  try {
+    await stub(ExpertBooking, "findOne", async () => booking, async () => {
+      await stub(ExpertBooking, "findOneAndUpdate", async (filter, update) => {
+        updates.push({ filter, update });
+        booking.status = update.$set.status;
+        booking.payment.refundStatus = update.$set["payment.refundStatus"];
+        return { _id: booking._id };
+      }, async () => {
+        const attention = response();
+        await controller.paystackWebhook(await signedRequest({ event: "refund.needs-attention", data: {
+          transaction_reference: "2CHAT-BOOK-ATTENTION", refund_reference: "2CHAT-REFUND-ATTENTION",
+          amount: "500000", currency: "NGN", status: "needs-attention"
+        } }), attention);
+        assert.equal(attention.statusCode, 200);
+        assert.equal(booking.status, "refund_attention");
+
+        const resumed = response();
+        await controller.paystackWebhook(await signedRequest({ event: "refund.processing", data: {
+          transaction_reference: "2CHAT-BOOK-ATTENTION", refund_reference: "2CHAT-REFUND-ATTENTION",
+          amount: "500000", currency: "NGN", status: "processing"
+        } }), resumed);
+        assert.equal(resumed.statusCode, 200);
+        assert.equal(booking.status, "refund_processing");
+        assert.equal(updates.length, 2);
+        assert.deepEqual(updates[1].filter.status.$in, ["refund_processing", "refund_attention"]);
+      });
+    });
+  } finally {
+    if (previous === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previous;
+  }
+});
