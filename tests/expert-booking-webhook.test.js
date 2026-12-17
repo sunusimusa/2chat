@@ -165,3 +165,48 @@ test("late pending refund webhook cannot reverse a completed refund", async () =
     else process.env.PAYSTACK_SECRET_KEY = previous;
   }
 });
+
+
+test("invalid Paystack webhook signature is rejected before database reads", async () => {
+  const previous = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = "test-webhook-secret";
+  let databaseRead = false;
+  try {
+    await stub(ExpertBooking, "findOne", async () => { databaseRead = true; }, async () => {
+      const req = await signedRequest({ event: "refund.processed", data: {} });
+      req.headers["x-paystack-signature"] = "00".repeat(64);
+      const res = response();
+      await controller.paystackWebhook(req, res);
+      assert.equal(res.statusCode, 401);
+      assert.equal(databaseRead, false);
+    });
+  } finally {
+    if (previous === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previous;
+  }
+});
+
+test("refund webhook rejects a mismatched refund amount before changing booking status", async () => {
+  const previous = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = "test-webhook-secret";
+  const booking = { _id: "booking-refund-4", amount: 5000, currency: "NGN", status: "refund_processing",
+    payment: { reference: "2CHAT-BOOK-REF-4", refundReference: "2CHAT-REFUND-4", refundStatus: "processing" } };
+  let updateCalled = false;
+  try {
+    await stub(ExpertBooking, "findOne", async () => booking, async () => {
+      await stub(ExpertBooking, "findOneAndUpdate", async () => { updateCalled = true; }, async () => {
+        const req = await signedRequest({ event: "refund.processed", data: {
+          transaction_reference: "2CHAT-BOOK-REF-4", refund_reference: "2CHAT-REFUND-4",
+          amount: "499999", currency: "NGN", status: "processed"
+        } });
+        const res = response();
+        await controller.paystackWebhook(req, res);
+        assert.equal(res.statusCode, 400);
+        assert.equal(updateCalled, false);
+      });
+    });
+  } finally {
+    if (previous === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previous;
+  }
+});
