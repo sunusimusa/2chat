@@ -88,3 +88,80 @@ test("Expert booking webhook rejects a mismatched amount without confirming the 
     else process.env.PAYSTACK_SECRET_KEY = previous;
   }
 });
+
+
+test("refund webhook requires the exact refund reference, amount and currency before marking refunded", async () => {
+  const previous = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = "test-webhook-secret";
+  const booking = { _id: "booking-refund-1", amount: 5000, currency: "NGN", status: "refund_processing",
+    payment: { reference: "2CHAT-BOOK-REF", refundReference: "2CHAT-REFUND-EXPECTED", refundStatus: "pending" } };
+  let updateFilter;
+  try {
+    await stub(ExpertBooking, "findOne", async () => booking, async () => {
+      await stub(ExpertBooking, "findOneAndUpdate", async filter => { updateFilter = filter; return { _id: booking._id }; }, async () => {
+        const req = await signedRequest({ event: "refund.processed", data: {
+          transaction_reference: "2CHAT-BOOK-REF", refund_reference: "2CHAT-REFUND-EXPECTED",
+          amount: "500000", currency: "NGN", status: "processed"
+        } });
+        const res = response();
+        await controller.paystackWebhook(req, res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(updateFilter.status, "refund_processing");
+        assert.equal(updateFilter["payment.refundReference"], "2CHAT-REFUND-EXPECTED");
+      });
+    });
+  } finally {
+    if (previous === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previous;
+  }
+});
+
+test("refund webhook rejects a different refund reference without updating booking", async () => {
+  const previous = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = "test-webhook-secret";
+  const booking = { _id: "booking-refund-2", amount: 5000, currency: "NGN", status: "refund_processing",
+    payment: { reference: "2CHAT-BOOK-REF-2", refundReference: "2CHAT-REFUND-CORRECT", refundStatus: "pending" } };
+  let updateCalled = false;
+  try {
+    await stub(ExpertBooking, "findOne", async () => booking, async () => {
+      await stub(ExpertBooking, "findOneAndUpdate", async () => { updateCalled = true; }, async () => {
+        const req = await signedRequest({ event: "refund.processed", data: {
+          transaction_reference: "2CHAT-BOOK-REF-2", refund_reference: "2CHAT-REFUND-WRONG",
+          amount: "500000", currency: "NGN", status: "processed"
+        } });
+        const res = response();
+        await controller.paystackWebhook(req, res);
+        assert.equal(res.statusCode, 409);
+        assert.equal(updateCalled, false);
+      });
+    });
+  } finally {
+    if (previous === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previous;
+  }
+});
+
+test("late pending refund webhook cannot reverse a completed refund", async () => {
+  const previous = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = "test-webhook-secret";
+  const booking = { _id: "booking-refund-3", amount: 5000, currency: "NGN", status: "refunded",
+    payment: { reference: "2CHAT-BOOK-REF-3", refundReference: "2CHAT-REFUND-3", refundStatus: "processed" } };
+  let updateCalled = false;
+  try {
+    await stub(ExpertBooking, "findOne", async () => booking, async () => {
+      await stub(ExpertBooking, "findOneAndUpdate", async () => { updateCalled = true; }, async () => {
+        const req = await signedRequest({ event: "refund.pending", data: {
+          transaction_reference: "2CHAT-BOOK-REF-3", refund_reference: "2CHAT-REFUND-3",
+          amount: "500000", currency: "NGN", status: "pending"
+        } });
+        const res = response();
+        await controller.paystackWebhook(req, res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(updateCalled, false);
+      });
+    });
+  } finally {
+    if (previous === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previous;
+  }
+});
