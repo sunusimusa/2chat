@@ -5,7 +5,6 @@ const assert = require("node:assert/strict");
 const crypto = require("crypto");
 const CoinPurchase = require("../models/CoinPurchase");
 const ExpertBooking = require("../models/ExpertBooking");
-const paystack = require("../services/paystackService");
 const controller = require("../controllers/paystackWebhookController");
 
 function response() {
@@ -30,9 +29,12 @@ test("Expert booking webhook confirms only the exact verified amount, currency a
   try {
     await stub(CoinPurchase, "findOne", async () => null, async () => {
       await stub(ExpertBooking, "findOne", async () => booking, async () => {
-        await stub(paystack, "verifyPaystackTransaction", async () => ({
-          id: 123, status: "success", amount: 500000, currency: "NGN",
-          reference: "2CHAT-BOOK-TEST", paid_at: "2026-12-17T08:00:00.000Z"
+        await stub(global, "fetch", async () => ({
+          ok: true, status: 200,
+          json: async () => ({ status: true, data: {
+            id: 123, status: "success", amount: 500000, currency: "NGN",
+            reference: "2CHAT-BOOK-TEST", paid_at: "2026-12-17T08:00:00.000Z"
+          } })
         }), async () => {
           await stub(ExpertBooking, "findOneAndUpdate", async (filter, update) => {
             updateCalled = true;
@@ -65,8 +67,11 @@ test("Expert booking webhook rejects a mismatched amount without confirming the 
   try {
     await stub(CoinPurchase, "findOne", async () => null, async () => {
       await stub(ExpertBooking, "findOne", async () => booking, async () => {
-        await stub(paystack, "verifyPaystackTransaction", async () => ({
-          status: "success", amount: 100, currency: "NGN", reference: "2CHAT-BOOK-TEST-2"
+        await stub(global, "fetch", async () => ({
+          ok: true, status: 200,
+          json: async () => ({ status: true, data: {
+            status: "success", amount: 100, currency: "NGN", reference: "2CHAT-BOOK-TEST-2"
+          } })
         }), async () => {
           await stub(ExpertBooking, "findOneAndUpdate", async () => { updateCalled = true; }, async () => {
             const req = await signedRequest({ event: "charge.success", data: { reference: "2CHAT-BOOK-TEST-2" } });
