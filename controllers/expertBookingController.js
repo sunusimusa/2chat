@@ -205,7 +205,7 @@ exports.completeBooking = async (req, res) => {
 
 exports.listRefundRequests = async (req, res) => {
   try {
-    const requests = await ExpertBooking.find({ status: { $in: ["refund_requested", "refund_failed"] } }).sort({ updatedAt: 1 }).limit(100)
+    const requests = await ExpertBooking.find({ status: { $in: ["refund_requested", "refund_failed", "refund_attention"] } }).sort({ updatedAt: 1 }).limit(100)
       .populate("learner", "username email").populate("expert", "username").lean();
     return res.json({ success: true, requests: requests.map(item => ({ ...publicBooking(item), learner: item.learner, expert: item.expert })) });
   } catch (error) {
@@ -264,7 +264,7 @@ exports.reviewRefundRequest = async (req, res) => {
         reference: refundReference, customer_note: note || "2Chat expert booking refund", merchant_note: "Expert booking " + String(booking._id) });
       const providerStatus = String(refund.status || "pending").toLowerCase();
       const set = { "payment.refundStatus": providerStatus };
-      if (providerStatus === "failed") set.status = "refund_failed";
+      if (providerStatus === "failed") set.status = "refund_failed";\n      if (providerStatus === "needs-attention") set.status = "refund_attention";
       await ExpertBooking.updateOne({ _id: reserved._id, status: "refund_processing", "payment.refundReference": refundReference }, { $set: set });
       await writeAdminAuditLog(req, { action: "expert_booking_refund_initiated", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack accepted the expert booking refund request; awaiting final confirmation", reason: note, metadata: { refundReference, providerStatus } });
       return res.json({ success: true, status: providerStatus === "failed" ? "refund_failed" : "refund_processing",
