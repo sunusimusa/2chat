@@ -40,7 +40,7 @@ function profilePayload(body) {
   if (!AVAILABILITY.has(availability)) return null;
 
   const currency = body.priceCurrency === undefined ? "NGN" : body.priceCurrency;
-  if (!["NGN", "USD", "GBP", "EUR"].includes(currency)) return null;
+  if (currency !== "NGN") return null;
   let priceAmount = null;
   if (body.priceAmount !== undefined && body.priceAmount !== null && body.priceAmount !== "") {
     priceAmount = Number(body.priceAmount);

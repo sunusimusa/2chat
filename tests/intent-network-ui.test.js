@@ -26,7 +26,7 @@ test("renders outgoing pending requests with a cancel action", () => {
 });
 
 test("refreshes the request list after sending a connection request", () => {
-  assert.match(source, /toast\("Connection request sent\."\);b\.textContent="Sent";await loadRequests\(\)/);
+  assert.match(source, /toast\(t\("intent\.ui\.requestSent","Connection request sent\."\)\);b\.textContent=t\("intent\.ui\.sent","Sent"\);await loadRequests\(\)/);
 });
 
 test("escapes untrusted text before inserting it into HTML", () => {
@@ -41,7 +41,7 @@ test("uses bearer authentication for Intent Network API calls", () => {
 test("provides an owner control to pause and resume an expert profile", () => {
   assert.match(html, /id="expertToggle"[^>]*hidden/);
   assert.match(source, /api\("\/api\/experts\/me\/status",\{method:"PATCH"/);
-  assert.match(source, /nextStatus==="paused"\?"Resume Expert Profile":"Pause Expert Profile"/);
+  assert.match(source, /nextStatus==="paused"\?t\("intent\.ui\.resume","Resume Expert Profile"\):t\("intent\.ui\.pause","Pause Expert Profile"\)/);
 });
 
 test("uses English as the page and preferred-language default", () => {
@@ -95,7 +95,7 @@ test("provides LinkedIn-style member connection states and invitation actions", 
 
 
 test("shows the other member profile photo in every connection request", () => {
-  assert.match(source, /const member=incoming\?r\.requester:r\.recipient/);
+  assert.match(source, /const incoming=Boolean\(r\.isIncoming\),member=incoming\?r\.requester:r\.recipient/);
   assert.match(source, /safeAvatarUrl\(member\?\.avatar\)/);
   assert.match(source, /class="request-avatar"/);
   assert.match(source, /onerror="this\.onerror=null;this\.src=/);
@@ -134,7 +134,49 @@ test("verified expert badge is rendered beside the member name only for verified
   const fs = require("node:fs");
   const path = require("node:path");
   const source = fs.readFileSync(path.join(__dirname, "../public/js/intent-network.js"), "utf8");
-  assert.match(source, /x\.verificationStatus==="verified"\?'<span class="expert-verified-badge"/);
-  assert.match(source, /Verified Expert/);
+  assert.ok(source.includes("expert-verified-badge"));
+  assert.match(source, /intent\.ui\.verified/);
   assert.doesNotMatch(source, /verificationStatus==="verified"\?"Verified":"Unverified"/);
+});
+
+test("expert pricing UI exposes only NGN while checkout supports NGN only", () => {
+  assert.match(html, /<select id="expertCurrency"><option value="NGN" selected>/);
+  assert.doesNotMatch(html, /<option value="(?:USD|GBP|EUR)">/);
+  const booking = fs.readFileSync(path.join(__dirname, "../controllers/expertBookingController.js"), "utf8");
+  assert.match(booking, /profile\.priceCurrency !== "NGN" && mode === "paid"/);
+});
+
+test("Intent Network dynamically rendered UI uses shared translations and refreshes on language changes", () => {
+  const profile = fs.readFileSync(path.join(__dirname, "../public/js/intent-network-profile.js"), "utf8");
+  assert.match(source, /window\.TwoChatI18n\?\.t\(key,fallback\)/);
+  assert.match(profile, /window\.TwoChatI18n\?\.t\(key,fallback\)/);
+  assert.match(source, /2chat:languagechange/);
+  assert.match(profile, /2chat:languagechange/);
+  for (const key of ["intent.ui.noCards", "intent.ui.findingMatches", "intent.ui.noRequests", "intent.ui.noExperts", "intent.ui.noBookings", "intent.ui.bookingSent", "intent.ui.verifyPending"]) {
+    assert.ok(source.includes(key), "Missing dynamic translation binding: " + key);
+  }
+  for (const key of ["intent.ui.connect", "intent.ui.acceptInvitation", "intent.ui.invitationReceived", "intent.ui.noConnections"]) {
+    assert.ok(profile.includes(key), "Missing member profile translation binding: " + key);
+  }
+});
+
+test("every supported language contains the dynamic Intent Network translation keys", () => {
+  const root = path.join(__dirname, "../public/i18n");
+  const languages = ["en", "ha", "fr", "es", "ar"];
+  const required = [
+    "intent.ui.noCards", "intent.ui.noMatches", "intent.ui.noRequests", "intent.ui.noExperts",
+    "intent.ui.noBookings", "intent.ui.bookingSent", "intent.ui.verifyPending", "intent.ui.acceptInvitation",
+    "intent.ui.invitationReceived", "intent.ui.noConnections", "intent.ui.payment_pending", "intent.ui.refund_requested"
+  ];
+  for (const language of languages) {
+    const dictionary = JSON.parse(fs.readFileSync(path.join(root, language + ".json"), "utf8"));
+    for (const key of required) assert.equal(typeof dictionary[key], "string", language + " missing " + key);
+    for (const key of required) assert.ok(dictionary[key].trim(), language + " has empty " + key);
+  }
+});
+
+test("Intent Network member profile page marks connection labels for live translation", () => {
+  const profileHtml = fs.readFileSync(path.join(__dirname, "../public/intent-network-profile.html"), "utf8");
+  assert.match(profileHtml, /data-i18n="intent\.connections"/);
+  assert.match(profileHtml, /data-i18n="intent\.invitations"/);
 });

@@ -17,6 +17,9 @@ on:
       - "routes/expertRoutes.js"
       - "tests/expert-controller.test.js"
       - "public/intent-network.html"
+      - "docs/INTENT_NETWORK_FOUNDATION.md"
+      - "public/i18n/*.json"
+      - "public/js/language-manager.js"
       - "public/js/intent-network.js"
       - "public/js/intent-network-profile.js"
       - "public/css/intent-network-profile.css"
@@ -50,6 +53,8 @@ on:
       - "public/css/intent-network.css"
       - "public/js/intent-network.js"
       - "public/intent-network.html"
+      - "public/i18n/*.json"
+      - "public/js/language-manager.js"
 
   pull_request:
     branches: [main]
@@ -80,6 +85,7 @@ on:
       - "public/css/intent-network.css"
       - "public/js/intent-network.js"
       - "public/intent-network.html"
+      - "docs/INTENT_NETWORK_FOUNDATION.md"
       - "models/ExpertBooking.js"
       - "controllers/expertBookingController.js"
       - "routes/expertBookingRoutes.js"
@@ -137,3 +143,5 @@ jobs:
           node --check public/admin/expert-verification/expert-verification.js
       - name: Run matcher and controller security tests
         run: npm run test:intent-network
+      - name: Run shared language regression tests
+        run: npm run test:language
