@@ -44,3 +44,11 @@ test("language preference is account-backed and exposed only through protected u
   assert.match(controller, /SUPPORTED_INTERFACE_LANGUAGES/);
   assert.match(controller, /User\.findByIdAndUpdate/);
 });
+
+test("shared language manager is loaded by primary 2Chat screens", () => {
+  const publicDir = path.join(__dirname, "..", "public");
+  for (const page of ["home.html", "profile.html", "chat.html", "shorts.html", "intent-network.html", "goals.html", "wallet.html", "search.html", "trending.html", "notification-settings.html", "login.html", "register.html"]) {
+    const html = fs.readFileSync(path.join(publicDir, page), "utf8");
+    assert.match(html, /\/js\/language-manager\.js/, page + " must load language manager");
+  }
+});
