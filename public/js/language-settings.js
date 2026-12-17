@@ -29,19 +29,9 @@
             ? window.TwoChatI18n.t("language.saving")
             : "Saving...";
         try {
-            const response = await fetch("/api/users/language", {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token
-                },
-                body: JSON.stringify({ language })
-            });
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok || !result.success) {
-                throw new Error(result.message || "Unable to save language.");
-            }
-            await window.TwoChatI18n.setLanguage(language, { persist: false });
+            // setLanguage owns the account save and updates the UI only after
+            // the server confirms success.
+            await window.TwoChatI18n.setLanguage(language, { persist: true });
             status.textContent = window.TwoChatI18n.t("language.saved");
         } catch (error) {
             console.error("SAVE LANGUAGE ERROR:", error);
