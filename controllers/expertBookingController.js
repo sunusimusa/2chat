@@ -267,8 +267,11 @@ exports.reviewRefundRequest = async (req, res) => {
       if (providerStatus === "failed") set.status = "refund_failed";\n      if (providerStatus === "needs-attention") set.status = "refund_attention";
       await ExpertBooking.updateOne({ _id: reserved._id, status: "refund_processing", "payment.refundReference": refundReference }, { $set: set });
       await writeAdminAuditLog(req, { action: "expert_booking_refund_initiated", targetType: "expert_booking", targetId: reserved._id, summary: "Paystack accepted the expert booking refund request; awaiting final confirmation", reason: note, metadata: { refundReference, providerStatus } });
-      return res.json({ success: true, status: providerStatus === "failed" ? "refund_failed" : "refund_processing",
-        message: providerStatus === "failed" ? "Paystack reported that this refund attempt failed. Review the failed attempt before retrying." : "Refund accepted by Paystack and is awaiting final confirmation." });
+      const responseStatus = providerStatus === "failed" ? "refund_failed" : providerStatus === "needs-attention" ? "refund_attention" : "refund_processing";
+      return res.json({ success: true, status: responseStatus,
+        message: providerStatus === "failed" ? "Paystack reported that this refund attempt failed. Review the failed attempt before retrying." :
+          providerStatus === "needs-attention" ? "Paystack requires manual attention. Resolve it in the Paystack Dashboard; do not retry automatically." :
+          "Refund accepted by Paystack and is awaiting final confirmation." });
     } catch (providerError) {
       // A webhook may have completed the refund while the HTTP response was lost.
       // Only mark attention if this exact attempt is still pending; never overwrite a completed webhook.
