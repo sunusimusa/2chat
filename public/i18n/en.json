@@ -523,5 +523,6 @@
   "intent.ui.relatedSkillMatch": "Related skill match",
   "intent.ui.browserNoDialog": "Your browser does not support the booking dialog.",
   "intent.ui.fileReadErrorPrefix": "Could not read ",
-  "intent.ui.defaultConnectionNote": "Hello, I saw your Intent Card and would like to discuss how we could help each other."
+  "intent.ui.defaultConnectionNote": "Hello, I saw your Intent Card and would like to discuss how we could help each other.",
+  "intent.ui.paidUnavailable": "Paid booking is unavailable until this expert updates their price to NGN."
 }
