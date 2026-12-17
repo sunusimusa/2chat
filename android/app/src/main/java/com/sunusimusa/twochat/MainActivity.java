@@ -11,6 +11,9 @@ import android.content.pm.PackageManager;
 import android.media.MediaRecorder;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkRequest;
 import android.os.Bundle;
 import android.os.Build;
 import org.json.JSONObject;
@@ -52,6 +55,9 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
 
     private WebView webView;
     private SwipeRefreshLayout swipeRefreshLayout;
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private boolean offlinePageVisible = false;
     private ValueCallback<Uri[]> filePathCallback;
 
     private String pendingFcmToken;
@@ -307,6 +313,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
         );
 
         setContentView(swipeRefreshLayout);
+        registerNetworkCallback();
 
         appUpdateManager = AppUpdateManagerFactory.create(this);
         appUpdateManager.registerListener(updateStateListener);
@@ -672,40 +679,64 @@ private void deliverFcmToken() {
     // NATIVE VOICE RECORDER
     // ==========================================
 
+    private void registerNetworkCallback() {
+        connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (connectivityManager == null) return;
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                runOnUiThread(() -> {
+                    if (offlinePageVisible && webView != null && !isFinishing()) {
+                        offlinePageVisible = false;
+                        webView.loadUrl(APP_URL + "/home.html");
+                    }
+                });
+            }
+        };
+        try {
+            connectivityManager.registerNetworkCallback(
+                    new NetworkRequest.Builder().build(),
+                    networkCallback
+            );
+        } catch (Exception error) {
+            android.util.Log.w("2ChatNetwork", "Could not register network callback.", error);
+        }
+    }
+
     private void showOfflinePage() {
         if (webView == null || isFinishing()) return;
-        if (swipeRefreshLayout != null) {
-            swipeRefreshLayout.setRefreshing(false);
-        }
+        offlinePageVisible = true;
+        if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
 
         String offlineHtml =
                 "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
                 "<meta name='theme-color' content='#07152f'><style>" +
                 "*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;" +
                 "padding:24px;background:#07152f;color:#fff;font-family:Arial,sans-serif;text-align:center}" +
-                ".card{width:100%;max-width:360px}.symbol{font-size:54px;margin-bottom:18px}" +
-                "h1{font-size:25px;margin:0 0 12px}p{color:#cbd5e1;line-height:1.6;font-size:15px}" +
-                "button{margin-top:18px;width:100%;padding:15px;border:0;border-radius:12px;background:#168bff;" +
-                "color:white;font-size:16px;font-weight:700}small{display:block;color:#94a3b8;margin-top:14px}" +
-                "</style></head><body><main class='card'><div class='symbol'>📡</div>" +
-                "<h1>You're offline</h1><p>2Chat couldn't connect. Check your mobile data or Wi-Fi, then try again.</p>" +
-                "<button onclick='AndroidOfflineBridge.retry()'>Try again</button>" +
-                "<small>Your chats and account are safe. Reconnect to continue.</small></main></body></html>";
+                ".card{width:100%;max-width:380px}.brand{font-size:24px;font-weight:800;letter-spacing:.5px;margin-bottom:34px}" +
+                ".symbol{font-size:48px;margin-bottom:18px}h1{font-size:23px;margin:0 0 10px}" +
+                "p{color:#cbd5e1;line-height:1.6;font-size:15px;margin:0}" +
+                ".status{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:9px 13px;" +
+                "border:1px solid #475569;border-radius:30px;color:#fbbf24;font-size:13px}" +
+                ".dot{width:8px;height:8px;border-radius:50%;background:#f59e0b}" +
+                "button{margin-top:22px;width:100%;padding:15px;border:0;border-radius:12px;background:#168bff;" +
+                "color:white;font-size:16px;font-weight:700}small{display:block;color:#94a3b8;margin-top:16px;line-height:1.5}" +
+                "</style></head><body><main class='card'><div class='brand'>2Chat</div><div class='symbol'>📡</div>" +
+                "<h1>You're offline</h1><p>Ba a samu damar haɗawa da 2Chat ba. Duba data ko Wi-Fi ɗinka.</p>" +
+                "<div class='status'><span class='dot'></span><span>Offline — ana jiran network</span></div>" +
+                "<button onclick='AndroidOfflineBridge.retry()'>Sake gwadawa</button>" +
+                "<small>Da zarar internet ya dawo, 2Chat zai sake buɗewa kai tsaye. Ba za a iya yin ayyukan online ba yayin offline.</small>" +
+                "</main></body></html>";
 
-        webView.loadDataWithBaseURL(
-                APP_URL + "/",
-                offlineHtml,
-                "text/html",
-                "UTF-8",
-                null
-        );
+        webView.loadDataWithBaseURL(APP_URL + "/", offlineHtml, "text/html", "UTF-8", null);
     }
 
     private class OfflineBridge {
         @JavascriptInterface
         public void retry() {
             runOnUiThread(() -> {
-                if (webView != null) {
+                if (webView != null && !isFinishing()) {
+                    offlinePageVisible = false;
                     webView.loadUrl(APP_URL + "/home.html");
                 }
             });
@@ -1359,6 +1390,14 @@ private void deliverFcmToken() {
     protected void onDestroy() {
 
         unregisterFcmTokenReceiver();
+        if (connectivityManager != null && networkCallback != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(networkCallback);
+            } catch (Exception error) {
+                android.util.Log.w("2ChatNetwork", "Network callback was already unregistered.", error);
+            }
+            networkCallback = null;
+        }
         if (appUpdateManager != null) appUpdateManager.unregisterListener(updateStateListener);
 
         pendingNativeStart = false;
