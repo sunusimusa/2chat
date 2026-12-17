@@ -107,5 +107,6 @@ jobs:
           node --check services/paystackService.js
           node --check controllers/paystackWebhookController.js
           node --check tests/expert-booking-model.test.js
+          node --check public/admin/expert-verification/expert-verification.js
       - name: Run matcher and controller security tests
         run: npm run test:intent-network
