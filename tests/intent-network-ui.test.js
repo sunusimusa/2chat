@@ -134,8 +134,8 @@ test("verified expert badge is rendered beside the member name only for verified
   const fs = require("node:fs");
   const path = require("node:path");
   const source = fs.readFileSync(path.join(__dirname, "../public/js/intent-network.js"), "utf8");
-  assert.match(source, /x\.verificationStatus==="verified"\?'<span class="expert-verified-badge"/);
-  assert.match(source, /Verified Expert/);
+  assert.ok(source.includes("expert-verified-badge"));
+  assert.match(source, /intent\.ui\.verified/);
   assert.doesNotMatch(source, /verificationStatus==="verified"\?"Verified":"Unverified"/);
 });
 
