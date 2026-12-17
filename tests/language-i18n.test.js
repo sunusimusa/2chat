@@ -109,3 +109,9 @@ test("core app screens use the shared language manager and have translated label
     }
   }
 });
+
+test("language manager reapplies translations after asynchronous DOM updates", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  assert.match(manager, /applyTranslations\(record\.target\)/);
+  assert.match(manager, /if \(element\.textContent !== value\) element\.textContent = value/);
+});
