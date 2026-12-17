@@ -121,10 +121,19 @@ $("expertForm").addEventListener("submit",async e=>{
 });
 
 $("expertVerifySubmit").addEventListener("click",async()=>{
-  const button=$("expertVerifySubmit"),status=$("expertVerifyStatus");button.disabled=true;status.textContent="Submitting request…";
+  const button=$("expertVerifySubmit"),status=$("expertVerifyStatus"),files=Array.from($("expertVerifyFiles").files||[]);
+  if(!files.length||files.length>5){status.textContent="Upload between 1 and 5 certificate documents.";return;}
+  if(files.some(file=>file.size>5*1024*1024)||files.reduce((sum,file)=>sum+file.size,0)>10*1024*1024){status.textContent="Each file must be 5 MB or smaller and total uploads must not exceed 10 MB.";return;}
+  const allowed=["application/pdf","image/jpeg","image/png","image/webp"];
+  if(files.some(file=>!allowed.includes(file.type))){status.textContent="Only PDF, JPG, PNG and WEBP files are accepted.";return;}
+  button.disabled=true;status.textContent="Preparing certificate documents…";
   try{
-    const result=await api("/api/experts/me/verification-request",{method:"POST",body:JSON.stringify({fullName:$("expertVerifyName").value,credentials:$("expertVerifyCredentials").value,evidenceUrl:$("expertVerifyLink").value})});
-    status.textContent=result.message||"Request submitted."; 
+    const documents=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve({name:file.name,data:String(reader.result)});reader.onerror=()=>reject(new Error("Could not read "+file.name));reader.readAsDataURL(file);
+    })));
+    status.textContent="Uploading documents securely…";
+    const result=await api("/api/experts/me/verification-request",{method:"POST",body:JSON.stringify({fullName:$("expertVerifyName").value,credentials:$("expertVerifyCredentials").value,evidenceUrl:$("expertVerifyLink").value,documents})});
+    status.textContent=result.message||"Request submitted.";button.disabled=true;
   }catch(error){status.textContent=error.message;button.disabled=false;}
 });
 
