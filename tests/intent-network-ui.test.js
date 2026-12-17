@@ -26,7 +26,7 @@ test("renders outgoing pending requests with a cancel action", () => {
 });
 
 test("refreshes the request list after sending a connection request", () => {
-  assert.match(source, /toast\("Connection request sent\."\);b\.textContent="Sent";await loadRequests\(\)/);
+  assert.match(source, /toast\(t\("intent\.ui\.requestSent","Connection request sent\."\)\);b\.textContent=t\("intent\.ui\.sent","Sent"\);await loadRequests\(\)/);
 });
 
 test("escapes untrusted text before inserting it into HTML", () => {
