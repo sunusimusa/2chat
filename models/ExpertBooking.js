@@ -11,6 +11,7 @@ const expertBookingSchema = new mongoose.Schema({
   sessionMode: { type: String, enum: ["chat", "voice", "video"], required: true },
   scheduledAt: { type: Date, required: true, index: true },
   durationMinutes: { type: Number, enum: [60], default: 60, required: true },
+  activeSlotKey: { type: String, default: undefined },
   learnerMessage: { type: String, trim: true, maxlength: 1000, default: "" },
   expertResponse: { type: String, trim: true, maxlength: 1000, default: "" },
 
@@ -53,6 +54,7 @@ const expertBookingSchema = new mongoose.Schema({
 
 expertBookingSchema.index({ learner: 1, createdAt: -1 });
 expertBookingSchema.index({ expert: 1, status: 1, scheduledAt: 1 });
+expertBookingSchema.index({ activeSlotKey: 1 }, { unique: true, partialFilterExpression: { activeSlotKey: { $exists: true } } });
 expertBookingSchema.pre("validate", function(next) {
   if (String(this.learner) === String(this.expert)) {
     this.invalidate("expert", "You cannot book your own expert service.");
