@@ -1,0 +1,243 @@
+"use strict";
+
+const crypto = require("crypto");
+const mongoose = require("mongoose");
+const ExpertBooking = require("../models/ExpertBooking");
+const ExpertProfile = require("../models/ExpertProfile");
+const User = require("../models/User");
+const { initializePaystackTransaction, verifyPaystackTransaction } = require("../services/paystackService");
+const { writeAdminAuditLog } = require("../utils/adminAudit");
+
+const fail = (res, status, message) => res.status(status).json({ success: false, message });
+const validId = value => mongoose.isValidObjectId(value);
+const publicBooking = booking => ({
+  id: String(booking._id), serviceTitle: booking.serviceTitle, serviceMode: booking.serviceMode,
+  sessionMode: booking.sessionMode, scheduledAt: booking.scheduledAt, learnerMessage: booking.learnerMessage,
+  expertResponse: booking.expertResponse, amount: booking.amount, currency: booking.currency,
+  status: booking.status, payment: { provider: booking.payment?.provider, reference: booking.payment?.reference,
+    paidAt: booking.payment?.paidAt, verifiedAt: booking.payment?.verifiedAt, refundedAt: booking.payment?.refundedAt },
+  cancellation: booking.cancellation, createdAt: booking.createdAt, updatedAt: booking.updatedAt
+});
+
+exports.createBooking = async (req, res) => {
+  try {
+    const { expertProfileId, scheduledAt, sessionMode, learnerMessage = "" } = req.body || {};
+    if (!validId(expertProfileId)) return fail(res, 400, "Valid expert profile ID is required.");
+    if (!["chat", "voice", "video"].includes(sessionMode)) return fail(res, 400, "Choose chat, voice or video.");
+    if (typeof learnerMessage !== "string" || learnerMessage.length > 1000) return fail(res, 400, "Booking message is too long.");
+    const date = new Date(scheduledAt);
+    if (!Number.isFinite(date.getTime()) || date.getTime() < Date.now() + 30 * 60 * 1000 ||
+        date.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
+      return fail(res, 400, "Choose a booking time at least 30 minutes from now and within 90 days.");
+    }
+    const profile = await ExpertProfile.findOne({ _id: expertProfileId, status: "active" });
+    if (!profile || String(profile.user) === String(req.user._id)) return fail(res, 404, "This expert service is unavailable.");
+    if (profile.serviceMode === "paid" && profile.verificationStatus !== "verified") {
+      return fail(res, 403, "Paid bookings are available only from experts verified by 2Chat.");
+    }
+    if (profile.serviceMode === "free") {
+      // Free profile is allowed. A profile marked both offers both options; default to its published paid price.
+    }
+    if (profile.priceCurrency !== "NGN" && profile.serviceMode !== "free") {
+      return fail(res, 400, "This booking currently supports NGN pricing only. The expert must set their price currency to NGN.");
+    }
+    const expert = await User.findOne({ _id: profile.user, isSuspended: { $ne: true }, deletionScheduledFor: null }).select("_id");
+    if (!expert) return fail(res, 404, "This expert account is unavailable.");
+    const mode = profile.serviceMode === "free" ? "free" : "paid";
+    const amount = mode === "free" ? 0 : Number(profile.priceAmount);
+    if (mode === "paid" && (!Number.isFinite(amount) || amount <= 0)) return fail(res, 400, "This expert has not configured a valid price.");
+    const booking = await ExpertBooking.create({
+      learner: req.user._id, expert: profile.user, expertProfile: profile._id,
+      serviceTitle: profile.title, serviceMode: mode, sessionMode, scheduledAt: date,
+      learnerMessage: learnerMessage.trim(), amount, currency: "NGN", status: "requested"
+    });
+    return res.status(201).json({ success: true, booking: publicBooking(booking) });
+  } catch (error) {
+    console.error("EXPERT BOOKING CREATE ERROR:", error.message);
+    return fail(res, 500, "Could not create this booking.");
+  }
+};
+
+exports.listMyBookings = async (req, res) => {
+  try {
+    const records = await ExpertBooking.find({ $or: [{ learner: req.user._id }, { expert: req.user._id }] })
+      .sort({ createdAt: -1 }).limit(100).lean();
+    return res.json({ success: true, bookings: records.map(publicBooking) });
+  } catch (error) {
+    console.error("EXPERT BOOKING LIST ERROR:", error.message);
+    return fail(res, 500, "Could not load bookings.");
+  }
+};
+
+exports.respondBooking = async (req, res) => {
+  try {
+    if (!validId(req.params.id) || !["accepted", "declined"].includes(req.body?.status)) return fail(res, 400, "Invalid booking response.");
+    const booking = await ExpertBooking.findOne({ _id: req.params.id, expert: req.user._id, status: "requested" });
+    if (!booking) return fail(res, 404, "Pending booking not found.");
+    booking.status = req.body.status === "declined" ? "declined" :
+      (booking.serviceMode === "free" ? "confirmed" : "payment_pending");
+    booking.expertResponse = typeof req.body.response === "string" ? req.body.response.trim().slice(0, 1000) : "";
+    await booking.save();
+    return res.json({ success: true, booking: publicBooking(booking) });
+  } catch (error) {
+    console.error("EXPERT BOOKING RESPONSE ERROR:", error.message);
+    return fail(res, 500, "Could not update booking.");
+  }
+};
+
+exports.initializeBookingPayment = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return fail(res, 400, "Invalid booking ID.");
+    const booking = await ExpertBooking.findOne({ _id: req.params.id, learner: req.user._id });
+    if (!booking) return fail(res, 404, "Booking not found.");
+    if (booking.serviceMode !== "paid" || booking.status !== "payment_pending") return fail(res, 409, "This booking is not awaiting payment.");
+    if (booking.payment?.authorizationUrl && booking.payment?.reference) {
+      return res.json({ success: true, payment: { reference: booking.payment.reference, authorization_url: booking.payment.authorizationUrl } });
+    }
+    const user = await User.findById(req.user._id).select("email");
+    if (!user?.email) return fail(res, 400, "Add a valid email to your 2Chat account before paying.");
+    const reference = "2CHAT-BOOK-" + Date.now() + "-" + crypto.randomBytes(6).toString("hex").toUpperCase();
+    const payment = await initializePaystackTransaction({
+      email: user.email, amount: booking.amount, currency: booking.currency, reference,
+      metadata: { type: "expert_booking", bookingId: String(booking._id), learnerId: String(booking.learner), expertId: String(booking.expert) }
+    });
+    booking.payment.reference = payment.reference || reference;
+    booking.payment.authorizationUrl = payment.authorization_url;
+    await booking.save();
+    return res.json({ success: true, payment: { reference: booking.payment.reference, authorization_url: booking.payment.authorizationUrl } });
+  } catch (error) {
+    console.error("EXPERT BOOKING PAYMENT INIT ERROR:", error.message);
+    return fail(res, 502, "Could not initialize booking payment. Please try again.");
+  }
+};
+
+async function verifyAndConfirm(booking) {
+  const reference = booking.payment?.reference;
+  if (!reference) throw new Error("Booking payment reference is missing.");
+  const transaction = await verifyPaystackTransaction(reference);
+  const expectedKobo = Math.round(booking.amount * 100);
+  if (transaction.status !== "success" || Number(transaction.amount) !== expectedKobo ||
+      String(transaction.currency).toUpperCase() !== booking.currency ||
+      String(transaction.reference) !== reference) {
+    throw new Error("Payment could not be verified against this booking.");
+  }
+  booking.payment.transactionId = String(transaction.id || "");
+  booking.payment.paidAt = transaction.paid_at ? new Date(transaction.paid_at) : new Date();
+  booking.payment.verifiedAt = new Date();
+  booking.status = "confirmed";
+  await booking.save();
+  return booking;
+}
+
+exports.verifyBookingPayment = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return fail(res, 400, "Invalid booking ID.");
+    const booking = await ExpertBooking.findOne({ _id: req.params.id, learner: req.user._id });
+    if (!booking) return fail(res, 404, "Booking not found.");
+    if (booking.status === "confirmed" && booking.payment?.verifiedAt) return res.json({ success: true, booking: publicBooking(booking) });
+    if (booking.status !== "payment_pending") return fail(res, 409, "Booking is not awaiting payment verification.");
+    const updated = await verifyAndConfirm(booking);
+    return res.json({ success: true, booking: publicBooking(updated) });
+  } catch (error) {
+    console.error("EXPERT BOOKING PAYMENT VERIFY ERROR:", error.message);
+    return fail(res, 402, "Payment is not verified yet. Do not retry payment until its status is checked.");
+  }
+};
+
+exports.cancelBooking = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return fail(res, 400, "Invalid booking ID.");
+    const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 500) : "";
+    const booking = await ExpertBooking.findOne({ _id: req.params.id, $or: [{ learner: req.user._id }, { expert: req.user._id }] });
+    if (!booking) return fail(res, 404, "Booking not found.");
+    if (["requested", "accepted", "payment_pending"].includes(booking.status) && !booking.payment?.verifiedAt) {
+      booking.status = "cancelled";
+      booking.cancellation = { requestedBy: req.user._id, reason, requestedAt: new Date() };
+      await booking.save();
+      return res.json({ success: true, booking: publicBooking(booking), refundRequired: false });
+    }
+    if (booking.status === "confirmed" && booking.payment?.verifiedAt) {
+      booking.status = "refund_requested";
+      booking.cancellation = { requestedBy: req.user._id, reason, requestedAt: new Date() };
+      await booking.save();
+      return res.json({ success: true, booking: publicBooking(booking), refundRequired: true, message: "Refund request submitted for admin review." });
+    }
+    return fail(res, 409, "This booking cannot be cancelled in its current status.");
+  } catch (error) {
+    console.error("EXPERT BOOKING CANCEL ERROR:", error.message);
+    return fail(res, 500, "Could not cancel booking.");
+  }
+};
+
+exports.completeBooking = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return fail(res, 400, "Invalid booking ID.");
+    const booking = await ExpertBooking.findOneAndUpdate(
+      { _id: req.params.id, expert: req.user._id, status: "confirmed" },
+      { $set: { status: "completed" } }, { new: true }
+    );
+    if (!booking) return fail(res, 409, "Only the assigned expert can complete a confirmed booking.");
+    return res.json({ success: true, booking: publicBooking(booking) });
+  } catch (error) {
+    console.error("EXPERT BOOKING COMPLETE ERROR:", error.message);
+    return fail(res, 500, "Could not complete booking.");
+  }
+};
+
+exports.listRefundRequests = async (req, res) => {
+  try {
+    const requests = await ExpertBooking.find({ status: "refund_requested" }).sort({ updatedAt: 1 }).limit(100)
+      .populate("learner", "username email").populate("expert", "username").lean();
+    return res.json({ success: true, requests: requests.map(item => ({ ...publicBooking(item), learner: item.learner, expert: item.expert })) });
+  } catch (error) {
+    console.error("EXPERT REFUND QUEUE ERROR:", error.message);
+    return fail(res, 500, "Could not load refund requests.");
+  }
+};
+
+exports.reviewRefundRequest = async (req, res) => {
+  try {
+    if (!validId(req.params.id) || !["approve", "reject"].includes(req.body?.decision)) return fail(res, 400, "Invalid refund decision.");
+    const note = typeof req.body.note === "string" ? req.body.note.trim().slice(0, 500) : "";
+    const booking = await ExpertBooking.findOne({ _id: req.params.id, status: "refund_requested" });
+    if (!booking) return fail(res, 409, "Refund request is no longer pending.");
+    if (req.body.decision === "reject") {
+      booking.status = "refund_rejected";
+      booking.cancellation.reviewedBy = req.admin._id;
+      booking.cancellation.reviewedAt = new Date();
+      booking.cancellation.reviewNote = note;
+      await booking.save();
+      await writeAdminAuditLog(req, { action: "expert_booking_refund_rejected", targetType: "expert_booking", targetId: booking._id, summary: "Admin rejected expert booking refund", reason: note });
+      return res.json({ success: true, status: booking.status });
+    }
+    const reference = booking.payment?.reference;
+    if (!reference || !booking.payment?.transactionId) return fail(res, 409, "Verified payment transaction details are missing.");
+    // Reserve the review atomically before calling the payment provider to prevent duplicate refunds.
+    const reserved = await ExpertBooking.findOneAndUpdate(
+      { _id: booking._id, status: "refund_requested" },
+      { $set: { status: "refund_processing", "cancellation.reviewedBy": req.admin._id, "cancellation.reviewedAt": new Date(), "cancellation.reviewNote": note } },
+      { new: true }
+    );
+    if (!reserved) return fail(res, 409, "Refund request is already being processed.");
+    try {
+      const { createPaystackRefund } = require("../services/paystackService");
+      const refund = await createPaystackRefund({ transaction: reference, amount: Math.round(booking.amount * 100), customer_note: note || "2Chat expert booking refund", merchant_note: "Expert booking " + String(booking._id) });
+      reserved.status = "refunded";
+      reserved.payment.refundReference = String(refund?.id || refund?.refund_reference || reference);
+      reserved.payment.refundedAt = new Date();
+      await reserved.save();
+      await writeAdminAuditLog(req, { action: "expert_booking_refunded", targetType: "expert_booking", targetId: reserved._id, summary: "Admin approved and initiated expert booking refund", reason: note, metadata: { refundReference: reserved.payment.refundReference } });
+      return res.json({ success: true, status: reserved.status });
+    } catch (providerError) {
+      reserved.status = "refund_requested";
+      await reserved.save();
+      console.error("PAYSTACK REFUND ERROR:", providerError.message);
+      return fail(res, 502, "Paystack could not process the refund. The request remains pending for review.");
+    }
+  } catch (error) {
+    console.error("EXPERT REFUND REVIEW ERROR:", error.message);
+    return fail(res, 500, "Could not review refund request.");
+  }
+};
+
+module.exports = exports;
