@@ -297,3 +297,37 @@ test("expert verification routes require member auth and admin role", () => {
   assert.match(adminRoutes, /router\.use\(protect, adminAuth\)/);
   assert.match(adminRoutes, /\/expert-verification/);
 });
+
+
+test("Expert Verification rejects a link without uploaded certificate documents", async () => {
+  let profileRead = false;
+  await withStub(ExpertProfile, "findOne", async () => { profileRead = true; }, async () => {
+    const res = response();
+    await controller.submitVerificationRequest({ user: { _id: "member-1" }, body: {
+      fullName: "Test Expert", credentials: "I have more than thirty characters describing my professional qualifications.",
+      evidenceUrl: "https://example.com/certificate", documents: []
+    } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /Upload at least one/);
+    assert.equal(profileRead, false);
+  });
+});
+
+test("Expert Verification rejects a forged PDF data URL before Cloudinary upload", async () => {
+  const cloudinary = require("../config/cloudinary");
+  let uploadCalled = false;
+  await withStub(ExpertProfile, "findOne", async () => ({
+    verificationStatus: "unverified", save: async () => {}
+  }), async () => {
+    await withStub(cloudinary.uploader, "upload", async () => { uploadCalled = true; }, async () => {
+      const res = response();
+      await controller.submitVerificationRequest({ user: { _id: "member-1" }, body: {
+        fullName: "Test Expert", credentials: "I have more than thirty characters describing my professional qualifications.",
+        documents: [{ name: "fake.pdf", data: "data:application/pdf;base64,SGVsbG8=" }]
+      } }, res);
+      assert.equal(res.statusCode, 400);
+      assert.match(res.body.message, /file contents do not match/);
+      assert.equal(uploadCalled, false);
+    });
+  });
+});
