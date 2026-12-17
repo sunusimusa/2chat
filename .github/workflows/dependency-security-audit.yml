@@ -1,0 +1,79 @@
+name: 2Chat Dependency Security Audit
+
+on:
+  push:
+    branches: [feature/intent-network-booking-payments]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-security-audit.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-security-audit.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  npm-audit:
+    name: Audit production and transitive dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Resolve package lock from reviewed dependency versions
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Apply remaining compatible security updates
+        run: npm audit fix --package-lock-only --ignore-scripts || true
+      - name: Verify updated lockfile installs cleanly
+        run: npm ci
+      - name: Commit lockfile update on feature branch
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update dependency lockfile for security"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Generate npm audit report
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities || {};
+          console.log('NPM AUDIT SUMMARY');
+          console.log(JSON.stringify(counts, null, 2));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log(JSON.stringify({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              installedRange: item.range,
+              fixAvailable: item.fixAvailable,
+              advisories: (item.via || []).map(v => typeof v === 'string' ? v : {
+                title: v.title, url: v.url, range: v.range
+              })
+            }));
+          }
+          NODE
+      - name: Upload full audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2chat-npm-audit-report
+          path: |
+            npm-audit.json
+            package-lock.json
+          retention-days: 14

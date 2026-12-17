@@ -197,3 +197,17 @@ body.intent-menu-open{overflow:hidden}
 .request-name-stack strong{font-size:14px}
 .request-name-arrow{font-weight:700;color:var(--intent-muted,#8994a7);padding:0 2px}
 .request-verified-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;background:#eaf2ff;color:#2457b8;font:700 10px/1.3 system-ui,sans-serif;white-space:nowrap}
+
+
+/* Expert booking dialog */
+.booking-dialog{width:min(92vw,520px);max-height:88vh;margin:auto;border:1px solid #dce3ef;border-radius:18px;padding:22px;background:#fff;color:#17233d;box-shadow:0 24px 80px rgba(7,18,40,.28)}
+.booking-dialog::backdrop{background:rgba(8,18,38,.62);backdrop-filter:blur(3px)}
+.booking-dialog form{display:grid;gap:11px}
+.booking-dialog h2{font-size:1.25rem;margin:0}
+.booking-dialog label{display:grid;gap:5px;font-weight:650;font-size:.9rem}
+.booking-dialog label small{font-weight:400;color:#68758d}
+.booking-dialog input,.booking-dialog select,.booking-dialog textarea{width:100%;border:1px solid #d7deeb;border-radius:10px;padding:11px;font:inherit;background:#fff;color:#17233d}
+.booking-dialog .actions{display:flex;gap:9px;flex-wrap:wrap}
+.booking-dialog .actions button{flex:1}
+.expert-item .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.expert-item .actions button{min-height:36px}

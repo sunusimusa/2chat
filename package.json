@@ -13,8 +13,11 @@
     "test:referrals": "node --test tests/referral-controller.test.js",
     "test:earn": "node --test tests/earn-controller.test.js",
     "test:currency": "node --test tests/currency-presentation.test.js",
-    "test:intent-network": "node --test tests/intent-network-matcher.test.js tests/intent-network-ui.test.js tests/intent-network-controller.security.test.js && npm run test:experts",
-    "test:experts": "node --test tests/expert-controller.test.js"
+    "test:intent-network": "node --test tests/intent-network-matcher.test.js tests/intent-network-ui.test.js tests/intent-network-controller.security.test.js && npm run test:experts && npm run test:expert-bookings && npm run test:dependency-security",
+    "test:experts": "node --test tests/expert-controller.test.js",
+    "test:expert-bookings": "node --test tests/expert-booking-model.test.js tests/expert-booking-controller.test.js tests/expert-booking-webhook.test.js",
+    "test:dependency-security": "node --test tests/dependency-security.test.js",
+    "test:language": "node --test tests/language-i18n.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -24,10 +27,10 @@
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.4",
-    "file-type": "^19.6.0",
+    "file-type": "^22.3.0",
     "firebase-admin": "^14.5.1",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.18.0",
+    "mongoose": "^9.13.6",
     "multer": "^2.0.2",
     "nodemailer": "^10.6.1",
     "socket.io": "^4.8.1",

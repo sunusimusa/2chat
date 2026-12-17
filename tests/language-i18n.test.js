@@ -1,0 +1,77 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..", "public", "i18n");
+const languages = ["en", "ha", "fr", "es", "ar"];
+
+test("all supported interface languages have valid, matching translation keys", () => {
+  const dictionaries = Object.fromEntries(languages.map(language => {
+    const file = path.join(root, language + ".json");
+    assert.ok(fs.existsSync(file), "Missing dictionary: " + language);
+    return [language, JSON.parse(fs.readFileSync(file, "utf8"))];
+  }));
+  const englishKeys = Object.keys(dictionaries.en).sort();
+  for (const language of languages) {
+    assert.deepEqual(
+      Object.keys(dictionaries[language]).sort(),
+      englishKeys,
+      "Translation keys must match English for " + language
+    );
+    for (const key of englishKeys) {
+      assert.equal(typeof dictionaries[language][key], "string", language + ": " + key);
+      assert.ok(dictionaries[language][key].trim(), "Empty translation: " + language + ": " + key);
+    }
+  }
+});
+
+test("English is the fallback and Arabic is a supported RTL language", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  assert.match(manager, /const SUPPORTED = \["en", "ha", "fr", "es", "ar"\]/);
+  assert.match(manager, /normalized === "ar" \? "rtl" : "ltr"/);
+  assert.match(manager, /return setLanguage\("en"/);
+});
+
+test("language preference is account-backed and exposed only through protected user routes", () => {
+  const model = fs.readFileSync(path.join(__dirname, "..", "models", "User.js"), "utf8");
+  const routes = fs.readFileSync(path.join(__dirname, "..", "routes", "userRoutes.js"), "utf8");
+  const controller = fs.readFileSync(path.join(__dirname, "..", "controllers", "userController.js"), "utf8");
+  assert.match(model, /preferredLanguage[\s\S]{0,180}enum: \["en", "ha", "fr", "es", "ar"\]/);
+  assert.match(routes, /router\.get\("\/language", protect, getInterfaceLanguage\)/);
+  assert.match(routes, /router\.put\("\/language", protect, updateInterfaceLanguage\)/);
+  assert.match(controller, /SUPPORTED_INTERFACE_LANGUAGES/);
+  assert.match(controller, /User\.findByIdAndUpdate/);
+});
+
+test("shared language manager is loaded by primary 2Chat screens", () => {
+  const publicDir = path.join(__dirname, "..", "public");
+  for (const page of ["home.html", "profile.html", "chat.html", "shorts.html", "intent-network.html", "goals.html", "wallet.html", "search.html", "trending.html", "notification-settings.html", "login.html", "register.html"]) {
+    const html = fs.readFileSync(path.join(publicDir, page), "utf8");
+    assert.match(html, /\/js\/language-manager\.js/, page + " must load language manager");
+  }
+});
+
+
+test("language manager persists the account preference before updating the UI", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  const persistAt = manager.indexOf('if (settings.persist === true && authToken)');
+  const updateUiAt = manager.indexOf("currentLanguage = normalized;", persistAt);
+  assert.ok(persistAt >= 0);
+  assert.ok(updateUiAt > persistAt, "visible language state must update only after successful account persistence");
+  assert.match(manager, /if \(!response\.ok \|\| !result\.success\)\s*\{\s*throw new Error/);
+});
+
+test("language initialization retries after a transient failure", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  assert.match(manager, /let initializationPromise = null/);
+  assert.match(manager, /initialized = false;[\s\S]*?throw error/);
+  assert.match(manager, /initializationPromise = null;/);
+});
+
+test("language settings delegates account persistence to the shared language manager once", () => {
+  const settings = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-settings.js"), "utf8");
+  assert.match(settings, /setLanguage\(language, \{ persist: true \}\)/);
+  assert.doesNotMatch(settings, /fetch\("\/api\/users\/language"/);
+});

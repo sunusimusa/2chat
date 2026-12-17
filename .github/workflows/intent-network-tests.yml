@@ -2,7 +2,7 @@ name: 2Chat Intent Network Tests
 
 on:
   push:
-    branches: [main, "feature/intent-network-foundation", "test/intent-network-backend-authorization"]
+    branches: [main, "feature/intent-network-foundation", "test/intent-network-backend-authorization", "feature/intent-network-booking-payments"]
     paths:
       - "controllers/intentNetworkController.js"
       - "models/IntentCard.js"
@@ -35,9 +35,29 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/intent-network-tests.yml"
+      - "models/ExpertBooking.js"
+      - "controllers/expertBookingController.js"
+      - "routes/expertBookingRoutes.js"
+      - "services/paystackService.js"
+      - "controllers/paystackWebhookController.js"
+      - "routes/adminCenterRoutes.js"
+      - "tests/expert-booking-model.test.js"
+      - "tests/expert-booking-controller.test.js"
+      - "tests/expert-booking-webhook.test.js"
+      - "tests/dependency-security.test.js"
+      - "public/admin/expert-verification/expert-verification.js"
+      - "public/admin/expert-verification/index.html"
+      - "public/css/intent-network.css"
+      - "public/js/intent-network.js"
+      - "public/intent-network.html"
+
   pull_request:
     branches: [main]
     paths:
+      - "models/ExpertProfile.js"
+      - "controllers/expertController.js"
+      - "routes/expertRoutes.js"
+      - "tests/expert-controller.test.js"
       - "controllers/intentNetworkController.js"
       - "models/IntentCard.js"
       - "models/ConnectionRequest.js"
@@ -55,6 +75,18 @@ on:
       - "server.js"
       - "package.json"
       - "package-lock.json"
+      - "public/admin/expert-verification/expert-verification.js"
+      - "public/admin/expert-verification/index.html"
+      - "public/css/intent-network.css"
+      - "public/js/intent-network.js"
+      - "public/intent-network.html"
+      - "models/ExpertBooking.js"
+      - "controllers/expertBookingController.js"
+      - "routes/expertBookingRoutes.js"
+      - "services/paystackService.js"
+      - "controllers/paystackWebhookController.js"
+      - "routes/adminCenterRoutes.js"
+      - "tests/expert-booking-model.test.js"
       - ".github/workflows/intent-network-tests.yml"
 
 permissions:
@@ -70,7 +102,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Install dependencies
         run: npm ci
       - name: Check JavaScript syntax
@@ -93,5 +125,15 @@ jobs:
           node --check controllers/professionalConnectionController.js
           node --check routes/professionalConnectionRoutes.js
           node --check models/ProfessionalConnection.js
+          node --check models/ExpertBooking.js
+          node --check controllers/expertBookingController.js
+          node --check routes/expertBookingRoutes.js
+          node --check services/paystackService.js
+          node --check controllers/paystackWebhookController.js
+          node --check tests/expert-booking-model.test.js
+          node --check tests/expert-booking-controller.test.js
+          node --check tests/expert-booking-webhook.test.js
+          node --check tests/dependency-security.test.js
+          node --check public/admin/expert-verification/expert-verification.js
       - name: Run matcher and controller security tests
         run: npm run test:intent-network

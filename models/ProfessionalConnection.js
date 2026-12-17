@@ -9,8 +9,7 @@ const schema = new mongoose.Schema({
 }, { timestamps: true });
 schema.index({ requester: 1, recipient: 1, status: 1 });
 schema.index({ activePairKey: 1 }, { unique: true, partialFilterExpression: { activePairKey: { $exists: true } } });
-schema.pre("validate", function(next) {
+schema.pre("validate", function() {
   if (String(this.requester) === String(this.recipient)) this.invalidate("recipient", "You cannot connect with yourself.");
-  next();
 });
 module.exports = mongoose.model("ProfessionalConnection", schema);

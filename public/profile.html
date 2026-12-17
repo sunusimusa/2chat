@@ -271,6 +271,12 @@
                     <span>Notifications</span>
                 </button>
 
+                <button id="languageSettingsBtn"
+                    onclick="location.href='/language-settings.html'">
+                    <i class="fa-solid fa-language"></i>
+                    <span data-i18n="settings.language">Language</span>
+                </button>
+
               <button id="blockedUsersBtn"
                  onclick="location.href='/blocked-users.html'">
                  <i class="fa-solid fa-user-slash"></i>
@@ -495,6 +501,7 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/call.js"></script>
+<script src="/js/language-manager.js"></script>
 <script src="/js/profile.js"></script>
 
 </body>

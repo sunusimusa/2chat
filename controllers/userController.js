@@ -836,3 +836,53 @@ exports.updatePhoneNumber = async (req, res) => {
         });
     }
 };
+
+
+// =====================================================
+// ACCOUNT INTERFACE LANGUAGE
+// =====================================================
+const SUPPORTED_INTERFACE_LANGUAGES = new Set(["en", "ha", "fr", "es", "ar"]);
+
+exports.getInterfaceLanguage = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id).select("preferredLanguage").lean();
+        if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+        return res.json({
+            success: true,
+            language: SUPPORTED_INTERFACE_LANGUAGES.has(user.preferredLanguage)
+                ? user.preferredLanguage
+                : null
+        });
+    } catch (error) {
+        console.error("GET INTERFACE LANGUAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Unable to load language preference." });
+    }
+};
+
+exports.updateInterfaceLanguage = async (req, res) => {
+    try {
+        const language = typeof req.body.language === "string"
+            ? req.body.language.trim().toLowerCase()
+            : "";
+
+        if (!SUPPORTED_INTERFACE_LANGUAGES.has(language)) {
+            return res.status(400).json({
+                success: false,
+                message: "Choose a supported language: English, Hausa, French, Spanish or Arabic."
+            });
+        }
+
+        const user = await User.findByIdAndUpdate(
+            req.user._id,
+            { $set: { preferredLanguage: language } },
+            { new: true, runValidators: true }
+        ).select("preferredLanguage").lean();
+
+        if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+
+        return res.json({ success: true, language: user.preferredLanguage });
+    } catch (error) {
+        console.error("UPDATE INTERFACE LANGUAGE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Unable to save language preference." });
+    }
+};

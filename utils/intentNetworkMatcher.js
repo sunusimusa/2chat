@@ -57,7 +57,29 @@ function tokens(value) {
     [/\bgyaran hoto\b/g, "design"],
     [/\bkoyon turanci\b/g, "english"],
     [/\bkasuwanci\b/g, "business"],
-    [/\btallace tallace\b/g, "marketing"]
+    [/\btallace tallace\b/g, "marketing"],
+    [/\bweb development\b/g, "web_development"],
+    [/\bci gaban yanar gizo\b/g, "web_development"],
+    [/\bgina shafin yanar gizo\b/g, "web_development"],
+    [/\bgraphic design\b/g, "graphic_design"],
+    [/\bzane mai hoto\b/g, "graphic_design"],
+    [/\bvideo editing\b/g, "video_editing"],
+    [/\bgyaran bidiyo\b/g, "video_editing"],
+    [/\bgyara bidiyo\b/g, "video_editing"],
+    [/\bsocial media\b/g, "social_media"],
+    [/\bshafukan sada zumunta\b/g, "social_media"],
+    [/\bkafofin sada zumunta\b/g, "social_media"],
+    [/\bcomputer repair\b/g, "computer_repair"],
+    [/\bgyaran kwamfuta\b/g, "computer_repair"],
+    [/\bgyara kwamfuta\b/g, "computer_repair"],
+    [/\bdata analysis\b/g, "data_analysis"],
+    [/\bbinciken bayanai\b/g, "data_analysis"],
+    [/\bdigital marketing\b/g, "digital_marketing"],
+    [/\btalla ta yanar gizo\b/g, "digital_marketing"],
+    [/\bartificial intelligence\b/g, "artificial_intelligence"],
+    [/\bbasirar wucin gadi\b/g, "artificial_intelligence"],
+    [/\bcybersecurity\b/g, "cybersecurity"],
+    [/\btsaron yanar gizo\b/g, "cybersecurity"]
   ];
   for (const [pattern, canonical] of phrases) {
     if (pattern.test(text)) result.add(canonical);

@@ -40,6 +40,14 @@ const userSchema = new mongoose.Schema(
       index: true
     },
 
+    // User-selected interface language. Existing accounts default to English.
+    preferredLanguage: {
+      type: String,
+      enum: ["en", "ha", "fr", "es", "ar"],
+      default: null,
+      trim: true
+    },
+
     
     // =========================================
     // EMAIL VERIFICATION / OTP

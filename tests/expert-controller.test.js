@@ -297,3 +297,120 @@ test("expert verification routes require member auth and admin role", () => {
   assert.match(adminRoutes, /router\.use\(protect, adminAuth\)/);
   assert.match(adminRoutes, /\/expert-verification/);
 });
+
+
+test("Expert Verification rejects a link without uploaded certificate documents", async () => {
+  let profileRead = false;
+  await withStub(ExpertProfile, "findOne", async () => { profileRead = true; }, async () => {
+    const res = response();
+    await controller.submitVerificationRequest({ user: { _id: "member-1" }, body: {
+      fullName: "Test Expert", credentials: "I have more than thirty characters describing my professional qualifications.",
+      evidenceUrl: "https://example.com/certificate", documents: []
+    } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /Upload at least one/);
+    assert.equal(profileRead, false);
+  });
+});
+
+test("Expert Verification rejects a forged PDF data URL before Cloudinary upload", async () => {
+  const cloudinary = require("../config/cloudinary");
+  let uploadCalled = false;
+  await withStub(ExpertProfile, "findOne", async () => ({
+    verificationStatus: "unverified", save: async () => {}
+  }), async () => {
+    await withStub(cloudinary.uploader, "upload", async () => { uploadCalled = true; }, async () => {
+      const res = response();
+      await controller.submitVerificationRequest({ user: { _id: "member-1" }, body: {
+        fullName: "Test Expert", credentials: "I have more than thirty characters describing my professional qualifications.",
+        documents: [{ name: "fake.pdf", data: "data:application/pdf;base64,SGVsbG8=" }]
+      } }, res);
+      assert.equal(res.statusCode, 400);
+      assert.match(res.body.message, /file contents do not match/);
+      assert.equal(uploadCalled, false);
+    });
+  });
+});
+
+
+test("admin cannot approve an Expert Verification request without uploaded evidence documents", async () => {
+  let filter;
+  await withStub(ExpertProfile, "findOneAndUpdate", async query => { filter = query; return null; }, async () => {
+    const res = response();
+    await controller.reviewVerificationRequest({ params: { id: "507f1f77bcf86cd799439011" },
+      body: { status: "verified", reviewNote: "Reviewed" }, admin: { _id: "admin-1" } }, res);
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(filter["verificationRequest.evidenceDocuments.0"], { $exists: true });
+  });
+});
+
+
+test("Expert Verification accepts a genuine PDF upload into authenticated Cloudinary storage", async () => {
+  const cloudinary = require("../config/cloudinary");
+  let uploadOptions;
+  let saved = false;
+  const profile = { verificationStatus: "unverified", save: async function() { saved = true; } };
+  const pdf = Buffer.from("%PDF-1.4\\n%EOF", "utf8").toString("base64");
+  await withStub(ExpertProfile, "findOne", async () => profile, async () => {
+    await withStub(cloudinary.uploader, "upload", async (data, options) => {
+      uploadOptions = options;
+      return { secure_url: "https://res.cloudinary.com/example/raw/authenticated/2chat/expert-verification/member-1/certificate.pdf",
+        public_id: "2chat/expert-verification/member-1/certificate" };
+    }, async () => {
+      const res = response();
+      await controller.submitVerificationRequest({ user: { _id: "member-1" }, body: {
+        fullName: "Test Expert",
+        credentials: "I have more than thirty characters describing my professional qualifications.",
+        documents: [{ name: "certificate.pdf", data: "data:application/pdf;base64," + pdf }]
+      } }, res);
+      assert.equal(res.statusCode, 201);
+      assert.equal(saved, true);
+      assert.equal(profile.verificationRequest.evidenceDocuments.length, 1);
+      assert.equal(profile.verificationRequest.evidenceDocuments[0].format, "pdf");
+      assert.equal(uploadOptions.resource_type, "raw");
+      assert.equal(uploadOptions.type, "authenticated");
+      assert.equal(uploadOptions.access_mode, "authenticated");
+    });
+  });
+});
+
+
+test("admin evidence access issues a five-minute authenticated Cloudinary download URL", async () => {
+  const cloudinary = require("../config/cloudinary");
+  const profileId = "507f1f77bcf86cd799439011";
+  let signedOptions;
+  await withStub(ExpertProfile, "findOne", () => ({
+    select: async () => ({ verificationRequest: { evidenceDocuments: [
+      { publicId: "private/certificate", format: "pdf" }
+    ] } })
+  }), async () => {
+    await withStub(cloudinary.utils, "private_download_url", (publicId, format, options) => {
+      assert.equal(publicId, "private/certificate");
+      assert.equal(format, "pdf");
+      signedOptions = options;
+      return "https://res.cloudinary.com/example/private-download";
+    }, async () => {
+      const before = Math.floor(Date.now() / 1000);
+      const res = response();
+      await controller.getVerificationDocument({ params: { id: profileId, index: "0" } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.url, "https://res.cloudinary.com/example/private-download");
+      assert.equal(signedOptions.type, "authenticated");
+      assert.equal(signedOptions.resource_type, "raw");
+      assert.ok(signedOptions.expires_at >= before + 299);
+      assert.ok(signedOptions.expires_at <= before + 301);
+    });
+  });
+});
+
+test("admin evidence access rejects invalid document indexes before database reads", async () => {
+  let readCalled = false;
+  await withStub(ExpertProfile, "findOne", () => { readCalled = true; }, async () => {
+    const res = response();
+    await controller.getVerificationDocument({ params: {
+      id: "507f1f77bcf86cd799439011", index: "5"
+    } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(readCalled, false);
+  });
+});

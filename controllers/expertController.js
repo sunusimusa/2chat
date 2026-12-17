@@ -71,7 +71,9 @@ exports.submitVerificationRequest = async (req, res) => {
     const fullName = text(req.body.fullName, 120);
     const credentials = text(req.body.credentials, 1500);
     const evidenceUrl = text(req.body.evidenceUrl, 500);
-    if (fullName.length < 3 || credentials.length < 30) return fail(res, 400, "Enter your full name and at least 30 characters explaining your qualifications and evidence.");
+    const documents = Array.isArray(req.body.documents) ? req.body.documents : [];
+    if (fullName.length < 3 || credentials.length < 30) return fail(res, 400, "Enter your full legal name and at least 30 characters describing your qualifications.");
+    if (!documents.length || documents.length > 5) return fail(res, 400, "Upload at least one and no more than five certificate or qualification documents. A link alone is not accepted.");
     if (evidenceUrl) {
       let parsed;
       try { parsed = new URL(evidenceUrl); } catch (_) { return fail(res, 400, "Evidence link must be a valid URL."); }
@@ -81,13 +83,61 @@ exports.submitVerificationRequest = async (req, res) => {
     if (!profile) return fail(res, 404, "Create and save your Expert Profile before requesting verification.");
     if (profile.verificationStatus === "verified") return fail(res, 409, "Your Expert Profile is already verified.");
     if (profile.verificationStatus === "pending") return fail(res, 409, "Your verification request is already under review.");
-    profile.verificationRequest = { fullName, credentials, evidenceUrl, submittedAt: new Date(), reviewedAt: null, reviewedBy: null, reviewNote: "" };
+    const cloudinary = require("../config/cloudinary");
+    const uploaded = [];
+    for (const item of documents) {
+      if (!item || typeof item.data !== "string" || item.data.length > 7 * 1024 * 1024) return fail(res, 400, "Each document must be a supported file no larger than 5 MB.");
+      const match = item.data.match(/^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) return fail(res, 400, "Only PDF, JPG, PNG and WEBP certificate documents are accepted.");
+      const buffer = Buffer.from(match[2], "base64");
+      if (!buffer.length || buffer.length > 5 * 1024 * 1024) return fail(res, 400, "Each document must be no larger than 5 MB.");
+      const mime = match[1];
+      const validSignature = mime === "application/pdf" ? buffer.subarray(0, 5).toString() === "%PDF-" :
+        mime === "image/png" ? buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])) :
+        mime === "image/jpeg" ? buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff :
+        mime === "image/webp" ? buffer.subarray(0,4).toString() === "RIFF" && buffer.subarray(8,12).toString() === "WEBP" : false;
+      if (!validSignature) return fail(res, 400, "A document's file contents do not match its declared file type.");
+      const format = mime === "application/pdf" ? "pdf" : mime.split("/")[1];
+      const result = await cloudinary.uploader.upload(item.data, {
+        folder: "2chat/expert-verification/" + String(req.user._id),
+        resource_type: format === "pdf" ? "raw" : "image",
+        type: "authenticated", access_mode: "authenticated",
+        allowed_formats: ["pdf", "jpg", "jpeg", "png", "webp"],
+        use_filename: false, unique_filename: true
+      });
+      uploaded.push({ name: text(item.name || ("qualification." + format), 160), secureUrl: result.secure_url,
+        publicId: result.public_id, format, bytes: buffer.length, uploadedAt: new Date() });
+    }
+    profile.verificationRequest = { fullName, credentials, evidenceUrl, evidenceDocuments: uploaded,
+      submittedAt: new Date(), reviewedAt: null, reviewedBy: null, reviewNote: "" };
     profile.verificationStatus = "pending";
     await profile.save();
-    return res.status(201).json({ success: true, message: "Expert verification request submitted for admin review.", verificationStatus: "pending" });
+    return res.status(201).json({ success: true, message: "Verification request submitted with uploaded documents for admin review.", verificationStatus: "pending", documentCount: uploaded.length });
   } catch (error) {
     console.error("EXPERT VERIFICATION SUBMIT ERROR:", error.message);
     return fail(res, 500, "Could not submit your verification request.");
+  }
+};
+
+exports.getVerificationDocument = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, "Invalid expert profile ID.");
+    const index = Number(req.params.index);
+    if (!Number.isInteger(index) || index < 0 || index > 4) return fail(res, 400, "Invalid evidence document index.");
+    const profile = await ExpertProfile.findOne({ _id: req.params.id, verificationStatus: { $in: ["pending", "verified", "rejected"] } })
+      .select("verificationRequest.evidenceDocuments");
+    const doc = profile?.verificationRequest?.evidenceDocuments?.[index];
+    if (!doc?.publicId || !["pdf", "jpg", "jpeg", "png", "webp"].includes(doc.format)) return fail(res, 404, "Evidence document not found.");
+    const cloudinary = require("../config/cloudinary");
+    const url = cloudinary.utils.private_download_url(doc.publicId, doc.format, {
+      resource_type: doc.format === "pdf" ? "raw" : "image",
+      type: "authenticated",
+      expires_at: Math.floor(Date.now() / 1000) + 300
+    });
+    return res.json({ success: true, url });
+  } catch (error) {
+    console.error("EXPERT VERIFICATION DOCUMENT ACCESS ERROR:", error.message);
+    return fail(res, 500, "Could not create a secure document review link.");
   }
 };
 
@@ -111,8 +161,10 @@ exports.reviewVerificationRequest = async (req, res) => {
     if (!["verified", "rejected"].includes(status)) return fail(res, 400, "Choose verified or rejected.");
     const reviewNote = text(req.body.reviewNote, 500);
     const reviewedAt = new Date();
+    const reviewFilter = { _id: req.params.id, verificationStatus: "pending" };
+    if (status === "verified") reviewFilter["verificationRequest.evidenceDocuments.0"] = { $exists: true };
     const profile = await ExpertProfile.findOneAndUpdate(
-      { _id: req.params.id, verificationStatus: "pending" },
+      reviewFilter,
       { $set: {
         verificationStatus: status,
         "verificationRequest.reviewedAt": reviewedAt,

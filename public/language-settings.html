@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>2Chat | Language</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172033;font-family:Arial,sans-serif}
+    .header{display:flex;align-items:center;gap:14px;padding:18px 16px;background:#fff;border-bottom:1px solid #e5eaf1}
+    .header a{color:#172033;text-decoration:none;font-size:20px}.header h1{font-size:19px;margin:0}
+    main{max-width:620px;margin:24px auto;padding:0 16px}.card{background:#fff;border:1px solid #e5eaf1;border-radius:16px;padding:22px;box-shadow:0 5px 20px #1720330a}
+    h2{font-size:20px;margin:0 0 8px}p{color:#64748b;line-height:1.55;margin:0 0 22px}
+    label{display:block;font-weight:700;margin:0 0 9px}
+    select{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:16px;color:#172033}
+    .hint{font-size:13px;margin:10px 0 0}.device{display:flex;align-items:flex-start;gap:10px;margin-top:20px;font-weight:400;line-height:1.45}
+    .device input{width:18px;height:18px;margin-top:1px;accent-color:#1677e8}
+    button{width:100%;border:0;border-radius:10px;background:#1677e8;color:#fff;padding:14px;font-size:16px;font-weight:700;margin-top:22px}
+    button:disabled{opacity:.6}#status{min-height:22px;margin:14px 0 0;font-size:14px}
+    [dir=rtl] .header{flex-direction:row-reverse}[dir=rtl] main{text-align:right}
+  </style>
+  <script src="/js/language-manager.js" defer></script>
+  <script src="/js/language-settings.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a href="/profile.html" aria-label="Back">←</a>
+    <h1 data-i18n="language.title">Language</h1>
+  </header>
+  <main>
+    <section class="card">
+      <h2 data-i18n="language.title">Language</h2>
+      <p data-i18n="language.description">Choose the language used across 2Chat.</p>
+      <label for="languageSelect" data-i18n="language.title">Language</label>
+      <select id="languageSelect">
+        <option value="en">English</option>
+        <option value="ha">Hausa</option>
+        <option value="fr">Français</option>
+        <option value="es">Español</option>
+        <option value="ar">العربية</option>
+      </select>
+      <p class="hint" data-i18n="language.default">English is the default language.</p>
+      <button id="saveLanguage" type="button" data-i18n="language.save">Save language</button>
+      <p id="languageStatus" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+</body>
+</html>
