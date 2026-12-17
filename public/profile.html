@@ -34,7 +34,7 @@
             class="cover-btn"
             onclick="document.getElementById('coverFile').click()">
             <i class="fa-solid fa-camera"></i>
-            Change Cover
+            <span data-i18n="profile.changeCover">Change Cover</span>
         </button>
 
         <a href="/home.html" class="back-home">
@@ -70,12 +70,12 @@
                     <p id="profileFullName" class="profile-full-name"></p>
 
                     <div id="creatorBadge" class="creator-badge">
-                        🥉 Bronze Creator
+                        <span data-i18n="profile.bronzeCreator">🥉 Bronze Creator</span>
                     </div>
 
                     <div id="verifiedBadge" class="verified-badge" hidden>
                         <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                        <span>Verified</span>
+                        <span data-i18n="profile.verified">Verified</span>
                     </div>
 
                     <p id="bio" class="profile-bio">
@@ -91,12 +91,12 @@
 
                 <div class="stat">
                     <h2 id="postsCount">0</h2>
-                    <p>Posts</p>
+                    <p data-i18n="profile.posts">Posts</p>
                 </div>
 
                 <div class="stat">
                     <b id="followers">0</b>
-                    <p>Followers</p>
+                    <p data-i18n="profile.followers">Followers</p>
                 </div>
 
                 <div
@@ -104,7 +104,7 @@
                     onclick="location.href='/following.html'">
 
                     <b id="following">0</b>
-                    <p>Following</p>
+                    <p data-i18n="profile.following">Following</p>
 
                 </div>
 
@@ -139,8 +139,8 @@
 
             <div class="section-heading">
                 <div>
-                    <h2>Personal Information</h2>
-                    <p>Your private account details</p>
+                    <h2 data-i18n="profile.personalInformation">Personal Information</h2>
+                    <p data-i18n="profile.privateDetails">Your private account details</p>
                 </div>
 
                 <i class="fa-solid fa-shield-halved"></i>
@@ -152,8 +152,8 @@
                 </div>
 
                 <div>
-                    <span>Email Address</span>
-                    <p id="email">Not available</p>
+                    <span data-i18n="profile.emailAddress">Email Address</span>
+                    <p id="email" data-i18n="profile.notAvailable">Not available</p>
                 </div>
             </div>
 
@@ -163,7 +163,7 @@
                 </div>
 
                 <div>
-                    <span>Phone Number</span>
+                    <span data-i18n="profile.phoneNumber">Phone Number</span>
                     <p id="phoneNumber">Not available</p>
                     <div class="phone-number-editor" style="margin-top:10px;">
                         <input id="editPhoneNumber" type="tel" inputmode="tel"
@@ -171,11 +171,11 @@
                             autocomplete="tel"
                             style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;">
                         <small id="phoneVerificationStatus" style="display:block;margin:8px 0;color:#64748b;">
-                            Phone number is not verified.
+                            <span data-i18n="profile.phoneNotVerified">Phone number is not verified.</span>
                         </small>
                         <button type="button" id="savePhoneNumberBtn" onclick="savePhoneNumber()"
                             style="padding:10px 14px;border:0;border-radius:8px;cursor:pointer;">
-                            Save Phone Number
+                            <span data-i18n="profile.savePhoneNumber">Save Phone Number</span>
                         </button>
                     </div>
                 </div>
@@ -187,14 +187,14 @@
                 </div>
 
                 <div>
-                    <span>Date of Birth</span>
+                    <span data-i18n="profile.dateOfBirth">Date of Birth</span>
                     <p id="dateOfBirth">Not available</p>
                 </div>
             </div>
 
             <p class="private-note">
                 <i class="fa-solid fa-lock"></i>
-                Only you can see this information.
+                <span data-i18n="profile.onlyYouSee">Only you can see this information.</span>
             </p>
 
         </section>
@@ -204,27 +204,27 @@
 
             <div class="section-heading">
                 <div>
-                    <h2>Edit Profile</h2>
-                    <p>Manage your public profile</p>
+                    <h2 data-i18n="profile.editProfile">Edit Profile</h2>
+                    <p data-i18n="profile.managePublicProfile">Manage your public profile</p>
                 </div>
 
                 <i class="fa-solid fa-user-pen"></i>
             </div>
 
-            <div class="profile-locked-name"><span>First Name</span><strong id="lockedFirstName">—</strong><span>Last Name</span><strong id="lockedLastName">—</strong><small>Names are fixed after registration and cannot be edited.</small></div>
+            <div class="profile-locked-name"><span data-i18n="profile.firstName">First Name</span><strong id="lockedFirstName">—</strong><span data-i18n="profile.lastName">Last Name</span><strong id="lockedLastName">—</strong><small><span data-i18n="profile.namesFixed">Names are fixed after registration and cannot be edited.</span></small></div>
 
-            <label for="newUsername">Username</label>
+            <label for="newUsername" data-i18n="profile.username">Username</label>
 
             <input
                 id="newUsername"
                 type="text"
-                placeholder="Enter username">
+                placeholder="Enter username" data-i18n-placeholder="profile.enterUsername">
 
-            <label for="newBio">Bio</label>
+            <label for="newBio" data-i18n="profile.bio">Bio</label>
 
             <textarea
                 id="newBio"
-                placeholder="Tell people about yourself"></textarea>
+                placeholder="Tell people about yourself" data-i18n-placeholder="profile.tellAboutYourself"></textarea>
 
             <button id="saveProfileBtn" onclick="saveProfile()">
                 <i class="fa-solid fa-floppy-disk"></i>
@@ -238,8 +238,8 @@
 
             <div class="section-heading">
                 <div>
-                    <h2>Account & Settings</h2>
-                    <p>Your personal 2Chat tools</p>
+                    <h2 data-i18n="settings.account">Account & Settings</h2>
+                    <p data-i18n="profile.personalTools">Your personal 2Chat tools</p>
                 </div>
 
                 <i class="fa-solid fa-gear"></i>
@@ -250,25 +250,25 @@
                 <button id="savedVideosBtn"
                     onclick="location.href='/saved-shorts.html'">
                     <i class="fa-solid fa-bookmark"></i>
-                    <span>Saved Videos</span>
+                    <span data-i18n="profile.savedVideos">Saved Videos</span>
                 </button>
 
                 <button id="walletBtn"
                     onclick="location.href='/wallet.html'">
                     <i class="fa-solid fa-wallet"></i>
-                    <span>Wallet</span>
+                    <span data-i18n="profile.wallet">Wallet</span>
                 </button>
 
                 <button id="verifiedBadgeBtn"
                     onclick="location.href='/verified-badge.html'">
                     <i class="fa-solid fa-circle-check"></i>
-                    <span>Verified Badge</span>
+                    <span data-i18n="profile.verifiedBadge">Verified Badge</span>
                 </button>
 
                 <button id="notificationSettingsBtn"
                     onclick="location.href='/notification-settings.html'">
                     <i class="fa-solid fa-bell"></i>
-                    <span>Notifications</span>
+                    <span data-i18n="profile.notifications">Notifications</span>
                 </button>
 
                 <button id="languageSettingsBtn"
@@ -280,35 +280,35 @@
               <button id="blockedUsersBtn"
                  onclick="location.href='/blocked-users.html'">
                  <i class="fa-solid fa-user-slash"></i>
-                 <span>Blocked Users</span>
+                 <span data-i18n="profile.blockedUsers">Blocked Users</span>
               </button>
 
                 <button id="monetizationBtn"
                     style="display:none;"
                     onclick="location.href='/monetization.html'">
                     <i class="fa-solid fa-coins"></i>
-                    <span>Monetization</span>
+                    <span data-i18n="profile.monetization">Monetization</span>
                 </button>
 
                 <button id="giftsReceivedBtn"
                     onclick="location.href='/creator-gifts.html'">
                     <i class="fa-solid fa-gift"></i>
-                    <span>Gifts Received</span>
+                    <span data-i18n="profile.giftsReceived">Gifts Received</span>
                 </button>
 
                 <button id="creatorStudioBtn"
                     onclick="location.href='/analytics.html'">
                     <i class="fa-solid fa-chart-line"></i>
-                    <span>Creator Studio</span>
+                    <span data-i18n="profile.creatorStudio">Creator Studio</span>
                 </button>
 
             </div>
 
-            <button onclick="location.href='/account-security.html'"><i class="fa-solid fa-shield-halved"></i> Account Security & Recovery</button>
+            <button onclick="location.href='/account-security.html'"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="profile.accountSecurity">Account Security & Recovery</span></button>
 
             <button id="accountDeleteBtn" class="delete-account-btn" onclick="requestAccountDeletion()">
                 <i class="fa-solid fa-trash-can"></i>
-                Delete Account
+                <span data-i18n="profile.deleteAccount">Delete Account</span>
             </button>
 
         </section>
@@ -341,7 +341,7 @@
             onclick="switchProfileTab('posts')">
 
             <i class="fa-solid fa-images"></i>
-            My Posts
+            <span data-i18n="profile.myPosts">My Posts</span>
 
         </button>
 
@@ -352,7 +352,7 @@
             onclick="switchProfileTab('videos')">
 
             <i class="fa-solid fa-clapperboard"></i>
-            My Videos
+            <span data-i18n="profile.myVideos">My Videos</span>
 
         </button>
 
@@ -366,7 +366,7 @@
         <div class="section-heading">
             <div>
                 <h2>My Posts</h2>
-                <p>Your shared moments on 2Chat</p>
+                <p data-i18n="profile.sharedMoments">Your shared moments on 2Chat</p>
             </div>
         </div>
 
@@ -383,7 +383,7 @@
         <div class="section-heading">
             <div>
                 <h2>My Videos</h2>
-                <p>Short videos published on 2Chat</p>
+                <p data-i18n="profile.publishedShortVideos">Short videos published on 2Chat</p>
             </div>
         </div>
 
@@ -405,7 +405,7 @@
         type="button"
         id="closeVideoViewer"
         class="video-viewer-close"
-        aria-label="Close video">
+        aria-label="Close video" data-i18n-aria-label="common.close">
         <i class="fa-solid fa-xmark"></i>
     </button>
 
@@ -413,7 +413,7 @@
         type="button"
         id="previousVideo"
         class="video-viewer-prev"
-        aria-label="Previous video">
+        aria-label="Previous video" data-i18n-aria-label="common.previous">
         <i class="fa-solid fa-chevron-left"></i>
     </button>
 
@@ -428,7 +428,7 @@
         type="button"
         id="nextVideo"
         class="video-viewer-next"
-        aria-label="Next video">
+        aria-label="Next video" data-i18n-aria-label="common.next">
         <i class="fa-solid fa-chevron-right"></i>
     </button>
 
@@ -447,22 +447,22 @@
     <div class="profile-post-dialog-head">
       <div>
         <span class="profile-post-dialog-kicker">2CHAT POST</span>
-        <h2 id="profilePostModalTitle">Post options</h2>
+        <h2 id="profilePostModalTitle" data-i18n="profile.postOptions">Post options</h2>
       </div>
       <button type="button" class="profile-post-dialog-close" onclick="closeProfilePostModal()" aria-label="Close">&times;</button>
     </div>
     <div id="profilePostOptions" class="profile-post-options">
-      <button type="button" onclick="openProfilePostEditor()"><i class="fa-solid fa-pen"></i> Edit Post</button>
-      <button type="button" class="profile-post-delete-option" onclick="deleteProfilePostFromModal()"><i class="fa-solid fa-trash"></i> Delete Post</button>
+      <button type="button" onclick="openProfilePostEditor()"><i class="fa-solid fa-pen"></i> <span data-i18n="profile.editPost">Edit Post</span></button>
+      <button type="button" class="profile-post-delete-option" onclick="deleteProfilePostFromModal()"><i class="fa-solid fa-trash"></i> <span data-i18n="profile.deletePost">Delete Post</span></button>
     </div>
     <div id="profilePostEditor" class="profile-post-editor" hidden>
-      <p class="profile-post-dialog-hint">Update the text of your post</p>
-      <textarea id="profilePostEditInput" maxlength="5000" rows="6" placeholder="Write your post..."></textarea>
+      <p class="profile-post-dialog-hint"><span data-i18n="profile.updatePostText">Update the text of your post</span></p>
+      <textarea id="profilePostEditInput" maxlength="5000" rows="6" placeholder="Write your post..." data-i18n-placeholder="profile.writePost"></textarea>
       <div class="profile-post-editor-footer">
         <span id="profilePostEditCount">0/5000</span>
         <div>
-          <button type="button" class="profile-post-cancel" onclick="showProfilePostOptions()">Back</button>
-          <button type="button" id="saveProfilePostEditBtn" class="profile-post-save" onclick="saveProfilePostEdit()">Save Changes</button>
+          <button type="button" class="profile-post-cancel" onclick="showProfilePostOptions()"><span data-i18n="common.back">Back</span></button>
+          <button type="button" id="saveProfilePostEditBtn" class="profile-post-save" onclick="saveProfilePostEdit()"><span data-i18n="common.saveChanges">Save Changes</span></button>
         </div>
       </div>
     </div>
@@ -474,27 +474,27 @@
 
     <a href="/home.html">
         <i class="fa-solid fa-house"></i>
-        <span>Home</span>
+        <span data-i18n="common.home">Home</span>
     </a>
 
     <a href="/shorts.html">
         <i class="fa-solid fa-clapperboard"></i>
-        <span>Shorts</span>
+        <span data-i18n="nav.shorts">Shorts</span>
     </a>
 
     <a href="/trending.html">
         <i class="fa-solid fa-fire"></i>
-        <span>Trending</span>
+        <span data-i18n="nav.trending">Trending</span>
     </a>
 
     <a href="/saved-shorts.html">
         <i class="fa-solid fa-bookmark"></i>
-        <span>Saved</span>
+        <span data-i18n="nav.saved">Saved</span>
     </a>
 
     <a href="/profile.html" class="active">
         <i class="fa-solid fa-user"></i>
-        <span>Profile</span>
+        <span data-i18n="common.profile">Profile</span>
     </a>
 
 </nav>
