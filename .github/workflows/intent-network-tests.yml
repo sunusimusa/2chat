@@ -17,6 +17,8 @@ on:
       - "routes/expertRoutes.js"
       - "tests/expert-controller.test.js"
       - "public/intent-network.html"
+      - "public/i18n/*.json"
+      - "public/js/language-manager.js"
       - "public/js/intent-network.js"
       - "public/js/intent-network-profile.js"
       - "public/css/intent-network-profile.css"
@@ -137,3 +139,5 @@ jobs:
           node --check public/admin/expert-verification/expert-verification.js
       - name: Run matcher and controller security tests
         run: npm run test:intent-network
+      - name: Run shared language regression tests
+        run: npm run test:language
