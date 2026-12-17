@@ -154,12 +154,41 @@
         }
     }
 
+    async function refreshFromAccount() {
+        const authToken = token();
+        if (!authToken) return initialize();
+
+        const response = await fetch("/api/users/language", {
+            headers: { "Authorization": "Bearer " + authToken },
+            cache: "no-store"
+        });
+        if (!response.ok) throw new Error("Unable to refresh account language.");
+        const result = await response.json();
+        const accountLanguage = normalizeLanguage(result.language);
+        if (accountLanguage) {
+            await setLanguage(accountLanguage, { persist: false });
+            initialized = true;
+        }
+        return currentLanguage;
+    }
+
+    // When the browser restores a previous page from its back/forward cache,
+    // re-read the account preference so the new language appears without logout.
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) {
+            refreshFromAccount().catch(error => {
+                console.warn("2Chat language refresh failed:", error);
+            });
+        }
+    });
+
     window.TwoChatI18n = {
         supportedLanguages: SUPPORTED.slice(),
         getLanguage: () => currentLanguage,
         t: translate,
         setLanguage,
         initialize,
+        refresh: refreshFromAccount,
         apply: applyTranslations,
         detectDeviceLanguage
     };
