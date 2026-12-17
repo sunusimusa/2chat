@@ -12,7 +12,7 @@ const fail = (res, status, message) => res.status(status).json({ success: false,
 const validId = value => mongoose.isValidObjectId(value);
 const publicBooking = booking => ({
   id: String(booking._id), serviceTitle: booking.serviceTitle, serviceMode: booking.serviceMode,
-  sessionMode: booking.sessionMode, scheduledAt: booking.scheduledAt, learnerMessage: booking.learnerMessage,
+  sessionMode: booking.sessionMode, scheduledAt: booking.scheduledAt, durationMinutes: booking.durationMinutes || 60, learnerMessage: booking.learnerMessage,
   expertResponse: booking.expertResponse, amount: booking.amount, currency: booking.currency,
   status: booking.status, payment: { provider: booking.payment?.provider, reference: booking.payment?.reference,
     paidAt: booking.payment?.paidAt, verifiedAt: booking.payment?.verifiedAt, refundedAt: booking.payment?.refundedAt },
@@ -21,7 +21,7 @@ const publicBooking = booking => ({
 
 exports.createBooking = async (req, res) => {
   try {
-    const { expertProfileId, scheduledAt, sessionMode, learnerMessage = "" } = req.body || {};
+    const { expertProfileId, scheduledAt, sessionMode, serviceMode: requestedMode, learnerMessage = "" } = req.body || {};
     if (!validId(expertProfileId)) return fail(res, 400, "Valid expert profile ID is required.");
     if (!["chat", "voice", "video"].includes(sessionMode)) return fail(res, 400, "Choose chat, voice or video.");
     if (typeof learnerMessage !== "string" || learnerMessage.length > 1000) return fail(res, 400, "Booking message is too long.");
@@ -32,13 +32,13 @@ exports.createBooking = async (req, res) => {
     }
     const profile = await ExpertProfile.findOne({ _id: expertProfileId, status: "active" });
     if (!profile || String(profile.user) === String(req.user._id)) return fail(res, 404, "This expert service is unavailable.");
-    if (profile.serviceMode === "paid" && profile.verificationStatus !== "verified") {
+    const mode = profile.serviceMode === "both" ? requestedMode : profile.serviceMode;\n    if (!["free", "paid"].includes(mode) || (profile.serviceMode !== "both" && mode !== profile.serviceMode)) return fail(res, 400, "Choose a service mode offered by this expert.");\n    if (mode === "paid" && profile.verificationStatus !== "verified") {
       return fail(res, 403, "Paid bookings are available only from experts verified by 2Chat.");
     }
     if (profile.serviceMode === "free") {
       // Free profile is allowed. A profile marked both offers both options; default to its published paid price.
     }
-    if (profile.priceCurrency !== "NGN" && profile.serviceMode !== "free") {
+    if (profile.priceCurrency !== "NGN" && mode === "paid") {
       return fail(res, 400, "This booking currently supports NGN pricing only. The expert must set their price currency to NGN.");
     }
     const expert = await User.findOne({ _id: profile.user, isSuspended: { $ne: true }, deletionScheduledFor: null }).select("_id");
@@ -46,9 +46,9 @@ exports.createBooking = async (req, res) => {
     const mode = profile.serviceMode === "free" ? "free" : "paid";
     const amount = mode === "free" ? 0 : Number(profile.priceAmount);
     if (mode === "paid" && (!Number.isFinite(amount) || amount <= 0)) return fail(res, 400, "This expert has not configured a valid price.");
-    const booking = await ExpertBooking.create({
+    const slotStart = new Date(date.getTime() - 60 * 60 * 1000);\n    const slotEnd = new Date(date.getTime() + 60 * 60 * 1000);\n    const conflict = await ExpertBooking.findOne({ expert: profile.user, status: { $in: ["requested", "accepted", "payment_pending", "confirmed", "in_progress"] }, scheduledAt: { $gte: slotStart, $lt: slotEnd } }).select("_id");\n    if (conflict) return fail(res, 409, "This expert already has a booking close to that time. Choose another time.");\n    const booking = await ExpertBooking.create({
       learner: req.user._id, expert: profile.user, expertProfile: profile._id,
-      serviceTitle: profile.title, serviceMode: mode, sessionMode, scheduledAt: date,
+      serviceTitle: profile.title, serviceMode: mode, sessionMode, scheduledAt: date, durationMinutes: 60,
       learnerMessage: learnerMessage.trim(), amount, currency: "NGN", status: "requested"
     });
     return res.status(201).json({ success: true, booking: publicBooking(booking) });
