@@ -15,7 +15,7 @@
     "test:currency": "node --test tests/currency-presentation.test.js",
     "test:intent-network": "node --test tests/intent-network-matcher.test.js tests/intent-network-ui.test.js tests/intent-network-controller.security.test.js && npm run test:experts && npm run test:expert-bookings",
     "test:experts": "node --test tests/expert-controller.test.js",
-    "test:expert-bookings": "node --test tests/expert-booking-model.test.js"
+    "test:expert-bookings": "node --test tests/expert-booking-model.test.js tests/expert-booking-controller.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
