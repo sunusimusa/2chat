@@ -78,3 +78,9 @@ test("uses bilingual concept matching in the ranked results", () => {
 test("does not treat a computer as proof of programming intent", () => {
   assert.equal(overlapScore("Ina neman gyaran kwamfuta", "I offer programming lessons"), 0);
 });
+
+
+test("retains learning concepts in Hausa and English tokens", () => {
+  assert.ok(overlapScore("Ina son koyon programming", "I teach coding") > 0);
+  assert.ok(overlapScore("Ina son koyi coding", "I teach programming") > 0);
+});
