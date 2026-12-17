@@ -389,5 +389,19 @@
   "intent.invitations": "الدعوات",
   "intent.myNetwork": "شبكتي",
   "pages.publicPage": "صفحة عامة",
-  "pages.loadingPosts": "جارٍ تحميل المنشورات…"
+  "pages.loadingPosts": "جارٍ تحميل المنشورات…",
+  "group.info": "معلومات المجموعة",
+  "common.members": "الأعضاء",
+  "common.admins": "المشرفون",
+  "group.link": "رابط المجموعة",
+  "shorts.create": "🎬 إنشاء مقطع قصير",
+  "shorts.selectVideo": "اختر فيديو",
+  "shorts.maxSize": "الحجم الأقصى: 100 ميجابايت",
+  "shorts.videoDescription": "اكتب شيئًا عن الفيديو...",
+  "status.views": "0 مشاهدة",
+  "status.reply": "رد...",
+  "common.send": "إرسال",
+  "withdrawals.bankName": "مثال: Access Bank",
+  "withdrawals.accountHolder": "اسم صاحب الحساب",
+  "withdrawals.accountNumber": "رقم الحساب"
 }
