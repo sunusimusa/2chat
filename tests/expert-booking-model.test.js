@@ -8,6 +8,9 @@ test("ExpertBooking records the supported service and session modes", () => {
   assert.deepEqual(ExpertBooking.schema.path("serviceMode").enumValues, ["free", "paid"]);
   assert.deepEqual(ExpertBooking.schema.path("sessionMode").enumValues, ["chat", "voice", "video"]);
   assert.equal(ExpertBooking.schema.path("payment.reference").options.unique, true);
+  assert.equal(ExpertBooking.schema.path("payment.reference").defaultValue, undefined);
+  assert.ok(ExpertBooking.schema.indexes().some(([keys, options]) => keys.activeSlotKey === 1 && options.unique === true));
+  assert.equal(ExpertBooking.schema.path("durationMinutes").defaultValue, 60);
 });
 
 test("ExpertBooking rejects self-booking", async () => {
