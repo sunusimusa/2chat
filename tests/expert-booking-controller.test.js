@@ -67,3 +67,39 @@ test("unverified expert cannot receive paid booking requests", async () => {
     assert.equal(res.statusCode, 403);
   });
 });
+
+
+test("refund rejection uses an atomic state transition and cannot overwrite a concurrent approval", async () => {
+  const booking = { _id: "507f1f77bcf86cd799439013", status: "refund_requested",
+    payment: { reference: "2CHAT-BOOK-REF", transactionId: "123", verifiedAt: new Date() } };
+  let updateFilter;
+  const AdminAuditLog = require("../models/AdminAuditLog");
+  await stub(ExpertBooking, "findOne", async () => booking, async () => {
+    await stub(ExpertBooking, "findOneAndUpdate", async filter => { updateFilter = filter; return null; }, async () => {
+      await stub(AdminAuditLog, "create", async () => ({}), async () => {
+        const res = response();
+        await controller.reviewRefundRequest({ params: { id: booking._id }, body: { decision: "reject", note: "Not eligible" },
+          admin: { _id: "507f1f77bcf86cd799439014" } }, res);
+        assert.equal(res.statusCode, 409);
+        assert.equal(updateFilter.status, "refund_requested");
+      });
+    });
+  });
+});
+
+test("failed Paystack refund retry is restricted to an explicitly failed previous attempt", async () => {
+  const booking = { _id: "507f1f77bcf86cd799439015", status: "refund_failed",
+    payment: { reference: "2CHAT-BOOK-REF-FAILED", transactionId: "456", verifiedAt: new Date(),
+      refundReference: "2CHAT-REFUND-OLD", refundStatus: "needs-attention" } };
+  let reserveCalled = false;
+  await stub(ExpertBooking, "findOne", async () => booking, async () => {
+    await stub(ExpertBooking, "findOneAndUpdate", async () => { reserveCalled = true; }, async () => {
+      const res = response();
+      await controller.reviewRefundRequest({ params: { id: booking._id }, body: { decision: "approve" },
+        admin: { _id: "507f1f77bcf86cd799439014" } }, res);
+      assert.equal(res.statusCode, 409);
+      assert.equal(reserveCalled, false);
+      assert.match(res.body.message, /only after Paystack explicitly confirms/);
+    });
+  });
+});
