@@ -11,7 +11,7 @@ function actionMarkup(status,id){
  if(status==="self")return "";
  if(status==="connected")return '<a class="primary" href="/chat.html?user='+encodeURIComponent(username)+'">'+esc(t("intent.ui.message","Message"))+'</a><button class="secondary" data-action="remove">'+esc(t("intent.ui.removeConnection","Remove connection"))+'</button>';
  if(status==="pending_sent")return '<button class="secondary" disabled>'+esc(t("intent.ui.invitationPending","Invitation pending"))+'</button>';
- if(status==="pending_received")return '<button class="primary" data-action="accept" data-id="'+esc(id)+'">'+esc(t("intent.ui.accept","Accept invitation"))+'</button><button class="secondary" data-action="decline" data-id="'+esc(id)+'">'+esc(t("intent.ui.decline","Ignore"))+'</button>';
+ if(status==="pending_received")return '<button class="primary" data-action="accept" data-id="'+esc(id)+'">'+esc(t("intent.ui.acceptInvitation","Accept invitation"))+'</button><button class="secondary" data-action="decline" data-id="'+esc(id)+'">'+esc(t("intent.ui.ignore","Ignore"))+'</button>';
  return '<button class="primary" data-action="connect">'+esc(t("intent.ui.connect","Connect"))+'</button>';
 }
 async function loadProfile(){
@@ -33,7 +33,7 @@ function renderNetwork(){
  $("networkList").innerHTML=list.map(x=>{
   const m=x.member||{},incoming=x.direction==="incoming",url="/intent-network-profile.html?username="+encodeURIComponent(m.username||"");
   const direction=x.direction?(incoming?t("intent.ui.invitationReceived","Invitation received"):t("intent.ui.invitationSent","Invitation sent")):"";
-  const actions=incoming?'<button data-action="accept" data-id="'+esc(x.id)+'">'+esc(t("intent.ui.accept","Accept"))+'</button><button data-action="decline" data-id="'+esc(x.id)+'">'+esc(t("intent.ui.decline","Ignore"))+'</button>':!x.direction?'<a class="primary" href="/chat.html?user='+encodeURIComponent(m.username||"")+'">'+esc(t("intent.ui.message","Message"))+'</a><button data-action="remove" data-username="'+esc(m.username||"")+'">'+esc(t("intent.ui.removeConnection","Remove"))+'</button>':"";
+  const actions=incoming?'<button data-action="accept" data-id="'+esc(x.id)+'">'+esc(t("intent.ui.accept","Accept"))+'</button><button data-action="decline" data-id="'+esc(x.id)+'">'+esc(t("intent.ui.ignore","Ignore"))+'</button>':!x.direction?'<a class="primary" href="/chat.html?user='+encodeURIComponent(m.username||"")+'">'+esc(t("intent.ui.message","Message"))+'</a><button data-action="remove" data-username="'+esc(m.username||"")+'">'+esc(t("intent.ui.removeConnection","Remove"))+'</button>':"";
   return '<article class="network-person"><a class="person-avatar-link" href="'+url+'"><img src="'+esc(m.avatar||"/images/default.png")+'" alt=""></a><div><a href="'+url+'">'+esc([m.firstName,m.lastName].filter(Boolean).join(" ")||m.username)+'</a><p>@'+esc(m.username||"")+(direction?" · "+esc(direction):"")+'</p></div><div class="person-actions">'+actions+'</div></article>';
  }).join("");
 }
