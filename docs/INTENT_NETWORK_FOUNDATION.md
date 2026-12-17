@@ -158,3 +158,55 @@ Recent verification work:
 - Add/maintain regression tests for NGN-only pricing enforcement, dynamic translation bindings and dictionary parity across all five languages.
 - CI success is necessary but not sufficient. Real two-account Android/WebView testing and Paystack test-mode verification remain required.
 - No Release AAB should be built until the user explicitly requests it after the planned QA.
+
+
+## Manual two-account and Paystack test checklist
+
+Automated tests use isolated mocks. Before treating the booking and connection journeys as production-ready, run this checklist on a staging deployment with two separate test accounts and Paystack test credentials only.
+
+### Test setup
+- Account A: expert / Intent Card owner.
+- Account B: learner / person discovering and requesting a connection.
+- Use a staging environment, unique test profiles and test-only payment credentials. Never paste secret keys into the browser, chat, screenshots or GitHub.
+- Set each paid expert profile to NGN and verify that the displayed amount is the exact amount the expert configured.
+
+### Connection journey
+1. A creates a **public** Intent Card. B discovers it and sees the card and a matching reason.
+2. A creates a **private** card. B must not discover it or send a request to it.
+3. A creates a **followers-only** card. A non-follower B must not see it; follow A in the test environment and confirm the expected access.
+4. B sends a connection request. A sees it as incoming and can accept or decline it.
+5. Confirm B cannot accept/decline its own outgoing request. B can cancel only the request B sent.
+6. After A accepts, both accounts see the accepted connection in My Network and the Message action opens the existing 2Chat conversation with the correct member.
+7. Repeat with decline, cancel, remove connection and duplicate request attempts.
+8. Block B from A, then reverse the block direction. Confirm discovery, requests, network lists and profile actions respect either direction of the block.
+9. Pause, expire and delete an Intent Card. Confirm it is no longer discoverable to accounts that should not see it.
+
+### Free booking journey
+1. A creates an active Expert Profile with service type Free.
+2. B requests a future exact-hour Chat, Voice or Video session.
+3. A accepts. The booking becomes confirmed without a payment action.
+4. Confirm the booking appears in both accounts with the same time, session format and status.
+5. Try booking A's own profile, a blocked profile, an unavailable account and an occupied time slot. Each attempt must be rejected safely.
+
+### Paid booking journey — test mode only
+1. A has a verified Expert Profile with a positive NGN price. Confirm unverified experts cannot accept paid booking requests.
+2. B requests a paid session. A accepts; B sees Payment pending.
+3. B initializes the Paystack test transaction. Confirm the amount sent to Paystack is the configured NGN price converted to kobo, not a client-supplied amount.
+4. Complete a controlled Paystack test transaction. Verify the booking only after the server verifies the exact amount, NGN currency and unique reference.
+5. Send/replay the same webhook event. Confirm duplicate delivery does not create a second confirmation or refund.
+6. Use test-only failure/mismatch cases for wrong amount, wrong currency, wrong reference and invalid signature. None may confirm the booking.
+7. Cancel before payment: the booking should cancel without a refund. Cancel after verified payment: it should enter the admin refund-review queue.
+8. Review a refund in the admin test environment. Confirm a refund is marked complete only after Paystack confirms the exact refund reference, amount and currency. Test failed and needs-attention states.
+9. Confirm the booking slot is released only in the intended terminal states.
+
+### Currency regression
+- New Expert Profiles can save NGN only.
+- USD, GBP and EUR are rejected by the profile API until full checkout, settlement and refund support is implemented.
+- Legacy non-NGN paid-only profiles must not offer a paid booking action. Legacy both-mode profiles may still offer a free session, but not a non-NGN paid session.
+- Do not convert a USD/GBP/EUR amount into NGN by merely changing the currency label.
+
+### Localization and layout
+- Repeat the main Intent Card, connection, Expert Profile and booking journeys in English, Hausa, French, Spanish and Arabic.
+- Change the language while the Intent Network page is open. Confirm dynamic cards, requests, expert results, booking states and buttons refresh without logging out.
+- In Arabic, verify RTL alignment, dialogs, forms, action buttons, cards and navigation on a narrow Android screen.
+- Record any remaining English API validation messages or static labels as localization defects; the current dynamic translation pass does not claim every server-generated error has been translated.
