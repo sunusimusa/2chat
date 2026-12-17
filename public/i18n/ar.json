@@ -523,5 +523,6 @@
   "intent.ui.relatedSkillMatch": "مهارة ذات صلة",
   "intent.ui.browserNoDialog": "متصفحك لا يدعم مربع الحجز هذا.",
   "intent.ui.fileReadErrorPrefix": "تعذر قراءة ",
-  "intent.ui.defaultConnectionNote": "مرحبًا، رأيت بطاقة Intent الخاصة بك وأود مناقشة كيف يمكننا مساعدة بعضنا."
+  "intent.ui.defaultConnectionNote": "مرحبًا، رأيت بطاقة Intent الخاصة بك وأود مناقشة كيف يمكننا مساعدة بعضنا.",
+  "intent.ui.paidUnavailable": "الحجز المدفوع غير متاح حتى يحدّث هذا الخبير سعره إلى NGN."
 }
