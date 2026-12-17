@@ -90,3 +90,22 @@ test("language manager refreshes account language when returning to a cached pag
   assert.match(manager, /refreshFromAccount\(\)/);
   assert.match(manager, /refresh: refreshFromAccount/);
 });
+
+test("core app screens use the shared language manager and have translated labels", () => {
+  const publicDir = path.join(__dirname, "..", "public");
+  const pages = ["home.html", "chat.html", "shorts.html", "trending.html", "wallet.html", "notification-settings.html", "search.html", "login.html", "register.html", "following.html", "saved-shorts.html", "blocked-users.html", "verified-badge.html", "goals.html", "language-settings.html"];
+  const dictionaries = Object.fromEntries(languages.map(language => [
+    language,
+    JSON.parse(fs.readFileSync(path.join(root, language + ".json"), "utf8"))
+  ]));
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(publicDir, page), "utf8");
+    assert.match(html, /\/js\/language-manager\.js/, page + " must load language manager");
+    const keys = [...html.matchAll(/data-i18n(?:-[a-z-]+)?="([^"]+)"/g)].map(match => match[1]);
+    for (const key of keys) {
+      for (const language of languages) {
+        assert.ok(Object.prototype.hasOwnProperty.call(dictionaries[language], key), page + ": missing " + key + " in " + language);
+      }
+    }
+  }
+});
