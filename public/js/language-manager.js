@@ -1,0 +1,159 @@
+/* 2Chat internationalization foundation.
+ * English is the fallback. Device language is suggested only when no saved
+ * preference exists; an explicit user selection is persisted to the account.
+ */
+(function (window, document) {
+    "use strict";
+
+    const SUPPORTED = ["en", "ha", "fr", "es", "ar"];
+    const STORAGE_KEY = "2chat.interfaceLanguage";
+    const DICTIONARY_CACHE = new Map();
+    let currentLanguage = "en";
+    let dictionary = {};
+    let initialized = false;
+
+    function normalizeLanguage(value) {
+        const base = String(value || "").trim().toLowerCase().split(/[-_]/)[0];
+        return SUPPORTED.includes(base) ? base : null;
+    }
+
+    function detectDeviceLanguage() {
+        const candidates = Array.isArray(navigator.languages) && navigator.languages.length
+            ? navigator.languages
+            : [navigator.language || "en"];
+        for (const candidate of candidates) {
+            const match = normalizeLanguage(candidate);
+            if (match) return match;
+        }
+        return "en";
+    }
+
+    function token() {
+        return localStorage.getItem("token") || "";
+    }
+
+    async function loadDictionary(language) {
+        if (DICTIONARY_CACHE.has(language)) return DICTIONARY_CACHE.get(language);
+        const response = await fetch("/i18n/" + language + ".json", { cache: "no-cache" });
+        if (!response.ok) throw new Error("Translation file unavailable: " + language);
+        const data = await response.json();
+        DICTIONARY_CACHE.set(language, data);
+        return data;
+    }
+
+    function translate(key, fallback) {
+        if (Object.prototype.hasOwnProperty.call(dictionary, key)) return dictionary[key];
+        const english = DICTIONARY_CACHE.get("en") || {};
+        if (Object.prototype.hasOwnProperty.call(english, key)) return english[key];
+        return fallback == null ? key : fallback;
+    }
+
+    function applyTranslations(root) {
+        const scope = root && root.querySelectorAll ? root : document;
+        if (scope.nodeType === 1 && scope.hasAttribute("data-i18n")) {
+            scope.textContent = translate(scope.getAttribute("data-i18n"));
+        }
+        scope.querySelectorAll("[data-i18n]").forEach(element => {
+            element.textContent = translate(element.getAttribute("data-i18n"));
+        });
+        const attrs = ["placeholder", "title", "aria-label", "value"];
+        attrs.forEach(attribute => {
+            const selector = "[data-i18n-" + attribute + "]";
+            if (scope.nodeType === 1 && scope.matches && scope.matches(selector)) {
+                scope.setAttribute(attribute, translate(scope.getAttribute("data-i18n-" + attribute)));
+            }
+            scope.querySelectorAll(selector).forEach(element => {
+                element.setAttribute(attribute, translate(element.getAttribute("data-i18n-" + attribute)));
+            });
+        });
+    }
+
+    async function setLanguage(language, options) {
+        const normalized = normalizeLanguage(language) || "en";
+        const settings = options || {};
+        let nextDictionary;
+        try {
+            nextDictionary = await loadDictionary(normalized);
+        } catch (error) {
+            console.error("2Chat language load failed:", error);
+            if (normalized !== "en") {
+                return setLanguage("en", { persist: false });
+            }
+            throw error;
+        }
+
+        currentLanguage = normalized;
+        dictionary = nextDictionary;
+        document.documentElement.lang = normalized;
+        document.documentElement.dir = normalized === "ar" ? "rtl" : "ltr";
+        localStorage.setItem(STORAGE_KEY, normalized);
+        applyTranslations(document);
+        window.dispatchEvent(new CustomEvent("2chat:languagechange", {
+            detail: { language: normalized, direction: normalized === "ar" ? "rtl" : "ltr" }
+        }));
+
+        if (settings.persist === true && token()) {
+            const response = await fetch("/api/users/language", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token()
+                },
+                body: JSON.stringify({ language: normalized })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Unable to save language preference.");
+            }
+        }
+        return normalized;
+    }
+
+    async function initialize() {
+        if (initialized) return currentLanguage;
+        initialized = true;
+
+        let saved = normalizeLanguage(localStorage.getItem(STORAGE_KEY));
+        let accountLanguage = null;
+        if (token()) {
+            try {
+                const response = await fetch("/api/users/language", {
+                    headers: { "Authorization": "Bearer " + token() }
+                });
+                if (response.ok) {
+                    const result = await response.json();
+                    accountLanguage = normalizeLanguage(result.language);
+                }
+            } catch (error) {
+                console.warn("2Chat account language unavailable; using local preference.", error);
+            }
+        }
+
+        const selected = accountLanguage || saved || detectDeviceLanguage();
+        await setLanguage(selected, { persist: !accountLanguage && !saved && !!token() });
+        return currentLanguage;
+    }
+
+    window.TwoChatI18n = {
+        supportedLanguages: SUPPORTED.slice(),
+        getLanguage: () => currentLanguage,
+        t: translate,
+        setLanguage,
+        initialize,
+        apply: applyTranslations,
+        detectDeviceLanguage
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initialize, { once: true });
+    } else {
+        initialize();
+    }
+
+    const observer = new MutationObserver(records => {
+        records.forEach(record => record.addedNodes.forEach(node => {
+            if (node.nodeType === 1) applyTranslations(node);
+        }));
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+})(window, document);
