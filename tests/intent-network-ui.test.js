@@ -41,7 +41,7 @@ test("uses bearer authentication for Intent Network API calls", () => {
 test("provides an owner control to pause and resume an expert profile", () => {
   assert.match(html, /id="expertToggle"[^>]*hidden/);
   assert.match(source, /api\("\/api\/experts\/me\/status",\{method:"PATCH"/);
-  assert.match(source, /nextStatus==="paused"\?"Resume Expert Profile":"Pause Expert Profile"/);
+  assert.match(source, /nextStatus==="paused"\?t\("intent\.ui\.resume","Resume Expert Profile"\):t\("intent\.ui\.pause","Pause Expert Profile"\)/);
 });
 
 test("uses English as the page and preferred-language default", () => {
