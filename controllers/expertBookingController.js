@@ -30,6 +30,7 @@ exports.createBooking = async (req, res) => {
         date.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
       return fail(res, 400, "Choose a booking time at least 30 minutes from now and within 90 days.");
     }
+    if (req.user.isSuspended || req.user.deletionScheduledFor) return fail(res, 403, "Your account cannot create bookings.");
     const profile = await ExpertProfile.findOne({ _id: expertProfileId, status: "active" });
     if (!profile || String(profile.user) === String(req.user._id)) return fail(res, 404, "This expert service is unavailable.");
     const mode = profile.serviceMode === "both" ? requestedMode : profile.serviceMode;
@@ -40,8 +41,11 @@ exports.createBooking = async (req, res) => {
     if (profile.priceCurrency !== "NGN" && mode === "paid") {
       return fail(res, 400, "This booking currently supports NGN pricing only. The expert must set their price currency to NGN.");
     }
-    const expert = await User.findOne({ _id: profile.user, isSuspended: { $ne: true }, deletionScheduledFor: null }).select("_id");
+    const expert = await User.findOne({ _id: profile.user, isSuspended: { $ne: true }, deletionScheduledFor: null }).select("_id blockedUsers");
     if (!expert) return fail(res, 404, "This expert account is unavailable.");
+    const viewerBlocksExpert = (req.user.blockedUsers || []).some(id => String(id) === String(expert._id));
+    const expertBlocksViewer = (expert.blockedUsers || []).some(id => String(id) === String(req.user._id));
+    if (viewerBlocksExpert || expertBlocksViewer) return fail(res, 404, "This expert service is unavailable.");
     const amount = mode === "free" ? 0 : Number(profile.priceAmount);
     if (mode === "paid" && (!Number.isFinite(amount) || amount <= 0)) return fail(res, 400, "This expert has not configured a valid price.");
     const slotStart = new Date(date.getTime() - 60 * 60 * 1000);
