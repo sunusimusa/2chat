@@ -56,7 +56,7 @@ const expertBookingSchema = new mongoose.Schema({
 expertBookingSchema.index({ learner: 1, createdAt: -1 });
 expertBookingSchema.index({ expert: 1, status: 1, scheduledAt: 1 });
 expertBookingSchema.index({ activeSlotKey: 1 }, { unique: true, partialFilterExpression: { activeSlotKey: { $exists: true } } });
-expertBookingSchema.pre("validate", function(next) {
+expertBookingSchema.pre("validate", function() {
   if (String(this.learner) === String(this.expert)) {
     this.invalidate("expert", "You cannot book your own expert service.");
   }
@@ -66,7 +66,6 @@ expertBookingSchema.pre("validate", function(next) {
   if (this.serviceMode === "paid" && this.amount <= 0) {
     this.invalidate("amount", "Paid bookings must have a positive amount.");
   }
-  next();
 });
 
 module.exports = mongoose.model("ExpertBooking", expertBookingSchema);
