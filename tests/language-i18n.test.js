@@ -75,3 +75,10 @@ test("language settings delegates account persistence to the shared language man
   assert.match(settings, /setLanguage\(language, \{ persist: true \}\)/);
   assert.doesNotMatch(settings, /fetch\("\/api\/users\/language"/);
 });
+
+test("profile screen labels are wired to the shared live translation manager", () => {
+  const profile = fs.readFileSync(path.join(__dirname, "..", "public", "profile.html"), "utf8");
+  for (const key of ["profile.personalTools", "profile.savedVideos", "profile.wallet", "profile.verifiedBadge", "profile.notifications", "profile.blockedUsers", "profile.monetization", "profile.giftsReceived", "profile.creatorStudio", "profile.accountSecurity", "profile.deleteAccount", "profile.myPosts", "profile.myVideos", "nav.shorts", "nav.trending", "nav.saved"]) {
+    assert.ok(profile.includes('data-i18n="' + key + '"'), "Missing profile translation binding: " + key);
+  }
+});
