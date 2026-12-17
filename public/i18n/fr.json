@@ -322,5 +322,21 @@
   "status.write": "Écrire un statut...",
   "status.type": "Saisissez votre statut...",
   "status.changeBackground": "Changer l'arrière-plan",
-  "status.share": "Partager le statut"
+  "status.share": "Partager le statut",
+  "auth.currentPassword": "Mot de passe actuel",
+  "security.title": "Récupération du compte 2Chat",
+  "security.description": "Créez une clé de récupération et cinq codes de secours. Vous ne les verrez qu'une seule fois.",
+  "security.generate": "Générer la clé et les codes de secours",
+  "security.recoveryKey": "Votre clé de récupération",
+  "security.copyKey": "Copier la clé de récupération",
+  "security.backupCodes": "Cinq codes de secours",
+  "security.copyAll": "Copier tous les codes",
+  "security.savedSafely": "J'ai enregistré ces codes en lieu sûr",
+  "security.confirmSaved": "Je les ai enregistrés",
+  "deletion.scheduled": "Suppression du compte programmée",
+  "deletion.description": "La suppression définitive de votre compte 2Chat est programmée. Pendant le délai de grâce de 30 jours, votre compte est restreint. Vous pouvez annuler la demande ci-dessous pour rétablir l'accès.",
+  "deletion.cancel": "Annuler la demande de suppression",
+  "calls.history": "Historique des appels",
+  "calls.loading": "Chargement de l'historique des appels...",
+  "post.title": "Publication"
 }
