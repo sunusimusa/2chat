@@ -25,7 +25,8 @@ const expertProfileSchema = new mongoose.Schema({
   verificationRequest: {
     fullName: { type: String, trim: true, maxlength: 120, default: "" },
     credentials: { type: String, trim: true, maxlength: 1500, default: "" },
-    evidenceUrl: { type: String, trim: true, maxlength: 500, default: "" },\n    evidenceDocuments: { type: [{ name: { type: String, trim: true, maxlength: 160 }, secureUrl: { type: String, required: true, maxlength: 1000 }, publicId: { type: String, required: true, maxlength: 300 }, format: { type: String, enum: ["pdf", "jpg", "jpeg", "png", "webp"], required: true }, bytes: { type: Number, min: 1, max: 5242880, required: true }, uploadedAt: { type: Date, default: Date.now } }], default: [], validate: value => value.length <= 5 },
+    evidenceUrl: { type: String, trim: true, maxlength: 500, default: "" },
+    evidenceDocuments: { type: [{ name: { type: String, trim: true, maxlength: 160 }, secureUrl: { type: String, required: true, maxlength: 1000 }, publicId: { type: String, required: true, maxlength: 300 }, format: { type: String, enum: ["pdf", "jpg", "jpeg", "png", "webp"], required: true }, bytes: { type: Number, min: 1, max: 5242880, required: true }, uploadedAt: { type: Date, default: Date.now } }], default: [], validate: value => value.length <= 5 },
     submittedAt: { type: Date, default: null },
     reviewedAt: { type: Date, default: null },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
