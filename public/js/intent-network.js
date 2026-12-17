@@ -65,13 +65,23 @@ async function loadExpertProfile(){
 }
 function renderExperts(items){
   if(!items.length)return `<div class="empty">${esc(t("intent.ui.noExperts","No active expert profiles found yet. Be the first to share your expertise."))}</div>`;
-  return items.map(x=>`<article class="expert-item"><div class="item-top"><a class="network-member-link" href="/intent-network-profile.html?username=${encodeURIComponent(x.member.username)}"><img class="network-member-avatar" src="${esc(safeAvatarUrl(x.member.avatar))}" alt=""><strong>${esc(x.member.username)}</strong>${x.verificationStatus==="verified"?`<span class="expert-verified-badge" title="${esc(t("intent.ui.verified","Verified"))}" aria-label="${esc(t("intent.ui.verified","Verified"))}">✓ ${esc(t("intent.ui.verified","Verified"))}</span>`:""}</a></div>
-  <h3>${esc(x.title)}</h3><p class="muted">${esc(categoryLabel(x.category))} · ${esc(t("option."+x.experienceLevel,x.experienceLevel))} · ${esc(x.experienceYears)} ${esc(t("intent.ui.years","years"))}</p>
-  ${x.matchReason?`<p class="reason">${esc(t(x.matchReason==="Exact skill match"?"intent.ui.exactSkillMatch":"intent.ui.relatedSkillMatch",x.matchReason))}</p>`:""}<p>${esc(x.description)}</p><p><b>${esc(t("intent.ui.skills","Skills:"))}</b> ${esc((x.skills||[]).join(", "))}</p>
-  <p class="muted">${esc(t("intent.ui.languages","Languages:"))} ${esc((x.languages||[]).map(languageLabel).join(", ")||t("option.notSpecified","Not specified"))} · ${esc(t("intent.ui.teaching","Teaching:"))} ${esc((x.teachingLevels||[]).map(v=>t("option."+v,v)).join(", "))}</p>
-  <span class="chip">${esc(x.serviceMode==="both"?t("intent.ui.freeAndPaid","Free and paid"):x.serviceMode==="free"?t("option.free","Free"):t("option.paid","Paid"))}</span>${x.priceAmount?`<span class="chip">${esc(t("intent.ui.fromPrice","From"))} ${esc(x.priceAmount)} ${esc(x.priceCurrency)}</span>`:""}
-  <p class="muted">${esc(t("intent.ui.availability","Availability:"))} ${esc(t("option."+({"not_specified":"notSpecified"}[x.availability]||x.availability),x.availability))}</p>
-  ${(x.serviceMode==="free"||x.serviceMode==="both"||x.verificationStatus==="verified")?`<button class="primary small" data-action="book-expert" data-profile="${esc(x.id)}" data-title="${esc(x.title)}" data-mode="${esc(x.serviceMode)}" data-verified="${x.verificationStatus==="verified"?"true":"false"}" data-price="${esc(x.priceAmount||"")}" data-currency="${esc(x.priceCurrency||"NGN")}">${esc(t("intent.ui.bookSession","Book a session"))}</button>`:`<p class="muted">${esc(t("intent.ui.paidLocked","Paid bookings unlock after 2Chat verification."))}</p>`}</article>`).join("");
+  return items.map(x=>{
+    const canBookPaid=x.verificationStatus==="verified"&&x.serviceMode!=="free"&&x.priceCurrency==="NGN";
+    const canBookFree=x.serviceMode==="free"||x.serviceMode==="both";
+    const canBook=canBookPaid||canBookFree;
+    const bookingMode=canBookPaid?(canBookFree?"both":"paid"):"free";
+    const priceVisible=canBookPaid&&Number(x.priceAmount)>0;
+    const unsupportedPaid=x.serviceMode!=="free"&&x.priceCurrency!=="NGN";
+    return `<article class="expert-item"><div class="item-top"><a class="network-member-link" href="/intent-network-profile.html?username=${encodeURIComponent(x.member.username)}"><img class="network-member-avatar" src="${esc(safeAvatarUrl(x.member.avatar))}" alt=""><strong>${esc(x.member.username)}</strong>${x.verificationStatus==="verified"?`<span class="expert-verified-badge" title="${esc(t("intent.ui.verified","Verified"))}" aria-label="${esc(t("intent.ui.verified","Verified"))}">✓ ${esc(t("intent.ui.verified","Verified"))}</span>`:""}</a></div>
+    <h3>${esc(x.title)}</h3><p class="muted">${esc(categoryLabel(x.category))} · ${esc(t("option."+x.experienceLevel,x.experienceLevel))} · ${esc(x.experienceYears)} ${esc(t("intent.ui.years","years"))}</p>
+    ${x.matchReason?`<p class="reason">${esc(t(x.matchReason==="Exact skill match"?"intent.ui.exactSkillMatch":"intent.ui.relatedSkillMatch",x.matchReason))}</p>`:""}<p>${esc(x.description)}</p><p><b>${esc(t("intent.ui.skills","Skills:"))}</b> ${esc((x.skills||[]).join(", "))}</p>
+    <p class="muted">${esc(t("intent.ui.languages","Languages:"))} ${esc((x.languages||[]).map(languageLabel).join(", ")||t("option.notSpecified","Not specified"))} · ${esc(t("intent.ui.teaching","Teaching:"))} ${esc((x.teachingLevels||[]).map(v=>t("option."+v,v)).join(", "))}</p>
+    <span class="chip">${esc(x.serviceMode==="both"?t("intent.ui.freeAndPaid","Free and paid"):x.serviceMode==="free"?t("option.free","Free"):t("option.paid","Paid"))}</span>${priceVisible?`<span class="chip">${esc(t("intent.ui.fromPrice","From"))} ${esc(x.priceAmount)} NGN</span>`:""}
+    <p class="muted">${esc(t("intent.ui.availability","Availability:"))} ${esc(t("option."+({"not_specified":"notSpecified"}[x.availability]||x.availability),x.availability))}</p>
+    ${canBook?`<button class="primary small" data-action="book-expert" data-profile="${esc(x.id)}" data-title="${esc(x.title)}" data-mode="${esc(bookingMode)}" data-verified="${canBookPaid?"true":"false"}" data-price="${esc(priceVisible?x.priceAmount:"")}" data-currency="NGN">${esc(t("intent.ui.bookSession","Book a session"))}</button>`:`<p class="muted">${esc(unsupportedPaid?t("intent.ui.paidUnavailable","Paid booking is unavailable until this expert updates their price to NGN."):t("intent.ui.paidLocked","Paid bookings unlock after 2Chat verification."))}</p>`}
+    ${unsupportedPaid&&canBookFree?`<p class="muted">${esc(t("intent.ui.paidUnavailable","Paid booking is unavailable until this expert updates their price to NGN."))}</p>`:""}
+    </article>`;
+  }).join("");
 }
 async function loadExpertBookings(){
   const box=$("expertBookingsList");if(!box)return;
