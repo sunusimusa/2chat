@@ -183,7 +183,10 @@ async (
             if (booking.status !== "refund_processing" || !booking.payment?.refundReference) return res.status(200).json({ success: true, message: "Refund is no longer awaiting provider events." });
             const expectedRefundReference = String(booking.payment.refundReference);
             const eventRefundReference = payment.refund_reference == null ? "" : String(payment.refund_reference);
-            if (eventRefundReference && eventRefundReference !== expectedRefundReference) return res.status(409).json({ success: false, message: "Refund reference mismatch." });
+            // Paystack's initial pending notification may omit refund_reference.
+            // Do not mutate our ledger until the provider identifies this exact refund.
+            if (!eventRefundReference) return res.status(200).json({ success: true, message: "Waiting for Paystack's refund reference." });
+            if (eventRefundReference !== expectedRefundReference) return res.status(409).json({ success: false, message: "Refund reference mismatch." });
             const expectedAmount = Math.round(Number(booking.amount) * 100);
             if (!Number.isSafeInteger(Number(payment.amount)) || Number(payment.amount) !== expectedAmount) return res.status(400).json({ success: false, message: "Refund amount is missing or does not match the booking." });
             if (String(payment.currency || "").toUpperCase() !== booking.currency) return res.status(400).json({ success: false, message: "Refund currency is missing or does not match the booking." });
