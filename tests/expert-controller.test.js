@@ -373,3 +373,44 @@ test("Expert Verification accepts a genuine PDF upload into authenticated Cloudi
     });
   });
 });
+
+
+test("admin evidence access issues a five-minute authenticated Cloudinary download URL", async () => {
+  const cloudinary = require("../config/cloudinary");
+  const profileId = "507f1f77bcf86cd799439011";
+  let signedOptions;
+  await withStub(ExpertProfile, "findOne", () => ({
+    select: async () => ({ verificationRequest: { evidenceDocuments: [
+      { publicId: "private/certificate", format: "pdf" }
+    ] } })
+  }), async () => {
+    await withStub(cloudinary.utils, "private_download_url", (publicId, format, options) => {
+      assert.equal(publicId, "private/certificate");
+      assert.equal(format, "pdf");
+      signedOptions = options;
+      return "https://res.cloudinary.com/example/private-download";
+    }, async () => {
+      const before = Math.floor(Date.now() / 1000);
+      const res = response();
+      await controller.getVerificationDocument({ params: { id: profileId, index: "0" } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.url, "https://res.cloudinary.com/example/private-download");
+      assert.equal(signedOptions.type, "authenticated");
+      assert.equal(signedOptions.resource_type, "raw");
+      assert.ok(signedOptions.expires_at >= before + 299);
+      assert.ok(signedOptions.expires_at <= before + 301);
+    });
+  });
+});
+
+test("admin evidence access rejects invalid document indexes before database reads", async () => {
+  let readCalled = false;
+  await withStub(ExpertProfile, "findOne", () => { readCalled = true; }, async () => {
+    const res = response();
+    await controller.getVerificationDocument({ params: {
+      id: "507f1f77bcf86cd799439011", index: "5"
+    } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(readCalled, false);
+  });
+});
