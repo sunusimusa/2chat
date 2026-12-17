@@ -26,7 +26,7 @@ exports.createBooking = async (req, res) => {
     if (!["chat", "voice", "video"].includes(sessionMode)) return fail(res, 400, "Choose chat, voice or video.");
     if (typeof learnerMessage !== "string" || learnerMessage.length > 1000) return fail(res, 400, "Booking message is too long.");
     const date = new Date(scheduledAt);
-    if (!Number.isFinite(date.getTime()) || date.getTime() < Date.now() + 30 * 60 * 1000 ||
+    if (!Number.isFinite(date.getTime()) || date.getMinutes() !== 0 || date.getSeconds() !== 0 || date.getMilliseconds() !== 0 || date.getTime() < Date.now() + 30 * 60 * 1000 ||
         date.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
       return fail(res, 400, "Choose a booking time at least 30 minutes from now and within 90 days.");
     }
@@ -50,7 +50,7 @@ exports.createBooking = async (req, res) => {
     if (conflict) return fail(res, 409, "This expert already has a booking close to that time. Choose another time.");
     const booking = await ExpertBooking.create({
       learner: req.user._id, expert: profile.user, expertProfile: profile._id,
-      serviceTitle: profile.title, serviceMode: mode, sessionMode, scheduledAt: date, durationMinutes: 60,
+      serviceTitle: profile.title, serviceMode: mode, sessionMode, scheduledAt: date, durationMinutes: 60, activeSlotKey: String(profile.user) + ":" + date.toISOString(),
       learnerMessage: learnerMessage.trim(), amount, currency: "NGN", status: "requested"
     });
     return res.status(201).json({ success: true, booking: publicBooking(booking) });
@@ -176,7 +176,7 @@ exports.completeBooking = async (req, res) => {
     if (!validId(req.params.id)) return fail(res, 400, "Invalid booking ID.");
     const booking = await ExpertBooking.findOneAndUpdate(
       { _id: req.params.id, expert: req.user._id, status: "confirmed" },
-      { $set: { status: "completed" } }, { new: true }
+      { $set: { status: "completed" }, $unset: { activeSlotKey: 1 } }, { new: true }
     );
     if (!booking) return fail(res, 409, "Only the assigned expert can complete a confirmed booking.");
     return res.json({ success: true, booking: publicBooking(booking) });
