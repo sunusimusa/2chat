@@ -15,7 +15,7 @@ content="width=device-width,initial-scale=1">
 <body>
 
 <div class="header">
-<h2>🟢 Status</h2>
+<h2 data-i18n="status.title">🟢 Status</h2>
 </div>
 
 <div class="my-status">
@@ -26,7 +26,7 @@ src="/images/default.png">
 
 <div>
 
-<h3>My Status</h3>
+<h3 data-i18n="status.myStatus">My Status</h3>
 
 <small>
 Tap to add status
@@ -44,7 +44,7 @@ id="statusFile"
 accept="image/*,video/*" multiple
 style="display:none;">
 
-<div id="statusList"></div><div id="textStatusModal" class="text-status-modal" hidden><div class="text-status-editor"><button class="close-text-status" onclick="closeTextStatus()">×</button><div id="textStatusPreview" class="text-status-preview">Write a status...</div><textarea id="textStatusInput" maxlength="500" placeholder="Type your status..." oninput="updateTextPreview()"></textarea><div class="text-status-tools"><span id="textStatusCount">0/500</span><button onclick="changeTextBackground()">Change background</button></div><button class="publish-text-status" onclick="publishTextStatus()">Share status</button></div></div>
+<div id="statusList"></div><div id="textStatusModal" class="text-status-modal" hidden><div class="text-status-editor"><button class="close-text-status" onclick="closeTextStatus()">×</button><div id="textStatusPreview" class="text-status-preview" data-i18n="status.write">Write a status...</div><textarea id="textStatusInput" maxlength="500" placeholder="Type your status..." data-i18n-placeholder="status.type" oninput="updateTextPreview()"></textarea><div class="text-status-tools"><span id="textStatusCount">0/500</span><button onclick="changeTextBackground()" data-i18n="status.changeBackground">Change background</button></div><button class="publish-text-status" onclick="publishTextStatus()" data-i18n="status.share">Share status</button></div></div>
 
 <script src="/js/status.js"></script>
 
