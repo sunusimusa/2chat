@@ -16,11 +16,10 @@ connectionRequestSchema.index(
 connectionRequestSchema.index({ recipient: 1, status: 1, createdAt: -1 });
 connectionRequestSchema.index({ requester: 1, status: 1, createdAt: -1 });
 
-connectionRequestSchema.pre("validate", function validateDistinctMembers(next) {
+connectionRequestSchema.pre("validate", function validateDistinctMembers() {
   if (String(this.requester) === String(this.recipient)) {
     this.invalidate("recipient", "You cannot send a connection request to yourself.");
   }
-  next();
 });
 
 module.exports = mongoose.model("ConnectionRequest", connectionRequestSchema);
