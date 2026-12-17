@@ -414,3 +414,44 @@ test("admin evidence access rejects invalid document indexes before database rea
     assert.equal(readCalled, false);
   });
 });
+
+test("expert profile rejects currencies not supported by the current Paystack booking checkout", async () => {
+  for (const currency of ["USD", "GBP", "EUR"]) {
+    let writeCalled = false;
+    await withStub(ExpertProfile, "findOneAndUpdate", async () => { writeCalled = true; }, async () => {
+      const res = response();
+      await controller.createOrUpdateProfile({
+        user: { _id: "member-currency" },
+        body: {
+          title: "Web Development Mentor", category: "technology", skills: ["JavaScript"],
+          description: "I teach practical web development to new learners.",
+          experienceLevel: "professional", serviceMode: "paid", languages: ["en"],
+          priceAmount: 5000, priceCurrency: currency
+        }
+      }, res);
+      assert.equal(res.statusCode, 400, currency + " must be rejected until checkout supports it");
+      assert.equal(writeCalled, false);
+    });
+  }
+});
+
+test("expert profile keeps NGN as the only selectable and accepted paid-booking currency", async () => {
+  let update;
+  await withStub(ExpertProfile, "findOneAndUpdate", async (filter, changes) => {
+    update = changes;
+    return { _id: "profile-ngn", ...changes.$set, verificationStatus: "unverified" };
+  }, async () => {
+    const res = response();
+    await controller.createOrUpdateProfile({
+      user: { _id: "member-ngn" },
+      body: {
+        title: "Web Development Mentor", category: "technology", skills: ["JavaScript"],
+        description: "I teach practical web development to new learners.",
+        experienceLevel: "professional", serviceMode: "paid", languages: ["en"],
+        priceAmount: 5000, priceCurrency: "NGN"
+      }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(update.$set.priceCurrency, "NGN");
+  });
+});
