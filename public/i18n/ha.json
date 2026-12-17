@@ -523,5 +523,6 @@
   "intent.ui.relatedSkillMatch": "Daidaituwar ƙwarewa mai alaƙa",
   "intent.ui.browserNoDialog": "Browser ɗinka ba ya tallafa wa wannan akwatin booking.",
   "intent.ui.fileReadErrorPrefix": "An kasa karanta ",
-  "intent.ui.defaultConnectionNote": "Sannu, na ga Intent Card ɗinka kuma ina son mu tattauna yadda za mu taimaki juna."
+  "intent.ui.defaultConnectionNote": "Sannu, na ga Intent Card ɗinka kuma ina son mu tattauna yadda za mu taimaki juna.",
+  "intent.ui.paidUnavailable": "Ba za a iya yin booking na kuɗi ba sai ƙwararren ya sabunta farashinsa zuwa NGN."
 }
