@@ -37,7 +37,7 @@ const expertBookingSchema = new mongoose.Schema({
     verifiedAt: { type: Date, default: null },
     authorizationUrl: { type: String, default: null },
     refundedAt: { type: Date, default: null },
-    refundReference: { type: String, default: null }
+    refundReference: { type: String, default: null },\n    refundStatus: { type: String, enum: ["pending", "processing", "needs-attention", "failed", "processed"], default: null }
   },
 
   cancellation: {
