@@ -145,6 +145,14 @@ app.set("trust proxy", 1);
 const server =
     http.createServer(app);
 
+// Render recommends longer Node HTTP timeouts for intermittent 502s and
+// connection resets. Keep header parsing longer than the keep-alive window,
+// and allow large authenticated video uploads enough time to finish.
+server.keepAliveTimeout = 65 * 1000;
+server.headersTimeout = 70 * 1000;
+server.requestTimeout = 10 * 60 * 1000;
+server.timeout = 10 * 60 * 1000;
+
 // =====================================================
 // SOCKET.IO
 // =====================================================
