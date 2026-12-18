@@ -1,7 +1,7 @@
 const router = require("express").Router();
 
 const multer = require("multer");
-const upload = require("../middleware/upload");
+const upload = require("../middleware/shortVideoUpload");
 
 // Keep Multer/transport failures inside the Shorts API so the client always
 // receives a JSON response instead of an Express HTML error page.
