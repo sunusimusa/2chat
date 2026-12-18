@@ -524,5 +524,21 @@
   "intent.ui.browserNoDialog": "Browser ɗinka ba ya tallafa wa wannan akwatin booking.",
   "intent.ui.fileReadErrorPrefix": "An kasa karanta ",
   "intent.ui.defaultConnectionNote": "Sannu, na ga Intent Card ɗinka kuma ina son mu tattauna yadda za mu taimaki juna.",
-  "intent.ui.paidUnavailable": "Ba za a iya yin booking na kuɗi ba sai ƙwararren ya sabunta farashinsa zuwa NGN."
+  "intent.ui.paidUnavailable": "Ba za a iya yin booking na kuɗi ba sai ƙwararren ya sabunta farashinsa zuwa NGN.",
+  "home.intentNetworkLink": "Cibiyar Haɗin Manufofi",
+  "home.intentEyebrow": "2CHAT · HAƊUWA DA MANUFA",
+  "home.intentTitle": "Matakinka na gaba zai iya farawa da haɗuwa da mutumin da ya dace.",
+  "home.intentDescription": "Faɗa wa 2Chat abin da kake buƙata da abin da za ka iya bayarwa. Gano mutanen da suke da ƙwarewa ko buri masu alaƙa da naka, ku haɗu bisa yardar juna, sannan ku ci gaba tare.",
+  "home.intentStep1Title": "1. Bayyana manufarka",
+  "home.intentStep1Text": "Faɗi abin da kake buƙata da abin da za ka iya bayarwa.",
+  "home.intentStep2Title": "2. Gano mutane",
+  "home.intentStep2Text": "Nemo mutanen da suka dace, ka ga dalilin dacewarsu.",
+  "home.intentStep3Title": "3. Ku haɗu bisa yarda",
+  "home.intentStep3Text": "Aika buƙatar haɗuwa; ɗayan ne zai yanke shawara.",
+  "home.intentStep4Title": "4. Ku ci gaba tare",
+  "home.intentStep4Text": "Ku ci gaba da tattaunawa da haɗin gwiwa.",
+  "home.intentExampleLabel": "Misali:",
+  "home.intentExample": "Kana son koyon gina yanar gizo kuma kana iya koyar da Hausa. Intent Network zai taimaka maka gano wanda ƙwarewarsa da buƙatunsa suka dace da naka.",
+  "home.intentExplore": "Shiga Intent Network",
+  "home.intentPrivacy": "Kai ne kake zaɓar abin da za ka bayyana. Goals na sirri za su ci gaba da kasancewa na sirri."
 }
