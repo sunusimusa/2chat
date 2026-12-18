@@ -75,7 +75,8 @@ router.post(
     "/upload",
     protect,
     upload.single("video"),
-    uploadVideo
+    uploadVideo,
+    handleShortUploadError
 );
 
 router.post(
