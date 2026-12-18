@@ -524,5 +524,21 @@
   "intent.ui.browserNoDialog": "Votre navigateur ne prend pas en charge cette fenêtre de réservation.",
   "intent.ui.fileReadErrorPrefix": "Impossible de lire ",
   "intent.ui.defaultConnectionNote": "Bonjour, j’ai vu votre carte Intent et souhaite discuter de la façon dont nous pourrions nous aider.",
-  "intent.ui.paidUnavailable": "La réservation payante est indisponible jusqu’à ce que cet expert passe son tarif en NGN."
+  "intent.ui.paidUnavailable": "La réservation payante est indisponible jusqu’à ce que cet expert passe son tarif en NGN.",
+  "home.intentNetworkLink": "Réseau d’intentions",
+  "home.intentEyebrow": "2CHAT · SE CONNECTER AVEC UN OBJECTIF",
+  "home.intentTitle": "Votre prochaine étape peut commencer avec la bonne personne.",
+  "home.intentDescription": "Indiquez à 2Chat ce dont vous avez besoin et ce que vous pouvez offrir. Découvrez des personnes aux compétences ou objectifs pertinents, connectez-vous librement et avancez ensemble.",
+  "home.intentStep1Title": "1. Exprimez une intention",
+  "home.intentStep1Text": "Dites ce dont vous avez besoin et ce que vous pouvez offrir.",
+  "home.intentStep2Title": "2. Découvrez des personnes",
+  "home.intentStep2Text": "Trouvez des personnes pertinentes et voyez pourquoi elles correspondent.",
+  "home.intentStep3Title": "3. Connectez-vous librement",
+  "home.intentStep3Text": "Envoyez une demande ; l’autre personne décide.",
+  "home.intentStep4Title": "4. Avancez ensemble",
+  "home.intentStep4Text": "Poursuivez la conversation et collaborez.",
+  "home.intentExampleLabel": "Exemple :",
+  "home.intentExample": "Vous souhaitez apprendre le développement web et pouvez proposer des cours de haoussa. Intent Network peut vous aider à trouver une personne dont les compétences et les besoins complètent les vôtres.",
+  "home.intentExplore": "Découvrir Intent Network",
+  "home.intentPrivacy": "Vous choisissez ce que vous partagez. Les objectifs privés restent privés."
 }

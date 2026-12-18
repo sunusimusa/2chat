@@ -524,5 +524,21 @@
   "intent.ui.browserNoDialog": "متصفحك لا يدعم مربع الحجز هذا.",
   "intent.ui.fileReadErrorPrefix": "تعذر قراءة ",
   "intent.ui.defaultConnectionNote": "مرحبًا، رأيت بطاقة Intent الخاصة بك وأود مناقشة كيف يمكننا مساعدة بعضنا.",
-  "intent.ui.paidUnavailable": "الحجز المدفوع غير متاح حتى يحدّث هذا الخبير سعره إلى NGN."
+  "intent.ui.paidUnavailable": "الحجز المدفوع غير متاح حتى يحدّث هذا الخبير سعره إلى NGN.",
+  "home.intentNetworkLink": "شبكة النوايا",
+  "home.intentEyebrow": "2CHAT · تواصل بهدف",
+  "home.intentTitle": "قد تبدأ خطوتك التالية بالتواصل مع الشخص المناسب.",
+  "home.intentDescription": "أخبر 2Chat بما تحتاج إليه وما يمكنك تقديمه. اكتشف أشخاصًا لديهم مهارات أو أهداف ذات صلة، وتواصل باختيارك، وتقدموا معًا.",
+  "home.intentStep1Title": "1. شارك نيتك",
+  "home.intentStep1Text": "وضح ما تحتاج إليه وما يمكنك تقديمه.",
+  "home.intentStep2Title": "2. اكتشف الأشخاص",
+  "home.intentStep2Text": "اعثر على أشخاص مناسبين وتعرّف على سبب التطابق.",
+  "home.intentStep3Title": "3. تواصل بموافقة",
+  "home.intentStep3Text": "أرسل طلبًا؛ والطرف الآخر هو من يقرر.",
+  "home.intentStep4Title": "4. تقدموا معًا",
+  "home.intentStep4Text": "واصلوا المحادثة وتعاونوا.",
+  "home.intentExampleLabel": "مثال:",
+  "home.intentExample": "تريد تعلم تطوير الويب ويمكنك تقديم دروس في لغة الهوسا. تساعدك شبكة النوايا على اكتشاف شخص تكمل مهاراته واحتياجاته مهاراتك واحتياجاتك.",
+  "home.intentExplore": "استكشف شبكة النوايا",
+  "home.intentPrivacy": "أنت تختار ما تشاركه. تظل الأهداف الخاصة خاصة."
 }

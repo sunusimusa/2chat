@@ -524,5 +524,21 @@
   "intent.ui.browserNoDialog": "Your browser does not support the booking dialog.",
   "intent.ui.fileReadErrorPrefix": "Could not read ",
   "intent.ui.defaultConnectionNote": "Hello, I saw your Intent Card and would like to discuss how we could help each other.",
-  "intent.ui.paidUnavailable": "Paid booking is unavailable until this expert updates their price to NGN."
+  "intent.ui.paidUnavailable": "Paid booking is unavailable until this expert updates their price to NGN.",
+  "home.intentNetworkLink": "Intent Network",
+  "home.intentEyebrow": "2CHAT · CONNECT WITH PURPOSE",
+  "home.intentTitle": "Your next step may start with the right person.",
+  "home.intentDescription": "Tell 2Chat what you need and what you can offer. Discover people with relevant skills or goals, connect by choice, and move forward together.",
+  "home.intentStep1Title": "1. Share an intent",
+  "home.intentStep1Text": "Say what you need and what you can offer.",
+  "home.intentStep2Title": "2. Discover people",
+  "home.intentStep2Text": "Find relevant people and see why they match.",
+  "home.intentStep3Title": "3. Connect by choice",
+  "home.intentStep3Text": "Send a request; the other person decides.",
+  "home.intentStep4Title": "4. Move forward",
+  "home.intentStep4Text": "Continue the conversation and collaborate.",
+  "home.intentExampleLabel": "Example:",
+  "home.intentExample": "You want to learn web development and can offer Hausa lessons. Intent Network can help you discover someone whose skills and needs complement yours.",
+  "home.intentExplore": "Explore Intent Network",
+  "home.intentPrivacy": "You choose what to share. Private Goals stay private."
 }
