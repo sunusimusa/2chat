@@ -140,9 +140,15 @@ function uploadShort() {
                 progressText.innerText = "✅ Upload Complete";
             }
 
+            // Open Shorts focused on the exact video that was just uploaded.
+            const uploadedVideoId = data.video && data.video._id;
+            const shortsUrl = uploadedVideoId
+                ? "/shorts.html?video=" + encodeURIComponent(uploadedVideoId)
+                : "/shorts.html";
+
             // Keep the button locked while redirecting after success.
             setTimeout(() => {
-                location.href = "/shorts.html";
+                location.href = shortsUrl;
             }, 1000);
 
         } else {
