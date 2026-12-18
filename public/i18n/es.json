@@ -524,5 +524,21 @@
   "intent.ui.browserNoDialog": "Tu navegador no admite este diálogo de reserva.",
   "intent.ui.fileReadErrorPrefix": "No se pudo leer ",
   "intent.ui.defaultConnectionNote": "Hola, vi tu tarjeta Intent y me gustaría hablar sobre cómo podríamos ayudarnos.",
-  "intent.ui.paidUnavailable": "La reserva de pago no estará disponible hasta que este experto actualice su precio a NGN."
+  "intent.ui.paidUnavailable": "La reserva de pago no estará disponible hasta que este experto actualice su precio a NGN.",
+  "home.intentNetworkLink": "Red de Intenciones",
+  "home.intentEyebrow": "2CHAT · CONECTA CON PROPÓSITO",
+  "home.intentTitle": "Tu próximo paso puede comenzar con la persona adecuada.",
+  "home.intentDescription": "Cuéntale a 2Chat qué necesitas y qué puedes ofrecer. Descubre personas con habilidades u objetivos relevantes, conecta por elección propia y avancen juntos.",
+  "home.intentStep1Title": "1. Comparte una intención",
+  "home.intentStep1Text": "Di qué necesitas y qué puedes ofrecer.",
+  "home.intentStep2Title": "2. Descubre personas",
+  "home.intentStep2Text": "Encuentra personas relevantes y descubre por qué coinciden.",
+  "home.intentStep3Title": "3. Conecta voluntariamente",
+  "home.intentStep3Text": "Envía una solicitud; la otra persona decide.",
+  "home.intentStep4Title": "4. Avancen juntos",
+  "home.intentStep4Text": "Continúen la conversación y colaboren.",
+  "home.intentExampleLabel": "Ejemplo:",
+  "home.intentExample": "Quieres aprender desarrollo web y puedes ofrecer clases de hausa. Intent Network puede ayudarte a descubrir a alguien cuyas habilidades y necesidades complementen las tuyas.",
+  "home.intentExplore": "Explorar Intent Network",
+  "home.intentPrivacy": "Tú eliges qué compartir. Los objetivos privados siguen siendo privados."
 }
