@@ -2243,6 +2243,23 @@ const PORT =
     3000;
 
 
+// Bind the HTTP port immediately so Render can detect the web service.
+// Database connection and seed jobs must not block the platform port scan.
+server.listen(
+    PORT,
+    () => {
+        console.log(
+            `🚀 Server listening on port ${PORT}`
+        );
+        console.log(
+            `💳 Payment page: /coinPayment.html`
+        );
+        console.log(
+            `💳 Payment alias: /html/coinPayment.html`
+        );
+    }
+);
+
 mongoose
     .connect(
         process.env.MONGO_URI
@@ -2269,29 +2286,6 @@ mongoose
            startShortModerationWorker();
            startAccountDeletionWorker();
 
-
-          // =============================================
-          // START SERVER
-          // =============================================
-
-              server.listen(
-                PORT,
-                () => {
-
-                    console.log(
-                        `🚀 Server running on port ${PORT}`
-                    );
-
-                    console.log(
-                        `💳 Payment page: /coinPayment.html`
-                    );
-
-                    console.log(
-                        `💳 Payment alias: /html/coinPayment.html`
-                    );
-
-                }
-            );
 
         }
     )
