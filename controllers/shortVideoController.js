@@ -119,6 +119,13 @@ exports.uploadVideo = async (req, res) => {
         );
         uploadedObjectKey = objectKey;
 
+        // Keep AI moderation intact for when its API key is configured.
+        // Until then, publish valid uploads immediately instead of leaving
+        // creators' Shorts stuck in the pending queue.
+        const aiModerationEnabled =
+            process.env.AI_MODERATION_ENABLED === "true" &&
+            Boolean(process.env.OPENAI_API_KEY);
+
         const short = await ShortVideo.create({
             userId: req.user._id,
             username,
@@ -128,7 +135,12 @@ exports.uploadVideo = async (req, res) => {
             hashtags: tags,
             video: objectKey,
             videoPublicId: "",
-            videoStorage: "backblaze"
+            videoStorage: "backblaze",
+            moderationStatus: aiModerationEnabled ? "pending" : "approved",
+            moderationScanStatus: aiModerationEnabled ? "queued" : "skipped",
+            moderationReason: aiModerationEnabled
+                ? "Waiting for AI moderation."
+                : "Automatically published while AI moderation is unavailable."
         });
 
         uploadedObjectKey = null;
