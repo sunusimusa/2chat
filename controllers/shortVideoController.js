@@ -2,6 +2,7 @@ const ShortVideo = require("../models/ShortVideo");
 const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 const path = require("node:path");
+const fs = require("node:fs/promises");
 const crypto = require("node:crypto");
 const {
     uploadVideoToB2,
@@ -59,18 +60,19 @@ exports.migrateLegacyShorts = async (req, res) => {
 // Upload Short Video
 exports.uploadVideo = async (req, res) => {
     let uploadedObjectKey = null;
+
     try {
-        // Tabbatar cewa an zaɓi video
-        if (!req.file) {
+        if (!req.file || !req.file.path) {
             return res.status(400).json({
                 success: false,
                 message: "Please select a video."
             });
         }
 
-        // Verify the actual file signature, not only the client-supplied MIME type.
-        const { fileTypeFromBuffer } = await import("file-type");
-        const detectedFileType = await fileTypeFromBuffer(req.file.buffer);
+        // Inspect the actual file on disk. Do not load a large video into RAM.
+        const { fileTypeFromFile } = await import("file-type");
+        const detectedFileType = await fileTypeFromFile(req.file.path);
+
         if (!detectedFileType || !detectedFileType.mime.startsWith("video/")) {
             return res.status(400).json({
                 success: false,
@@ -78,7 +80,6 @@ exports.uploadVideo = async (req, res) => {
             });
         }
 
-        // Tabbatar da authenticated user
         if (!req.user || !req.user.username) {
             return res.status(401).json({
                 success: false,
@@ -86,46 +87,38 @@ exports.uploadVideo = async (req, res) => {
             });
         }
 
-        // Ɗauko bayanan mai upload daga database/JWT
         const username = req.user.username;
         const avatar = req.user.avatar || "";
-
-        // Karɓar caption da category kawai
         const caption = typeof req.body.caption === "string"
             ? req.body.caption.trim()
             : "";
-
         const category = typeof req.body.category === "string"
             ? req.body.category.trim()
             : "general";
 
-        // Shirya hashtags
         let tags = [];
-
         if (typeof req.body.hashtags === "string") {
             tags = req.body.hashtags
-                .split(/\s+/)
+                .split(/\\s+/)
                 .map(tag => tag.replace(/^#/, "").toLowerCase())
                 .filter(tag => /^[a-z0-9_]{1,30}$/.test(tag))
                 .slice(0, 20);
         }
 
-        // New Shorts uploads go to the private Backblaze B2 bucket.
         const originalExtension = path.extname(req.file.originalname || "").toLowerCase();
-        const safeExtension = /^\.[a-z0-9]{1,8}$/.test(originalExtension)
+        const safeExtension = /^\\.[a-z0-9]{1,8}$/.test(originalExtension)
             ? originalExtension
             : ".mp4";
         const objectKey = "2chat/shorts/" + String(req.user._id) +
             "/" + crypto.randomUUID() + safeExtension;
 
         await uploadVideoToB2(
-            req.file.buffer,
+            req.file.path,
             detectedFileType.mime,
             objectKey
         );
         uploadedObjectKey = objectKey;
 
-        // Keep the object key in MongoDB; playback endpoints create short-lived URLs.
         const short = await ShortVideo.create({
             userId: req.user._id,
             username,
@@ -137,6 +130,7 @@ exports.uploadVideo = async (req, res) => {
             videoPublicId: "",
             videoStorage: "backblaze"
         });
+
         uploadedObjectKey = null;
 
         return res.status(201).json({
@@ -146,6 +140,7 @@ exports.uploadVideo = async (req, res) => {
 
     } catch (err) {
         console.error("SHORT VIDEO UPLOAD ERROR:", err);
+
         if (uploadedObjectKey) {
             try {
                 await deleteVideoFromB2(uploadedObjectKey);
@@ -158,9 +153,20 @@ exports.uploadVideo = async (req, res) => {
             success: false,
             message: "Unable to upload video. Please try again."
         });
+
+    } finally {
+        // Always remove the temporary upload file, including invalid files/errors.
+        if (req.file && req.file.path) {
+            try {
+                await fs.unlink(req.file.path);
+            } catch (cleanupError) {
+                if (cleanupError.code !== "ENOENT") {
+                    console.error("SHORT TEMP FILE CLEANUP ERROR:", cleanupError);
+                }
+            }
+        }
     }
 };
-                
 
 // Get Videos
 
