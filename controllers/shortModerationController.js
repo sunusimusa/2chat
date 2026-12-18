@@ -1,5 +1,6 @@
 const { writeAdminAuditLog } = require("../utils/adminAudit");
 const ShortVideo = require("../models/ShortVideo");
+const { addPlaybackUrls } = require("../config/backblaze");
 
 // ==========================================
 // ADMIN: MODERATE SHORT VIDEO
@@ -172,10 +173,12 @@ exports.getPendingShorts = async (req, res) => {
         .limit(50)
         .lean();
 
+        // Pending Shorts may be stored in private Backblaze B2.
+        // Generate temporary playback URLs so admins can actually review them.
         return res.json({
             success: true,
             count: videos.length,
-            videos
+            videos: await addPlaybackUrls(videos)
         });
 
     } catch (err) {
