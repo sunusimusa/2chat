@@ -101,6 +101,9 @@ const referralRoutes =
 const earnRoutes =
     require("./routes/earnRoutes");
 
+const skillLearningRoutes =
+    require("./routes/skillLearningRoutes");
+
 const goalRoutes =
     require("./routes/goalRoutes");
 const intentNetworkRoutes =
@@ -626,6 +629,11 @@ app.use(
 app.use(
     "/api/earn",
     earnRoutes
+);
+
+app.use(
+    "/api/earn-skills",
+    skillLearningRoutes
 );
 
 app.use(
