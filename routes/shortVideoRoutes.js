@@ -1,6 +1,38 @@
 const router = require("express").Router();
 
+const multer = require("multer");
 const upload = require("../middleware/upload");
+
+// Keep Multer/transport failures inside the Shorts API so the client always
+// receives a JSON response instead of an Express HTML error page.
+function handleShortUploadError(err, req, res, next) {
+    if (!err) return next();
+
+    if (err instanceof multer.MulterError) {
+        const messages = {
+            LIMIT_FILE_SIZE: "Video is larger than the 100MB upload limit.",
+            LIMIT_FILE_COUNT: "Please upload one video at a time.",
+            LIMIT_UNEXPECTED_FILE: "Unexpected upload field. Please select the video again."
+        };
+
+        const message = messages[err.code] || "Unable to receive the video upload.";
+        console.error("SHORT UPLOAD MULTER ERROR:", err.code, err.message);
+
+        return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({
+            success: false,
+            code: err.code,
+            message
+        });
+    }
+
+    console.error("SHORT UPLOAD REQUEST ERROR:", err.message || err);
+    return res.status(400).json({
+        success: false,
+        message: err.message === "Unsupported file type"
+            ? "Please select a supported video file."
+            : "Unable to receive the video. Please try again."
+    });
+}
 
 const protect = require("../middleware/auth");
 
