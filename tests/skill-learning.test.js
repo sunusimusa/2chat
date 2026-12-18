@@ -73,7 +73,7 @@ test("a user cannot update another user's learning progress", async () => {
  } finally { Model.findOne = original; }
 });
 
-test("progress updates reject unknown fields and malformed lesson IDs", async () => {
+test("progress updates reject unsupported fields before database access", async () => {
  const Model = require("../models/UserSkillProgress");
  const original = Model.findOne;
  let calls = 0;
