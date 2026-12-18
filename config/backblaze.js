@@ -1,4 +1,6 @@
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const fsp = require("node:fs/promises");
 
 const ALGORITHM = "AWS4-HMAC-SHA256";
 const SERVICE = "s3";
@@ -60,12 +62,21 @@ function getCanonicalUri(bucket, key) {
     return "/" + encodeRFC3986(bucket) + "/" + encodeObjectPath(key);
 }
 
-async function uploadVideoToB2(buffer, contentType, key) {
+async function sha256File(filePath) {
+    const hash = crypto.createHash("sha256");
+    for await (const chunk of fs.createReadStream(filePath)) {
+        hash.update(chunk);
+    }
+    return hash.digest("hex");
+}
+
+async function uploadVideoToB2(filePath, contentType, key) {
     const config = getConfig();
+    const fileStats = await fsp.stat(filePath);
+    const payloadHash = await sha256File(filePath);
     const now = new Date();
     const amzDate = getAmzDate(now);
     const dateStamp = amzDate.slice(0, 8);
-    const payloadHash = sha256(buffer);
     const canonicalUri = getCanonicalUri(config.bucket, key);
 
     const headers = {
@@ -108,7 +119,7 @@ async function uploadVideoToB2(buffer, contentType, key) {
     const startedAt = Date.now();
     console.log(
         "B2 SHORT UPLOAD START:",
-        "bytes=" + buffer.length,
+        "bytes=" + fileStats.size,
         "key=" + key
     );
 
@@ -116,11 +127,14 @@ async function uploadVideoToB2(buffer, contentType, key) {
         method: "PUT",
         headers: {
             "Content-Type": headers["content-type"],
+            "Content-Length": String(fileStats.size),
             "x-amz-content-sha256": payloadHash,
             "x-amz-date": amzDate,
             Authorization: authorization
         },
-        body: buffer,
+        // Stream the temp file to B2 instead of copying the entire video into RAM.
+        body: fs.createReadStream(filePath),
+        duplex: "half",
         // Fail with a useful backend log instead of leaving the request hanging.
         signal: AbortSignal.timeout(9 * 60 * 1000)
     });
