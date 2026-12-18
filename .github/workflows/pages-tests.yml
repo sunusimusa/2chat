@@ -71,6 +71,11 @@ on:
       - "models/IntentCard.js"
       - "models/ConnectionRequest.js"
       - "routes/intentNetworkRoutes.js"
+      - "models/ShortVideo.js"
+      - "controllers/shortVideoController.js"
+      - "public/js/upload-short.js"
+      - "public/js/shorts.js"
+      - "tests/shorts-upload-flow.test.js"
 
 jobs:
   page-tests:
@@ -93,9 +98,14 @@ jobs:
         run: npm run test:currency
       - name: Run Intent Network regression tests
         run: npm run test:intent-network
+      - name: Run Shorts upload and feed regression tests
+        run: npm run test:shorts
       - name: Check Page backend syntax
         run: |
           node --check public/js/intent-network.js
+          node --check public/js/upload-short.js
+          node --check public/js/shorts.js
+          node --check tests/shorts-upload-flow.test.js
           node --check tests/intent-network-ui.test.js
           node --check tests/intent-network-matcher.test.js
           node --check controllers/intentNetworkController.js

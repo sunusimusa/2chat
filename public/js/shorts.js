@@ -525,6 +525,19 @@ const scoreB =
 
 }
 
+// Put the requested/shared Short first after engagement ranking.
+// This makes the creator's newly uploaded video the first visible Short.
+if (sharedVideoId) {
+    const focusedIndex = videos.findIndex(
+        video => String(video._id) === String(sharedVideoId)
+    );
+    if (focusedIndex > 0) {
+        const [focusedVideo] = videos.splice(focusedIndex, 1);
+        videos.unshift(focusedVideo);
+    }
+}
+window.videos = videos;
+
 videos.forEach(video => {
     
             container.innerHTML += `

@@ -135,7 +135,16 @@ exports.uploadVideo = async (req, res) => {
             hashtags: tags,
             video: objectKey,
             videoPublicId: "",
-            videoStorage: "backblaze"
+            videoStorage: "backblaze",
+            // Publish immediately after a successful upload. AI screening is
+            // deliberately skipped until it is configured and affordable.
+            moderationStatus: "approved",
+            moderationScanStatus: "skipped",
+            moderationReason: "Automatically approved after upload; AI screening was not performed.",
+            moderationHistory: [
+                { action: "submitted", reason: "Video upload completed successfully.", performedBy: null, createdAt: new Date() },
+                { action: "approved", reason: "Automatically published after upload; no AI scan was performed.", performedBy: null, createdAt: new Date() }
+            ]
         });
         uploadedObjectKey = null;
 
