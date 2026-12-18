@@ -99,14 +99,14 @@ exports.uploadVideo = async (req, res) => {
         let tags = [];
         if (typeof req.body.hashtags === "string") {
             tags = req.body.hashtags
-                .split(/\\s+/)
+                .split(/\s+/)
                 .map(tag => tag.replace(/^#/, "").toLowerCase())
                 .filter(tag => /^[a-z0-9_]{1,30}$/.test(tag))
                 .slice(0, 20);
         }
 
         const originalExtension = path.extname(req.file.originalname || "").toLowerCase();
-        const safeExtension = /^\\.[a-z0-9]{1,8}$/.test(originalExtension)
+        const safeExtension = /^\.[a-z0-9]{1,8}$/.test(originalExtension)
             ? originalExtension
             : ".mp4";
         const objectKey = "2chat/shorts/" + String(req.user._id) +
