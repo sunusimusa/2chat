@@ -53,6 +53,25 @@ html, body {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* Intent Network introduction — Home page */
+.intent-home-showcase{width:calc(100% - 32px);max-width:720px;margin:16px auto 20px;padding:20px;border-radius:20px;background:linear-gradient(135deg,#102a56 0%,#174b83 58%,#176b78 100%);color:#fff;box-shadow:0 10px 28px rgba(16,42,86,.18);overflow:hidden}
+.intent-home-topline{display:flex;align-items:center;gap:8px;color:#b9dcff;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+.intent-home-showcase h2{margin:10px 0 8px;font-size:clamp(21px,5vw,27px);line-height:1.18;letter-spacing:-.45px}
+.intent-home-description{max-width:590px;color:#e1edfa;font-size:14px;line-height:1.55}
+.intent-home-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 16px}
+.intent-home-step{min-width:0;padding:11px 9px;border:1px solid rgba(255,255,255,.2);border-radius:13px;background:rgba(255,255,255,.09)}
+.intent-home-step b{display:block;margin-bottom:5px;color:#fff;font-size:12px}
+.intent-home-step span{display:block;color:#d6e8fa;font-size:11px;line-height:1.4}
+.intent-home-example{padding:11px 13px;border-left:3px solid #80d6d1;border-radius:8px;background:rgba(5,20,42,.22);color:#e7f4ff;font-size:12px;line-height:1.5}
+.intent-home-example strong{color:#fff}
+.intent-home-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.intent-home-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:999px;background:#fff;color:#123d68;text-decoration:none;font-size:13px;font-weight:800}
+.intent-home-cta:active{transform:scale(.98)}
+.intent-home-note{color:#d6e8fa;font-size:11px}
+.home-welcome-links .home-intent-shortcut{border-color:#cfe5ff;background:#edf6ff;color:#15569a;font-weight:800}
+@media(max-width:520px){.intent-home-showcase{width:calc(100% - 24px);padding:17px;border-radius:17px}.intent-home-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.intent-home-step{padding:10px}.intent-home-description{font-size:13px}}
+
 </style>
 
 <link
@@ -192,7 +211,29 @@ id="notificationCount">
         <a href="/messenger.html"><i class="fa-solid fa-comments"></i><span data-i18n="nav.chats">Chats</span></a>
         <a href="/shorts.html"><i class="fa-solid fa-clapperboard"></i><span data-i18n="nav.shorts">Shorts</span></a>
         <a href="/goals.html"><i class="fa-solid fa-bullseye"></i><span data-i18n="nav.goals">Goals</span></a>
+        <a href="/intent-network.html" class="home-intent-shortcut"><i class="fa-solid fa-people-arrows-left-right"></i><span data-i18n="home.intentNetworkLink">Intent Network</span></a>
         <a href="/earn.html" class="home-earn-shortcut"><i class="fa-solid fa-star"></i><span data-i18n="nav.earn">Earn</span><small data-i18n="common.preview">Preview</small></a>
+    </div>
+</section>
+
+<!-- =====================================================
+     INTENT NETWORK INTRODUCTION
+     Explain the people-first journey, not just a Goals shortcut.
+===================================================== -->
+<section class="intent-home-showcase" id="intent-home-showcase" aria-labelledby="intentHomeTitle">
+    <div class="intent-home-topline"><i class="fa-solid fa-people-arrows-left-right" aria-hidden="true"></i><span data-i18n="home.intentEyebrow">2CHAT · CONNECT WITH PURPOSE</span></div>
+    <h2 id="intentHomeTitle" data-i18n="home.intentTitle">Your next step may start with the right person.</h2>
+    <p class="intent-home-description" data-i18n="home.intentDescription">Tell 2Chat what you need and what you can offer. Discover people with relevant skills or goals, connect by choice, and move forward together.</p>
+    <div class="intent-home-steps" aria-label="How Intent Network works">
+        <div class="intent-home-step"><b data-i18n="home.intentStep1Title">1. Share an intent</b><span data-i18n="home.intentStep1Text">Say what you need and what you can offer.</span></div>
+        <div class="intent-home-step"><b data-i18n="home.intentStep2Title">2. Discover people</b><span data-i18n="home.intentStep2Text">Find relevant people and see why they match.</span></div>
+        <div class="intent-home-step"><b data-i18n="home.intentStep3Title">3. Connect by choice</b><span data-i18n="home.intentStep3Text">Send a request; the other person decides.</span></div>
+        <div class="intent-home-step"><b data-i18n="home.intentStep4Title">4. Move forward</b><span data-i18n="home.intentStep4Text">Continue the conversation and collaborate.</span></div>
+    </div>
+    <div class="intent-home-example"><strong data-i18n="home.intentExampleLabel">Example:</strong> <span data-i18n="home.intentExample">You want to learn web development and can offer Hausa lessons. Intent Network can help you discover someone whose skills and needs complement yours.</span></div>
+    <div class="intent-home-actions">
+        <a class="intent-home-cta" href="/intent-network.html" data-i18n="home.intentExplore"><span>Explore Intent Network</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <span class="intent-home-note" data-i18n="home.intentPrivacy">You choose what to share. Private Goals stay private.</span>
     </div>
 </section>
 
