@@ -105,6 +105,13 @@ async function uploadVideoToB2(buffer, contentType, key) {
         ", SignedHeaders=" + signedHeaders +
         ", Signature=" + signature;
 
+    const startedAt = Date.now();
+    console.log(
+        "B2 SHORT UPLOAD START:",
+        "bytes=" + buffer.length,
+        "key=" + key
+    );
+
     const response = await fetch(config.endpoint + canonicalUri, {
         method: "PUT",
         headers: {
@@ -113,13 +120,22 @@ async function uploadVideoToB2(buffer, contentType, key) {
             "x-amz-date": amzDate,
             Authorization: authorization
         },
-        body: buffer
+        body: buffer,
+        // Fail with a useful backend log instead of leaving the request hanging.
+        signal: AbortSignal.timeout(9 * 60 * 1000)
     });
 
     if (!response.ok) {
         const detail = await response.text().catch(() => "");
         throw new Error("Backblaze B2 upload failed (" + response.status + "): " + detail.slice(0, 500));
     }
+
+    console.log(
+        "B2 SHORT UPLOAD COMPLETE:",
+        "bytes=" + buffer.length,
+        "durationMs=" + (Date.now() - startedAt),
+        "key=" + key
+    );
 
     return key;
 }
