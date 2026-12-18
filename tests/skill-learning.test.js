@@ -100,3 +100,29 @@ test("progress counts remain bounded to the selected skill catalogue", () => {
  assert.equal(result.completedTasks, 0);
  assert.equal(result.percent, 0);
 });
+
+
+test("a learning path cannot be marked complete before every lesson and task is done", async () => {
+ const Model = require("../models/UserSkillProgress");
+ const original = Model.findOne;
+ const progress = {
+  _id: "507f1f77bcf86cd799439011",
+  userId: "user-A",
+  skillId: "graphic-design",
+  status: "active",
+  completedLessonIds: [],
+  completedTaskIds: [],
+  save: async () => { throw new Error("Incomplete path must not be saved as complete."); }
+ };
+ Model.findOne = async () => progress;
+ try {
+  const res = mockResponse();
+  await controller.updateProgress({
+   params: { progressId: "507f1f77bcf86cd799439011" },
+   body: { status: "completed" },
+   user: { _id: "user-A" }
+  }, res);
+  assert.equal(res.statusCode, 409);
+  assert.match(res.body.message, /Complete every lesson and practice task/);
+ } finally { Model.findOne = original; }
+});
