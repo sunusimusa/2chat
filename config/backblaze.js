@@ -146,7 +146,7 @@ async function uploadVideoToB2(filePath, contentType, key) {
 
     console.log(
         "B2 SHORT UPLOAD COMPLETE:",
-        "bytes=" + buffer.length,
+        "bytes=" + fileStats.size,
         "durationMs=" + (Date.now() - startedAt),
         "key=" + key
     );
