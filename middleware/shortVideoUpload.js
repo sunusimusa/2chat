@@ -11,7 +11,7 @@ const storage = multer.diskStorage({
     },
     filename: (_req, file, callback) => {
         const extension = path.extname(file.originalname || "").toLowerCase();
-        const safeExtension = /^\\.[a-z0-9]{1,8}$/.test(extension)
+        const safeExtension = /^\.[a-z0-9]{1,8}$/.test(extension)
             ? extension
             : ".upload";
         callback(null, "2chat-short-" + crypto.randomUUID() + safeExtension);
