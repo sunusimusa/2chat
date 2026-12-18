@@ -42,25 +42,31 @@ function renderDetail(skill){
  detailNode.append(summary);
  if(!p){const start=node("button","primary","Start this learning path");start.type="button";start.addEventListener("click",()=>startSkill(skill.id));detailNode.append(start);}
  else{
+  const isCompleted=p.status==="completed";
+  if(isCompleted){const notice=node("div","completed-notice","Congratulations! You have completed this learning path. Your progress is saved.");notice.setAttribute("role","status");detailNode.append(notice);}
   skill.modules.forEach(module=>{
    const section=node("section","module");section.append(node("h3","",module.title));
    module.lessons.forEach(lesson=>{
-    const label=node("label","item"),check=document.createElement("input");check.type="checkbox";check.checked=p.completedLessonIds.includes(lesson.id);
+    const label=node("label","item"),check=document.createElement("input");check.type="checkbox";check.checked=p.completedLessonIds.includes(lesson.id);check.disabled=isCompleted;
     check.addEventListener("change",()=>toggleItem("completedLessonIds",lesson.id,check.checked));
     const copy=node("span","",lesson.title);copy.append(node("small","",lesson.objective));
     if(lesson.resourceUrl){const a=node("a","","Open free resource");a.href=lesson.resourceUrl;a.target="_blank";a.rel="noopener noreferrer";copy.append(a);}
     label.append(check,copy);section.append(label);
    });
    module.tasks.forEach(task=>{
-    const label=node("label","item"),check=document.createElement("input");check.type="checkbox";check.checked=p.completedTaskIds.includes(task.id);
+    const label=node("label","item"),check=document.createElement("input");check.type="checkbox";check.checked=p.completedTaskIds.includes(task.id);check.disabled=isCompleted;
     check.addEventListener("change",()=>toggleItem("completedTaskIds",task.id,check.checked));
     const copy=node("span","",task.title);copy.append(node("small","",task.brief));label.append(check,copy);section.append(label);
    });
    detailNode.append(section);
   });
   const actions=node("div","detail-actions");
-  const pause=node("button","secondary",p.status==="paused"?"Resume path":"Pause path");pause.type="button";pause.addEventListener("click",()=>setStatus(p.status==="paused"?"active":"paused"));actions.append(pause);
-  const finish=node("button","primary","Finish path");finish.type="button";finish.disabled=p.percent!==100||p.status==="completed";finish.addEventListener("click",()=>setStatus("completed"));actions.append(finish);
+  if(!isCompleted){
+   const pause=node("button","secondary",p.status==="paused"?"Resume path":"Pause path");pause.type="button";pause.addEventListener("click",()=>setStatus(p.status==="paused"?"active":"paused"));actions.append(pause);
+   const finish=node("button","primary", "Finish path");finish.type="button";finish.disabled=p.percent!==100;finish.addEventListener("click",()=>setStatus("completed"));actions.append(finish);
+  }else{
+   const completed=node("button","completed-button","Completed ✓");completed.type="button";completed.disabled=true;actions.append(completed);
+  }
   detailNode.append(actions);
  }
  detailNode.scrollIntoView({behavior:"smooth",block:"start"});
