@@ -131,7 +131,25 @@ function uploadShort() {
             data = JSON.parse(xhr.responseText);
         } catch (error) {
             restoreUploadButton();
-            alert("Server returned an invalid response.");
+
+            // Preserve the HTTP status and a short response preview for diagnosis.
+            // Express/Render may return HTML or plain text for proxy/server errors.
+            const previewText = String(xhr.responseText || "")
+                .replace(/\\s+/g, " ")
+                .trim()
+                .slice(0, 220);
+
+            console.error("SHORT UPLOAD NON-JSON RESPONSE:", {
+                status: xhr.status,
+                statusText: xhr.statusText,
+                response: previewText
+            });
+
+            const statusMessage = xhr.status
+                ? "Upload request failed (HTTP " + xhr.status + ")."
+                : "The server connection ended before a response was received.";
+
+            alert(statusMessage + (previewText ? " " + previewText : ""));
             return;
         }
 
