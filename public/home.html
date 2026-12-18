@@ -71,6 +71,18 @@ html, body {
 .intent-home-note{color:#d6e8fa;font-size:11px}
 .home-welcome-links .home-intent-shortcut{border-color:#cfe5ff;background:#edf6ff;color:#15569a;font-weight:800}
 @media(max-width:520px){.intent-home-showcase{width:calc(100% - 24px);padding:17px;border-radius:17px}.intent-home-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.intent-home-step{padding:10px}.intent-home-description{font-size:13px}}
+/* Earn Skills learning path entry on Home */
+.skill-home-showcase{width:calc(100% - 32px);max-width:720px;margin:16px auto 20px;padding:20px;border:1px solid #dce5ff;border-radius:20px;background:linear-gradient(135deg,#f8faff,#edf3ff);box-shadow:0 8px 24px rgba(31,66,150,.08);color:#172653}
+.skill-home-topline{display:flex;align-items:center;gap:8px;color:#4563bd;font-size:11px;font-weight:850;letter-spacing:1.1px;text-transform:uppercase}
+.skill-home-showcase h2{margin:10px 0 7px;font-size:clamp(21px,5vw,27px);line-height:1.2}
+.skill-home-description{max-width:590px;color:#5d6882;font-size:13px;line-height:1.6}
+.skill-home-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+.skill-home-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:0 17px;border-radius:999px;background:#315cf4;color:#fff;text-decoration:none;font-size:13px;font-weight:850}
+.skill-home-cta:active{transform:scale(.98)}
+.skill-home-note{color:#75809a;font-size:11px}
+.home-welcome-links .home-skills-shortcut{border-color:#d9e3ff;background:#f0f4ff;color:#3155b5;font-weight:800}
+@media(max-width:520px){.skill-home-showcase{width:calc(100% - 24px);padding:17px;border-radius:17px}}
+
 
 </style>
 
@@ -213,6 +225,20 @@ id="notificationCount">
         <a href="/goals.html"><i class="fa-solid fa-bullseye"></i><span data-i18n="nav.goals">Goals</span></a>
         <a href="/intent-network.html" class="home-intent-shortcut"><i class="fa-solid fa-people-arrows-left-right"></i><span data-i18n="home.intentNetworkLink">Intent Network</span></a>
         <a href="/earn.html" class="home-earn-shortcut"><i class="fa-solid fa-star"></i><span data-i18n="nav.earn">Earn</span><small data-i18n="common.preview">Preview</small></a>
+        <a href="/earn-skills.html" class="home-skills-shortcut"><i class="fa-solid fa-graduation-cap"></i><span>Learn Skills</span></a>
+    </div>
+</section>
+
+<!-- =====================================================
+     2CHAT EARN SKILLS — HOME DISCOVERY CARD
+===================================================== -->
+<section class="skill-home-showcase" id="earn-skills-home" aria-labelledby="skillHomeTitle">
+    <div class="skill-home-topline"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>2CHAT EARN · LEARN & PRACTISE</span></div>
+    <h2 id="skillHomeTitle">Turn your interest into a practical skill.</h2>
+    <p class="skill-home-description">Explore guided learning paths in Graphic Design, Video Editing, Content Writing, Virtual Assistance and Website Development. Learn at your pace and track your progress.</p>
+    <div class="skill-home-actions">
+        <a class="skill-home-cta" href="/earn-skills.html">Explore learning paths <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <span class="skill-home-note">Learning guidance — no guaranteed job or income.</span>
     </div>
 </section>
 
@@ -390,6 +416,14 @@ onclick="closeMenu()">
 <i class="fa-solid fa-star"></i>
 
 <span data-i18n="nav.earn">Earn</span>
+
+</a>
+
+<a href="/earn-skills.html">
+
+<i class="fa-solid fa-graduation-cap"></i>
+
+<span>Learn Skills</span>
 
 </a>
 
