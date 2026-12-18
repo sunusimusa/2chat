@@ -1,0 +1,39 @@
+name: 2Chat Earn Skill Learning Tests
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+    paths:
+      - "config/skillCatalog.js"
+      - "models/UserSkillProgress.js"
+      - "controllers/skillLearningController.js"
+      - "routes/skillLearningRoutes.js"
+      - "tests/skill-learning.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/earn-skills-tests.yml"
+  pull_request:
+    paths:
+      - "config/skillCatalog.js"
+      - "models/UserSkillProgress.js"
+      - "controllers/skillLearningController.js"
+      - "routes/skillLearningRoutes.js"
+      - "tests/skill-learning.test.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/earn-skills-tests.yml"
+
+jobs:
+  earn-skills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:earn-skills
+      - run: npm run test:earn
