@@ -104,7 +104,8 @@ username: {
             "queued",
             "processing",
             "completed",
-            "failed"
+            "failed",
+            "skipped"
         ],
         default: "queued",
         index: true
