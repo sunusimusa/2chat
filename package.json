@@ -12,6 +12,7 @@
     "test:pages": "node --test tests/page-models.test.js tests/page-controller.test.js tests/page-verification-flow.test.js tests/page-verification-http.integration.test.js tests/page-admin-ui.test.js tests/page-studio-owner.test.js tests/page-social.test.js tests/page-discovery.test.js",
     "test:referrals": "node --test tests/referral-controller.test.js",
     "test:earn": "node --test tests/earn-controller.test.js",
+    "test:earn-skills": "node --test tests/skill-learning.test.js",
     "test:currency": "node --test tests/currency-presentation.test.js",
     "test:intent-network": "node --test tests/intent-network-matcher.test.js tests/intent-network-ui.test.js tests/intent-network-controller.security.test.js && npm run test:experts && npm run test:expert-bookings && npm run test:dependency-security",
     "test:experts": "node --test tests/expert-controller.test.js",
