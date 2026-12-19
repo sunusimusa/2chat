@@ -32,6 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Calendar
+import java.util.GregorianCalendar
+import java.util.TimeZone
 import java.util.concurrent.Executors
 import org.json.JSONObject
 
@@ -233,12 +236,11 @@ private fun NativeAuthScreen(
 
                 if (isRegisterMode) {
                     val fields = listOf(username, firstName, lastName, email, phone, dateOfBirth, password, referralCode)
-                    if (fields.take(7).any { it.isBlank() }) {
-                        statusMessage = "Please complete all required fields."
-                    } else if (password.length < 8) {
-                        statusMessage = "Password must contain at least 8 characters."
-                    } else if (!dateOfBirth.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
-                        statusMessage = "Enter date of birth as YYYY-MM-DD."
+                    val validationMessage = validateNativeRegistration(
+                        username, firstName, lastName, email, phone, dateOfBirth, password, referralCode
+                    )
+                    if (validationMessage != null) {
+                        statusMessage = validationMessage
                     } else {
                         isLoading = true
                         onRegister(fields) { result ->
@@ -300,6 +302,83 @@ private fun NativeAuthScreen(
             Text(if (isRegisterMode) "Already have an account? Sign in" else "New to 2Chat? Create account")
         }
     }
+}
+
+/**
+ * Mirrors the backend's registration constraints to catch avoidable input errors
+ * before making a request. The backend remains the authoritative validator.
+ */
+private fun validateNativeRegistration(
+    username: String,
+    firstName: String,
+    lastName: String,
+    email: String,
+    phone: String,
+    dateOfBirth: String,
+    password: String,
+    referralCode: String
+): String? {
+    val cleanUsername = username.trim()
+    val cleanFirstName = firstName.trim()
+    val cleanLastName = lastName.trim()
+    val cleanEmail = email.trim()
+    val cleanPhone = phone.trim()
+    val cleanReferralCode = referralCode.trim()
+
+    if (listOf(cleanUsername, cleanFirstName, cleanLastName, cleanEmail, cleanPhone, dateOfBirth, password).any { it.isBlank() }) {
+        return "Please complete all required fields."
+    }
+    if (cleanFirstName.length > 50 || cleanLastName.length > 50 ||
+        Regex("[<>]").containsMatchIn(cleanFirstName + cleanLastName)
+    ) {
+        return "First and last names must be valid and no longer than 50 characters."
+    }
+    if (cleanUsername.length !in 3..30 ||
+        !Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{1,28}[a-zA-Z0-9]$").matches(cleanUsername)
+    ) {
+        return "Username must be 3-30 characters and use only letters, numbers, dots, underscores or hyphens."
+    }
+    if (!Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(cleanEmail)) {
+        return "Please enter a valid email address."
+    }
+    if (!Regex("^\\+[1-9]\\d{7,14}$").matches(cleanPhone)) {
+        return "Use an international phone number, e.g. +2348012345678."
+    }
+    if (password.length !in 8..128) {
+        return "Password must be between 8 and 128 characters."
+    }
+    if (!Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(dateOfBirth)) {
+        return "Enter date of birth as YYYY-MM-DD."
+    }
+
+    val parts = dateOfBirth.split("-").map { it.toIntOrNull() ?: return "Enter a valid date of birth." }
+    val birthDate = GregorianCalendar(TimeZone.getTimeZone("UTC")).apply {
+        isLenient = false
+        clear()
+        set(parts[0], parts[1] - 1, parts[2], 0, 0, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    val birthMillis = try {
+        birthDate.timeInMillis
+    } catch (_: IllegalArgumentException) {
+        return "Enter a valid date of birth."
+    }
+    val today = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    if (birthMillis > today.timeInMillis) return "Date of birth cannot be in the future."
+
+    var age = today.get(Calendar.YEAR) - parts[0]
+    if (today.get(Calendar.DAY_OF_YEAR) < birthDate.get(Calendar.DAY_OF_YEAR)) age--
+    if (age < 18) return "You must be at least 18 years old to create a 2Chat account."
+
+    if (cleanReferralCode.isNotEmpty() && !Regex("^[A-Fa-f0-9]{8}$").matches(cleanReferralCode)) {
+        return "Referral code must contain exactly 8 letters or numbers (A-F)."
+    }
+    return null
 }
 
 @Composable
