@@ -188,7 +188,7 @@ exports.getVideos = async (req, res) => {
         const videos = await ShortVideo.find({
             moderationStatus: "approved"
         })
-        .sort({ createdAt: -1 });
+        .sort({ createdAt: -1, _id: -1 });
 
         return res.json({
             success: true,
@@ -594,80 +594,15 @@ exports.getForYouVideos = async (req, res) => {
             });
         }
 
-        let videos = await ShortVideo.find({
-    moderationStatus: "approved"
-}).sort({ createdAt: -1 });
+        // Shorts feed chronology is authoritative: newest approved uploads
+        // must appear first, regardless of older videos' engagement totals.
+        const videos = await ShortVideo.find({
+            moderationStatus: "approved"
+        }).sort({ createdAt: -1, _id: -1 });
 
-        const following = Array.isArray(user.following)
-            ? user.following
-            : [];
-
-        const followingVideos = videos.filter(v =>
-            following.includes(v.username)
-        );
-
-        const otherVideos = videos.filter(v =>
-            !following.includes(v.username)
-        );
-
-        const favoriteCategories = {};
-
-        // Categories daga Saved Videos
-        const savedVideos = await ShortVideo.find({
-    _id: { $in: user.savedVideos || [] },
-    moderationStatus: "approved"
-});
-
-        // Ƙara maki daga Comments
-        videos.forEach(video => {
-    const commented = (video.comments || []).some(
-        comment => comment.username === user.username
-    );
-
-    if (commented) {
-        favoriteCategories[video.category] =
-            (favoriteCategories[video.category] || 0) + 2;
-    }
-});
-        
-        // Ƙara maki daga Likes
-        videos.forEach(video => {
-    if ((video.likes || []).includes(user.username)) {
-        favoriteCategories[video.category] =
-            (favoriteCategories[video.category] || 0) + 2;
-    }
-});
-
-        // Ƙara maki daga Saved Videos
-        savedVideos.forEach(video => {
-            favoriteCategories[video.category] =
-                (favoriteCategories[video.category] || 0) + 1;
-        });
-
-        // Shirya sauran videos bisa category da engagement
-        otherVideos.sort((a, b) => {
-            let scoreA = favoriteCategories[a.category] || 0;
-            let scoreB = favoriteCategories[b.category] || 0;
-
-            scoreA += (a.watchTime || 0) / 100;
-            scoreB += (b.watchTime || 0) / 100;
-
-            scoreA += (a.likes?.length || 0);
-            scoreB += (b.likes?.length || 0);
-
-            scoreA += (a.comments?.length || 0) * 2;
-            scoreB += (b.comments?.length || 0) * 2;
-
-            scoreA += (a.views || 0) / 10;
-            scoreB += (b.views || 0) / 10;
-
-            return scoreB - scoreA;
-        });
-
-        const feed = [
-            ...followingVideos,
-            ...otherVideos
-        ];
+        // Preserve database newest-first ordering. Engagement remains
+        // available to analytics/trending, not chronological For You placement.
+        const feed = videos;
 
         return res.json({
             success: true,
