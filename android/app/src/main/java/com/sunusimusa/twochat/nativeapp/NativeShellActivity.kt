@@ -1,0 +1,308 @@
+package com.sunusimusa.twochat.nativeapp
+
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.concurrent.Executors
+
+/**
+ * Native authentication foundation for the gradual 2Chat migration.
+ * This Activity is not the launcher; the production WebView remains unchanged.
+ */
+class NativeShellActivity : ComponentActivity() {
+    private val networkExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var sessionToken: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        var signedInUsername by mutableStateOf<String?>(null)
+        var isRestoringSession by mutableStateOf(true)
+        setContent {
+            MaterialTheme {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    val usernameNow = signedInUsername
+                    if (isRestoringSession) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            CircularProgressIndicator()
+                            Spacer(Modifier.height(12.dp))
+                            Text("Restoring your 2Chat session…")
+                        }
+                    } else if (usernameNow != null) {
+                        NativeHomeScreen(username = usernameNow) {
+                            NativeSessionStore.clear(applicationContext)
+                            sessionToken = null
+                            signedInUsername = null
+                        }
+                    } else {
+                        NativeAuthScreen(
+                            onLogin = { identifier, password, onResult ->
+                                networkExecutor.execute {
+                                    val result = NativeAuthApi.login(identifier, password)
+                                    mainHandler.post {
+                                        if (!isFinishing && !isDestroyed) {
+                                            if (result.success && result.token != null && result.username != null) {
+                                                sessionToken = result.token
+                                                NativeSessionStore.save(applicationContext, result.token, result.username)
+                                                signedInUsername = result.username
+                                            }
+                                            onResult(result)
+                                        }
+                                    }
+                                }
+                            },
+                            onRegister = { fields, onResult ->
+                                networkExecutor.execute {
+                                    val result = NativeAuthApi.register(
+                                        username = fields[0], firstName = fields[1], lastName = fields[2],
+                                        email = fields[3], phoneNumber = fields[4], dateOfBirth = fields[5],
+                                        password = fields[6], referralCode = fields[7]
+                                    )
+                                    mainHandler.post {
+                                        if (!isFinishing && !isDestroyed) {
+                                            if (result.success && result.token != null && result.username != null) {
+                                                sessionToken = result.token
+                                                NativeSessionStore.save(applicationContext, result.token, result.username)
+                                                signedInUsername = result.username
+                                            }
+                                            onResult(result)
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        networkExecutor.execute {
+            val token = NativeSessionStore.read(applicationContext)
+            val username = NativeSessionStore.readUsername(applicationContext)
+            val profile = if (!token.isNullOrBlank() && !username.isNullOrBlank()) {
+                NativeAuthApi.getMyProfile(username, token)
+            } else null
+            mainHandler.post {
+                if (!isFinishing && !isDestroyed) {
+                    if (profile?.success == true) {
+                        sessionToken = token
+                        signedInUsername = username
+                    } else {
+                        NativeSessionStore.clear(applicationContext)
+                    }
+                    isRestoringSession = false
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        networkExecutor.shutdownNow()
+        sessionToken = null
+        super.onDestroy()
+    }
+}
+
+@Composable
+private fun NativeAuthScreen(
+    onLogin: (String, String, (NativeLoginResult) -> Unit) -> Unit,
+    onRegister: (List<String>, (NativeLoginResult) -> Unit) -> Unit
+) {
+    var isRegisterMode by remember { mutableStateOf(false) }
+    var identifier by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var firstName by remember { mutableStateOf("") }
+    var lastName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var dateOfBirth by remember { mutableStateOf("") }
+    var referralCode by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf("") }
+    var operationSucceeded by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "2Chat",
+            fontSize = 36.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = if (isRegisterMode) "Create your account" else "Welcome back",
+            modifier = Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = if (isRegisterMode) "Join 2Chat and connect with people." else "Sign in to continue to your account.",
+            modifier = Modifier.padding(top = 6.dp, bottom = 24.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (isRegisterMode) {
+            AuthField(firstName, { firstName = it; statusMessage = "" }, "First name", !isLoading)
+            AuthField(lastName, { lastName = it; statusMessage = "" }, "Last name", !isLoading)
+            AuthField(username, { username = it; statusMessage = "" }, "Username", !isLoading)
+            AuthField(email, { email = it; statusMessage = "" }, "Email address", !isLoading)
+            AuthField(phone, { phone = it; statusMessage = "" }, "Phone (+234...)", !isLoading)
+            AuthField(dateOfBirth, { dateOfBirth = it; statusMessage = "" }, "Date of birth (YYYY-MM-DD)", !isLoading)
+            AuthField(referralCode, { referralCode = it; statusMessage = "" }, "Referral code (optional)", !isLoading)
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it; statusMessage = "" },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                label = { Text("Password (at least 8 characters)") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                enabled = !isLoading
+            )
+        } else {
+            AuthField(identifier, { identifier = it; statusMessage = "" }, "Email, username or phone", !isLoading)
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it; statusMessage = "" },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                label = { Text("Password") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                enabled = !isLoading
+            )
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Button(
+            onClick = {
+                statusMessage = ""
+                operationSucceeded = false
+
+                if (isRegisterMode) {
+                    val fields = listOf(username, firstName, lastName, email, phone, dateOfBirth, password, referralCode)
+                    if (fields.take(7).any { it.isBlank() }) {
+                        statusMessage = "Please complete all required fields."
+                    } else if (password.length < 8) {
+                        statusMessage = "Password must contain at least 8 characters."
+                    } else if (!dateOfBirth.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
+                        statusMessage = "Enter date of birth as YYYY-MM-DD."
+                    } else {
+                        isLoading = true
+                        onRegister(fields) { result ->
+                            isLoading = false
+                            statusMessage = if (result.success && result.username != null) {
+                                "Account created. Welcome, @${result.username}!"
+                            } else result.message
+                            operationSucceeded = result.success
+                        }
+                    }
+                } else {
+                    if (identifier.isBlank() || password.isEmpty()) {
+                        statusMessage = "Enter your email, username or phone and password."
+                    } else {
+                        isLoading = true
+                        onLogin(identifier, password) { result ->
+                            isLoading = false
+                            statusMessage = if (result.success && result.username != null) {
+                                "Signed in as @${result.username}."
+                            } else result.message
+                            operationSucceeded = result.success
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            enabled = !isLoading
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.height(22.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(if (isRegisterMode) "Create account" else "Sign in")
+            }
+        }
+
+        if (statusMessage.isNotBlank()) {
+            Text(
+                text = statusMessage,
+                modifier = Modifier.padding(top = 16.dp),
+                color = if (operationSucceeded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        TextButton(
+            onClick = {
+                isRegisterMode = !isRegisterMode
+                statusMessage = ""
+                operationSucceeded = false
+                password = ""
+            },
+            enabled = !isLoading,
+            modifier = Modifier.padding(top = 10.dp)
+        ) {
+            Text(if (isRegisterMode) "Already have an account? Sign in" else "New to 2Chat? Create account")
+        }
+    }
+}
+
+@Composable
+private fun AuthField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    enabled: Boolean
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        label = { Text(label) },
+        singleLine = true,
+        enabled = enabled
+    )
+}
