@@ -83,11 +83,14 @@ class NativeShellActivity : ComponentActivity() {
                                         if (!isFinishing && !isDestroyed) {
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
-                                                NativeSessionStore.save(applicationContext, result.token, result.username)
+                                                val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
+                                                val userResult = if (sessionSaved) result else result.copy(
+                                                    message = "Signed in, but this device could not save the session. You may need to sign in again after closing 2Chat."
+                                                )
                                                 signedInUsername = result.username
                                                 signedInProfile = profile?.user
                                             }
-                                            onResult(result)
+                                            onResult(if (result.success && result.token != null && result.username != null) userResult else result)
                                         }
                                     }
                                 }
@@ -104,11 +107,14 @@ class NativeShellActivity : ComponentActivity() {
                                         if (!isFinishing && !isDestroyed) {
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
-                                                NativeSessionStore.save(applicationContext, result.token, result.username)
+                                                val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
+                                                val userResult = if (sessionSaved) result else result.copy(
+                                                    message = "Account created, but this device could not save the session. You may need to sign in again after closing 2Chat."
+                                                )
                                                 signedInUsername = result.username
                                                 signedInProfile = profile?.user
                                             }
-                                            onResult(result)
+                                            onResult(if (result.success && result.token != null && result.username != null) userResult else result)
                                         }
                                     }
                                 }
@@ -378,7 +384,7 @@ private fun validateNativeRegistration(
     if (age < 18) return "You must be at least 18 years old to create a 2Chat account."
 
     if (cleanReferralCode.isNotEmpty() && !Regex("^[A-Fa-f0-9]{8}$").matches(cleanReferralCode)) {
-        return "Referral code must contain exactly 8 letters or numbers (A-F)."
+        return "Referral code must contain exactly 8 hexadecimal characters (0-9, A-F)."
     }
     return null
 }
