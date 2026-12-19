@@ -505,22 +505,12 @@ if(currentTab === "following"){
     
 }else{
 
-    // For You: sabbin videos da masu likes da views su fara fitowa
-
-    videos.sort((a,b)=>{
-
-        const scoreA =
-    a.likes.length * 5 +
-    a.views +
-    (a.watchTime || 0);
-
-const scoreB =
-    b.likes.length * 5 +
-    b.views +
-    (b.watchTime || 0);
-        
-        return scoreB - scoreA;
-
+    // For You must follow upload chronology: newest approved Short first.
+    // Do not let older videos with more likes/views jump ahead of new uploads.
+    videos.sort((a, b) => {
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA || String(b._id).localeCompare(String(a._id));
     });
 
 }
