@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -15,13 +17,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.json.JSONObject
 
 /**
- * First authenticated native landing screen. Feature navigation will be added
- * incrementally after API/session validation; existing WebView remains untouched.
+ * Authenticated native landing screen. Only public profile fields are rendered.
  */
 @Composable
-internal fun NativeHomeScreen(username: String, onSignOut: () -> Unit) {
+internal fun NativeHomeScreen(
+    username: String,
+    profile: JSONObject?,
+    onSignOut: () -> Unit
+) {
+    val firstName = profile?.optString("firstName").orEmpty().takeUnless { it == "null" }.orEmpty()
+    val lastName = profile?.optString("lastName").orEmpty().takeUnless { it == "null" }.orEmpty()
+    val displayName = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
+    val bio = profile?.optString("bio").orEmpty().takeUnless { it == "null" }.orEmpty()
+    val followers = profile?.optJSONArray("followers")?.length()
+    val following = profile?.optJSONArray("following")?.length()
+    val isCreator = profile?.optBoolean("isCreator") == true
+    val verified = profile?.optBoolean("verifiedBadgeActive") == true
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -29,11 +44,44 @@ internal fun NativeHomeScreen(username: String, onSignOut: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("2Chat", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(12.dp))
-            Text("Welcome, @$username", style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(20.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text(
+                        displayName.ifBlank { username },
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Text("@$username", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (verified || isCreator) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            listOfNotNull(
+                                if (verified) "Verified" else null,
+                                if (isCreator) "Creator" else null
+                            ).joinToString(" • "),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    if (bio.isNotBlank()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(bio, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (followers != null || following != null) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            "${followers ?: 0} followers  •  ${following ?: 0} following",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(20.dp))
             Text(
-                "Your native 2Chat workspace is being prepared. Chat, Shorts and the rest of your account features will be connected here after each part passes testing.",
+                "Your native 2Chat workspace is being built feature by feature. Chat, Shorts and the remaining account tools will be connected after their API and UI checks.",
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(Modifier.height(24.dp))
