@@ -57,7 +57,10 @@ class NativeShellActivity : ComponentActivity() {
                                 val result = NativeAuthApi.login(identifier, password)
                                 mainHandler.post {
                                     if (!isFinishing && !isDestroyed) {
-                                        if (result.success) sessionToken = result.token
+                                        if (result.success && result.token != null) {
+                                            sessionToken = result.token
+                                            NativeSessionStore.save(applicationContext, result.token)
+                                        }
                                         onResult(result)
                                     }
                                 }
