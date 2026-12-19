@@ -13,10 +13,39 @@ internal data class NativeLoginResult(
     val success: Boolean
 )
 
-internal object NativeAuthApi {
+internal data class NativeProfileResult(val user: JSONObject?, val message: String, val success: Boolean)\n\ninternal object NativeAuthApi {
     private const val BASE_URL = "https://twochat-vg3s.onrender.com"
 
-    fun login(identifier: String, password: String): NativeLoginResult {
+
+    fun getMyProfile(username: String, token: String): NativeProfileResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val safeUsername = java.net.URLEncoder.encode(username, "UTF-8")
+            connection = (URL("$BASE_URL/api/users/profile/$safeUsername").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 25_000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(responseText) }.getOrNull()
+                ?: return NativeProfileResult(null, "The server returned an unreadable profile.", false)
+            val user = response.optJSONObject("user")
+            if (status in 200..299 && response.optBoolean("success") && user != null) {
+                NativeProfileResult(user, "Profile loaded.", true)
+            } else {
+                NativeProfileResult(null, response.optString("message").ifBlank { "Unable to load profile." }, false)
+            }
+        } catch (_: Exception) {
+            NativeProfileResult(null, "Could not connect to 2Chat. Check your connection.", false)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+\n    fun login(identifier: String, password: String): NativeLoginResult {
         val payload = JSONObject()
             .put("username", identifier.trim())
             .put("password", password)
