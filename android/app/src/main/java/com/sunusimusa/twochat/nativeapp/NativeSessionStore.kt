@@ -19,13 +19,14 @@ import javax.crypto.spec.GCMParameterSpec
 internal object NativeSessionStore {
     private const val PREFS = "twochat_secure_session"
     private const val TOKEN_KEY = "encrypted_access_token"
+    private const val USERNAME_KEY = "session_username"
     private const val IV_KEY = "token_iv"
     private const val KEY_ALIAS = "twochat_native_session_key"
     private const val ANDROID_KEY_STORE = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
 
-    fun save(context: Context, token: String): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || token.isBlank()) return false
+    fun save(context: Context, token: String, username: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || token.isBlank() || username.isBlank()) return false
         return runCatching {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey())
@@ -53,7 +54,7 @@ internal object NativeSessionStore {
         }.getOrNull()
     }
 
-    fun clear(context: Context) {
+    fun readUsername(context: Context): String? {\n        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null\n        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)\n            .getString(USERNAME_KEY, null)\n    }\n\n    fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(TOKEN_KEY)
             .remove(IV_KEY)
