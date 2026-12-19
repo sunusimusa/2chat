@@ -34,6 +34,7 @@ internal object NativeSessionStore {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(TOKEN_KEY, Base64.encodeToString(encrypted, Base64.NO_WRAP))
                 .putString(IV_KEY, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+                .putString(USERNAME_KEY, username)
                 .commit()
         }.getOrDefault(false)
     }
@@ -54,10 +55,17 @@ internal object NativeSessionStore {
         }.getOrNull()
     }
 
-    fun readUsername(context: Context): String? {\n        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null\n        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)\n            .getString(USERNAME_KEY, null)\n    }\n\n    fun clear(context: Context) {
+    fun readUsername(context: Context): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(USERNAME_KEY, null)
+    }
+
+    fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(TOKEN_KEY)
             .remove(IV_KEY)
+            .remove(USERNAME_KEY)
             .apply()
     }
 
