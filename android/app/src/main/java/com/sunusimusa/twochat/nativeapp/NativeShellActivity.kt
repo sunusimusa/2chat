@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.concurrent.Executors
+import org.json.JSONObject
 
 /**
  * Native authentication foundation for the gradual 2Chat migration.
@@ -46,6 +47,7 @@ class NativeShellActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         var signedInUsername by mutableStateOf<String?>(null)
+        var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
         setContent {
             MaterialTheme {
@@ -62,22 +64,25 @@ class NativeShellActivity : ComponentActivity() {
                             Text("Restoring your 2Chat session…")
                         }
                     } else if (usernameNow != null) {
-                        NativeHomeScreen(username = usernameNow) {
+                        NativeHomeScreen(username = usernameNow, profile = signedInProfile) {
                             NativeSessionStore.clear(applicationContext)
                             sessionToken = null
                             signedInUsername = null
+                            signedInProfile = null
                         }
                     } else {
                         NativeAuthScreen(
                             onLogin = { identifier, password, onResult ->
                                 networkExecutor.execute {
                                     val result = NativeAuthApi.login(identifier, password)
+                                    val profile = if (result.success && result.token != null && result.username != null) NativeAuthApi.getMyProfile(result.username, result.token) else null
                                     mainHandler.post {
                                         if (!isFinishing && !isDestroyed) {
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
                                                 NativeSessionStore.save(applicationContext, result.token, result.username)
                                                 signedInUsername = result.username
+                                                signedInProfile = profile?.user
                                             }
                                             onResult(result)
                                         }
@@ -91,6 +96,7 @@ class NativeShellActivity : ComponentActivity() {
                                         email = fields[3], phoneNumber = fields[4], dateOfBirth = fields[5],
                                         password = fields[6], referralCode = fields[7]
                                     )
+                                    val profile = if (result.success && result.token != null && result.username != null) NativeAuthApi.getMyProfile(result.username, result.token) else null
                                     mainHandler.post {
                                         if (!isFinishing && !isDestroyed) {
                                             if (result.success && result.token != null && result.username != null) {
@@ -120,6 +126,7 @@ class NativeShellActivity : ComponentActivity() {
                     if (profile?.success == true) {
                         sessionToken = token
                         signedInUsername = username
+                        signedInProfile = profile.user
                     } else {
                         NativeSessionStore.clear(applicationContext)
                     }
