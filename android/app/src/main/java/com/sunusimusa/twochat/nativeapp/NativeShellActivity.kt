@@ -124,11 +124,15 @@ class NativeShellActivity : ComponentActivity() {
             } else null
             mainHandler.post {
                 if (!isFinishing && !isDestroyed) {
-                    if (profile?.success == true) {
+                    if (!token.isNullOrBlank() && !username.isNullOrBlank() &&
+                        profile?.httpStatus != 401 && profile?.httpStatus != 403
+                    ) {
+                        // A temporary network/server failure must not sign the user out.
                         sessionToken = token
                         signedInUsername = username
-                        signedInProfile = profile.user
+                        signedInProfile = profile?.user
                     } else {
+                        // Clear only when credentials are missing or the server rejects the token.
                         NativeSessionStore.clear(applicationContext)
                     }
                     isRestoringSession = false
