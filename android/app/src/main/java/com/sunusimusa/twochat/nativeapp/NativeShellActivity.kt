@@ -103,6 +103,7 @@ class NativeShellActivity : ComponentActivity() {
                                                 sessionToken = result.token
                                                 NativeSessionStore.save(applicationContext, result.token, result.username)
                                                 signedInUsername = result.username
+                                                signedInProfile = profile?.user
                                             }
                                             onResult(result)
                                         }
