@@ -81,16 +81,19 @@ class NativeShellActivity : ComponentActivity() {
                                     val profile = if (result.success && result.token != null && result.username != null) NativeAuthApi.getMyProfile(result.username, result.token) else null
                                     mainHandler.post {
                                         if (!isFinishing && !isDestroyed) {
+                                            var resultForUi = result
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
                                                 val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
-                                                val userResult = if (sessionSaved) result else result.copy(
-                                                    message = "Signed in, but this device could not save the session. You may need to sign in again after closing 2Chat."
-                                                )
+                                                if (!sessionSaved) {
+                                                    resultForUi = result.copy(
+                                                        message = "Signed in, but this device could not save the session. You may need to sign in again after closing 2Chat."
+                                                    )
+                                                }
                                                 signedInUsername = result.username
                                                 signedInProfile = profile?.user
                                             }
-                                            onResult(if (result.success && result.token != null && result.username != null) userResult else result)
+                                            onResult(resultForUi)
                                         }
                                     }
                                 }
@@ -105,16 +108,19 @@ class NativeShellActivity : ComponentActivity() {
                                     val profile = if (result.success && result.token != null && result.username != null) NativeAuthApi.getMyProfile(result.username, result.token) else null
                                     mainHandler.post {
                                         if (!isFinishing && !isDestroyed) {
+                                            var resultForUi = result
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
                                                 val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
-                                                val userResult = if (sessionSaved) result else result.copy(
-                                                    message = "Account created, but this device could not save the session. You may need to sign in again after closing 2Chat."
-                                                )
+                                                if (!sessionSaved) {
+                                                    resultForUi = result.copy(
+                                                        message = "Account created, but this device could not save the session. You may need to sign in again after closing 2Chat."
+                                                    )
+                                                }
                                                 signedInUsername = result.username
                                                 signedInProfile = profile?.user
                                             }
-                                            onResult(if (result.success && result.token != null && result.username != null) userResult else result)
+                                            onResult(resultForUi)
                                         }
                                     }
                                 }
