@@ -45,48 +45,55 @@ class NativeShellActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        var signedInUsername by mutableStateOf<String?>(null)
         setContent {
             MaterialTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    NativeAuthScreen(
-                        onLogin = { identifier, password, onResult ->
-                            networkExecutor.execute {
-                                val result = NativeAuthApi.login(identifier, password)
-                                mainHandler.post {
-                                    if (!isFinishing && !isDestroyed) {
-                                        if (result.success && result.token != null) {
-                                            sessionToken = result.token
-                                            NativeSessionStore.save(applicationContext, result.token)
-                                        }
-                                        onResult(result)
-                                    }
-                                }
-                            }
-                        },
-                        onRegister = { fields, onResult ->
-                            networkExecutor.execute {
-                                val result = NativeAuthApi.register(
-                                    username = fields[0],
-                                    firstName = fields[1],
-                                    lastName = fields[2],
-                                    email = fields[3],
-                                    phoneNumber = fields[4],
-                                    dateOfBirth = fields[5],
-                                    password = fields[6],
-                                    referralCode = fields[7]
-                                )
-                                mainHandler.post {
-                                    if (!isFinishing && !isDestroyed) {
-                                        if (result.success) sessionToken = result.token
-                                        onResult(result)
-                                    }
-                                }
-                            }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    val usernameNow = signedInUsername
+                    if (usernameNow != null) {
+                        NativeHomeScreen(username = usernameNow) {
+                            NativeSessionStore.clear(applicationContext)
+                            sessionToken = null
+                            signedInUsername = null
                         }
-                    )
+                    } else {
+                        NativeAuthScreen(
+                            onLogin = { identifier, password, onResult ->
+                                networkExecutor.execute {
+                                    val result = NativeAuthApi.login(identifier, password)
+                                    mainHandler.post {
+                                        if (!isFinishing && !isDestroyed) {
+                                            if (result.success && result.token != null && result.username != null) {
+                                                sessionToken = result.token
+                                                NativeSessionStore.save(applicationContext, result.token)
+                                                signedInUsername = result.username
+                                            }
+                                            onResult(result)
+                                        }
+                                    }
+                                }
+                            },
+                            onRegister = { fields, onResult ->
+                                networkExecutor.execute {
+                                    val result = NativeAuthApi.register(
+                                        username = fields[0], firstName = fields[1], lastName = fields[2],
+                                        email = fields[3], phoneNumber = fields[4], dateOfBirth = fields[5],
+                                        password = fields[6], referralCode = fields[7]
+                                    )
+                                    mainHandler.post {
+                                        if (!isFinishing && !isDestroyed) {
+                                            if (result.success && result.token != null && result.username != null) {
+                                                sessionToken = result.token
+                                                NativeSessionStore.save(applicationContext, result.token)
+                                                signedInUsername = result.username
+                                            }
+                                            onResult(result)
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -100,7 +107,7 @@ class NativeShellActivity : ComponentActivity() {
 }
 
 @Composable
-private fun NativeAuthScreen(
+(
     onLogin: (String, String, (NativeLoginResult) -> Unit) -> Unit,
     onRegister: (List<String>, (NativeLoginResult) -> Unit) -> Unit
 ) {
@@ -208,7 +215,7 @@ private fun NativeAuthScreen(
                         onLogin(identifier, password) { result ->
                             isLoading = false
                             statusMessage = if (result.success && result.username != null) {
-                                "Signed in as @${result.username}. Native home screen is the next migration step."
+                                "Signed in as @${result.username}."
                             } else result.message
                             operationSucceeded = result.success
                         }
