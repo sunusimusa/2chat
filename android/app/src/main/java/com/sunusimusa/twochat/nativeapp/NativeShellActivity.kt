@@ -46,11 +46,22 @@ class NativeShellActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         var signedInUsername by mutableStateOf<String?>(null)
+        var isRestoringSession by mutableStateOf(true)
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
-                    if (usernameNow != null) {
+                    if (isRestoringSession) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            CircularProgressIndicator()
+                            Spacer(Modifier.height(12.dp))
+                            Text("Restoring your 2Chat session…")
+                        }
+                    } else if (usernameNow != null) {
                         NativeHomeScreen(username = usernameNow) {
                             NativeSessionStore.clear(applicationContext)
                             sessionToken = null
@@ -65,7 +76,7 @@ class NativeShellActivity : ComponentActivity() {
                                         if (!isFinishing && !isDestroyed) {
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
-                                                NativeSessionStore.save(applicationContext, result.token)
+                                                NativeSessionStore.save(applicationContext, result.token, result.username)
                                                 signedInUsername = result.username
                                             }
                                             onResult(result)
@@ -84,7 +95,7 @@ class NativeShellActivity : ComponentActivity() {
                                         if (!isFinishing && !isDestroyed) {
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
-                                                NativeSessionStore.save(applicationContext, result.token)
+                                                NativeSessionStore.save(applicationContext, result.token, result.username)
                                                 signedInUsername = result.username
                                             }
                                             onResult(result)
@@ -94,6 +105,25 @@ class NativeShellActivity : ComponentActivity() {
                             }
                         )
                     }
+                }
+            }
+        }
+
+        networkExecutor.execute {
+            val token = NativeSessionStore.read(applicationContext)
+            val username = NativeSessionStore.readUsername(applicationContext)
+            val profile = if (!token.isNullOrBlank() && !username.isNullOrBlank()) {
+                NativeAuthApi.getMyProfile(username, token)
+            } else null
+            mainHandler.post {
+                if (!isFinishing && !isDestroyed) {
+                    if (profile?.success == true) {
+                        sessionToken = token
+                        signedInUsername = username
+                    } else {
+                        NativeSessionStore.clear(applicationContext)
+                    }
+                    isRestoringSession = false
                 }
             }
         }
