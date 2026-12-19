@@ -17,7 +17,8 @@ internal data class NativeLoginResult(
 internal data class NativeProfileResult(
     val user: JSONObject?,
     val message: String,
-    val success: Boolean
+    val success: Boolean,
+    val httpStatus: Int
 )
 
 internal object NativeAuthApi {
@@ -40,12 +41,12 @@ internal object NativeAuthApi {
             val response = runCatching { JSONObject(responseText) }.getOrNull()
             val user = response?.optJSONObject("user")
             if (status in 200..299 && response?.optBoolean("success") == true && user != null) {
-                NativeProfileResult(user, "Profile loaded.", true)
+                NativeProfileResult(user, "Profile loaded.", true, status)
             } else {
-                NativeProfileResult(null, response?.optString("message").orEmpty().ifBlank { "Unable to load profile." }, false)
+                NativeProfileResult(null, response?.optString("message").orEmpty().ifBlank { "Unable to load profile." }, false, status)
             }
         } catch (_: Exception) {
-            NativeProfileResult(null, "Could not connect to 2Chat. Check your connection.", false)
+            NativeProfileResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
             connection?.disconnect()
         }
