@@ -107,7 +107,7 @@ class NativeShellActivity : ComponentActivity() {
 }
 
 @Composable
-(
+private fun NativeAuthScreen(
     onLogin: (String, String, (NativeLoginResult) -> Unit) -> Unit,
     onRegister: (List<String>, (NativeLoginResult) -> Unit) -> Unit
 ) {
