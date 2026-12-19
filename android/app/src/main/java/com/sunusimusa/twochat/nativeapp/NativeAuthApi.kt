@@ -17,25 +17,53 @@ internal object NativeAuthApi {
     private const val BASE_URL = "https://twochat-vg3s.onrender.com"
 
     fun login(identifier: String, password: String): NativeLoginResult {
+        val payload = JSONObject()
+            .put("username", identifier.trim())
+            .put("password", password)
+        return post("/api/auth/login", payload, "Unable to sign in. Please try again.")
+    }
+
+    fun register(
+        username: String,
+        firstName: String,
+        lastName: String,
+        email: String,
+        phoneNumber: String,
+        dateOfBirth: String,
+        password: String,
+        referralCode: String
+    ): NativeLoginResult {
+        val payload = JSONObject()
+            .put("username", username.trim())
+            .put("firstName", firstName.trim())
+            .put("lastName", lastName.trim())
+            .put("email", email.trim())
+            .put("phoneNumber", phoneNumber.trim())
+            .put("dateOfBirth", dateOfBirth.trim())
+            .put("password", password)
+
+        if (referralCode.isNotBlank()) {
+            payload.put("referralCode", referralCode.trim())
+        }
+
+        return post("/api/auth/register", payload, "Unable to create your account. Please try again.")
+    }
+
+    private fun post(path: String, payload: JSONObject, fallbackMessage: String): NativeLoginResult {
         var connection: HttpURLConnection? = null
 
         return try {
-            connection = (URL("$BASE_URL/api/auth/login").openConnection() as HttpURLConnection).apply {
+            connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
-                readTimeout = 20_000
+                readTimeout = 25_000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("Accept", "application/json")
             }
 
-            val payload = JSONObject()
-                .put("username", identifier.trim())
-                .put("password", password)
-                .toString()
-
             connection.outputStream.use { output ->
-                output.write(payload.toByteArray(Charsets.UTF_8))
+                output.write(payload.toString().toByteArray(Charsets.UTF_8))
             }
 
             val status = connection.responseCode
@@ -52,7 +80,7 @@ internal object NativeAuthApi {
                 NativeLoginResult(
                     token = null,
                     username = null,
-                    message = response.optString("message").ifBlank { "Unable to sign in. Please try again." },
+                    message = response.optString("message").ifBlank { fallbackMessage },
                     success = false
                 )
             } else {
@@ -61,7 +89,7 @@ internal object NativeAuthApi {
                 NativeLoginResult(
                     token = token,
                     username = user?.optString("username"),
-                    message = "Signed in successfully.",
+                    message = response.optString("message").ifBlank { "Signed in successfully." },
                     success = token != null
                 )
             }
