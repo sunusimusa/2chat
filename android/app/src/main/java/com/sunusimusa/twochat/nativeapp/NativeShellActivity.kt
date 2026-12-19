@@ -372,7 +372,9 @@ private fun validateNativeRegistration(
     if (birthMillis > today.timeInMillis) return "Date of birth cannot be in the future."
 
     var age = today.get(Calendar.YEAR) - parts[0]
-    if (today.get(Calendar.DAY_OF_YEAR) < birthDate.get(Calendar.DAY_OF_YEAR)) age--
+    val birthdayNotReached = today.get(Calendar.MONTH) < parts[1] - 1 ||
+        (today.get(Calendar.MONTH) == parts[1] - 1 && today.get(Calendar.DAY_OF_MONTH) < parts[2])
+    if (birthdayNotReached) age--
     if (age < 18) return "You must be at least 18 years old to create a 2Chat account."
 
     if (cleanReferralCode.isNotEmpty() && !Regex("^[A-Fa-f0-9]{8}$").matches(cleanReferralCode)) {
