@@ -225,6 +225,46 @@ internal object NativeAuthApi {
         }
     }
 
+    fun sendImageMessage(receiver: String, imageBytes: ByteArray, mimeType: String, fileName: String, token: String): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val boundary = "2ChatImageBoundary7MA4YWxkTrZu0gW"
+            connection = (URL("$BASE_URL/api/messages/send").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                fun field(name: String, value: String) {
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
+                }
+                field("receiver", receiver)
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
+                output.write(imageBytes)
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(message, if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send photo." }, success, status)
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not upload photo. Check your connection and try again.", false, -1)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
     fun reactToMessage(messageId: String, emoji: String, token: String): NativeSendMessageResult {
         var connection: HttpURLConnection? = null
         return try {
