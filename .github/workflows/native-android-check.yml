@@ -72,5 +72,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check group discovery JavaScript syntax
+        run: node --check public/js/groups.js
+
       - name: Test native group response, pagination, membership, and upload signatures
         run: node --test tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js
