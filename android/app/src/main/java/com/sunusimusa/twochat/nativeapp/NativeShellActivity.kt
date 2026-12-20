@@ -58,6 +58,11 @@ class NativeShellActivity : ComponentActivity() {
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
         var showingChatList by mutableStateOf(false)
+        var showingGroupList by mutableStateOf(false)
+        var groupItems by mutableStateOf<List<JSONObject>>(emptyList())
+        var groupLoading by mutableStateOf(false)
+        var groupError by mutableStateOf("")
+        var groupListRequestId = 0L
         var selectedChatReceiver by mutableStateOf<String?>(null)
         var chatItems by mutableStateOf<List<JSONObject>>(emptyList())
         var chatUnreadPeople by mutableStateOf(0)
@@ -82,6 +87,23 @@ class NativeShellActivity : ComponentActivity() {
             else {
                 pendingVoiceReply = null
                 voiceError = "Microphone permission is required to record a voice message."
+            }
+        }
+
+        fun loadMyGroups() {
+            val token = sessionToken ?: return
+            groupLoading = true
+            groupError = ""
+            val requestId = ++groupListRequestId
+            networkExecutor.execute {
+                val result = NativeAuthApi.getMyGroups(token)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && requestId == groupListRequestId) {
+                        groupLoading = false
+                        if (result.success) groupItems = result.groups
+                        else groupError = result.message
+                    }
+                }
             }
         }
 
@@ -448,12 +470,25 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onBack = { showingChatList = false }
                         )
+                    } else if (usernameNow != null && showingGroupList) {
+                        NativeGroupListScreen(
+                            groups = groupItems,
+                            isLoading = groupLoading,
+                            errorMessage = groupError,
+                            onRefresh = { loadMyGroups() },
+                            onBack = { showingGroupList = false }
+                        )
                     } else if (usernameNow != null) {
                         NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenChats = {
                             showingChatList = true
                             loadChatList()
+                        }, onOpenGroups = {
+                            showingGroupList = true
+                            loadMyGroups()
                         }) {
                             chatListRequestId++
+                            groupListRequestId++
+                            showingGroupList = false
                             conversationRequestId++
                             NativeSessionStore.clear(applicationContext)
                             pendingImageReply = null
@@ -462,6 +497,7 @@ class NativeShellActivity : ComponentActivity() {
                             signedInUsername = null
                             signedInProfile = null
                             showingChatList = false
+                            showingGroupList = false
                             selectedChatReceiver = null
                         }
                     } else {
