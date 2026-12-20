@@ -205,6 +205,41 @@ internal object NativeAuthApi {
         }
     }
 
+    fun reactToMessage(messageId: String, emoji: String, token: String): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject()
+                .put("messageId", messageId)
+                .put("emoji", emoji)
+            connection = (URL("$BASE_URL/api/messages/react").openConnection() as HttpURLConnection).apply {
+                requestMethod = "PUT"
+                connectTimeout = 15000
+                readTimeout = 25000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(
+                message,
+                if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to react to this message." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
     fun login(identifier: String, password: String): NativeLoginResult {
         val payload = JSONObject()
             .put("username", identifier.trim())
