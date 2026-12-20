@@ -40,13 +40,15 @@ Move the Android user interface from the current WebView shell to a fully native
 - Restores authenticated sessions by validating the stored token against the profile endpoint.
 - API 23+: session tokens are encrypted with Android Keystore AES-GCM.
 - API 21-22: session tokens are encrypted with AES-GCM using a random AES key; that AES key is wrapped with an Android Keystore RSA key pair. This implementation has been added but still requires API 21/22 device validation and security review before it can be treated as production-ready.
+- Signing out clears the encrypted token, IV, username, and associated Android Keystore AES/RSA key aliases.
 - Adds a native home/profile landing screen.
 - Adds native chat-list and conversation loading with cursor-based older-message pagination, text sending, delivery/read labels, and emoji reactions.
 - Adds photo selection/upload through the existing message API, with JPEG, PNG, WebP, and GIF MIME checks and a 10 MB client-side limit.
 - Adds voice recording/upload/playback, with a two-minute and 10 MB client-side limit.
 - Adds reply context for text, photo, and voice messages.
 - Adds delete-for-me and delete-for-everyone actions.
-- The current conversation UI still requires review for file attachments, group-chat parity, robust reaction feedback, and confirmation/error handling for destructive actions.
+- The native conversation UI now displays reaction success/failure feedback and asks for confirmation before delete-for-me or delete-for-everyone actions. These flows still require runtime/device testing.
+- The current conversation UI still requires review for file attachments, group-chat parity, and complete confirmation/error handling across all actions.
 - The native shell remains a development foundation, not a user-ready replacement for the published WebView app.
 
 ## Validation status and remaining work
