@@ -11,13 +11,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -29,6 +35,7 @@ internal fun NativeGroupListScreen(
     isLoading: Boolean,
     errorMessage: String,
     onRefresh: () -> Unit,
+    onOpenGroup: (JSONObject) -> Unit,
     onBack: () -> Unit
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -60,7 +67,9 @@ internal fun NativeGroupListScreen(
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(groups, key = { it.optString("_id") }) { group ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().clickable { onOpenGroup(group) }.padding(vertical = 14.dp)
+                    ) {
                         Text(group.optString("name").ifBlank { "Unnamed group" }, style = MaterialTheme.typography.titleMedium)
                         val description = group.optString("description")
                         if (description.isNotBlank() && description != "null") {
@@ -77,10 +86,97 @@ internal fun NativeGroupListScreen(
                         if (lastMessage.isNotBlank() && lastMessage != "null") {
                             Text("Latest: $lastMessage", style = MaterialTheme.typography.bodySmall)
                         }
+                        Text("Open group", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Divider(Modifier.padding(top = 12.dp))
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun NativeGroupConversationScreen(
+    group: JSONObject,
+    messages: List<JSONObject>,
+    isLoading: Boolean,
+    isSending: Boolean,
+    errorMessage: String,
+    onRefresh: () -> Unit,
+    onSendText: (String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
+    onBack: () -> Unit
+) {
+    var draft by remember(group.optString("_id")) { mutableStateOf("") }
+    var sendError by remember(group.optString("_id")) { mutableStateOf("") }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) { Text("Back") }
+                Text(group.optString("name").ifBlank { "Group" }, style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = onRefresh, enabled = !isLoading) { Text("Refresh") }
+            }
+            if (isLoading && messages.isEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                CircularProgressIndicator()
+            }
+            if (errorMessage.isNotBlank()) {
+                Text(errorMessage, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
+            }
+            if (sendError.isNotBlank()) {
+                Text(sendError, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 4.dp))
+            }
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                reverseLayout = false
+            ) {
+                items(messages, key = { it.optString("_id") }) { message ->
+                    val sender = message.optString("sender").ifBlank { "Unknown" }
+                    val text = message.optString("text")
+                    Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                        Text(sender, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            if (message.optBoolean("deleted")) "This message was deleted." else text,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(message.optString("createdAt"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Divider(Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it; sendError = "" },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Message your group") },
+                    enabled = !isSending,
+                    maxLines = 4
+                )
+                Button(
+                    onClick = {
+                        val value = draft.trim()
+                        if (value.isNotEmpty() && !isSending) {
+                            onSendText(value) { success, message, _ ->
+                                if (success) draft = "" else sendError = message
+                            }
+                        }
+                    },
+                    enabled = draft.isNotBlank() && !isSending,
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    if (isSending) CircularProgressIndicator() else Text("Send")
+                }
+            }
+            Text(
+                "Text messages only in this first version. Photos and voice are not enabled here.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
     }
 }
