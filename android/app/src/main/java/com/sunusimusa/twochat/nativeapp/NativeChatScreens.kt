@@ -28,6 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 @Composable
 internal fun NativeChatListScreen(
@@ -124,9 +127,36 @@ internal fun NativeConversationScreen(
                         Modifier.fillMaxWidth().padding(vertical = 5.dp),
                         horizontalAlignment = if (mine) Alignment.End else Alignment.Start
                     ) {
-                        Text(if (mine) "You" else "@$sender", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val rawCreatedAt = message.optString("createdAt")
+                        val messageTime = runCatching {
+                            val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+                                timeZone = TimeZone.getTimeZone("UTC")
+                                isLenient = false
+                            }
+                            val date = parser.parse(rawCreatedAt) ?: return@runCatching ""
+                            SimpleDateFormat("h:mm a", Locale.getDefault()).format(date)
+                        }.getOrDefault("")
+                        Text(
+                            if (messageTime.isBlank()) (if (mine) "You" else "@$sender")
+                            else (if (mine) "You · $messageTime" else "@$sender · $messageTime"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Surface(color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
                             Text(text, Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
+                        }
+                        if (mine && !message.optBoolean("deletedForEveryone")) {
+                            val deliveryLabel = when {
+                                message.optBoolean("seen") -> "Seen"
+                                message.optBoolean("delivered") -> "Delivered"
+                                else -> "Sent"
+                            }
+                            Text(
+                                deliveryLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
                         }
                         val reactions = message.optJSONArray("reactions")
                         if (reactions != null && reactions.length() > 0) {
