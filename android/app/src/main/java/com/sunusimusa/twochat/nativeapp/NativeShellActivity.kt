@@ -157,6 +157,9 @@ class NativeShellActivity : ComponentActivity() {
                                 selectedChatReceiver = null
                                 conversationMessages = emptyList()
                                 showingChatList = true
+                                // Opening a conversation marks incoming messages as seen.
+                                // Refresh the list so unread badges reflect the server state.
+                                loadChatList()
                             }
                         )
                     } else if (usernameNow != null && showingChatList) {
