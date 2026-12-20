@@ -265,6 +265,54 @@ internal object NativeAuthApi {
         }
     }
 
+    fun sendVoiceMessage(receiver: String, audioBytes: ByteArray, fileName: String, durationSeconds: Int, token: String): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(audioBytes.isNotEmpty()) { "Voice recording is empty." }
+            require(audioBytes.size <= 10 * 1024 * 1024) { "Voice message must be 10 MB or smaller." }
+            val boundary = "2ChatVoiceBoundary7MA4YWxkTrZu0gW"
+            connection = (URL("$BASE_URL/api/messages/voice").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                fun field(name: String, value: String) {
+                    output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"$name\"\\r\\n\\r\\n$value\\r\\n".toByteArray(Charsets.UTF_8))
+                }
+                field("receiver", receiver)
+                field("duration", durationSeconds.coerceAtLeast(0).toString())
+                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"voice\"; filename=\"$fileName\"\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: audio/mp4\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write(audioBytes)
+                output.write("\\r\\n--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(
+                message,
+                if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send voice message." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not upload voice message. Check your connection and try again.", false, -1)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
     fun reactToMessage(messageId: String, emoji: String, token: String): NativeSendMessageResult {
         var connection: HttpURLConnection? = null
         return try {
