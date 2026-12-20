@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -154,8 +156,49 @@ internal fun NativeConversationScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Surface(color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
-                            Text(text, Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
+                        val imageUrl = message.optString("image")
+                        val safeImageUrl = imageUrl.takeIf { isTrustedChatImageUrl(it) }
+                        val replyText = message.optString("replyText")
+                        val replyUser = message.optString("replyUser")
+                        val replyImage = message.optString("replyImage")
+                        val replyVoice = message.optString("replyVoice")
+                        Surface(
+                            color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.widthIn(max = 280.dp)
+                        ) {
+                            Column(Modifier.padding(8.dp)) {
+                                if (replyText.isNotBlank() || replyImage.isNotBlank() || replyVoice.isNotBlank()) {
+                                    Column(
+                                        Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                                    ) {
+                                        Text(
+                                            if (replyUser.isNotBlank()) "Reply to @$replyUser" else "Reply",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            replyText.ifBlank {
+                                                if (replyImage.isNotBlank()) "📷 Photo" else "🎤 Voice message"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
+                                if (safeImageUrl != null && !message.optBoolean("deletedForEveryone")) {
+                                    AsyncImage(
+                                        model = safeImageUrl,
+                                        contentDescription = "Chat photo",
+                                        modifier = Modifier.fillMaxWidth().height(190.dp)
+                                    )
+                                    if (message.optString("text").isNotBlank()) {
+                                        Text(message.optString("text"), Modifier.padding(top = 6.dp))
+                                    }
+                                } else {
+                                    Text(text, Modifier.padding(horizontal = 4.dp, vertical = 3.dp))
+                                }
+                            }
                         }
                         if (mine && !message.optBoolean("deletedForEveryone")) {
                             val deliveryLabel = when {
@@ -265,4 +308,14 @@ internal fun NativeConversationScreen(
             )
         }
     }
+}
+
+
+private fun isTrustedChatImageUrl(value: String): Boolean {
+    return runCatching {
+        val uri = java.net.URI(value)
+        uri.scheme.equals("https", ignoreCase = true) &&
+            (uri.host.equals("res.cloudinary.com", ignoreCase = true) ||
+                uri.host.endsWith(".cloudinary.com", ignoreCase = true))
+    }.getOrDefault(false)
 }
