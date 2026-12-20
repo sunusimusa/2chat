@@ -34,3 +34,16 @@ test("rejects empty and malformed upload buffers", async () => {
 test("accepts an empty files object for text-only group messages", async () => {
   assert.deepEqual(await validateGroupMessageUploads(undefined), { valid: true });
 });
+
+
+test("accepts WebM voice recordings reported as audio/webm by MediaRecorder", async () => {
+  const webm = Buffer.from("1a45dfa3 9f 42 86 81 01 42 f7 81 01 42 f2 81 04 42 f3 81 08 42 82 84 77 65 62 6d".replace(/\s/g, ""), "hex");
+  const result = await validateGroupMessageUploads({ voice: [{ buffer: webm, mimetype: "audio/webm" }] });
+  assert.equal(result.valid, true);
+});
+
+test("accepts MP4 voice recordings reported as audio/mp4", async () => {
+  const mp4 = Buffer.from("00000018667479706d703432000000006d70343269736f6d", "hex");
+  const result = await validateGroupMessageUploads({ voice: [{ buffer: mp4, mimetype: "audio/mp4" }] });
+  assert.equal(result.valid, true);
+});
