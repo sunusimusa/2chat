@@ -158,13 +158,17 @@ class NativeShellActivity : ComponentActivity() {
                             onSendText = { text, onResult ->
                                 val token = sessionToken
                                 val receiver = selectedChatReceiver
+                                val conversationAtRequest = conversationRequestId
                                 if (token.isNullOrBlank() || receiver.isNullOrBlank()) {
                                     onResult(false, "Your session has expired. Sign in again.", null)
                                 } else {
                                     networkExecutor.execute {
                                         val result = NativeAuthApi.sendTextMessage(receiver, text, token)
                                         mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && selectedChatReceiver == receiver) {
+                                            if (!isFinishing && !isDestroyed &&
+                                                selectedChatReceiver == receiver &&
+                                                conversationRequestId == conversationAtRequest
+                                            ) {
                                                 if (result.success && result.message != null) {
                                                     conversationMessages = conversationMessages + result.message
                                                     // Keep the conversation preview and unread summary current
@@ -182,13 +186,17 @@ class NativeShellActivity : ComponentActivity() {
                             onReactMessage = { messageId, emoji, onResult ->
                                 val token = sessionToken
                                 val receiverAtRequest = selectedChatReceiver
+                                val conversationAtRequest = conversationRequestId
                                 if (token.isNullOrBlank()) {
                                     onResult(false, "Your session has expired. Sign in again.", null)
                                 } else {
                                     networkExecutor.execute {
                                         val result = NativeAuthApi.reactToMessage(messageId, emoji, token)
                                         mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && selectedChatReceiver == receiverAtRequest) {
+                                            if (!isFinishing && !isDestroyed &&
+                                                selectedChatReceiver == receiverAtRequest &&
+                                                conversationRequestId == conversationAtRequest
+                                            ) {
                                                 if (result.success && result.message != null) {
                                                     conversationMessages = conversationMessages.map { existing ->
                                                         if (existing.optString("_id") == messageId) result.message else existing
@@ -235,6 +243,8 @@ class NativeShellActivity : ComponentActivity() {
                             showingChatList = true
                             loadChatList()
                         }) {
+                            chatListRequestId++
+                            conversationRequestId++
                             NativeSessionStore.clear(applicationContext)
                             sessionToken = null
                             signedInUsername = null
