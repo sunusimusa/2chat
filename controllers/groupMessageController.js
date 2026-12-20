@@ -7,6 +7,7 @@ const { sendPushNotification } = require("../services/notificationService");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
 const { parseOptionalMessageLimit } = require("../utils/groupMessagePagination");
+const { isGroupMember } = require("../utils/groupMembership");
 
 // ==================================================
 // SEND GROUP MESSAGE
@@ -441,9 +442,7 @@ exports.getMessages = async (req, res) => {
 
         const username = req.user.username;
 
-        const isMember =
-            group.members.includes(username) ||
-            group.owner === username;
+        const isMember = isGroupMember(group, username);
 
         if (!isMember) {
             return res.status(403).json({
