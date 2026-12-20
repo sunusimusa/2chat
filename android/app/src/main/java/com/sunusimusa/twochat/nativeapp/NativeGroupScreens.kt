@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
@@ -20,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -111,6 +113,19 @@ internal fun NativeGroupConversationScreen(
 ) {
     var draft by remember(group.optString("_id")) { mutableStateOf("") }
     var sendError by remember(group.optString("_id")) { mutableStateOf("") }
+    val messageListState = rememberLazyListState()
+    var pendingScrollAnchor by remember(group.optString("_id")) {
+        mutableStateOf<Triple<Int, Int, Int>?>(null)
+    }
+    LaunchedEffect(messages.size) {
+        val anchor = pendingScrollAnchor
+        if (anchor != null && messages.size > anchor.first) {
+            val insertedCount = messages.size - anchor.first
+            val targetIndex = (anchor.second + insertedCount).coerceAtMost(messages.lastIndex)
+            if (targetIndex >= 0) messageListState.scrollToItem(targetIndex, anchor.third)
+            pendingScrollAnchor = null
+        }
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(
@@ -132,22 +147,30 @@ internal fun NativeGroupConversationScreen(
             if (sendError.isNotBlank()) {
                 Text(sendError, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 4.dp))
             }
+            if (hasOlderMessages || isLoadingOlder) {
+                TextButton(
+                    onClick = {
+                        if (!isLoadingOlder && messages.isNotEmpty()) {
+                            pendingScrollAnchor = Triple(
+                                messages.size,
+                                messageListState.firstVisibleItemIndex,
+                                messageListState.firstVisibleItemScrollOffset
+                            )
+                            onLoadOlder()
+                        }
+                    },
+                    enabled = !isLoadingOlder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isLoadingOlder) CircularProgressIndicator()
+                    else Text("Load older messages")
+                }
+            }
             LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
+                state = messageListState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 reverseLayout = false
             ) {
-                if (hasOlderMessages) {
-                    item(key = "load-older-group-messages") {
-                        TextButton(
-                            onClick = onLoadOlder,
-                            enabled = !isLoadingOlder,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            if (isLoadingOlder) CircularProgressIndicator()
-                            else Text("Load older messages")
-                        }
-                    }
-                }
                 items(messages, key = { it.optString("_id") }) { message ->
                     val sender = message.optString("sender").ifBlank { "Unknown" }
                     val text = message.optString("text")
