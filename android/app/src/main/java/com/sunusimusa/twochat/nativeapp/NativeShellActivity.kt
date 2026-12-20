@@ -73,10 +73,15 @@ class NativeShellActivity : ComponentActivity() {
         var isRecordingVoice by mutableStateOf(false)
         var voiceError by mutableStateOf("")
         var pendingImageReply by mutableStateOf<JSONObject?>(null)
-        lateinit var beginVoiceRecording: () -> Unit
+        var pendingVoiceReply by mutableStateOf<JSONObject?>(null)
+        lateinit var beginVoiceRecording: (JSONObject?) -> Unit
         lateinit var stopVoiceRecording: (JSONObject?) -> Unit
         val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) beginVoiceRecording() else voiceError = "Microphone permission is required to record a voice message."
+            if (granted) beginVoiceRecording(pendingVoiceReply.also { pendingVoiceReply = null })
+            else {
+                pendingVoiceReply = null
+                voiceError = "Microphone permission is required to record a voice message."
+            }
         }
 
         fun loadChatList() {
@@ -194,7 +199,7 @@ class NativeShellActivity : ComponentActivity() {
             }
         }
 
-        beginVoiceRecording = {
+        beginVoiceRecording = { replyAtStart ->
             val recorder = NativeVoiceRecorder(applicationContext)
             runCatching { recorder.start() }
                 .onSuccess {
@@ -204,7 +209,7 @@ class NativeShellActivity : ComponentActivity() {
                     voiceLimitRunnable?.let(mainHandler::removeCallbacks)
                     voiceLimitRunnable = Runnable {
                         if (activeVoiceRecorder != null && !isFinishing && !isDestroyed) {
-                            stopVoiceRecording(null)
+                            stopVoiceRecording(replyAtStart)
                             voiceError = "Two-minute limit reached. Sending your voice message."
                         }
                     }.also { mainHandler.postDelayed(it, 120_000L) }
@@ -296,10 +301,11 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             isRecordingVoice = isRecordingVoice,
                             voiceError = voiceError,
-                            onStartVoice = {
+                            onStartVoice = { replyTarget ->
                                 if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                    beginVoiceRecording()
+                                    beginVoiceRecording(replyTarget)
                                 } else {
+                                    pendingVoiceReply = replyTarget
                                     voicePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                                 }
                             },
