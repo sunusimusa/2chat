@@ -61,7 +61,6 @@ internal data class NativeActionResult(
 )
 
 internal object NativeAuthApi {
-    private const val BASE_URL = "https://twochat-vg3s.onrender.com"
 
     private fun parseServerTimestamp(rawValue: String): Long? {
         if (rawValue.isBlank() || rawValue == "null") return null
@@ -84,7 +83,7 @@ internal object NativeAuthApi {
     fun getMyGroups(token: String): NativeGroupListResult {
         var connection: HttpURLConnection? = null
         return try {
-            connection = (URL("$BASE_URL/api/groups/mine").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/groups/mine").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15000
                 readTimeout = 25000
@@ -122,7 +121,7 @@ internal object NativeAuthApi {
                 append("?limit=50")
                 if (!before.isNullOrBlank()) append("&before=").append(URLEncoder.encode(before, "UTF-8"))
             }
-            connection = (URL("$BASE_URL/api/group-messages/$safeGroupId$query").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/group-messages/$safeGroupId$query").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15000
                 readTimeout = 30000
@@ -156,7 +155,7 @@ internal object NativeAuthApi {
         var connection: HttpURLConnection? = null
         return try {
             val boundary = "2ChatGroupBoundary7MA4YWxkTrZu0gW"
-            connection = (URL("$BASE_URL/api/group-messages/send").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/group-messages/send").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
                 readTimeout = 30000
@@ -196,7 +195,7 @@ internal object NativeAuthApi {
         var connection: HttpURLConnection? = null
         return try {
             val safeUsername = URLEncoder.encode(username, "UTF-8")
-            connection = (URL("$BASE_URL/api/users/profile/$safeUsername").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/users/profile/$safeUsername").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15000
                 readTimeout = 25000
@@ -225,7 +224,7 @@ internal object NativeAuthApi {
         var connection: HttpURLConnection? = null
         return try {
             val safeUsername = URLEncoder.encode(username, "UTF-8")
-            connection = (URL("$BASE_URL/api/messages/list/$safeUsername").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/messages/list/$safeUsername").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15000
                 readTimeout = 25000
@@ -262,7 +261,7 @@ internal object NativeAuthApi {
                 append("&limit=").append(limit.coerceIn(1, 50))
                 if (!before.isNullOrBlank()) append("&before=").append(URLEncoder.encode(before, "UTF-8"))
             }
-            connection = (URL("$BASE_URL/api/messages/chat$query").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/messages/chat$query").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15000
                 readTimeout = 25000
@@ -299,7 +298,7 @@ internal object NativeAuthApi {
         var connection: HttpURLConnection? = null
         return try {
             val boundary = "2ChatBoundary7MA4YWxkTrZu0gW"
-            connection = (URL("$BASE_URL/api/messages/send").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/messages/send").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
                 readTimeout = 30000
@@ -347,7 +346,7 @@ internal object NativeAuthApi {
         var connection: HttpURLConnection? = null
         return try {
             val boundary = "2ChatImageBoundary7MA4YWxkTrZu0gW"
-            connection = (URL("$BASE_URL/api/messages/send").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/messages/send").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
                 readTimeout = 60000
@@ -399,7 +398,7 @@ internal object NativeAuthApi {
             require(audioBytes.isNotEmpty()) { "Voice recording is empty." }
             require(audioBytes.size <= 10 * 1024 * 1024) { "Voice message must be 10 MB or smaller." }
             val boundary = "2ChatVoiceBoundary7MA4YWxkTrZu0gW"
-            connection = (URL("$BASE_URL/api/messages/voice").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/messages/voice").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
                 readTimeout = 60000
@@ -457,7 +456,7 @@ internal object NativeAuthApi {
             val payload = JSONObject()
                 .put("messageId", messageId)
                 .put("emoji", emoji)
-            connection = (URL("$BASE_URL/api/messages/react").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl/api/messages/react").openConnection() as HttpURLConnection).apply {
                 requestMethod = "PUT"
                 connectTimeout = 15000
                 readTimeout = 25000
@@ -495,7 +494,7 @@ internal object NativeAuthApi {
     private fun performMessageAction(path: String, method: String, token: String): NativeActionResult {
         var connection: HttpURLConnection? = null
         return try {
-            connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl$path").openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = 15000
                 readTimeout = 25000
@@ -553,7 +552,7 @@ internal object NativeAuthApi {
     private fun post(path: String, payload: JSONObject, fallbackMessage: String): NativeLoginResult {
         var connection: HttpURLConnection? = null
         return try {
-            connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
+            connection = (URL("NativeApiConfig.baseUrl$path").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
                 readTimeout = 25000
