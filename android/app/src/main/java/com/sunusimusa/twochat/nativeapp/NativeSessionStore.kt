@@ -157,6 +157,7 @@ internal object NativeSessionStore {
         return generator.generateKey()
     }
 
+    @Suppress("DEPRECATION") // Required for the Android 5.x-5.1 Keystore RSA fallback.
     private fun getOrCreateRsaPublicKey(context: Context): java.security.PublicKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
         (keyStore.getCertificate(RSA_KEY_ALIAS)?.publicKey)?.let { return it }
