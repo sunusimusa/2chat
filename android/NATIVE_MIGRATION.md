@@ -53,6 +53,7 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - The offline page no longer calls a JavaScript native bridge to retry; it navigates directly to the app home route.
 - On Android 5.x/6.x, the legacy URL override callback cannot identify subframes. External navigation is therefore blocked in that callback; the newer callback opens external HTTP(S) URLs only for main-frame navigation.
 - Unit tests cover exact origin and main-frame policy, including lookalike hosts, insecure schemes, invalid ports, credentials, paths, malformed origins, and subframes. This does not replace runtime testing against actual Android System WebView versions.
+- Native voice-recorder error callbacks now encode messages with `JSONObject.quote` instead of manual JavaScript string escaping, preventing malformed callback source if an exception message contains unusual control characters.
 - Remaining review items: verify permission prompts and media capture origin behavior on devices; exercise contacts, call speaker routing, microphone permission, and voice recording end-to-end; assess XSS exposure separately because a compromised trusted main-frame page can still invoke the bridge.
 
 ## Backend security work supporting native groups
