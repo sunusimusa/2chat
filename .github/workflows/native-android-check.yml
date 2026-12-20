@@ -9,7 +9,7 @@ on:
       - 'utils/groupMessagePagination.js'
       - 'utils/groupMembership.js'
       - 'tests/group-membership.test.js'
-      - 'tests/group-message-pagination.test.js tests/group-membership.test.js'
+      - 'tests/group-message-pagination.test.js'
       - 'routes/groupRoutes.js'
       - 'utils/nativeGroupSummary.js'
       - 'tests/native-group-summary.test.js'
@@ -50,7 +50,7 @@ jobs:
         run: gradle :app:compileDebugKotlin :app:processDebugResources --no-daemon
 
   test-native-group-api:
-    name: Test native group API response privacy
+    name: Test native group API response privacy and authorization helpers
     runs-on: ubuntu-latest
 
     steps:
@@ -66,5 +66,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Test native group response allowlist
-        run: node --test tests/native-group-summary.test.js tests/group-message-pagination.test.js
+      - name: Test native group response, pagination, and membership
+        run: node --test tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js
