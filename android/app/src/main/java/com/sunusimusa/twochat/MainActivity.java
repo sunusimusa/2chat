@@ -1131,18 +1131,15 @@ private void deliverFcmToken() {
     }
 
     private void sendNativeError(String message) {
-
         String safeMessage = message == null
                 ? "Unknown recording error"
-                : message.replace("\\", "\\\\")
-                         .replace("'", "\\'")
-                         .replace("\n", " ");
+                : message;
 
         callJavascript(
                 "window.onNativeVoiceRecordingError && " +
-                "window.onNativeVoiceRecordingError('" +
-                safeMessage +
-                "');"
+                "window.onNativeVoiceRecordingError(" +
+                JSONObject.quote(safeMessage) +
+                ");"
         );
     }
 
