@@ -55,7 +55,7 @@ internal fun NativeChatListScreen(
             if (!isLoading && chats.isEmpty() && errorMessage.isBlank()) {
                 Text("No conversations to show yet.", modifier = Modifier.padding(vertical = 20.dp))
             }
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(chats, key = { it.optString("username") }) { chat ->
                     val username = chat.optString("username")
                     val lastMessage = chat.optString("lastMessage").ifBlank { "Start a conversation" }
