@@ -275,7 +275,7 @@ internal object NativeAuthApi {
         }
     }
 
-    fun sendVoiceMessage(receiver: String, audioBytes: ByteArray, fileName: String, durationSeconds: Int, token: String): NativeSendMessageResult {
+    fun sendVoiceMessage(receiver: String, audioBytes: ByteArray, fileName: String, durationSeconds: Int, token: String, replyTo: JSONObject? = null): NativeSendMessageResult {
         var connection: HttpURLConnection? = null
         return try {
             require(audioBytes.isNotEmpty()) { "Voice recording is empty." }
@@ -297,6 +297,16 @@ internal object NativeAuthApi {
                 }
                 field("receiver", receiver)
                 field("duration", durationSeconds.coerceAtLeast(0).toString())
+                if (replyTo != null) {
+                    val replyId = replyTo.optString("_id")
+                    if (replyId.isNotBlank()) {
+                        field("replyTo", replyId)
+                        field("replyText", replyTo.optString("text"))
+                        field("replyImage", replyTo.optString("image"))
+                        field("replyVoice", replyTo.optString("voice"))
+                        field("replyUser", replyTo.optString("sender"))
+                    }
+                }
                 output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
                 output.write("Content-Disposition: form-data; name=\"voice\"; filename=\"$fileName\"\r\n".toByteArray(Charsets.UTF_8))
                 output.write("Content-Type: audio/mp4\r\n\r\n".toByteArray(Charsets.UTF_8))
