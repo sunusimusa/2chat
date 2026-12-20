@@ -1428,6 +1428,9 @@ private void deliverFcmToken() {
             webView.removeJavascriptInterface(
                     "AndroidVoiceRecorder"
             );
+            webView.removeJavascriptInterface(
+                    "AndroidOfflineBridge"
+            );
 
             webView.stopLoading();
             if (swipeRefreshLayout != null) {
