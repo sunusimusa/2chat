@@ -92,6 +92,7 @@ internal fun NativeConversationScreen(
     onLoad: () -> Unit,
     onLoadOlder: () -> Unit,
     onSendText: (String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
+    onReactMessage: (String, String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onBack: () -> Unit
 ) {
     var draft by remember { mutableStateOf("") }
@@ -126,6 +127,29 @@ internal fun NativeConversationScreen(
                         Text(if (mine) "You" else "@$sender", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Surface(color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
                             Text(text, Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
+                        }
+                        val reactions = message.optJSONArray("reactions")
+                        if (reactions != null && reactions.length() > 0) {
+                            val summary = (0 until reactions.length()).mapNotNull { index ->
+                                reactions.optJSONObject(index)?.optString("emoji")?.takeIf { it.isNotBlank() }
+                            }.distinct().joinToString(" ")
+                            if (summary.isNotBlank()) {
+                                Text(summary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp))
+                            }
+                        }
+                        if (!message.optBoolean("deletedForEveryone")) {
+                            Row {
+                                listOf("👍", "❤️", "😂", "😮", "😢").forEach { emoji ->
+                                    TextButton(
+                                        onClick = {
+                                            val messageId = message.optString("_id")
+                                            if (messageId.isNotBlank()) {
+                                                onReactMessage(messageId, emoji) { _, _, _ -> }
+                                            }
+                                        }
+                                    ) { Text(emoji) }
+                                }
+                            }
                         }
                     }
                 }
@@ -162,7 +186,7 @@ internal fun NativeConversationScreen(
                 }
             }
             Text(
-                "Text messages only. Images, voice, replies and reactions are not yet available in this native screen.",
+                "Text messages and emoji reactions are available. Images, voice and replies are not yet available in this native screen.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
