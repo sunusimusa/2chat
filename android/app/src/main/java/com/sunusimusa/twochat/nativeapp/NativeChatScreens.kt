@@ -94,7 +94,7 @@ internal fun NativeConversationScreen(
     hasMore: Boolean,
     onLoad: () -> Unit,
     onLoadOlder: () -> Unit,
-    onSendText: (String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
+    onSendText: (String, JSONObject?, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onReactMessage: (String, String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onDeleteMessage: (String, Boolean, (Boolean, String) -> Unit) -> Unit,
     onBack: () -> Unit
@@ -102,6 +102,7 @@ internal fun NativeConversationScreen(
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf("") }
+    var replyTarget by remember { mutableStateOf<JSONObject?>(null) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -192,6 +193,7 @@ internal fun NativeConversationScreen(
                             }
                         }
                         if (!message.optBoolean("deletedForEveryone")) {
+                            TextButton(onClick = { replyTarget = message }) { Text("Reply") }
                             Row {
                                 TextButton(onClick = {
                                     val messageId = message.optString("_id")
@@ -206,6 +208,18 @@ internal fun NativeConversationScreen(
                             }
                         }
                     }
+                }
+            }
+            if (replyTarget != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    val quoted = replyTarget!!
+                    Text(
+                        "Replying to @${quoted.optString("sender")}: ${quoted.optString("text").ifBlank { "Media message" }}",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
                 }
             }
             if (sendError.isNotBlank()) {
@@ -226,10 +240,12 @@ internal fun NativeConversationScreen(
                         if (outgoing.isNotEmpty() && !sending) {
                             sending = true
                             sendError = ""
-                            onSendText(outgoing) { success, error, sentMessage ->
+                            onSendText(outgoing, replyTarget) { success, error, sentMessage ->
                                 sending = false
-                                if (success && sentMessage != null) draft = ""
-                                else sendError = error.ifBlank { "Message could not be sent." }
+                                if (success && sentMessage != null) {
+                                    draft = ""
+                                    replyTarget = null
+                                } else sendError = error.ifBlank { "Message could not be sent." }
                             }
                         }
                     },
@@ -240,7 +256,7 @@ internal fun NativeConversationScreen(
                 }
             }
             Text(
-                "Text messages and emoji reactions are available. Images, voice and replies are not yet available in this native screen.",
+                "Text messages, replies and emoji reactions are available. Images and voice messages are not yet available in this native screen.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
