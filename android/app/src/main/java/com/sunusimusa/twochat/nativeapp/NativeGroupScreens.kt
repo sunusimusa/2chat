@@ -117,12 +117,14 @@ internal fun NativeGroupConversationScreen(
     var pendingScrollAnchor by remember(group.optString("_id")) {
         mutableStateOf<Triple<Int, Int, Int>?>(null)
     }
-    LaunchedEffect(messages.size) {
+    LaunchedEffect(messages.size, isLoadingOlder) {
         val anchor = pendingScrollAnchor
-        if (anchor != null && messages.size > anchor.first) {
-            val insertedCount = messages.size - anchor.first
-            val targetIndex = (anchor.second + insertedCount).coerceAtMost(messages.lastIndex)
-            if (targetIndex >= 0) messageListState.scrollToItem(targetIndex, anchor.third)
+        if (anchor != null && !isLoadingOlder) {
+            if (messages.size > anchor.first) {
+                val insertedCount = messages.size - anchor.first
+                val targetIndex = (anchor.second + insertedCount).coerceAtMost(messages.lastIndex)
+                if (targetIndex >= 0) messageListState.scrollToItem(targetIndex, anchor.third)
+            }
             pendingScrollAnchor = null
         }
     }
