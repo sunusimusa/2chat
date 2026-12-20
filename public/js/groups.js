@@ -22,10 +22,17 @@ async function loadGroups(){
 
     try{
 
-        const res =
-await fetch("/api/groups/all", {
-    cache: "no-store"
-});
+        const token = localStorage.getItem("token");
+        const headers = { "Accept": "application/json" };
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+
+        const res = await fetch("/api/groups/all", {
+            method: "GET",
+            headers,
+            cache: "no-store"
+        });
         
         const data =
         await res.json();
