@@ -4,6 +4,12 @@ on:
   pull_request:
     paths:
       - 'android/**'
+      - 'controllers/groupController.js'
+      - 'routes/groupRoutes.js'
+      - 'utils/nativeGroupSummary.js'
+      - 'tests/native-group-summary.test.js'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/native-android-check.yml'
 
 jobs:
@@ -37,3 +43,23 @@ jobs:
       - name: Compile debug Kotlin and Android resources
         working-directory: android
         run: gradle :app:compileDebugKotlin :app:processDebugResources --no-daemon
+
+  test-native-group-api:
+    name: Test native group API response privacy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout 2Chat
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test native group response allowlist
+        run: node --test tests/native-group-summary.test.js
