@@ -1,3 +1,4 @@
+const { buildPublicGroupFilter } = require("../utils/publicGroupFilter");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { toPublicGroupSummary } = require("../utils/publicGroupSummary");
@@ -48,4 +49,18 @@ test("missing group returns null and unauthenticated user is not a member", () =
   const summary = toPublicGroupSummary({ _id: "group-3", members: ["someone"] });
   assert.equal(summary.isMember, false);
   assert.equal(summary.isOwner, false);
+});
+
+
+test("public group discovery includes private groups only for their members and owners", () => {
+  assert.deepEqual(buildPublicGroupFilter(), {
+    privacy: { $ne: "private" }
+  });
+  assert.deepEqual(buildPublicGroupFilter("member1"), {
+    $or: [
+      { privacy: { $ne: "private" } },
+      { members: "member1" },
+      { owner: "member1" }
+    ]
+  });
 });
