@@ -225,7 +225,7 @@ internal object NativeAuthApi {
         }
     }
 
-    fun sendImageMessage(receiver: String, imageBytes: ByteArray, mimeType: String, fileName: String, token: String): NativeSendMessageResult {
+    fun sendImageMessage(receiver: String, imageBytes: ByteArray, mimeType: String, fileName: String, token: String, replyTo: JSONObject? = null): NativeSendMessageResult {
         var connection: HttpURLConnection? = null
         return try {
             val boundary = "2ChatImageBoundary7MA4YWxkTrZu0gW"
@@ -244,6 +244,16 @@ internal object NativeAuthApi {
                     output.write("Content-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
                 }
                 field("receiver", receiver)
+                if (replyTo != null) {
+                    val replyId = replyTo.optString("_id")
+                    if (replyId.isNotBlank()) {
+                        field("replyTo", replyId)
+                        field("replyText", replyTo.optString("text"))
+                        field("replyImage", replyTo.optString("image"))
+                        field("replyVoice", replyTo.optString("voice"))
+                        field("replyUser", replyTo.optString("sender"))
+                    }
+                }
                 output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
                 output.write("Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"\r\n".toByteArray(Charsets.UTF_8))
                 output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
