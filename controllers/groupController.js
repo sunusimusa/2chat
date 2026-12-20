@@ -163,7 +163,8 @@ exports.createGroup = async (req, res) => {
 exports.getGroups = async (req, res) => {
     try {
         const { toPublicGroupSummary } = require("../utils/publicGroupSummary");
-        const groups = await Group.find({ privacy: { $ne: "private" } })
+        const { buildPublicGroupFilter } = require("../utils/publicGroupFilter");
+        const groups = await Group.find(buildPublicGroupFilter(req.user?.username))
             .select("_id name description avatar cover privacy owner members memberCount lastMessageTime createdAt")
             .sort({ lastMessageTime: -1, createdAt: -1 })
             .lean();
