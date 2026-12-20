@@ -1,8 +1,8 @@
 package com.sunusimusa.twochat.nativeapp
 
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -62,6 +62,29 @@ internal data class NativeActionResult(
 
 internal object NativeAuthApi {
 
+    // Bound every JSON response before decoding/parsing it. A compromised or
+    // misconfigured endpoint must not be able to exhaust the app heap.
+    private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+
+    private fun readResponseBody(stream: InputStream?): String {
+        if (stream == null) return ""
+        return stream.use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > MAX_RESPONSE_BYTES) {
+                    throw java.io.IOException("Native API response exceeded the allowed size.")
+                }
+                output.write(buffer, 0, count)
+            }
+            output.toString(Charsets.UTF_8.name())
+        }
+    }
+
     // Keep every native request on HTTPS and refuse redirects so auth headers
     // cannot be carried to an unexpected host or downgraded to cleartext.
     private fun openConnection(url: String): HttpURLConnection {
@@ -113,7 +136,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val array = response?.optJSONArray("groups")
             if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
@@ -151,7 +174,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val array = response?.optJSONArray("messages")
             if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
@@ -198,7 +221,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val message = response?.optJSONObject("message")
             val success = status in 200..299 && response?.optBoolean("success") == true && message != null
@@ -225,7 +248,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val responseText = readResponseBody(stream)
             val response = runCatching { JSONObject(responseText) }.getOrNull()
             val user = response?.optJSONObject("user")
             if (status in 200..299 && response?.optBoolean("success") == true && user != null) {
@@ -254,7 +277,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val array = response?.optJSONArray("chats")
             if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
@@ -291,7 +314,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val array = response?.optJSONArray("messages")
             if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
@@ -351,7 +374,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val message = response?.optJSONObject("message")
             val success = status in 200..299 && response?.optBoolean("success") == true && message != null
@@ -401,7 +424,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val message = response?.optJSONObject("message")
             val success = status in 200..299 && response?.optBoolean("success") == true && message != null
@@ -454,7 +477,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val message = response?.optJSONObject("message")
             val success = status in 200..299 && response?.optBoolean("success") == true && message != null
@@ -489,7 +512,7 @@ internal object NativeAuthApi {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val message = response?.optJSONObject("message")
             val success = status in 200..299 && response?.optBoolean("success") == true && message != null
@@ -524,7 +547,7 @@ internal object NativeAuthApi {
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readResponseBody(stream)
             val response = runCatching { JSONObject(body) }.getOrNull()
             val success = status in 200..299 && response?.optBoolean("success") == true
             NativeActionResult(
@@ -584,9 +607,7 @@ internal object NativeAuthApi {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val responseText = stream?.use {
-                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use { reader -> reader.readText() }
-            }.orEmpty()
+            val responseText = readResponseBody(stream)
             val response = runCatching { JSONObject(responseText) }.getOrNull()
                 ?: return NativeLoginResult(null, null, "The server returned an unreadable response.", false)
             val succeeded = status in 200..299 && response.optBoolean("success", false)
