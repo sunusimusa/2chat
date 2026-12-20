@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
@@ -112,6 +113,10 @@ internal fun NativeConversationScreen(
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf("") }
     var replyTarget by remember { mutableStateOf<JSONObject?>(null) }
+    var pendingDelete by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var actionMessage by remember { mutableStateOf("") }
+    var actionError by remember { mutableStateOf(false) }
+    var actionBusy by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -122,6 +127,7 @@ internal fun NativeConversationScreen(
             if (hasMore) TextButton(onClick = onLoadOlder, enabled = !isLoading) { Text("Load older messages") }
             if (isLoading) CircularProgressIndicator()
             if (errorMessage.isNotBlank()) Text(errorMessage, color = MaterialTheme.colorScheme.error)
+            if (actionMessage.isNotBlank()) Text(actionMessage, color = if (actionError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = false) {
                 items(messages, key = { it.optString("_id") }) { message ->
                     val sender = message.optString("sender")
@@ -239,7 +245,13 @@ internal fun NativeConversationScreen(
                                         onClick = {
                                             val messageId = message.optString("_id")
                                             if (messageId.isNotBlank()) {
-                                                onReactMessage(messageId, emoji) { _, _, _ -> }
+                                                actionBusy = true
+                                                actionMessage = ""
+                                                onReactMessage(messageId, emoji) { success, error, _ ->
+                                                    actionBusy = false
+                                                    actionError = !success
+                                                    actionMessage = if (success) "Reaction updated." else error.ifBlank { "Reaction could not be saved." }
+                                                }
                                             }
                                         }
                                     ) { Text(emoji) }
@@ -251,18 +263,51 @@ internal fun NativeConversationScreen(
                             Row {
                                 TextButton(onClick = {
                                     val messageId = message.optString("_id")
-                                    if (messageId.isNotBlank()) onDeleteMessage(messageId, false) { _, _ -> }
+                                    if (messageId.isNotBlank()) pendingDelete = messageId to false
                                 }) { Text("Delete for me") }
                                 if (mine) {
                                     TextButton(onClick = {
                                         val messageId = message.optString("_id")
-                                        if (messageId.isNotBlank()) onDeleteMessage(messageId, true) { _, _ -> }
+                                        if (messageId.isNotBlank()) pendingDelete = messageId to true
                                     }) { Text("Delete for everyone") }
                                 }
                             }
                         }
                     }
                 }
+            }
+            if (pendingDelete != null) {
+                val deleteRequest = pendingDelete!!
+                AlertDialog(
+                    onDismissRequest = { if (!actionBusy) pendingDelete = null },
+                    title = { Text(if (deleteRequest.second) "Delete for everyone?" else "Delete for me?") },
+                    text = {
+                        Text(
+                            if (deleteRequest.second)
+                                "This removes the message for everyone in this conversation. This action cannot be undone."
+                            else
+                                "This removes the message from your view. Other participants may still see it."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !actionBusy,
+                            onClick = {
+                                actionBusy = true
+                                actionMessage = ""
+                                onDeleteMessage(deleteRequest.first, deleteRequest.second) { success, error ->
+                                    actionBusy = false
+                                    actionError = !success
+                                    actionMessage = if (success) "Message deleted." else error.ifBlank { "Message could not be deleted." }
+                                    if (success) pendingDelete = null
+                                }
+                            }
+                        ) { Text(if (actionBusy) "Working…" else "Delete") }
+                    },
+                    dismissButton = {
+                        TextButton(enabled = !actionBusy, onClick = { pendingDelete = null }) { Text("Cancel") }
+                    }
+                )
             }
             if (replyTarget != null) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
