@@ -77,6 +77,7 @@ const validateGroupImages = async (req, res, next) => {
 const {
     createGroup,
     getGroups,
+    getMyGroups,
     getGroup,
     getGroupByInviteCode,
     joinGroup,
@@ -110,6 +111,14 @@ router.post(
 router.get(
     "/all",
     getGroups
+);
+
+// Native client: return only groups for the authenticated user.
+// Keep this before /:id so "mine" is not treated as a group ID.
+router.get(
+    "/mine",
+    protect,
+    getMyGroups
 );
 
 
