@@ -1,0 +1,131 @@
+package com.sunusimusa.twochat.nativeapp
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+
+@Composable
+internal fun NativeChatListScreen(
+    chats: List<JSONObject>,
+    unreadPeople: Int,
+    isLoading: Boolean,
+    errorMessage: String,
+    onRefresh: () -> Unit,
+    onOpenChat: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = onBack) { Text("Back") }
+                Text("Messages", style = MaterialTheme.typography.headlineSmall)
+                TextButton(onClick = onRefresh) { Text("Refresh") }
+            }
+            if (unreadPeople > 0) Text("$unreadPeople chats with unread messages", color = MaterialTheme.colorScheme.primary)
+            if (isLoading) {
+                Spacer(Modifier.height(20.dp))
+                CircularProgressIndicator()
+            }
+            if (errorMessage.isNotBlank()) Text(errorMessage, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 12.dp))
+            if (!isLoading && chats.isEmpty() && errorMessage.isBlank()) {
+                Text("No conversations to show yet.", modifier = Modifier.padding(vertical = 20.dp))
+            }
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(chats, key = { it.optString("username") }) { chat ->
+                    val username = chat.optString("username")
+                    val lastMessage = chat.optString("lastMessage").ifBlank { "Start a conversation" }
+                    val unread = chat.optInt("unread")
+                    Column(
+                        Modifier.fillMaxWidth().clickable { if (username.isNotBlank()) onOpenChat(username) }.padding(vertical = 14.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("@$username", style = MaterialTheme.typography.titleMedium)
+                            if (unread > 0) Text("$unread", color = MaterialTheme.colorScheme.primary)
+                        }
+                        Text(lastMessage, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Divider(Modifier.padding(top = 12.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NativeConversationScreen(
+    receiver: String,
+    messages: List<JSONObject>,
+    isLoading: Boolean,
+    errorMessage: String,
+    hasMore: Boolean,
+    onLoad: () -> Unit,
+    onLoadOlder: () -> Unit,
+    onBack: () -> Unit
+) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("Back") }
+                Text("@$receiver", style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = onLoad) { Text("Refresh") }
+            }
+            if (hasMore) TextButton(onClick = onLoadOlder, enabled = !isLoading) { Text("Load older messages") }
+            if (isLoading) CircularProgressIndicator()
+            if (errorMessage.isNotBlank()) Text(errorMessage, color = MaterialTheme.colorScheme.error)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = false) {
+                items(messages, key = { it.optString("_id") }) { message ->
+                    val sender = message.optString("sender")
+                    val mine = sender != receiver
+                    val text = when {
+                        message.optBoolean("deletedForEveryone") -> "Message deleted"
+                        message.optString("text").isNotBlank() -> message.optString("text")
+                        message.optString("image").isNotBlank() -> "📷 Photo message"
+                        message.optString("voice").isNotBlank() -> "🎤 Voice message"
+                        message.optString("file").isNotBlank() -> "📎 File"
+                        else -> "Message"
+                    }
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                        horizontalAlignment = if (mine) Alignment.End else Alignment.Start
+                    ) {
+                        Text(if (mine) "You" else "@$sender", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Surface(color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
+                            Text(text, Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
+                        }
+                    }
+                }
+            }
+            Text(
+                "Reading view only — sending, media, replies and reactions are being integrated next.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+    }
+}
