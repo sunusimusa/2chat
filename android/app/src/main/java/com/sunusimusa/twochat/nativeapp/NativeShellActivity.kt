@@ -141,6 +141,9 @@ class NativeShellActivity : ComponentActivity() {
                                             if (!isFinishing && !isDestroyed && selectedChatReceiver == receiver) {
                                                 if (result.success && result.message != null) {
                                                     conversationMessages = conversationMessages + result.message
+                                                    // Keep the conversation preview and unread summary current
+                                                    // when the user returns to the native chat list.
+                                                    loadChatList()
                                                     onResult(true, "", result.message)
                                                 } else {
                                                     onResult(false, result.error, null)
