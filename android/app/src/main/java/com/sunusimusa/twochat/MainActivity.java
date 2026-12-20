@@ -18,7 +18,6 @@ import android.os.Bundle;
 import android.os.Build;
 import org.json.JSONObject;
 import android.util.Base64;
-import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -791,6 +790,13 @@ private void deliverFcmToken() {
             );
             nativeMessageBridgeInstalled = true;
         } catch (RuntimeException error) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                try {
+                    WebViewCompat.removeWebMessageListener(target, "TwoChatNativeBridge");
+                } catch (RuntimeException cleanupError) {
+                    android.util.Log.w("2ChatBridge", "Could not clean up partial bridge installation.", cleanupError);
+                }
+            }
             nativeMessageBridgeInstalled = false;
             android.util.Log.e("2ChatBridge", "Could not install secure WebView bridge.", error);
         }
