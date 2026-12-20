@@ -29,6 +29,12 @@ import android.webkit.WebViewClient;
 import android.view.ViewGroup;
 import android.widget.Toast;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebMessageCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import java.util.Collections;
 import com.google.android.play.core.appupdate.AppUpdateInfo;
 import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
@@ -86,6 +92,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
 
     private MediaRecorder mediaRecorder;
     private File recordingFile;
+    private boolean nativeMessageBridgeInstalled = false;
 
     private boolean isNativeRecording = false;
     private boolean pendingNativeStart = false;
@@ -108,15 +115,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
         settings.setDisplayZoomControls(false);
         settings.setDatabaseEnabled(true);
 
-        webView.addJavascriptInterface(
-                new NativeVoiceBridge(),
-                "AndroidVoiceRecorder"
-        );
-
-        webView.addJavascriptInterface(
-                new OfflineBridge(),
-                "AndroidOfflineBridge"
-        );
+        installNativeMessageBridge(webView);
 
         webView.setWebViewClient(new WebViewClient() {
 
@@ -732,100 +731,147 @@ private void deliverFcmToken() {
                 "</style></head><body><main class='card'><div class='brand'>2Chat</div><div class='symbol'>📡</div>" +
                 "<h1>You're offline</h1><p>2Chat couldn't connect to the internet. Please check your mobile data or Wi-Fi connection.</p>" +
                 "<div class='status'><span class='dot'></span><span>Offline — ana jiran network</span></div>" +
-                "<button onclick='AndroidOfflineBridge.retry()'>Sake gwadawa</button>" +
+                "<button onclick=\"location.href='/home.html'\">Sake gwadawa</button>" +
                 "<small>Da zarar internet ya dawo, 2Chat zai sake buɗewa kai tsaye. Ba za a iya yin ayyukan online ba yayin offline.</small>" +
                 "</main></body></html>";
 
         webView.loadDataWithBaseURL(APP_URL + "/", offlineHtml, "text/html", "UTF-8", null);
     }
 
-    private class OfflineBridge {
-        @JavascriptInterface
-        public void retry() {
-            runOnUiThread(() -> {
-                if (webView != null && !isFinishing()) {
-                    offlinePageVisible = false;
-                    webView.loadUrl(APP_URL + "/home.html");
-                }
-            });
+    /**
+     * Installs a frame-aware bridge. If the current Android System WebView does not
+     * support both required features, native-only conveniences stay unavailable;
+     * the app's normal web fallbacks remain usable.
+     */
+    private void installNativeMessageBridge(WebView target) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+                || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            android.util.Log.w("2ChatBridge", "Secure WebView messaging is unavailable; native bridge disabled.");
+            return;
+        }
+
+        try {
+            WebViewCompat.addWebMessageListener(
+                    target,
+                    "TwoChatNativeBridge",
+                    Collections.singleton("https://twochat-vg3s.onrender.com"),
+                    (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                        if (!NativeBridgeMessagePolicy.isAllowedMessage(
+                                sourceOrigin == null ? null : sourceOrigin.toString(),
+                                isMainFrame)) {
+                            android.util.Log.w("2ChatBridge", "Rejected message from untrusted frame or origin.");
+                            return;
+                        }
+                        handleNativeBridgeMessage(message.getData());
+                    }
+            );
+
+            String adapterScript =
+                    "(function(){"
+                    + "if(window!==window.top||!window.TwoChatNativeBridge)return;"
+                    + "const send=(action,extra)=>window.TwoChatNativeBridge.postMessage("
+                    + "JSON.stringify(Object.assign({action:action},extra||{})));"
+                    + "const api=Object.freeze({"
+                    + "requestContacts:()=>send('requestContacts'),"
+                    + "setCallSpeakerphone:enabled=>send('setCallSpeakerphone',{enabled:!!enabled}),"
+                    + "resetCallAudioMode:()=>send('resetCallAudioMode'),"
+                    + "requestCallMicrophonePermission:()=>send('requestCallMicrophonePermission'),"
+                    + "startRecording:()=>send('startRecording'),"
+                    + "stopRecording:()=>send('stopRecording'),"
+                    + "cancelRecording:()=>send('cancelRecording')"
+                    + "});"
+                    + "Object.defineProperty(window,'AndroidVoiceRecorder',{value:api,"
+                    + "writable:false,configurable:false});"
+                    + "})();";
+
+            WebViewCompat.addDocumentStartJavaScript(
+                    target,
+                    adapterScript,
+                    Collections.singleton("https://twochat-vg3s.onrender.com")
+            );
+            nativeMessageBridgeInstalled = true;
+        } catch (RuntimeException error) {
+            nativeMessageBridgeInstalled = false;
+            android.util.Log.e("2ChatBridge", "Could not install secure WebView bridge.", error);
         }
     }
 
-    private class NativeVoiceBridge {
-
-        @JavascriptInterface
-        public void requestContacts() {
-            runOnUiThread(() -> requestDeviceContacts());
+    private void handleNativeBridgeMessage(String rawMessage) {
+        if (rawMessage == null || rawMessage.length() > 4096 || isFinishing() || isDestroyed()) {
+            return;
         }
 
-        @JavascriptInterface
-        public void setCallSpeakerphone(boolean enabled) {
-            runOnUiThread(() -> {
-                try {
-                    AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                    if (audioManager != null) {
-                        audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                        audioManager.setSpeakerphoneOn(enabled);
-                    }
-                } catch (Exception error) {
-                    android.util.Log.e("2ChatCallAudio", "Could not change call audio route.", error);
-                }
-            });
+        try {
+            JSONObject payload = new JSONObject(rawMessage);
+            String action = payload.optString("action", "");
+            switch (action) {
+                case "requestContacts":
+                    runOnUiThread(this::requestDeviceContacts);
+                    break;
+                case "setCallSpeakerphone":
+                    boolean enabled = payload.optBoolean("enabled", false);
+                    runOnUiThread(() -> {
+                        try {
+                            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                            if (audioManager != null) {
+                                audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                                audioManager.setSpeakerphoneOn(enabled);
+                            }
+                        } catch (Exception error) {
+                            android.util.Log.e("2ChatCallAudio", "Could not change call audio route.", error);
+                        }
+                    });
+                    break;
+                case "resetCallAudioMode":
+                    runOnUiThread(() -> {
+                        try {
+                            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                            if (audioManager != null) {
+                                audioManager.setSpeakerphoneOn(false);
+                                audioManager.setMode(AudioManager.MODE_NORMAL);
+                            }
+                        } catch (Exception error) {
+                            android.util.Log.e("2ChatCallAudio", "Could not reset call audio mode.", error);
+                        }
+                    });
+                    break;
+                case "requestCallMicrophonePermission":
+                    runOnUiThread(() -> requestNativeCallMicrophonePermission());
+                    break;
+                case "startRecording":
+                    runOnUiThread(this::startNativeRecording);
+                    break;
+                case "stopRecording":
+                    runOnUiThread(this::stopNativeRecording);
+                    break;
+                case "cancelRecording":
+                    runOnUiThread(this::cancelNativeRecording);
+                    break;
+                default:
+                    android.util.Log.w("2ChatBridge", "Rejected unknown native bridge action.");
+                    break;
+            }
+        } catch (Exception error) {
+            android.util.Log.w("2ChatBridge", "Rejected malformed native bridge message.", error);
+        }
+    }
+
+    private void requestNativeCallMicrophonePermission() {
+        if (isFinishing() || isDestroyed()) {
+            callJavascript("window.on2ChatMicrophonePermissionResult && window.on2ChatMicrophonePermissionResult(false);");
+            return;
         }
 
-        @JavascriptInterface
-        public void resetCallAudioMode() {
-            runOnUiThread(() -> {
-                try {
-                    AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                    if (audioManager != null) {
-                        audioManager.setSpeakerphoneOn(false);
-                        audioManager.setMode(AudioManager.MODE_NORMAL);
-                    }
-                } catch (Exception error) {
-                    android.util.Log.e("2ChatCallAudio", "Could not reset call audio mode.", error);
-                }
-            });
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED) {
+            callJavascript("window.on2ChatMicrophonePermissionResult && window.on2ChatMicrophonePermissionResult(true);");
+            return;
         }
 
-        @JavascriptInterface
-        public void requestCallMicrophonePermission() {
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    callJavascript("window.on2ChatMicrophonePermissionResult && window.on2ChatMicrophonePermissionResult(false);");
-                    return;
-                }
-
-                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                        == PackageManager.PERMISSION_GRANTED) {
-                    callJavascript("window.on2ChatMicrophonePermissionResult && window.on2ChatMicrophonePermissionResult(true);");
-                    return;
-                }
-
-                requestPermissions(
-                        new String[]{Manifest.permission.RECORD_AUDIO},
-                        CALL_AUDIO_PERMISSION_REQUEST
-                );
-            });
-        }
-
-        @JavascriptInterface
-        public void startRecording() {
-
-            runOnUiThread(() -> startNativeRecording());
-        }
-
-        @JavascriptInterface
-        public void stopRecording() {
-
-            runOnUiThread(() -> stopNativeRecording());
-        }
-
-        @JavascriptInterface
-        public void cancelRecording() {
-
-            runOnUiThread(() -> cancelNativeRecording());
-        }
+        requestPermissions(
+                new String[]{Manifest.permission.RECORD_AUDIO},
+                CALL_AUDIO_PERMISSION_REQUEST
+        );
     }
 
     private void requestDeviceContacts() {
@@ -1425,12 +1471,15 @@ private void deliverFcmToken() {
 
         if (webView != null) {
 
-            webView.removeJavascriptInterface(
-                    "AndroidVoiceRecorder"
-            );
-            webView.removeJavascriptInterface(
-                    "AndroidOfflineBridge"
-            );
+            if (nativeMessageBridgeInstalled
+                    && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                try {
+                    WebViewCompat.removeWebMessageListener(webView, "TwoChatNativeBridge");
+                } catch (RuntimeException error) {
+                    android.util.Log.w("2ChatBridge", "Could not remove secure WebView listener.", error);
+                }
+            }
+            nativeMessageBridgeInstalled = false;
 
             webView.stopLoading();
             if (swipeRefreshLayout != null) {
