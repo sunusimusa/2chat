@@ -1,6 +1,7 @@
 const router = require("express").Router();
 
 const protect = require("../middleware/auth");
+const optionalAuth = require("../middleware/optionalAuth");
 
 const multer = require("multer");
 
@@ -110,6 +111,7 @@ router.post(
 
 router.get(
     "/all",
+    optionalAuth,
     getGroups
 );
 
@@ -226,6 +228,7 @@ router.put(
 
 router.get(
     "/invite/:inviteCode",
+    optionalAuth,
     getGroupByInviteCode
 );
 
@@ -236,6 +239,7 @@ router.get(
 
 router.get(
     "/:id",
+    optionalAuth,
     getGroup
 );
 
