@@ -74,7 +74,7 @@ class NativeShellActivity : ComponentActivity() {
         var voiceError by mutableStateOf("")
         var pendingImageReply by mutableStateOf<JSONObject?>(null)
         lateinit var beginVoiceRecording: () -> Unit
-        lateinit var stopVoiceRecording: () -> Unit
+        lateinit var stopVoiceRecording: (JSONObject?) -> Unit
         val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) beginVoiceRecording() else voiceError = "Microphone permission is required to record a voice message."
         }
@@ -204,7 +204,7 @@ class NativeShellActivity : ComponentActivity() {
                     voiceLimitRunnable?.let(mainHandler::removeCallbacks)
                     voiceLimitRunnable = Runnable {
                         if (activeVoiceRecorder != null && !isFinishing && !isDestroyed) {
-                            stopVoiceRecording()
+                            stopVoiceRecording(null)
                             voiceError = "Two-minute limit reached. Sending your voice message."
                         }
                     }.also { mainHandler.postDelayed(it, 120_000L) }
@@ -215,7 +215,7 @@ class NativeShellActivity : ComponentActivity() {
                 }
         }
 
-        stopVoiceRecording = stop@{
+        stopVoiceRecording = stop@{ replyTarget: JSONObject? ->
             val activeRecorder = activeVoiceRecorder ?: return@stop
             voiceLimitRunnable?.let(mainHandler::removeCallbacks)
             voiceLimitRunnable = null
@@ -240,7 +240,7 @@ class NativeShellActivity : ComponentActivity() {
                 val result = runCatching {
                     val bytes = recording.file.readBytes()
                     NativeAuthApi.sendVoiceMessage(
-                        receiver, bytes, recording.file.name, recording.durationSeconds, token
+                        receiver, bytes, recording.file.name, recording.durationSeconds, token, replyTarget
                     )
                 }.getOrElse { error ->
                     NativeSendMessageResult(null, error.message ?: "Voice upload failed.", false, -1)
@@ -303,7 +303,7 @@ class NativeShellActivity : ComponentActivity() {
                                     voicePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                                 }
                             },
-                            onStopVoice = { stopVoiceRecording() },
+                            onStopVoice = { replyTarget -> stopVoiceRecording(replyTarget) },
                             onSendText = { text, replyTarget, onResult ->
                                 val token = sessionToken
                                 val receiver = selectedChatReceiver
