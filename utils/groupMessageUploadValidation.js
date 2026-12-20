@@ -14,7 +14,8 @@ const VOICE_MIME_TYPES = new Set([
   "audio/aac",
   "audio/flac",
   "audio/webm",
-  "video/webm"
+  "video/webm",
+  "video/mp4"
 ]);
 
 async function validateGroupMessageUploads(files) {
