@@ -143,8 +143,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
             ) {
                 Uri uri = request.getUrl();
 
-                if ("https".equals(uri.getScheme())
-                        && APP_URL_HOST.equals(uri.getHost())) {
+                if (TrustedWebOriginPolicy.isTrustedOrigin(uri)) {
 
                     return false;
                 }
@@ -175,8 +174,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri uri = Uri.parse(url);
 
-                if ("https".equalsIgnoreCase(uri.getScheme())
-                        && APP_URL_HOST.equalsIgnoreCase(uri.getHost())) {
+                if (TrustedWebOriginPolicy.isTrustedOrigin(uri)) {
                     return false;
                 }
 
@@ -598,9 +596,7 @@ private void deliverFcmToken() {
 
         Uri origin = request.getOrigin();
 
-        if (origin == null
-                || !"https".equals(origin.getScheme())
-                || !APP_URL_HOST.equals(origin.getHost())) {
+        if (!TrustedWebOriginPolicy.isTrustedOrigin(origin)) {
 
             request.deny();
             return;
