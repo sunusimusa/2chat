@@ -1,6 +1,8 @@
 package com.sunusimusa.twochat.nativeapp
 
 import android.os.Bundle
+import android.net.Uri
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -65,6 +67,57 @@ class NativeShellActivity : ComponentActivity() {
         var conversationCursor by mutableStateOf<String?>(null)
         var conversationRequestId = 0L
         var chatListRequestId = 0L
+
+        val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null) {
+                val token = sessionToken
+                val receiver = selectedChatReceiver
+                val conversationAtRequest = conversationRequestId
+                if (token.isNullOrBlank() || receiver.isNullOrBlank()) return@registerForActivityResult
+                networkExecutor.execute {
+                    val uploadResult = runCatching {
+                        val mimeType = contentResolver.getType(uri) ?: "image/jpeg"
+                        require(mimeType.startsWith("image/")) { "Please select an image file." }
+                        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 10 * 1024 * 1024) { "Photo must be 10 MB or smaller." }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        } ?: throw IllegalStateException("Could not read the selected photo.")
+                        require(bytes.isNotEmpty()) { "The selected photo is empty." }
+                        val extension = when (mimeType.lowercase()) {
+                            "image/png" -> "png"
+                            "image/webp" -> "webp"
+                            "image/gif" -> "gif"
+                            else -> "jpg"
+                        }
+                        NativeAuthApi.sendImageMessage(receiver, bytes, mimeType, "2chat-photo.$extension", token)
+                    }.getOrElse { error ->
+                        NativeSendMessageResult(null, error.message ?: "Photo upload failed.", false, -1)
+                    }
+                    mainHandler.post {
+                        if (!isFinishing && !isDestroyed &&
+                            selectedChatReceiver == receiver &&
+                            conversationRequestId == conversationAtRequest
+                        ) {
+                            if (uploadResult.success && uploadResult.message != null) {
+                                conversationMessages = conversationMessages + uploadResult.message
+                                loadChatList()
+                            } else {
+                                conversationError = uploadResult.error
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         fun loadChatList() {
             val token = sessionToken ?: return
@@ -155,6 +208,7 @@ class NativeShellActivity : ComponentActivity() {
                                 val cursor = conversationCursor
                                 if (!cursor.isNullOrBlank()) loadConversation(receiver, cursor)
                             },
+                            onPickImage = { imagePicker.launch("image/*") },
                             onSendText = { text, replyTarget, onResult ->
                                 val token = sessionToken
                                 val receiver = selectedChatReceiver
