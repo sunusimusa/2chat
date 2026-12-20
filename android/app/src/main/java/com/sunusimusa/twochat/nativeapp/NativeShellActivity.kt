@@ -93,7 +93,16 @@ class NativeShellActivity : ComponentActivity() {
                     if (!isFinishing && !isDestroyed && selectedChatReceiver == receiver) {
                         conversationLoading = false
                         if (result.success) {
-                            conversationMessages = if (before == null) result.messages else result.messages + conversationMessages
+                            // The chat endpoint marks incoming messages as seen before it responds.
+                            // Reflect that server-side change immediately in the native message list.
+                            val visibleMessages = result.messages.map { message ->
+                                if (message.optString("sender") == receiver) {
+                                    runCatching { JSONObject(message.toString()).put("seen", true) }.getOrDefault(message)
+                                } else {
+                                    message
+                                }
+                            }
+                            conversationMessages = if (before == null) visibleMessages else visibleMessages + conversationMessages
                             conversationHasMore = result.hasMore
                             conversationCursor = result.nextCursor
                         } else conversationError = result.message
