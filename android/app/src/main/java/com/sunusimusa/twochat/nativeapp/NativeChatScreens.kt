@@ -60,6 +60,7 @@ internal fun NativeChatListScreen(
                     val username = chat.optString("username")
                     val lastMessage = chat.optString("lastMessage").ifBlank { "Start a conversation" }
                     val unread = chat.optInt("unread")
+                    val isOnline = chat.optBoolean("online")
                     Column(
                         Modifier.fillMaxWidth().clickable { if (username.isNotBlank()) onOpenChat(username) }.padding(vertical = 14.dp)
                     ) {
@@ -68,6 +69,11 @@ internal fun NativeChatListScreen(
                             if (unread > 0) Text("$unread", color = MaterialTheme.colorScheme.primary)
                         }
                         Text(lastMessage, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (isOnline) "Online" else "Offline",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isOnline) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Divider(Modifier.padding(top = 12.dp))
                     }
                 }
