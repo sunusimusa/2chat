@@ -63,16 +63,19 @@ class NativeShellActivity : ComponentActivity() {
         var conversationError by mutableStateOf("")
         var conversationHasMore by mutableStateOf(false)
         var conversationCursor by mutableStateOf<String?>(null)
+        var conversationRequestId = 0L
+        var chatListRequestId = 0L
 
         fun loadChatList() {
             val token = sessionToken ?: return
             val username = signedInUsername ?: return
             chatLoading = true
             chatError = ""
+            val requestId = ++chatListRequestId
             networkExecutor.execute {
                 val result = NativeAuthApi.getChats(username, token)
                 mainHandler.post {
-                    if (!isFinishing && !isDestroyed) {
+                    if (!isFinishing && !isDestroyed && requestId == chatListRequestId) {
                         chatLoading = false
                         if (result.success) {
                             chatItems = result.chats
@@ -87,10 +90,13 @@ class NativeShellActivity : ComponentActivity() {
             val token = sessionToken ?: return
             conversationLoading = true
             conversationError = ""
+            val requestId = ++conversationRequestId
             networkExecutor.execute {
                 val result = NativeAuthApi.getMessages(receiver, token, 30, before)
                 mainHandler.post {
-                    if (!isFinishing && !isDestroyed && selectedChatReceiver == receiver) {
+                    if (!isFinishing && !isDestroyed &&
+                        selectedChatReceiver == receiver && requestId == conversationRequestId
+                    ) {
                         conversationLoading = false
                         if (result.success) {
                             // The chat endpoint marks incoming messages as seen before it responds.
@@ -198,6 +204,7 @@ class NativeShellActivity : ComponentActivity() {
                                 }
                             },
                             onBack = {
+                                conversationRequestId++
                                 selectedChatReceiver = null
                                 conversationMessages = emptyList()
                                 showingChatList = true
@@ -214,6 +221,7 @@ class NativeShellActivity : ComponentActivity() {
                             errorMessage = chatError,
                             onRefresh = { loadChatList() },
                             onOpenChat = { receiver ->
+                                conversationRequestId++
                                 selectedChatReceiver = receiver
                                 conversationMessages = emptyList()
                                 conversationHasMore = false
