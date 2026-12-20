@@ -159,47 +159,28 @@ exports.createGroup = async (req, res) => {
 };
 
 
-// ================= GET ALL GROUPS =================
+// ================= GET PUBLIC GROUPS (SAFE DTO) =================
 exports.getGroups = async (req, res) => {
+    try {
+        const { toPublicGroupSummary } = require("../utils/publicGroupSummary");
+        const groups = await Group.find({ privacy: { $ne: "private" } })
+            .select("_id name description avatar cover privacy owner members memberCount lastMessageTime createdAt")
+            .sort({ lastMessageTime: -1, createdAt: -1 })
+            .lean();
 
-    try{
-
-        const groups = await Group.find()
-        .sort({
-            lastMessageTime:-1,
-            createdAt:-1
-        })
-        .lean();
-
-        groups.forEach(group=>{
-
-            group.memberCount =
-            group.members.length;
-
+        return res.status(200).json({
+            success: true,
+            groups: groups.map(group =>
+                toPublicGroupSummary(group, req.user?.username)
+            )
         });
-
-        res.json({
-
-            success:true,
-
-            groups
-
+    } catch (error) {
+        console.error("GET PUBLIC GROUPS ERROR:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to load groups."
         });
-
-    }catch(err){
-
-        console.error(err);
-
-        res.status(500).json({
-
-            success:false,
-
-            message:err.message
-
-        });
-
     }
-
 };
 
 // ================= GET MY GROUPS (NATIVE-SAFE DTO) =================
@@ -243,135 +224,59 @@ exports.getMyGroups = async (req, res) => {
 // ==================================================
 
 exports.getGroupByInviteCode = async (req, res) => {
-
     try {
-
-        const inviteCode =
-            String(req.params.inviteCode || "").trim();
-
-
-        // ==========================
-        // CHECK INVITE CODE
-        // ==========================
-
+        const inviteCode = String(req.params.inviteCode || "").trim();
         if (!inviteCode) {
-
-            return res.status(400).json({
-
-                success: false,
-
-                message:
-                    "Invite code is required."
-
-            });
-
+            return res.status(400).json({ success: false, message: "Invite code is required." });
         }
 
-
-        // ==========================
-        // FIND GROUP
-        // ==========================
-
-        const group =
-            await Group.findOne({
-                inviteCode: inviteCode
-            }).lean();
-
-
-        // ==========================
-        // GROUP NOT FOUND
-        // ==========================
+        const group = await Group.findOne({ inviteCode })
+            .select("_id name description avatar cover privacy owner members memberCount")
+            .lean();
 
         if (!group) {
-
-            return res.status(404).json({
-
-                success: false,
-
-                message:
-                    "Invalid or expired group link."
-
-            });
-
+            return res.status(404).json({ success: false, message: "Invalid or expired group link." });
         }
 
-
-        // ==========================
-        // MEMBER COUNT
-        // ==========================
-
-        group.memberCount =
-            Array.isArray(group.members)
-                ? group.members.length
-                : 0;
-
-
-        // ==========================
-        // SUCCESS
-        // ==========================
-
+        const { toPublicGroupSummary } = require("../utils/publicGroupSummary");
         return res.status(200).json({
-
             success: true,
-
-            group
-
+            group: toPublicGroupSummary(group, req.user?.username)
         });
-
-
     } catch (error) {
-
-        console.error(
-            "GET GROUP BY INVITE CODE ERROR:",
-            error
-        );
-
-
-        return res.status(500).json({
-
-            success: false,
-
-            message:
-                "Failed to load group."
-
-        });
-
+        console.error("GET GROUP BY INVITE CODE ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to load group." });
     }
-
 };
 
-// ================= GET SINGLE GROUP =================
+// ================= GET SINGLE GROUP (SAFE DTO) =================
 exports.getGroup = async (req, res) => {
+    try {
+        const group = await Group.findById(req.params.id)
+            .select("_id name description avatar cover privacy owner members memberCount")
+            .lean();
 
-    try{
-
-        const group = await Group.findById(req.params.id);
-
-        if(!group){
-
-            return res.json({
-                success:false,
-                message:"Group not found."
-            });
-
+        if (!group) {
+            return res.status(404).json({ success: false, message: "Group not found." });
         }
 
-        res.json({
-            success:true,
-            group
+        const username = req.user?.username || null;
+        const members = Array.isArray(group.members) ? group.members : [];
+        const isMember = Boolean(username && (members.includes(username) || group.owner === username));
+
+        if (group.privacy === "private" && !isMember) {
+            return res.status(404).json({ success: false, message: "Group not found." });
+        }
+
+        const { toPublicGroupSummary } = require("../utils/publicGroupSummary");
+        return res.status(200).json({
+            success: true,
+            group: toPublicGroupSummary(group, username)
         });
-
-    }catch(err){
-
-        console.error(err);
-
-        res.status(500).json({
-            success:false,
-            message:err.message
-        });
-
+    } catch (error) {
+        console.error("GET GROUP ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to load group." });
     }
-
 };
 
 // ================= JOIN GROUP =================
