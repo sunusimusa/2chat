@@ -322,13 +322,13 @@ function getGroupLink() {
        /group.html?invite=INVITECODE
     */
 
-    if (currentGroup.inviteCode) {
+    if (inviteCode) {
 
         return (
             window.location.origin +
             "/group.html?invite=" +
             encodeURIComponent(
-                currentGroup.inviteCode
+                inviteCode
             )
         );
 
