@@ -85,8 +85,12 @@ internal fun NativeConversationScreen(
     hasMore: Boolean,
     onLoad: () -> Unit,
     onLoadOlder: () -> Unit,
+    onSendText: (String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onBack: () -> Unit
 ) {
+    var draft by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var sendError by remember { mutableStateOf("") }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -120,11 +124,42 @@ internal fun NativeConversationScreen(
                     }
                 }
             }
+            if (sendError.isNotBlank()) {
+                Text(sendError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it; sendError = "" },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("Message") },
+                    enabled = !sending,
+                    maxLines = 4
+                )
+                TextButton(
+                    onClick = {
+                        val outgoing = draft.trim()
+                        if (outgoing.isNotEmpty() && !sending) {
+                            sending = true
+                            sendError = ""
+                            onSendText(outgoing) { success, error, sentMessage ->
+                                sending = false
+                                if (success && sentMessage != null) draft = ""
+                                else sendError = error.ifBlank { "Message could not be sent." }
+                            }
+                        }
+                    },
+                    enabled = !sending && draft.isNotBlank()
+                ) {
+                    if (sending) CircularProgressIndicator()
+                    else Text("Send")
+                }
+            }
             Text(
-                "Reading view only — sending, media, replies and reactions are being integrated next.",
+                "Text messages only. Images, voice, replies and reactions are not yet available in this native screen.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 6.dp)
             )
         }
     }
