@@ -503,6 +503,15 @@ class NativeShellActivity : ComponentActivity() {
                                 }
                             },
                             onBack = {
+                                // Stop and discard an unfinished recording before leaving this chat.
+                                voiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                voiceLimitRunnable = null
+                                activeVoiceRecorder?.cancel()
+                                activeVoiceRecorder = null
+                                activeVoiceReplyTarget = null
+                                pendingVoiceReply = null
+                                isRecordingVoice = false
+                                voiceError = ""
                                 conversationRequestId++
                                 selectedChatReceiver = null
                                 conversationMessages = emptyList()
@@ -522,6 +531,7 @@ class NativeShellActivity : ComponentActivity() {
                             onOpenChat = { receiver ->
                                 pendingImageReply = null
                                 pendingVoiceReply = null
+                                voiceError = ""
                                 conversationRequestId++
                                 selectedChatReceiver = receiver
                                 conversationMessages = emptyList()
