@@ -99,7 +99,7 @@ internal fun NativeConversationScreen(
     onLoad: () -> Unit,
     onLoadOlder: () -> Unit,
     onSendText: (String, JSONObject?, (Boolean, String, JSONObject?) -> Unit) -> Unit,
-    onPickImage: () -> Unit,
+    onPickImage: (JSONObject?) -> Unit,
     isRecordingVoice: Boolean,
     voiceError: String,
     onStartVoice: () -> Unit,
@@ -283,7 +283,7 @@ internal fun NativeConversationScreen(
                 Text(sendError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onPickImage, enabled = !sending && !isRecordingVoice) { Text("Photo") }
+                TextButton(onClick = { onPickImage(replyTarget) }, enabled = !sending && !isRecordingVoice) { Text("Photo") }
                 TextButton(
                     onClick = if (isRecordingVoice) onStopVoice else onStartVoice,
                     enabled = !sending
