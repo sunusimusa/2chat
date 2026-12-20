@@ -167,30 +167,14 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
                 return true;
             }
 
-            // Android 5.x and Android 6.x use this legacy WebView callback.
+            // Android 5.x and Android 6.x use this legacy callback, which
+            // does not expose isForMainFrame. Keep trusted app navigation,
+            // but block all external URLs here so a subframe cannot launch
+            // an external activity on older Android versions.
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri uri = Uri.parse(url);
-
-                if (TrustedWebOriginPolicy.isTrustedUrl(uri.toString())) {
-                    return false;
-                }
-
-                String scheme = uri.getScheme();
-                if ("https".equalsIgnoreCase(scheme)
-                        || "http".equalsIgnoreCase(scheme)) {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                    } catch (Exception e) {
-                        Toast.makeText(
-                                MainActivity.this,
-                                "No app available to open this link.",
-                                Toast.LENGTH_SHORT
-                        ).show();
-                    }
-                }
-
-                return true;
+                return !TrustedWebOriginPolicy.isTrustedUrl(uri.toString());
             }
             
         @Override
