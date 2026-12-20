@@ -75,3 +75,11 @@ Native group-chat integration is blocked until the existing group discovery/read
 - The group-message upload middleware accepts any MIME beginning with `image/` or `audio/`; server-side content-signature validation should be reviewed before treating this as a trusted upload boundary.
 
 Do not wire native group discovery to `/api/groups/all` or use the unauthenticated group read routes. A separately reviewed backend change should introduce a membership-scoped group-list contract and return only fields required by the client, while preserving the current web UI contract until compatibility is tested. This is a security/release gate, not a reason to bypass authorization in the native client.
+
+## Native group-list increment
+
+- Added authenticated `GET /api/groups/mine` for the native client. It selects groups where the verified user is a member or owner.
+- The endpoint returns an allowlisted summary DTO only: group ID, display name, avatar, description, owner, privacy, computed member count, last-message preview, and timestamps. It does not return member usernames, admin usernames, or invite codes.
+- The native API client calls this protected endpoint, and the native home screen now opens a group-list screen that displays only the user's groups.
+- Added a unit test for the response allowlist and enabled that test in the native migration workflow.
+- This increment is only the membership-scoped group list. Native group conversation loading/sending and the broader legacy group API security review remain outstanding.
