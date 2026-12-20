@@ -25,3 +25,16 @@ test("rejects zero, negative, fractional and non-numeric limits", () => {
     assert.equal(parseOptionalMessageLimit(value).valid, false, value);
   }
 });
+
+test("accepts only 24-character hexadecimal history cursors", () => {
+  const { parseOptionalMessageCursor } = require("../utils/groupMessagePagination");
+  assert.deepEqual(parseOptionalMessageCursor(undefined), {
+    provided: false, valid: true, cursor: null
+  });
+  assert.deepEqual(parseOptionalMessageCursor("507f1f77bcf86cd799439011"), {
+    provided: true, valid: true, cursor: "507f1f77bcf86cd799439011"
+  });
+  for (const value of ["", "abc", "507f1f77bcf86cd79943901z", 123]) {
+    assert.equal(parseOptionalMessageCursor(value).valid, false);
+  }
+});
