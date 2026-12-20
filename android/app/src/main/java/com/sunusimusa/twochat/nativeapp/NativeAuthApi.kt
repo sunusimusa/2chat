@@ -50,6 +50,24 @@ internal data class NativeSendMessageResult(
 internal object NativeAuthApi {
     private const val BASE_URL = "https://twochat-vg3s.onrender.com"
 
+    private fun parseServerTimestamp(rawValue: String): Long? {
+        if (rawValue.isBlank() || rawValue == "null") return null
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX"
+        )
+        return patterns.firstNotNullOfOrNull { pattern ->
+            runCatching {
+                java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
+                    timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }.parse(rawValue)?.time
+            }.getOrNull()
+        }
+    }
+
     fun getMyProfile(username: String, token: String): NativeProfileResult {
         var connection: HttpURLConnection? = null
         return try {
@@ -99,21 +117,7 @@ internal object NativeAuthApi {
                 val chats = (0 until array.length())
                     .mapNotNull { array.optJSONObject(it) }
                     .sortedByDescending { chat ->
-                        val rawTime = chat.optString("time")
-                        if (rawTime.isBlank() || rawTime == "null") {
-                            0L
-                        } else {
-                            runCatching {
-                                val parser = java.text.SimpleDateFormat(
-                                    "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-                                    java.util.Locale.US
-                                ).apply {
-                                    timeZone = java.util.TimeZone.getTimeZone("UTC")
-                                    isLenient = false
-                                }
-                                parser.parse(rawTime)?.time ?: 0L
-                            }.getOrDefault(0L)
-                        }
+                        parseServerTimestamp(chat.optString("time")) ?: 0L
                     }
                 NativeChatListResult(chats, response.optInt("unreadPeople"), "Chats loaded.", true, status)
             } else {
