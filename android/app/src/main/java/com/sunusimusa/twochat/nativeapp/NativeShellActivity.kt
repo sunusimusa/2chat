@@ -74,6 +74,7 @@ class NativeShellActivity : ComponentActivity() {
         var voiceError by mutableStateOf("")
         var pendingImageReply by mutableStateOf<JSONObject?>(null)
         var pendingVoiceReply by mutableStateOf<JSONObject?>(null)
+        var activeVoiceReplyTarget: JSONObject? = null
         lateinit var beginVoiceRecording: (JSONObject?) -> Unit
         lateinit var stopVoiceRecording: (JSONObject?) -> Unit
         val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -205,6 +206,7 @@ class NativeShellActivity : ComponentActivity() {
             runCatching { recorder.start() }
                 .onSuccess {
                     activeVoiceRecorder = recorder
+                    activeVoiceReplyTarget = replyAtStart?.let { runCatching { JSONObject(it.toString()) }.getOrNull() }
                     isRecordingVoice = true
                     voiceError = ""
                     voiceLimitRunnable?.let(mainHandler::removeCallbacks)
@@ -221,8 +223,10 @@ class NativeShellActivity : ComponentActivity() {
                 }
         }
 
-        stopVoiceRecording = stop@{ replyTarget: JSONObject? ->
+        stopVoiceRecording = stop@{ _: JSONObject? ->
             val activeRecorder = activeVoiceRecorder ?: return@stop
+            val replyTarget = activeVoiceReplyTarget
+            activeVoiceReplyTarget = null
             voiceLimitRunnable?.let(mainHandler::removeCallbacks)
             voiceLimitRunnable = null
             val recording = runCatching { activeRecorder.stop() }.getOrElse { error ->
