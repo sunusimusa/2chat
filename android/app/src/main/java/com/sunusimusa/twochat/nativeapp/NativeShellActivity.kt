@@ -615,13 +615,17 @@ class NativeShellActivity : ComponentActivity() {
                             showingGroupList = true
                             loadMyGroups()
                         }) {
+                            // Invalidate in-flight callbacks and discard all account-scoped UI state.
                             chatListRequestId++
                             groupListRequestId++
-                            showingGroupList = false
-                            groupConversationRequestId++
-                            selectedGroup = null
-                            groupMessages = emptyList()
                             conversationRequestId++
+                            groupConversationRequestId++
+                            voiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                            voiceLimitRunnable = null
+                            activeVoiceRecorder?.cancel()
+                            activeVoiceRecorder = null
+                            activeVoiceReplyTarget = null
+                            isRecordingVoice = false
                             NativeSessionStore.clear(applicationContext)
                             pendingImageReply = null
                             pendingVoiceReply = null
@@ -631,6 +635,27 @@ class NativeShellActivity : ComponentActivity() {
                             showingChatList = false
                             showingGroupList = false
                             selectedChatReceiver = null
+                            chatItems = emptyList()
+                            chatUnreadPeople = 0
+                            chatLoading = false
+                            chatError = ""
+                            conversationMessages = emptyList()
+                            conversationLoading = false
+                            conversationError = ""
+                            conversationHasMore = false
+                            conversationCursor = null
+                            groupItems = emptyList()
+                            groupLoading = false
+                            groupError = ""
+                            selectedGroup = null
+                            groupMessages = emptyList()
+                            groupConversationLoading = false
+                            groupHasMore = false
+                            groupHistoryCursor = null
+                            groupOlderLoading = false
+                            groupMessageSending = false
+                            groupConversationError = ""
+                            voiceError = ""
                         }
                     } else {
                         NativeAuthScreen(
