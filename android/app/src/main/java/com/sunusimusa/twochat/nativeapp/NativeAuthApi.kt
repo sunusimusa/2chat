@@ -30,6 +30,13 @@ internal data class NativeChatListResult(
     val httpStatus: Int
 )
 
+internal data class NativeGroupListResult(
+    val groups: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal data class NativeMessagesResult(
     val messages: List<JSONObject>,
     val hasMore: Boolean,
@@ -71,6 +78,39 @@ internal object NativeAuthApi {
                     isLenient = false
                 }.parse(rawValue)?.time
             }.getOrNull()
+        }
+    }
+
+    fun getMyGroups(token: String): NativeGroupListResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL("$BASE_URL/api/groups/mine").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val array = response?.optJSONArray("groups")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                val groups = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                NativeGroupListResult(groups, "Groups loaded.", true, status)
+            } else {
+                NativeGroupListResult(
+                    emptyList(),
+                    response?.optString("message").orEmpty().ifBlank { "Unable to load your groups." },
+                    false,
+                    status
+                )
+            }
+        } catch (_: Exception) {
+            NativeGroupListResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            connection?.disconnect()
         }
     }
 
