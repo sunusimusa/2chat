@@ -164,13 +164,13 @@ internal object NativeAuthApi {
             }
             connection.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
                 fun field(name: String, value: String) {
-                    writer.append("--").append(boundary).append("\\r\\n")
-                    writer.append("Content-Disposition: form-data; name=\\"").append(name).append("\\"\\r\\n\\r\\n")
-                    writer.append(value).append("\\r\\n")
+                    writer.append("--").append(boundary).append("\r\n")
+                    writer.append("Content-Disposition: form-data; name=\"").append(name).append("\"\r\n\r\n")
+                    writer.append(value).append("\r\n")
                 }
                 field("receiver", receiver)
                 field("text", text)
-                writer.append("--").append(boundary).append("--\\r\\n")
+                writer.append("--").append(boundary).append("--\r\n")
                 writer.flush()
             }
             val status = connection.responseCode
