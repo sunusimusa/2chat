@@ -26,6 +26,7 @@ import org.json.JSONObject
 internal fun NativeHomeScreen(
     username: String,
     profile: JSONObject?,
+    onOpenChats: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val firstName = profile?.optString("firstName").orEmpty().takeUnless { it == "null" }.orEmpty()
@@ -85,6 +86,10 @@ internal fun NativeHomeScreen(
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(Modifier.height(24.dp))
+            Button(onClick = onOpenChats, modifier = Modifier.fillMaxWidth()) {
+                Text("Open messages")
+            }
+            Spacer(Modifier.height(10.dp))
             Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
                 Text("Sign out")
             }
