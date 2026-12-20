@@ -1,6 +1,7 @@
 package com.sunusimusa.twochat;
 
-import android.net.Uri;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 /**
  * Exact origin policy for the production WebView and its permission requests.
@@ -10,23 +11,20 @@ public final class TrustedWebOriginPolicy {
 
     private TrustedWebOriginPolicy() {}
 
-    public static boolean isTrustedOrigin(Uri uri) {
-        if (uri == null
-                || !"https".equalsIgnoreCase(uri.getScheme())
-                || !TRUSTED_HOST.equalsIgnoreCase(uri.getHost())
-                || uri.getUserInfo() != null) {
-            return false;
-        }
-
-        int port = uri.getPort();
-        return port == -1 || port == 443;
-    }
-
     public static boolean isTrustedUrl(String value) {
         if (value == null || value.trim().isEmpty()) return false;
         try {
-            return isTrustedOrigin(Uri.parse(value));
-        } catch (RuntimeException ignored) {
+            URI uri = new URI(value.trim());
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            int port = uri.getPort();
+            return scheme != null
+                    && "https".equalsIgnoreCase(scheme)
+                    && host != null
+                    && TRUSTED_HOST.equalsIgnoreCase(host)
+                    && uri.getRawUserInfo() == null
+                    && (port == -1 || port == 443);
+        } catch (URISyntaxException | IllegalArgumentException ignored) {
             return false;
         }
     }
