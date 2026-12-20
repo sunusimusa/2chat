@@ -143,8 +143,13 @@ async function loadGroup() {
         }
 
 
-        const res =
-            await fetch(url);
+        const token = localStorage.getItem("token");
+        const headers = { "Accept": "application/json" };
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+
+        const res = await fetch(url, { headers });
 
 
         const data =
