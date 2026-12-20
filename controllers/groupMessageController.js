@@ -74,9 +74,7 @@ const sender = req.user.username;
 
         }
 
-        const isMember =
-    group.members.includes(sender) ||
-    group.owner === sender;
+        const isMember = isGroupMember(group, sender);
 
 if (!isMember) {
     return res.status(403).json({
@@ -557,9 +555,7 @@ if (!group) {
 }
 
 // CHECK MEMBERSHIP
-const isMember =
-    group.members.includes(username) ||
-    group.owner === username;
+const isMember = isGroupMember(group, username);
 
 if (!isMember) {
     return res.status(403).json({
@@ -776,9 +772,7 @@ if (!messageId) {
 
         }
 
-        const isMember =
-    group.members.includes(username) ||
-    group.owner === username;
+        const isMember = isGroupMember(group, username);
 
 if (!isMember) {
     return res.status(403).json({
