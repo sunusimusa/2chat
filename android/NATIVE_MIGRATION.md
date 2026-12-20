@@ -36,7 +36,9 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Private-chat voice recording/upload/playback with a two-minute and 10 MB client-side limit.
 - Native group list through authenticated `GET /api/groups/mine`.
 - Native group text conversation through protected group-message read/send endpoints; latest 50 messages and older-history cursor pagination are implemented. Native group chat remains text-only.
-- Centralized API base URL configuration: all native API requests now use `NativeApiConfig.baseUrl`. The default remains the existing HTTPS production API host; Gradle property `TWOCHAT_API_BASE_URL` can override it for a build. The configuration rejects non-HTTPS URLs, credentials, query strings, and fragments.
+- Centralized API base URL configuration: all native API requests now use `NativeApiConfig.baseUrl`. The default remains the existing HTTPS production API host; Gradle property `TWOCHAT_API_BASE_URL` can override it for a build. The configuration rejects non-HTTPS URLs, credentials, query strings, and fragments. Each request also validates HTTPS and the configured host/port, and automatic redirects are disabled.
+- Session restore no longer creates a replacement AES key when the stored Keystore key is missing; it treats the session as unavailable so a fresh key cannot silently mask key loss.
+- Added JUnit tests for native API URL validation (HTTPS requirement, malformed/missing host, credentials, query/fragment rejection, and valid base URLs). The Android CI workflow now runs `testDebugUnitTest` as well as the debug compile; the updated workflow still needs a successful run.
 
 ## Backend security work supporting native groups
 
@@ -50,7 +52,7 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 
 ## Validation status
 
-- Latest verified workflow for the current branch head at the time of this update: Android Debug compile succeeded; backend syntax and group security tests succeeded.
+- Earlier workflow runs verified the Android Debug compile and backend syntax/group security tests. The latest workflow definition now also runs native Android unit tests; the run for the updated branch head is pending and must pass before this revision is considered compile/test validated.
 - This CI validates compilation and selected backend tests only. It does not prove app runtime behavior, device compatibility, release signing, or Play Store readiness.
 - Pull request #116 remains open and draft. The production `main` branch and WebView launcher remain unchanged.
 - No release APK/AAB has been built or uploaded as part of this migration.
@@ -58,7 +60,7 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 ## Required work before production
 
 1. Refactor Activity-owned state and network operations into lifecycle-aware ViewModels/repositories; remove manual request-ID/state plumbing only after equivalent stale-response protection is tested.
-2. Add automated tests for API configuration, authentication/session restoration, secure token save/read/clear, message actions, and API error handling.
+2. Expand automated tests to cover authentication/session restoration, secure token save/read/clear, message actions, and API error handling. API base URL validation now has initial JUnit coverage.
 3. Replace or wrap raw `HttpURLConnection` calls with a maintainable typed API layer, including consistent cancellation, timeouts, parsing, and safe retry semantics. Never automatically retry non-idempotent sends/uploads without an idempotency contract.
 4. Add explicit offline/connectivity states and safe retry behavior; avoid duplicate messages after uncertain network failures.
 5. Complete private-chat file/video attachment support only after confirming backend contracts and server-side content validation. Do not label arbitrary files as images.
