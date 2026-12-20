@@ -38,7 +38,9 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Native group text conversation through protected group-message read/send endpoints; latest 50 messages and older-history cursor pagination are implemented. Native group chat remains text-only.
 - Centralized API base URL configuration: all native API requests now use `NativeApiConfig.baseUrl`. The default remains the existing HTTPS production API host; Gradle property `TWOCHAT_API_BASE_URL` can override it for a build. The configuration rejects non-HTTPS URLs, credentials, query strings, and fragments. Each request also validates HTTPS and the configured host/port, and automatic redirects are disabled.
 - Session restore no longer creates a replacement AES key when the stored Keystore key is missing; it treats the session as unavailable so a fresh key cannot silently mask key loss.
-- Added JUnit tests for native API URL validation (HTTPS requirement, malformed/missing host, credentials, query/fragment rejection, and valid base URLs). The Android CI workflow now runs `testDebugUnitTest` as well as the debug compile; the updated workflow still needs a successful run.
+- Added JUnit tests for native API URL validation (HTTPS requirement, malformed/missing host, credentials, query/fragment rejection, and valid base URLs). The Android CI workflow runs `testDebugUnitTest` as well as the debug compile; the updated workflow passed.
+- Replaced deprecated Compose `Divider` calls with `HorizontalDivider` and documented the intentionally deprecated Android 5.x Keystore RSA compatibility API.
+- Conversation composer, reply target, delete confirmation, and action-feedback state are now keyed to the active receiver, preventing a draft or pending action from leaking into another chat when switching conversations.
 
 ## Backend security work supporting native groups
 
