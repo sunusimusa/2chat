@@ -44,6 +44,17 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Conversation composer, reply target, delete confirmation, and action-feedback state are now keyed to the active receiver, preventing a draft or pending action from leaking into another chat when switching conversations.
 - Native private-chat media playback now accepts HTTPS URLs only from the exact `res.cloudinary.com` host (default HTTPS port only), rather than any Cloudinary subdomain.
 
+## WebView native bridge security
+
+- Removed the legacy `addJavascriptInterface` bridge for contacts, call audio controls, microphone permission, and voice recording. The previous interface was callable from any frame in the WebView.
+- The replacement uses AndroidX WebKit `WebMessageListener` and a document-start adapter, registered before the first page navigation and restricted to the exact HTTPS app origin.
+- Native message handling independently verifies the source origin and requires `isMainFrame=true`; malformed, oversized, unknown-action, untrusted-origin, and subframe messages are rejected.
+- The JavaScript compatibility adapter exposes only the existing required voice/contacts methods and is installed only in the top-level trusted-origin document. Native functionality fails closed if the required WebView features are unavailable; web/browser fallbacks must be verified on supported devices.
+- The offline page no longer calls a JavaScript native bridge to retry; it navigates directly to the app home route.
+- On Android 5.x/6.x, the legacy URL override callback cannot identify subframes. External navigation is therefore blocked in that callback; the newer callback opens external HTTP(S) URLs only for main-frame navigation.
+- Unit tests cover exact origin and main-frame policy, including lookalike hosts, insecure schemes, invalid ports, credentials, paths, malformed origins, and subframes. This does not replace runtime testing against actual Android System WebView versions.
+- Remaining review items: verify permission prompts and media capture origin behavior on devices; exercise contacts, call speaker routing, microphone permission, and voice recording end-to-end; assess XSS exposure separately because a compromised trusted main-frame page can still invoke the bridge.
+
 ## Backend security work supporting native groups
 
 - Group-message routes require authentication, and handlers enforce group membership. Edit/delete/pin permissions are restricted to the appropriate sender/owner/admin roles.
@@ -56,6 +67,8 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 
 ## Validation status
 
+- Secure WebView bridge changes through commit `5b311626497f0d696b0e131d16ac3bee24155544` passed GitHub Actions run `50659110798`: Android debug compilation and backend group API security tests both succeeded.
+- The follow-up legacy-navigation hardening is in commit `40a17b404c8a2463d94c1fcadeeee6d292a31543`; its CI run must complete before this change is treated as validated.
 - Workflow run 50651081448 passed on retry for the voice-recording lifecycle fix: Android Debug Kotlin/resource compilation, `testDebugUnitTest`, and backend group API security tests all succeeded. The initial Android attempt failed before compilation while resolving the Kotlin Compose Gradle plugin; retry succeeded without source changes.
 - This CI validates compilation and selected backend tests only. It does not prove app runtime behavior, device compatibility, release signing, or Play Store readiness.
 - Pull request #116 remains open and draft. The production `main` branch and WebView launcher remain unchanged.
