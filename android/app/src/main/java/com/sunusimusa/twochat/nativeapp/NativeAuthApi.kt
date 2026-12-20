@@ -21,6 +21,24 @@ internal data class NativeProfileResult(
     val httpStatus: Int
 )
 
+
+internal data class NativeChatListResult(
+    val chats: List<JSONObject>,
+    val unreadPeople: Int,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal data class NativeMessagesResult(
+    val messages: List<JSONObject>,
+    val hasMore: Boolean,
+    val nextCursor: String?,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal object NativeAuthApi {
     private const val BASE_URL = "https://twochat-vg3s.onrender.com"
 
@@ -47,6 +65,76 @@ internal object NativeAuthApi {
             }
         } catch (_: Exception) {
             NativeProfileResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+
+    fun getChats(username: String, token: String): NativeChatListResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val safeUsername = URLEncoder.encode(username, "UTF-8")
+            connection = (URL("$BASE_URL/api/messages/list/$safeUsername").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val array = response?.optJSONArray("chats")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                val chats = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                NativeChatListResult(chats, response.optInt("unreadPeople"), "Chats loaded.", true, status)
+            } else {
+                NativeChatListResult(emptyList(), 0, response?.optString("message").orEmpty().ifBlank { "Unable to load chats." }, false, status)
+            }
+        } catch (_: Exception) {
+            NativeChatListResult(emptyList(), 0, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    fun getMessages(receiver: String, token: String, limit: Int = 30, before: String? = null): NativeMessagesResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val query = buildString {
+                append("?receiver=").append(URLEncoder.encode(receiver, "UTF-8"))
+                append("&limit=").append(limit.coerceIn(1, 50))
+                if (!before.isNullOrBlank()) append("&before=").append(URLEncoder.encode(before, "UTF-8"))
+            }
+            connection = (URL("$BASE_URL/api/messages/chat$query").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val array = response?.optJSONArray("messages")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                val messages = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                NativeMessagesResult(
+                    messages,
+                    response.optBoolean("hasMore"),
+                    response.optString("nextCursor").takeIf { it.isNotBlank() && it != "null" },
+                    "Messages loaded.",
+                    true,
+                    status
+                )
+            } else {
+                NativeMessagesResult(emptyList(), false, null, response?.optString("message").orEmpty().ifBlank { "Unable to load messages." }, false, status)
+            }
+        } catch (_: Exception) {
+            NativeMessagesResult(emptyList(), false, null, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
             connection?.disconnect()
         }
