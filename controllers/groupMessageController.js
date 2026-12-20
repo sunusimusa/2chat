@@ -451,27 +451,38 @@ exports.getMessages = async (req, res) => {
             });
         }
 
-        const messages =
-            await GroupMessage.find({
+        const messageQuery = GroupMessage.find({
+            groupId: req.params.groupId
+        });
 
+        // Optional bounded history for native clients. Keep the legacy web
+        // response unchanged when no limit is supplied.
+        let messages;
+        let hasMore = false;
+        if (req.query.limit !== undefined) {
+            const requestedLimit = Number(req.query.limit);
+            if (!Number.isInteger(requestedLimit) || requestedLimit < 1) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Message limit must be a positive integer."
+                });
+            }
 
-                groupId:
-                    req.params.groupId
-
-            })
-            .sort({
-
-                createdAt: 1
-
-            });
-
+            const limit = Math.min(requestedLimit, 100);
+            const newestFirst = await messageQuery
+                .sort({ createdAt: -1, _id: -1 })
+                .limit(limit + 1);
+            hasMore = newestFirst.length > limit;
+            messages = newestFirst.slice(0, limit).reverse();
+        } else {
+            messages = await messageQuery
+                .sort({ createdAt: 1, _id: 1 });
+        }
 
         return res.json({
-
             success: true,
-
-            messages
-
+            messages,
+            ...(req.query.limit !== undefined ? { hasMore } : {})
         });
 
 
