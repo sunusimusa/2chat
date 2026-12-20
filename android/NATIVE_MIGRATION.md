@@ -63,3 +63,15 @@ Move the Android user interface from the current WebView shell to a fully native
 - Test lifecycle behavior: rotation, background/foreground, process death, leaving a conversation during upload/recording, and permission denial/revocation.
 - Complete file attachments, group messaging parity, accessibility, offline behavior, error states, and all remaining social/call/notification features before considering launcher migration.
 - Do not switch the launcher, merge this draft foundation, create a release AAB, or publish until the required validation is complete.
+
+## Group-chat API security gate (review finding)
+
+Native group-chat integration is blocked until the existing group discovery/read APIs are reviewed and a safe contract is approved. The current code review found:
+
+- `GET /api/groups/all` is registered without the authentication middleware and its controller returns every group document, including private-group metadata, member usernames, admin usernames, and invite codes. The existing web groups page consumes this endpoint, so changing its behavior requires a compatibility review.
+- `GET /api/groups/:id` is also registered without authentication or membership checks and returns the group document directly.
+- `GET /api/groups/invite/:inviteCode` is public and returns the full group document after invite-code lookup. The response should be narrowed to the minimum invitation-preview fields and must not expose member/admin lists or other private metadata.
+- Group-message routes are protected by authentication, and message read/send handlers check group membership. However, the remaining group-message actions (edit, react, seen, pin, unpin, delete) still need a complete authorization audit before native UI exposes them.
+- The group-message upload middleware accepts any MIME beginning with `image/` or `audio/`; server-side content-signature validation should be reviewed before treating this as a trusted upload boundary.
+
+Do not wire native group discovery to `/api/groups/all` or use the unauthenticated group read routes. A separately reviewed backend change should introduce a membership-scoped group-list contract and return only fields required by the client, while preserving the current web UI contract until compatibility is tested. This is a security/release gate, not a reason to bypass authorization in the native client.
