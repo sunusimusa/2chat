@@ -174,7 +174,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri uri = Uri.parse(url);
 
-                if (TrustedWebOriginPolicy.isTrustedOrigin(uri)) {
+                if (TrustedWebOriginPolicy.isTrustedUrl(uri.toString())) {
                     return false;
                 }
 
