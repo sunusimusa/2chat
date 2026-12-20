@@ -123,10 +123,12 @@ internal object NativeSessionStore {
             .remove(WRAPPED_KEY_KEY)
             .apply()
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            runCatching {
-                KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
-                    .deleteEntry(RSA_KEY_ALIAS)
+        runCatching {
+            KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }.let { keyStore ->
+                keyStore.deleteEntry(AES_KEY_ALIAS)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    keyStore.deleteEntry(RSA_KEY_ALIAS)
+                }
             }
         }
     }
