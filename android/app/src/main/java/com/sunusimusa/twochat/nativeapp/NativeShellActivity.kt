@@ -102,7 +102,18 @@ class NativeShellActivity : ComponentActivity() {
                                     message
                                 }
                             }
-                            conversationMessages = if (before == null) visibleMessages else visibleMessages + conversationMessages
+                            // The backend marks every incoming message in this conversation as seen,
+                            // not only the page returned by this request. Keep already loaded pages in sync.
+                            val previouslyLoaded = conversationMessages.map { message ->
+                                if (message.optString("sender") == receiver) {
+                                    runCatching { JSONObject(message.toString()).put("seen", true) }.getOrDefault(message)
+                                } else {
+                                    message
+                                }
+                            }
+                            val combinedMessages = if (before == null) visibleMessages else visibleMessages + previouslyLoaded
+                            // Cursor pages should not overlap, but de-duplicate defensively by Mongo message ID.
+                            conversationMessages = combinedMessages.distinctBy { it.optString("_id") }
                             conversationHasMore = result.hasMore
                             conversationCursor = result.nextCursor
                         } else conversationError = result.message
