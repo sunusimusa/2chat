@@ -34,6 +34,7 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Private chat list and conversation loading, cursor-based older-message pagination, text send, replies, reactions, delivery/read labels, and delete-for-me/delete-for-everyone with confirmation and result feedback.
 - Private-chat photo selection/upload with JPEG, PNG, WebP, and GIF checks and a 10 MB client-side limit.
 - Private-chat voice recording/upload/playback with a two-minute and 10 MB client-side limit.
+- Leaving a private conversation cancels any unfinished voice recording and its two-minute timer; it does not upload a partial recording.
 - Native group list through authenticated `GET /api/groups/mine`.
 - Native group text conversation through protected group-message read/send endpoints; latest 50 messages and older-history cursor pagination are implemented. Native group chat remains text-only.
 - Centralized API base URL configuration: all native API requests now use `NativeApiConfig.baseUrl`. The default remains the existing HTTPS production API host; Gradle property `TWOCHAT_API_BASE_URL` can override it for a build. The configuration rejects non-HTTPS URLs, credentials, query strings, and fragments. Each request also validates HTTPS and the configured host/port, and automatic redirects are disabled.
@@ -55,7 +56,7 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 
 ## Validation status
 
-- Earlier workflow runs verified the Android Debug compile and backend syntax/group security tests. The latest workflow definition now also runs native Android unit tests; the run for the updated branch head is pending and must pass before this revision is considered compile/test validated.
+- Workflow run 50650728329 passed Android Debug compilation and backend security tests for the prior revision. Workflow run 50651081448 passed backend tests but its Android job failed before compilation while resolving the Kotlin Compose Gradle plugin; the failed Android job has been retried. Confirm the retry result before treating the current revision as compile/test validated.
 - This CI validates compilation and selected backend tests only. It does not prove app runtime behavior, device compatibility, release signing, or Play Store readiness.
 - Pull request #116 remains open and draft. The production `main` branch and WebView launcher remain unchanged.
 - No release APK/AAB has been built or uploaded as part of this migration.
