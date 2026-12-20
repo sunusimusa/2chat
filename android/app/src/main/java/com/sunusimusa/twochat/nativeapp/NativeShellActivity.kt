@@ -105,17 +105,24 @@ class NativeShellActivity : ComponentActivity() {
         }
 
         val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            val reply = pendingImageReply
+            pendingImageReply = null
             if (uri != null) {
                 val token = sessionToken
                 val receiver = selectedChatReceiver
-                val reply = pendingImageReply
-                pendingImageReply = null
                 val conversationAtRequest = conversationRequestId
                 if (token.isNullOrBlank() || receiver.isNullOrBlank()) return@registerForActivityResult
                 networkExecutor.execute {
                     val uploadResult = runCatching {
-                        val mimeType = contentResolver.getType(uri) ?: "image/jpeg"
-                        require(mimeType.startsWith("image/")) { "Please select an image file." }
+                        val mimeType = contentResolver.getType(uri)?.lowercase()
+                            ?: throw IllegalStateException("Could not identify this image format.")
+                        val extension = when (mimeType) {
+                            "image/jpeg" -> "jpg"
+                            "image/png" -> "png"
+                            "image/webp" -> "webp"
+                            "image/gif" -> "gif"
+                            else -> throw IllegalArgumentException("Choose a JPEG, PNG, WebP or GIF image.")
+                        }
                         val bytes = contentResolver.openInputStream(uri)?.use { input ->
                             val output = java.io.ByteArrayOutputStream()
                             val buffer = ByteArray(8192)
@@ -130,12 +137,6 @@ class NativeShellActivity : ComponentActivity() {
                             output.toByteArray()
                         } ?: throw IllegalStateException("Could not read the selected photo.")
                         require(bytes.isNotEmpty()) { "The selected photo is empty." }
-                        val extension = when (mimeType.lowercase()) {
-                            "image/png" -> "png"
-                            "image/webp" -> "webp"
-                            "image/gif" -> "gif"
-                            else -> "jpg"
-                        }
                         NativeAuthApi.sendImageMessage(receiver, bytes, mimeType, "2chat-photo.$extension", token, reply)
                     }.getOrElse { error ->
                         NativeSendMessageResult(null, error.message ?: "Photo upload failed.", false, -1)
@@ -432,6 +433,8 @@ class NativeShellActivity : ComponentActivity() {
                             errorMessage = chatError,
                             onRefresh = { loadChatList() },
                             onOpenChat = { receiver ->
+                                pendingImageReply = null
+                                pendingVoiceReply = null
                                 conversationRequestId++
                                 selectedChatReceiver = receiver
                                 conversationMessages = emptyList()
@@ -449,6 +452,8 @@ class NativeShellActivity : ComponentActivity() {
                             chatListRequestId++
                             conversationRequestId++
                             NativeSessionStore.clear(applicationContext)
+                            pendingImageReply = null
+                            pendingVoiceReply = null
                             sessionToken = null
                             signedInUsername = null
                             signedInProfile = null
