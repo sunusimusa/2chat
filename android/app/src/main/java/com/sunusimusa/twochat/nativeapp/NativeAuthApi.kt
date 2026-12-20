@@ -282,16 +282,16 @@ internal object NativeAuthApi {
             }
             connection.outputStream.use { output ->
                 fun field(name: String, value: String) {
-                    output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                    output.write("Content-Disposition: form-data; name=\"$name\"\\r\\n\\r\\n$value\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
                 }
                 field("receiver", receiver)
                 field("duration", durationSeconds.coerceAtLeast(0).toString())
-                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\"voice\"; filename=\"$fileName\"\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Type: audio/mp4\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"voice\"; filename=\"$fileName\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: audio/mp4\r\n\r\n".toByteArray(Charsets.UTF_8))
                 output.write(audioBytes)
-                output.write("\\r\\n--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
                 output.flush()
             }
             val status = connection.responseCode
