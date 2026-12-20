@@ -50,6 +50,7 @@ class NativeShellActivity : ComponentActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var sessionToken: String? = null
     private var activeVoiceRecorder: NativeVoiceRecorder? = null
+    private var voiceLimitRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,6 +73,7 @@ class NativeShellActivity : ComponentActivity() {
         var isRecordingVoice by mutableStateOf(false)
         var voiceError by mutableStateOf("")
         lateinit var beginVoiceRecording: () -> Unit
+        lateinit var stopVoiceRecording: () -> Unit
         val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) beginVoiceRecording() else voiceError = "Microphone permission is required to record a voice message."
         }
@@ -196,6 +198,13 @@ class NativeShellActivity : ComponentActivity() {
                     activeVoiceRecorder = recorder
                     isRecordingVoice = true
                     voiceError = ""
+                    voiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                    voiceLimitRunnable = Runnable {
+                        if (activeVoiceRecorder != null && !isFinishing && !isDestroyed) {
+                            stopVoiceRecording()
+                            voiceError = "Two-minute limit reached. Sending your voice message."
+                        }
+                    }.also { mainHandler.postDelayed(it, 120_000L) }
                 }
                 .onFailure { error ->
                     recorder.cancel()
@@ -203,14 +212,16 @@ class NativeShellActivity : ComponentActivity() {
                 }
         }
 
-        fun stopVoiceRecording() {
-            val activeRecorder = activeVoiceRecorder ?: return
+        stopVoiceRecording = stop@{
+            val activeRecorder = activeVoiceRecorder ?: return@stop
+            voiceLimitRunnable?.let(mainHandler::removeCallbacks)
+            voiceLimitRunnable = null
             val recording = runCatching { activeRecorder.stop() }.getOrElse { error ->
                 activeRecorder.cancel()
                 activeVoiceRecorder = null
                 isRecordingVoice = false
                 voiceError = error.message ?: "Could not finish voice recording."
-                return
+                return@stop
             }
             activeVoiceRecorder = null
             isRecordingVoice = false
@@ -220,7 +231,7 @@ class NativeShellActivity : ComponentActivity() {
             if (token.isNullOrBlank() || receiver.isNullOrBlank()) {
                 recording.file.delete()
                 voiceError = "Your session has expired. Sign in again."
-                return
+                return@stop
             }
             networkExecutor.execute {
                 val result = runCatching {
@@ -516,6 +527,8 @@ class NativeShellActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        voiceLimitRunnable?.let(mainHandler::removeCallbacks)
+        voiceLimitRunnable = null
         activeVoiceRecorder?.cancel()
         activeVoiceRecorder = null
         networkExecutor.shutdownNow()
