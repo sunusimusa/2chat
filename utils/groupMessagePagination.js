@@ -15,4 +15,12 @@ function parseOptionalMessageLimit(value) {
   };
 }
 
-module.exports = { parseOptionalMessageLimit };
+function parseOptionalMessageCursor(value) {
+  if (value === undefined) return { provided: false, valid: true, cursor: null };
+  if (typeof value !== "string" || !/^[a-f\\d]{24}$/i.test(value)) {
+    return { provided: true, valid: false, cursor: null };
+  }
+  return { provided: true, valid: true, cursor: value };
+}
+
+module.exports = { parseOptionalMessageLimit, parseOptionalMessageCursor };
