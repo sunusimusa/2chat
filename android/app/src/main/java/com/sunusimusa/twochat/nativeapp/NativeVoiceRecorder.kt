@@ -28,8 +28,6 @@ internal class NativeVoiceRecorder(context: Context) {
             activeRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             activeRecorder.setAudioEncodingBitRate(64000)
             activeRecorder.setAudioSamplingRate(44100)
-            activeRecorder.setMaxDuration(120000)
-            activeRecorder.setMaxFileSize(10L * 1024L * 1024L)
             activeRecorder.setOutputFile(outputFile.absolutePath)
             activeRecorder.prepare()
             activeRecorder.start()
@@ -50,6 +48,7 @@ internal class NativeVoiceRecorder(context: Context) {
             activeRecorder.stop()
             activeRecorder.release()
             recorder = null
+            check(duration <= 120) { "Voice message must be 2 minutes or shorter." }
             check(outputFile.exists() && outputFile.length() > 0L) { "Voice recording is empty." }
             check(outputFile.length() <= 10L * 1024L * 1024L) { "Voice message must be 10 MB or smaller." }
             NativeVoiceRecording(outputFile, duration)
