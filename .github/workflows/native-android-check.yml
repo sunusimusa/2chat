@@ -5,6 +5,9 @@ on:
     paths:
       - 'android/**'
       - 'controllers/groupController.js'
+      - 'controllers/groupMessageController.js'
+      - 'utils/groupMessagePagination.js'
+      - 'tests/group-message-pagination.test.js'
       - 'routes/groupRoutes.js'
       - 'utils/nativeGroupSummary.js'
       - 'tests/native-group-summary.test.js'
@@ -62,4 +65,4 @@ jobs:
         run: npm ci
 
       - name: Test native group response allowlist
-        run: node --test tests/native-group-summary.test.js
+        run: node --test tests/native-group-summary.test.js tests/group-message-pagination.test.js
