@@ -352,7 +352,7 @@ exports.sendVoice = async (req, res) => {
 
 try{
 
-const { receiver } = req.body;
+const { receiver, replyTo, replyText, replyImage, replyVoice, replyUser } = req.body;
 
 const sender = req.user.username;
   
@@ -446,6 +446,12 @@ voice:result.secure_url,
 type:"voice",
 
 voiceDuration:Number(req.body.duration) || 0,
+
+replyTo:replyTo || null,
+replyText:replyText || "",
+replyImage:replyImage || "",
+replyVoice:replyVoice || "",
+replyUser:replyUser || "",
 
 delivered:true,
 deliveredAt:new Date()
