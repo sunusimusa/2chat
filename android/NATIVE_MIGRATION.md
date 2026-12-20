@@ -83,4 +83,6 @@ Do not wire native group discovery to `/api/groups/all` or use the unauthenticat
 - The endpoint returns an allowlisted summary DTO only: group ID, display name, avatar, description, owner, privacy, computed member count, last-message preview, and timestamps. It does not return member usernames, admin usernames, or invite codes.
 - The native API client calls this protected endpoint, and the native home screen now opens a group-list screen that displays only the user's groups.
 - Added a unit test for the response allowlist and enabled that test in the native migration workflow.
-- This increment is only the membership-scoped group list. Native group conversation loading/sending and the broader legacy group API security review remain outstanding.
+- The native group list now opens a native group conversation screen. The native API client loads messages through the existing authenticated `GET /api/group-messages/:groupId` endpoint and sends text through the existing authenticated `POST /api/group-messages/send` endpoint.
+- The first native group conversation increment is text-only. It does not expose photo/voice upload, reactions, edits, deletion, pinning, or read receipts. Those actions remain gated on dedicated authorization/API-contract tests and media validation.
+- The group-message routes apply authentication middleware, and the reviewed message handlers enforce group membership. This does not replace automated route-level tests or real-device verification.
