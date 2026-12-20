@@ -60,7 +60,7 @@ function renderGroups(groups){
 
     ownedGroup = groups.find(
     group =>
-        group.owner === user.username
+        group.isOwner
 );
 
 const adminManagementSection =
@@ -80,7 +80,7 @@ if(adminManagementSection){
     groups.forEach(group=>{
 
         const joined =
-        group.members.includes(user.username);
+        group.isMember;
 
         const card = `
 
