@@ -1,89 +1,75 @@
 # 2Chat Native Android Migration
 
-## Goal
+## Goal and safety rules
 
-Move the Android user interface from the current WebView shell to a fully native Kotlin + Jetpack Compose application without disrupting the currently published 2Chat release.
+Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpack Compose without disrupting the published app.
 
-## Safety rules
-
-- Keep `MainActivity` and its current launcher intent filter unchanged until native feature parity and release validation are complete.
-- Build native screens alongside the existing app, behind a non-launcher activity during the foundation phase.
-- Do not change backend contracts, authentication semantics, database schemas, or production data as part of UI migration unless a separately reviewed backend change is required.
-- Reuse the existing Node.js/Express APIs, MongoDB persistence, Cloudinary media storage, and Firebase project where appropriate.
-- Migrate one feature at a time and verify API, lifecycle, permission, accessibility, offline, and error states before switching entry points.
-- Do not merge this draft foundation into production, switch the launcher, or publish until feature parity and release validation are complete.
+- Keep `MainActivity` and its launcher intent filter unchanged until native feature parity and release validation are complete.
+- Keep the native shell as a non-launcher activity during this foundation phase.
+- Do not change production data or unrelated backend contracts.
+- Reuse the existing Node.js/Express APIs, MongoDB, Cloudinary, and Firebase services.
+- Migrate one feature at a time; validate API authorization, lifecycle, permissions, accessibility, offline behavior, and error states.
+- Do not merge this draft, switch the launcher, create a release AAB, or publish until all release gates are satisfied.
 
 ## Target architecture
 
-- UI: Kotlin + Jetpack Compose + Material 3.
-- Navigation: Navigation Compose (to be introduced with the first complete screen flow).
-- State: ViewModels and lifecycle-aware state collection; the current foundation still has Activity-owned state and must be refactored/reviewed before production.
-- Networking: typed API client with centralized authentication, timeout, retry, and error handling.
-- Persistence: encrypted session-token storage; Room only for explicitly approved offline data.
-- Media: native Android camera/audio/video APIs and the existing Cloudinary upload flow.
-- Push: retain Firebase Cloud Messaging and migrate notification routing to native destinations.
+- UI: Kotlin, Jetpack Compose, Material 3.
+- Navigation: Navigation Compose (not yet introduced).
+- State: ViewModels and lifecycle-aware state collection. The current shell still owns substantial screen and request state in `NativeShellActivity`; this is a required refactor before production.
+- Networking: centralized API endpoint configuration exists in `NativeApiConfig`; the API methods still use `HttpURLConnection` and need a typed client, centralized auth/error handling, and deliberate retry policy.
+- Persistence: encrypted session-token storage. Room is not introduced; do not add offline persistence without a defined consistency model.
+- Media: existing private-chat image and voice upload contracts. Group media remains disabled in native UI.
+- Push: retain Firebase Cloud Messaging; native notification routing remains future work.
 
-## Migration sequence
+## Implemented native foundation
 
-1. Foundation: Compose shell, theme, navigation conventions, build configuration, and API client boundary.
-2. Authentication: login, registration, token lifecycle, secure session storage.
-3. Core messaging: conversations, private/group messages, pagination, send/retry, replies, reactions, deletion, photo sharing, voice notes, and file sharing.
-4. Social: home, profiles, friends, pages, notifications, and Shorts.
-5. Calls and device integration: microphone, camera, contacts, call lifecycle, and push navigation.
-6. Offline and resilience: connectivity state, cached read-only content where safe, retry queues for idempotent operations, and clear failure states.
-7. Release migration: feature-parity checklist, regression/security review, internal testing, closed testing, staged rollout.
+- `NativeShellActivity` is a separate non-launcher Compose activity. The existing WebView `MainActivity` remains the launcher.
+- Native login and registration use the existing authentication endpoints; stored sessions are restored by validating the token against the profile endpoint.
+- Session tokens are encrypted at rest:
+  - API 23+: AES-GCM with an Android Keystore AES key.
+  - API 21-22: AES-GCM with a random AES key wrapped by an Android Keystore RSA key pair.
+  - Sign-out clears encrypted preferences and associated key aliases.
+  - Both paths still require real-device validation and security review.
+- Native home/profile landing screen.
+- Private chat list and conversation loading, cursor-based older-message pagination, text send, replies, reactions, delivery/read labels, and delete-for-me/delete-for-everyone with confirmation and result feedback.
+- Private-chat photo selection/upload with JPEG, PNG, WebP, and GIF checks and a 10 MB client-side limit.
+- Private-chat voice recording/upload/playback with a two-minute and 10 MB client-side limit.
+- Native group list through authenticated `GET /api/groups/mine`.
+- Native group text conversation through protected group-message read/send endpoints; latest 50 messages and older-history cursor pagination are implemented. Native group chat remains text-only.
+- Centralized API base URL configuration: all native API requests now use `NativeApiConfig.baseUrl`. The default remains the existing HTTPS production API host; Gradle property `TWOCHAT_API_BASE_URL` can override it for a build. The configuration rejects non-HTTPS URLs, credentials, query strings, and fragments.
 
-## Current foundation scope
+## Backend security work supporting native groups
 
-- Adds a non-launcher `NativeShellActivity` using Compose; the existing WebView `MainActivity` remains the launcher.
-- Implements native login and registration against the existing authentication endpoints.
-- Restores authenticated sessions by validating the stored token against the profile endpoint.
-- API 23+: session tokens are encrypted with Android Keystore AES-GCM.
-- API 21-22: session tokens are encrypted with AES-GCM using a random AES key; that AES key is wrapped with an Android Keystore RSA key pair. This implementation has been added but still requires API 21/22 device validation and security review before it can be treated as production-ready.
-- Signing out clears the encrypted token, IV, username, and associated Android Keystore AES/RSA key aliases.
-- Adds a native home/profile landing screen.
-- Adds native chat-list and conversation loading with cursor-based older-message pagination, text sending, delivery/read labels, and emoji reactions.
-- Adds photo selection/upload through the existing message API, with JPEG, PNG, WebP, and GIF MIME checks and a 10 MB client-side limit.
-- Adds voice recording/upload/playback, with a two-minute and 10 MB client-side limit.
-- Adds reply context for text, photo, and voice messages.
-- Adds delete-for-me and delete-for-everyone actions.
-- The native conversation UI now displays reaction success/failure feedback and asks for confirmation before delete-for-me or delete-for-everyone actions. These flows still require runtime/device testing.
-- The current conversation UI still requires review for file attachments, group-chat parity, and complete confirmation/error handling across all actions.
-- The native shell remains a development foundation, not a user-ready replacement for the published WebView app.
+- Group-message routes require authentication, and handlers enforce group membership. Edit/delete/pin permissions are restricted to the appropriate sender/owner/admin roles.
+- Group-message uploads now validate actual file signatures against the supported media allowlist and reject empty, malformed, or declared/detected MIME mismatches. This does not enable native group media; native group UI remains text-only.
+- Legacy group discovery/read responses were narrowed to allowlisted summaries. Private groups are visible only to their members/owners in the relevant discovery flow; non-members cannot fetch a private group by ID.
+- Public group summaries do not expose member lists, admin lists, invite codes, or other private document fields.
+- The legacy group discovery JavaScript now escapes user-controlled group names/descriptions and validates avatar URL schemes before rendering.
+- Automated tests cover membership helpers, pagination, upload signatures, public summary allowlists, and private-group filtering. The CI workflow also checks `public/js/groups.js` syntax.
+- These changes are on the draft feature branch and have not been merged into production.
 
-## Validation status and remaining work
+## Validation status
 
-- GitHub Actions compiles Android debug Kotlin sources and Android resources. This is compile validation only; it does not prove runtime behavior or produce a release APK/AAB.
-- Re-run CI after every code change and inspect the individual task results.
-- Run automated unit and API-contract tests for authentication, session restoration, pagination, sending, photo upload, voice upload, replies, reactions, and deletion.
-- Install and launch the native shell on real Android devices, including API 21, API 22, API 23, and a modern Android version.
-- Verify secure token save/read/clear and key-loss/reinstall behavior on API 21/22 and API 23+.
-- Verify the existing WebView launcher remains unchanged.
-- Verify the hardcoded API base URL and production endpoint availability; move environment configuration behind a reviewed configuration boundary before release.
-- Test lifecycle behavior: rotation, background/foreground, process death, leaving a conversation during upload/recording, and permission denial/revocation.
-- Complete file attachments, group messaging parity, accessibility, offline behavior, error states, and all remaining social/call/notification features before considering launcher migration.
-- Do not switch the launcher, merge this draft foundation, create a release AAB, or publish until the required validation is complete.
+- Latest verified workflow for the current branch head at the time of this update: Android Debug compile succeeded; backend syntax and group security tests succeeded.
+- This CI validates compilation and selected backend tests only. It does not prove app runtime behavior, device compatibility, release signing, or Play Store readiness.
+- Pull request #116 remains open and draft. The production `main` branch and WebView launcher remain unchanged.
+- No release APK/AAB has been built or uploaded as part of this migration.
 
-## Group-chat API security gate (review finding)
+## Required work before production
 
-Native group-chat integration is blocked until the existing group discovery/read APIs are reviewed and a safe contract is approved. The current code review found:
+1. Refactor Activity-owned state and network operations into lifecycle-aware ViewModels/repositories; remove manual request-ID/state plumbing only after equivalent stale-response protection is tested.
+2. Add automated tests for API configuration, authentication/session restoration, secure token save/read/clear, message actions, and API error handling.
+3. Replace or wrap raw `HttpURLConnection` calls with a maintainable typed API layer, including consistent cancellation, timeouts, parsing, and safe retry semantics. Never automatically retry non-idempotent sends/uploads without an idempotency contract.
+4. Add explicit offline/connectivity states and safe retry behavior; avoid duplicate messages after uncertain network failures.
+5. Complete private-chat file/video attachment support only after confirming backend contracts and server-side content validation. Do not label arbitrary files as images.
+6. Complete group feature parity only with endpoint-level authorization tests; do not enable group photo/voice until its backend contract and upload security are verified.
+7. Complete accessibility, screen-reader labels, touch targets, large text, loading/empty/error states, and navigation/back behavior.
+8. Test lifecycle cases: rotation, background/foreground, process death, leaving a conversation during upload/recording, permission denial/revocation, and sign-out during requests.
+9. Test on real devices/emulators covering API 21, API 22, API 23+, and a current Android release. Verify Keystore behavior, media permissions, audio playback/recording, and network failures.
+10. Run a full regression and security review, verify release signing and Play policy requirements, then internal/closed testing and staged rollout.
 
-- `GET /api/groups/all` is registered without the authentication middleware and its controller returns every group document, including private-group metadata, member usernames, admin usernames, and invite codes. The existing web groups page consumes this endpoint, so changing its behavior requires a compatibility review.
-- `GET /api/groups/:id` is also registered without authentication or membership checks and returns the group document directly.
-- `GET /api/groups/invite/:inviteCode` is public and returns the full group document after invite-code lookup. The response should be narrowed to the minimum invitation-preview fields and must not expose member/admin lists or other private metadata.
-- Group-message routes are protected by authentication middleware. A follow-up controller review confirmed membership checks for read, send, edit, react, seen, pin, unpin, and delete handlers. Delete is limited to the message sender, group owner, or admin; edit is limited to the message sender; pin/unpin are limited to the group owner or admins.
-- The group-message upload middleware still trusts the client-provided MIME prefix (`image/` or `audio/`) and does not perform server-side file-signature validation in this route. Native media upload must remain disabled until content validation and upload error handling are hardened.
-- Native group conversation loading and text sending are still not implemented. The safe next increment is read + text-only send using the protected group-message endpoints, followed by automated authorization/API-contract tests before media support.
+## Explicit release gates
 
-Do not wire native group discovery to `/api/groups/all` or use the unauthenticated group read routes. A separately reviewed backend change should introduce a membership-scoped group-list contract and return only fields required by the client, while preserving the current web UI contract until compatibility is tested. This is a security/release gate, not a reason to bypass authorization in the native client.
-
-## Native group-list increment
-
-- Added authenticated `GET /api/groups/mine` for the native client. It selects groups where the verified user is a member or owner.
-- The endpoint returns an allowlisted summary DTO only: group ID, display name, avatar, description, owner, privacy, computed member count, last-message preview, and timestamps. It does not return member usernames, admin usernames, or invite codes.
-- The native API client calls this protected endpoint, and the native home screen now opens a group-list screen that displays only the user's groups.
-- Added a unit test for the response allowlist and enabled that test in the native migration workflow.
-- The native group list now opens a native group conversation screen. The native API client loads messages through the existing authenticated `GET /api/group-messages/:groupId` endpoint and sends text through the existing authenticated `POST /api/group-messages/send` endpoint.
-- The first native group conversation increment is text-only. It does not expose photo/voice upload, reactions, edits, deletion, pinning, or read receipts. Those actions remain gated on dedicated authorization/API-contract tests and media validation.
-- Native group history is currently bounded to the latest 50 messages; older-history paging UI is still outstanding and must be added before treating group-chat history parity as complete.
-- The group-message routes apply authentication middleware, and the reviewed message handlers enforce group membership. This does not replace automated route-level tests or real-device verification.
+- Do not change the launcher from WebView to Native until feature parity and all validation gates are complete.
+- Do not merge PR #116 or publish based only on a green Debug compile.
+- Do not generate a release AAB during this migration foundation phase.
