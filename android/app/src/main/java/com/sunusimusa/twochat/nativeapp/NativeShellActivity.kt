@@ -66,6 +66,9 @@ class NativeShellActivity : ComponentActivity() {
         var selectedGroup by mutableStateOf<JSONObject?>(null)
         var groupMessages by mutableStateOf<List<JSONObject>>(emptyList())
         var groupConversationLoading by mutableStateOf(false)
+        var groupHasMore by mutableStateOf(false)
+        var groupHistoryCursor by mutableStateOf<String?>(null)
+        var groupOlderLoading by mutableStateOf(false)
         var groupMessageSending by mutableStateOf(false)
         var groupConversationError by mutableStateOf("")
         var groupConversationRequestId = 0L
@@ -126,8 +129,40 @@ class NativeShellActivity : ComponentActivity() {
                         requestId == groupConversationRequestId
                     ) {
                         groupConversationLoading = false
-                        if (result.success) groupMessages = result.messages
-                        else groupConversationError = result.message
+                        if (result.success) {
+                            groupMessages = result.messages
+                            groupHasMore = result.hasMore
+                            groupHistoryCursor = result.nextCursor
+                        } else groupConversationError = result.message
+                    }
+                }
+            }
+        }
+
+        fun loadOlderGroupMessages(groupId: String) {
+            val token = sessionToken ?: return
+            val cursor = groupHistoryCursor ?: return
+            if (groupOlderLoading || !groupHasMore) return
+            groupOlderLoading = true
+            groupConversationError = ""
+            val requestId = groupConversationRequestId
+            networkExecutor.execute {
+                val result = NativeAuthApi.getGroupMessages(groupId, token, cursor)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed &&
+                        selectedGroup?.optString("_id") == groupId &&
+                        requestId == groupConversationRequestId
+                    ) {
+                        groupOlderLoading = false
+                        if (result.success) {
+                            val existingIds = groupMessages.map { it.optString("_id") }.toSet()
+                            val older = result.messages.filter { it.optString("_id") !in existingIds }
+                            groupMessages = older + groupMessages
+                            groupHasMore = result.hasMore
+                            groupHistoryCursor = result.nextCursor
+                        } else {
+                            groupConversationError = result.message
+                        }
                     }
                 }
             }
@@ -501,9 +536,12 @@ class NativeShellActivity : ComponentActivity() {
                             group = selectedGroup!!,
                             messages = groupMessages,
                             isLoading = groupConversationLoading,
+                            hasOlderMessages = groupHasMore,
+                            isLoadingOlder = groupOlderLoading,
                             isSending = groupMessageSending,
                             errorMessage = groupConversationError,
                             onRefresh = { loadGroupConversation(selectedGroup!!.optString("_id")) },
+                            onLoadOlder = { loadOlderGroupMessages(selectedGroup!!.optString("_id")) },
                             onSendText = { text, onResult ->
                                 val token = sessionToken
                                 val groupId = selectedGroup?.optString("_id")
@@ -537,6 +575,9 @@ class NativeShellActivity : ComponentActivity() {
                                 groupConversationRequestId++
                                 selectedGroup = null
                                 groupMessages = emptyList()
+                                groupHasMore = false
+                                groupHistoryCursor = null
+                                groupOlderLoading = false
                                 groupConversationError = ""
                                 loadMyGroups()
                             }
