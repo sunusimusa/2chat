@@ -63,6 +63,12 @@ class NativeShellActivity : ComponentActivity() {
         var groupLoading by mutableStateOf(false)
         var groupError by mutableStateOf("")
         var groupListRequestId = 0L
+        var selectedGroup by mutableStateOf<JSONObject?>(null)
+        var groupMessages by mutableStateOf<List<JSONObject>>(emptyList())
+        var groupConversationLoading by mutableStateOf(false)
+        var groupMessageSending by mutableStateOf(false)
+        var groupConversationError by mutableStateOf("")
+        var groupConversationRequestId = 0L
         var selectedChatReceiver by mutableStateOf<String?>(null)
         var chatItems by mutableStateOf<List<JSONObject>>(emptyList())
         var chatUnreadPeople by mutableStateOf(0)
@@ -102,6 +108,26 @@ class NativeShellActivity : ComponentActivity() {
                         groupLoading = false
                         if (result.success) groupItems = result.groups
                         else groupError = result.message
+                    }
+                }
+            }
+        }
+
+        fun loadGroupConversation(groupId: String) {
+            val token = sessionToken ?: return
+            groupConversationLoading = true
+            groupConversationError = ""
+            val requestId = ++groupConversationRequestId
+            networkExecutor.execute {
+                val result = NativeAuthApi.getGroupMessages(groupId, token)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed &&
+                        selectedGroup?.optString("_id") == groupId &&
+                        requestId == groupConversationRequestId
+                    ) {
+                        groupConversationLoading = false
+                        if (result.success) groupMessages = result.messages
+                        else groupConversationError = result.message
                     }
                 }
             }
@@ -470,12 +496,64 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onBack = { showingChatList = false }
                         )
+                    } else if (usernameNow != null && selectedGroup != null) {
+                        NativeGroupConversationScreen(
+                            group = selectedGroup!!,
+                            messages = groupMessages,
+                            isLoading = groupConversationLoading,
+                            isSending = groupMessageSending,
+                            errorMessage = groupConversationError,
+                            onRefresh = { loadGroupConversation(selectedGroup!!.optString("_id")) },
+                            onSendText = { text, onResult ->
+                                val token = sessionToken
+                                val groupId = selectedGroup?.optString("_id")
+                                val requestId = groupConversationRequestId
+                                if (token.isNullOrBlank() || groupId.isNullOrBlank()) {
+                                    onResult(false, "Your session has expired. Sign in again.", null)
+                                } else if (!groupMessageSending) {
+                                    groupMessageSending = true
+                                    networkExecutor.execute {
+                                        val result = NativeAuthApi.sendGroupTextMessage(groupId, text, token)
+                                        mainHandler.post {
+                                            if (!isFinishing && !isDestroyed &&
+                                                selectedGroup?.optString("_id") == groupId &&
+                                                groupConversationRequestId == requestId
+                                            ) {
+                                                groupMessageSending = false
+                                                if (result.success && result.message != null) {
+                                                    groupMessages = groupMessages + result.message
+                                                    groupConversationError = ""
+                                                    onResult(true, "", result.message)
+                                                    loadMyGroups()
+                                                } else {
+                                                    onResult(false, result.error, null)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            onBack = {
+                                groupConversationRequestId++
+                                selectedGroup = null
+                                groupMessages = emptyList()
+                                groupConversationError = ""
+                                loadMyGroups()
+                            }
+                        )
                     } else if (usernameNow != null && showingGroupList) {
                         NativeGroupListScreen(
                             groups = groupItems,
                             isLoading = groupLoading,
                             errorMessage = groupError,
                             onRefresh = { loadMyGroups() },
+                            onOpenGroup = { group ->
+                                groupConversationRequestId++
+                                selectedGroup = group
+                                groupMessages = emptyList()
+                                groupConversationError = ""
+                                loadGroupConversation(group.optString("_id"))
+                            },
                             onBack = { showingGroupList = false }
                         )
                     } else if (usernameNow != null) {
@@ -489,6 +567,9 @@ class NativeShellActivity : ComponentActivity() {
                             chatListRequestId++
                             groupListRequestId++
                             showingGroupList = false
+                            groupConversationRequestId++
+                            selectedGroup = null
+                            groupMessages = emptyList()
                             conversationRequestId++
                             NativeSessionStore.clear(applicationContext)
                             pendingImageReply = null
