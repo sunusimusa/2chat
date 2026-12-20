@@ -35,15 +35,21 @@ Move the Android user interface from the current WebView shell to a fully native
 
 ## Current foundation scope
 
-- Adds a non-launcher `NativeShellActivity` using Compose.
-- Keeps the existing WebView `MainActivity` as the launcher.
-- Adds Compose build dependencies only; no production screen or backend behavior is replaced yet.
-- The shell is a development foundation, not a user-ready native app.
+- Adds a non-launcher `NativeShellActivity` using Compose; the existing WebView `MainActivity` remains the launcher.
+- Implements native login and registration against the existing authentication endpoints.
+- Restores authenticated sessions by validating the stored token against the profile endpoint.
+- Stores session tokens using Android Keystore-backed AES-GCM encryption on API 23+; API 21–22 currently require a deliberate secure-storage solution before native session persistence can be considered production-ready.
+- Adds native chat-list and conversation screens with message pagination, text sending, delivery/read indicators, and emoji reactions.
+- Keeps the current native messaging scope deliberately limited: image rendering/upload, voice notes, replies, deletion, and group-chat parity are not implemented in this screen yet.
+- The native shell is still a development foundation, not a user-ready replacement for the published WebView app.
 
-## Validation still required
+## Validation status and remaining work
 
-- Run the Android Gradle debug compile and unit tests.
-- Confirm Kotlin/Compose compiler compatibility with the repository's Android Gradle Plugin 9.0.0 setup.
-- Install and launch the native shell on a real Android device.
-- Verify the existing WebView launcher still behaves unchanged.
-- Add automated tests before introducing authentication or message flows.
+- GitHub Actions compiles the Android debug Kotlin sources and resources. This is compile validation only; it does not prove runtime behavior or produce a release APK/AAB.
+- Run automated unit and API-contract tests for authentication, session restoration, pagination, sending, and reactions.
+- Install and launch the native shell on real Android devices, including API 21–22 and a modern Android version.
+- Verify the existing WebView launcher remains unchanged.
+- Review secure token persistence on API 21–22 before enabling native session restoration for those devices.
+- Verify API base-URL configuration and production endpoint availability before release.
+- Complete native messaging parity, accessibility, lifecycle, offline, and error-state checks before considering any launcher migration.
+- Do not switch the launcher, merge this draft foundation, or publish a native release until the required validation is complete.
