@@ -85,4 +85,5 @@ Do not wire native group discovery to `/api/groups/all` or use the unauthenticat
 - Added a unit test for the response allowlist and enabled that test in the native migration workflow.
 - The native group list now opens a native group conversation screen. The native API client loads messages through the existing authenticated `GET /api/group-messages/:groupId` endpoint and sends text through the existing authenticated `POST /api/group-messages/send` endpoint.
 - The first native group conversation increment is text-only. It does not expose photo/voice upload, reactions, edits, deletion, pinning, or read receipts. Those actions remain gated on dedicated authorization/API-contract tests and media validation.
+- Native group history is currently bounded to the latest 50 messages; older-history paging UI is still outstanding and must be added before treating group-chat history parity as complete.
 - The group-message routes apply authentication middleware, and the reviewed message handlers enforce group membership. This does not replace automated route-level tests or real-device verification.
