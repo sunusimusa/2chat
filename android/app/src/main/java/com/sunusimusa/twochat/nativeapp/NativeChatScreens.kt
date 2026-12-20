@@ -103,7 +103,7 @@ internal fun NativeConversationScreen(
     isRecordingVoice: Boolean,
     voiceError: String,
     onStartVoice: () -> Unit,
-    onStopVoice: () -> Unit,
+    onStopVoice: (JSONObject?) -> Unit,
     onReactMessage: (String, String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onDeleteMessage: (String, Boolean, (Boolean, String) -> Unit) -> Unit,
     onBack: () -> Unit
@@ -285,7 +285,7 @@ internal fun NativeConversationScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { onPickImage(replyTarget) }, enabled = !sending && !isRecordingVoice) { Text("Photo") }
                 TextButton(
-                    onClick = if (isRecordingVoice) onStopVoice else onStartVoice,
+                    onClick = if (isRecordingVoice) ({ onStopVoice(replyTarget) }) else onStartVoice,
                     enabled = !sending
                 ) {
                     Text(if (isRecordingVoice) "Stop & send" else "Voice")
