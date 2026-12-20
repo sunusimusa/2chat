@@ -118,7 +118,7 @@ internal object NativeAuthApi {
         var connection: HttpURLConnection? = null
         return try {
             val safeGroupId = URLEncoder.encode(groupId, "UTF-8")
-            connection = (URL("$BASE_URL/api/group-messages/$safeGroupId").openConnection() as HttpURLConnection).apply {
+            connection = (URL("$BASE_URL/api/group-messages/$safeGroupId?limit=50").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15000
                 readTimeout = 30000
