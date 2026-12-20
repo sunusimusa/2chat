@@ -109,14 +109,14 @@ internal fun NativeConversationScreen(
     onDeleteMessage: (String, Boolean, (Boolean, String) -> Unit) -> Unit,
     onBack: () -> Unit
 ) {
-    var draft by remember { mutableStateOf("") }
-    var sending by remember { mutableStateOf(false) }
-    var sendError by remember { mutableStateOf("") }
-    var replyTarget by remember { mutableStateOf<JSONObject?>(null) }
-    var pendingDelete by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
-    var actionMessage by remember { mutableStateOf("") }
-    var actionError by remember { mutableStateOf(false) }
-    var actionBusy by remember { mutableStateOf(false) }
+    var draft by remember(receiver) { mutableStateOf("") }
+    var sending by remember(receiver) { mutableStateOf(false) }
+    var sendError by remember(receiver) { mutableStateOf("") }
+    var replyTarget by remember(receiver) { mutableStateOf<JSONObject?>(null) }
+    var pendingDelete by remember(receiver) { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var actionMessage by remember(receiver) { mutableStateOf("") }
+    var actionError by remember(receiver) { mutableStateOf(false) }
+    var actionBusy by remember(receiver) { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
