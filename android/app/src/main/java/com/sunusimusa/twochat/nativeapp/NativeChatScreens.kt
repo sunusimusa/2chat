@@ -95,6 +95,7 @@ internal fun NativeConversationScreen(
     onLoad: () -> Unit,
     onLoadOlder: () -> Unit,
     onSendText: (String, JSONObject?, (Boolean, String, JSONObject?) -> Unit) -> Unit,
+    onPickImage: () -> Unit,
     onReactMessage: (String, String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onDeleteMessage: (String, Boolean, (Boolean, String) -> Unit) -> Unit,
     onBack: () -> Unit
@@ -226,6 +227,7 @@ internal fun NativeConversationScreen(
                 Text(sendError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onPickImage, enabled = !sending) { Text("Photo") }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it; sendError = "" },
@@ -256,7 +258,7 @@ internal fun NativeConversationScreen(
                 }
             }
             Text(
-                "Text messages, replies and emoji reactions are available. Images and voice messages are not yet available in this native screen.",
+                "Text messages, photo uploads, replies and emoji reactions are available. Voice messages are not yet available in this native screen.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
