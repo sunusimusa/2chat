@@ -27,6 +27,7 @@ internal fun NativeHomeScreen(
     username: String,
     profile: JSONObject?,
     onOpenChats: () -> Unit,
+    onOpenGroups: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val firstName = profile?.optString("firstName").orEmpty().takeUnless { it == "null" }.orEmpty()
@@ -88,6 +89,10 @@ internal fun NativeHomeScreen(
             Spacer(Modifier.height(24.dp))
             Button(onClick = onOpenChats, modifier = Modifier.fillMaxWidth()) {
                 Text("Open messages")
+            }
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = onOpenGroups, modifier = Modifier.fillMaxWidth()) {
+                Text("Your groups")
             }
             Spacer(Modifier.height(10.dp))
             Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
