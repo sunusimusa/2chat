@@ -6,6 +6,7 @@ const { sendPushNotification } = require("../services/notificationService");
 
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
+const { parseOptionalMessageLimit } = require("../utils/groupMessagePagination");
 
 // ==================================================
 // SEND GROUP MESSAGE
@@ -457,23 +458,22 @@ exports.getMessages = async (req, res) => {
 
         // Optional bounded history for native clients. Keep the legacy web
         // response unchanged when no limit is supplied.
+        const pagination = parseOptionalMessageLimit(req.query.limit);
+        if (!pagination.valid) {
+            return res.status(400).json({
+                success: false,
+                message: "Message limit must be a positive integer."
+            });
+        }
+
         let messages;
         let hasMore = false;
-        if (req.query.limit !== undefined) {
-            const requestedLimit = Number(req.query.limit);
-            if (!Number.isInteger(requestedLimit) || requestedLimit < 1) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Message limit must be a positive integer."
-                });
-            }
-
-            const limit = Math.min(requestedLimit, 100);
+        if (pagination.provided) {
             const newestFirst = await messageQuery
                 .sort({ createdAt: -1, _id: -1 })
-                .limit(limit + 1);
-            hasMore = newestFirst.length > limit;
-            messages = newestFirst.slice(0, limit).reverse();
+                .limit(pagination.limit + 1);
+            hasMore = newestFirst.length > pagination.limit;
+            messages = newestFirst.slice(0, pagination.limit).reverse();
         } else {
             messages = await messageQuery
                 .sort({ createdAt: 1, _id: 1 });
