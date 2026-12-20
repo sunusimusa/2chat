@@ -52,6 +52,56 @@ class NativeShellActivity : ComponentActivity() {
         var signedInUsername by mutableStateOf<String?>(null)
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
+        var showingChatList by mutableStateOf(false)
+        var selectedChatReceiver by mutableStateOf<String?>(null)
+        var chatItems by mutableStateOf<List<JSONObject>>(emptyList())
+        var chatUnreadPeople by mutableStateOf(0)
+        var chatLoading by mutableStateOf(false)
+        var chatError by mutableStateOf("")
+        var conversationMessages by mutableStateOf<List<JSONObject>>(emptyList())
+        var conversationLoading by mutableStateOf(false)
+        var conversationError by mutableStateOf("")
+        var conversationHasMore by mutableStateOf(false)
+        var conversationCursor by mutableStateOf<String?>(null)
+
+        fun loadChatList() {
+            val token = sessionToken ?: return
+            val username = signedInUsername ?: return
+            chatLoading = true
+            chatError = ""
+            networkExecutor.execute {
+                val result = NativeAuthApi.getChats(username, token)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        chatLoading = false
+                        if (result.success) {
+                            chatItems = result.chats
+                            chatUnreadPeople = result.unreadPeople
+                        } else chatError = result.message
+                    }
+                }
+            }
+        }
+
+        fun loadConversation(receiver: String, before: String? = null) {
+            val token = sessionToken ?: return
+            conversationLoading = true
+            conversationError = ""
+            networkExecutor.execute {
+                val result = NativeAuthApi.getMessages(receiver, token, 30, before)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && selectedChatReceiver == receiver) {
+                        conversationLoading = false
+                        if (result.success) {
+                            conversationMessages = if (before == null) result.messages else result.messages + conversationMessages
+                            conversationHasMore = result.hasMore
+                            conversationCursor = result.nextCursor
+                        } else conversationError = result.message
+                    }
+                }
+            }
+        }
+
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -66,12 +116,52 @@ class NativeShellActivity : ComponentActivity() {
                             Spacer(Modifier.height(12.dp))
                             Text("Restoring your 2Chat session…")
                         }
+                    } else if (usernameNow != null && selectedChatReceiver != null) {
+                        NativeConversationScreen(
+                            receiver = selectedChatReceiver!!,
+                            messages = conversationMessages,
+                            isLoading = conversationLoading,
+                            errorMessage = conversationError,
+                            hasMore = conversationHasMore,
+                            onLoad = { loadConversation(selectedChatReceiver!!) },
+                            onLoadOlder = {
+                                val receiver = selectedChatReceiver!!
+                                val cursor = conversationCursor
+                                if (!cursor.isNullOrBlank()) loadConversation(receiver, cursor)
+                            },
+                            onBack = {
+                                selectedChatReceiver = null
+                                conversationMessages = emptyList()
+                                showingChatList = true
+                            }
+                        )
+                    } else if (usernameNow != null && showingChatList) {
+                        NativeChatListScreen(
+                            chats = chatItems,
+                            unreadPeople = chatUnreadPeople,
+                            isLoading = chatLoading,
+                            errorMessage = chatError,
+                            onRefresh = { loadChatList() },
+                            onOpenChat = { receiver ->
+                                selectedChatReceiver = receiver
+                                conversationMessages = emptyList()
+                                conversationHasMore = false
+                                conversationCursor = null
+                                loadConversation(receiver)
+                            },
+                            onBack = { showingChatList = false }
+                        )
                     } else if (usernameNow != null) {
-                        NativeHomeScreen(username = usernameNow, profile = signedInProfile) {
+                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenChats = {
+                            showingChatList = true
+                            loadChatList()
+                        }) {
                             NativeSessionStore.clear(applicationContext)
                             sessionToken = null
                             signedInUsername = null
                             signedInProfile = null
+                            showingChatList = false
+                            selectedChatReceiver = null
                         }
                     } else {
                         NativeAuthScreen(
