@@ -375,7 +375,7 @@ internal fun NativeConversationScreen(
 }
 
 
-private fun isTrustedChatMediaUrl(value: String): Boolean {
+internal fun isTrustedChatMediaUrl(value: String): Boolean {
     return runCatching {
         val uri = java.net.URI(value)
         uri.scheme.equals("https", ignoreCase = true) &&
