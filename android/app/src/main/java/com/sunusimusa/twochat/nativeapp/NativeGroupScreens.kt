@@ -100,9 +100,12 @@ internal fun NativeGroupConversationScreen(
     group: JSONObject,
     messages: List<JSONObject>,
     isLoading: Boolean,
+    hasOlderMessages: Boolean,
+    isLoadingOlder: Boolean,
     isSending: Boolean,
     errorMessage: String,
     onRefresh: () -> Unit,
+    onLoadOlder: () -> Unit,
     onSendText: (String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onBack: () -> Unit
 ) {
@@ -133,6 +136,18 @@ internal fun NativeGroupConversationScreen(
                 Modifier.weight(1f).fillMaxWidth(),
                 reverseLayout = false
             ) {
+                if (hasOlderMessages) {
+                    item(key = "load-older-group-messages") {
+                        TextButton(
+                            onClick = onLoadOlder,
+                            enabled = !isLoadingOlder,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (isLoadingOlder) CircularProgressIndicator()
+                            else Text("Load older messages")
+                        }
+                    }
+                }
                 items(messages, key = { it.optString("_id") }) { message ->
                     val sender = message.optString("sender").ifBlank { "Unknown" }
                     val text = message.optString("text")
