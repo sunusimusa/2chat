@@ -98,6 +98,10 @@ internal fun NativeConversationScreen(
     onLoadOlder: () -> Unit,
     onSendText: (String, JSONObject?, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onPickImage: () -> Unit,
+    isRecordingVoice: Boolean,
+    voiceError: String,
+    onStartVoice: () -> Unit,
+    onStopVoice: () -> Unit,
     onReactMessage: (String, String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onDeleteMessage: (String, Boolean, (Boolean, String) -> Unit) -> Unit,
     onBack: () -> Unit
@@ -266,11 +270,20 @@ internal fun NativeConversationScreen(
                     TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
                 }
             }
+            if (voiceError.isNotBlank()) {
+                Text(voiceError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
             if (sendError.isNotBlank()) {
                 Text(sendError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onPickImage, enabled = !sending) { Text("Photo") }
+                TextButton(onClick = onPickImage, enabled = !sending && !isRecordingVoice) { Text("Photo") }
+                TextButton(
+                    onClick = if (isRecordingVoice) onStopVoice else onStartVoice,
+                    enabled = !sending
+                ) {
+                    Text(if (isRecordingVoice) "Stop & send" else "Voice")
+                }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it; sendError = "" },
@@ -301,7 +314,7 @@ internal fun NativeConversationScreen(
                 }
             }
             Text(
-                "Text messages, photo uploads, replies and emoji reactions are available. Voice messages are not yet available in this native screen.",
+                "Text, photos, replies, reactions and voice recording are available. Voice playback is still being completed.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
