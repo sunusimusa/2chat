@@ -60,6 +60,8 @@ dependencies {
     implementation 'com.google.firebase:firebase-messaging:24.1.2'
     implementation 'com.google.android.play:app-update:2.1.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    // WebMessageListener provides origin- and frame-aware communication with the WebView.
+    implementation 'androidx.webkit:webkit:1.14.0'
 
     implementation platform('androidx.compose:compose-bom:2025.10.00')
     implementation 'androidx.activity:activity-compose:1.11.0'
