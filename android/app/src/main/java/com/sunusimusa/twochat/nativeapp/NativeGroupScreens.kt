@@ -14,7 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -89,7 +89,7 @@ internal fun NativeGroupListScreen(
                             Text("Latest: $lastMessage", style = MaterialTheme.typography.bodySmall)
                         }
                         Text("Open group", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Divider(Modifier.padding(top = 12.dp))
+                        HorizontalDivider(Modifier.padding(top = 12.dp))
                     }
                 }
             }
@@ -183,7 +183,7 @@ internal fun NativeGroupConversationScreen(
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(message.optString("createdAt"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Divider(Modifier.padding(top = 8.dp))
+                        HorizontalDivider(Modifier.padding(top = 8.dp))
                     }
                 }
             }
