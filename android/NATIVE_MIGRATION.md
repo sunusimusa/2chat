@@ -76,6 +76,14 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Pull request #116 remains open and draft. The production `main` branch and WebView launcher remain unchanged.
 - No release APK/AAB has been built or uploaded as part of this migration.
 
+## Additional security and architecture audit notes
+
+- The native API client validates every request against the configured HTTPS host and disables automatic redirects. It still uses blocking `HttpURLConnection`; executor shutdown does not guarantee interruption of an in-flight socket read. Cancellation and bounded response handling remain required before production.
+- `NativeShellActivity` still contains roughly 1,000 lines of authentication, chat/group state, request orchestration, and UI composition. Refactor this incrementally into repositories and lifecycle-aware ViewModels, preserving request identity checks and account-switch cleanup.
+- The manifest still sets app-wide `usesCleartextTraffic=true`. Do not flip this globally until the legacy WebView and all media/socket endpoints have been audited; native API calls themselves require HTTPS. Remove the broad allowance only when all legacy dependencies are confirmed compatible.
+- WebView `file://` access and file-origin cross-access are disabled; `content://` access remains enabled for user-selected media. Mixed content is blocked. These settings need end-to-end validation with the legacy upload/file chooser flows before release.
+- No real-device runtime validation has been performed by CI. Device tests remain a separate release gate.
+
 ## Required work before production
 
 1. Refactor Activity-owned state and network operations into lifecycle-aware ViewModels/repositories; remove manual request-ID/state plumbing only after equivalent stale-response protection is tested.
