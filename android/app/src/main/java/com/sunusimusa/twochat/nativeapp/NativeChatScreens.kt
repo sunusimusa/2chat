@@ -330,7 +330,7 @@ internal fun NativeConversationScreen(
 }
 
 
-private fun isTrustedChatImageUrl(value: String): Boolean {
+private fun isTrustedChatMediaUrl(value: String): Boolean {
     return runCatching {
         val uri = java.net.URI(value)
         uri.scheme.equals("https", ignoreCase = true) &&
@@ -366,7 +366,7 @@ private fun NativeVoicePlayback(url: String) {
                 runCatching { current.start() }
                     .onSuccess { isPlaying = true; playbackError = false }
                     .onFailure { playbackError = true }
-            } else if (isTrustedChatImageUrl(url)) {
+            } else if (isTrustedChatMediaUrl(url)) {
                 val next = MediaPlayer()
                 player = next
                 isLoading = true
@@ -399,7 +399,7 @@ private fun NativeVoicePlayback(url: String) {
                 }
             }
         },
-        enabled = !isLoading && isTrustedChatImageUrl(url)
+        enabled = !isLoading && isTrustedChatMediaUrl(url)
     ) {
         Text(when {
             isLoading -> "Loading voice…"
