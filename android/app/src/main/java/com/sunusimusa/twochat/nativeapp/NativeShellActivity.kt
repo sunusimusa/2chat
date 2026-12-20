@@ -49,6 +49,7 @@ class NativeShellActivity : ComponentActivity() {
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var sessionToken: String? = null
+    private var activeVoiceRecorder: NativeVoiceRecorder? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,7 +71,6 @@ class NativeShellActivity : ComponentActivity() {
         var chatListRequestId = 0L
         var isRecordingVoice by mutableStateOf(false)
         var voiceError by mutableStateOf("")
-        var voiceRecorder: NativeVoiceRecorder? = null
         lateinit var beginVoiceRecording: () -> Unit
         val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) beginVoiceRecording() else voiceError = "Microphone permission is required to record a voice message."
@@ -193,7 +193,7 @@ class NativeShellActivity : ComponentActivity() {
             val recorder = NativeVoiceRecorder(applicationContext)
             runCatching { recorder.start() }
                 .onSuccess {
-                    voiceRecorder = recorder
+                    activeVoiceRecorder = recorder
                     isRecordingVoice = true
                     voiceError = ""
                 }
@@ -204,15 +204,15 @@ class NativeShellActivity : ComponentActivity() {
         }
 
         fun stopVoiceRecording() {
-            val activeRecorder = voiceRecorder ?: return
+            val activeRecorder = activeVoiceRecorder ?: return
             val recording = runCatching { activeRecorder.stop() }.getOrElse { error ->
                 activeRecorder.cancel()
-                voiceRecorder = null
+                activeVoiceRecorder = null
                 isRecordingVoice = false
                 voiceError = error.message ?: "Could not finish voice recording."
                 return
             }
-            voiceRecorder = null
+            activeVoiceRecorder = null
             isRecordingVoice = false
             val token = sessionToken
             val receiver = selectedChatReceiver
