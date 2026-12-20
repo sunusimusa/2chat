@@ -1,6 +1,7 @@
 package com.sunusimusa.twochat.nativeapp
 
 import android.os.Bundle
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Handler
@@ -67,6 +68,13 @@ class NativeShellActivity : ComponentActivity() {
         var conversationCursor by mutableStateOf<String?>(null)
         var conversationRequestId = 0L
         var chatListRequestId = 0L
+        var isRecordingVoice by mutableStateOf(false)
+        var voiceError by mutableStateOf("")
+        var voiceRecorder: NativeVoiceRecorder? = null
+        lateinit var beginVoiceRecording: () -> Unit
+        val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) beginVoiceRecording() else voiceError = "Microphone permission is required to record a voice message."
+        }
 
         fun loadChatList() {
             val token = sessionToken ?: return
@@ -181,6 +189,66 @@ class NativeShellActivity : ComponentActivity() {
             }
         }
 
+        beginVoiceRecording = {
+            val recorder = NativeVoiceRecorder(applicationContext)
+            runCatching { recorder.start() }
+                .onSuccess {
+                    voiceRecorder = recorder
+                    isRecordingVoice = true
+                    voiceError = ""
+                }
+                .onFailure { error ->
+                    recorder.cancel()
+                    voiceError = error.message ?: "Could not start voice recording."
+                }
+        }
+
+        fun stopVoiceRecording() {
+            val activeRecorder = voiceRecorder ?: return
+            val recording = runCatching { activeRecorder.stop() }.getOrElse { error ->
+                activeRecorder.cancel()
+                voiceRecorder = null
+                isRecordingVoice = false
+                voiceError = error.message ?: "Could not finish voice recording."
+                return
+            }
+            voiceRecorder = null
+            isRecordingVoice = false
+            val token = sessionToken
+            val receiver = selectedChatReceiver
+            val requestId = conversationRequestId
+            if (token.isNullOrBlank() || receiver.isNullOrBlank()) {
+                recording.file.delete()
+                voiceError = "Your session has expired. Sign in again."
+                return
+            }
+            networkExecutor.execute {
+                val result = runCatching {
+                    val bytes = recording.file.readBytes()
+                    NativeAuthApi.sendVoiceMessage(
+                        receiver, bytes, recording.file.name, recording.durationSeconds, token
+                    )
+                }.getOrElse { error ->
+                    NativeSendMessageResult(null, error.message ?: "Voice upload failed.", false, -1)
+                }
+                recording.file.delete()
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed &&
+                        selectedChatReceiver == receiver && conversationRequestId == requestId
+                    ) {
+                        if (result.success && result.message != null) {
+                            conversationMessages = conversationMessages + result.message
+                            voiceError = ""
+                            loadChatList()
+                        } else {
+                            voiceError = result.error
+                        }
+                    }
+                }
+            }
+        }
+
+
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -209,6 +277,16 @@ class NativeShellActivity : ComponentActivity() {
                                 if (!cursor.isNullOrBlank()) loadConversation(receiver, cursor)
                             },
                             onPickImage = { imagePicker.launch("image/*") },
+                            isRecordingVoice = isRecordingVoice,
+                            voiceError = voiceError,
+                            onStartVoice = {
+                                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                    beginVoiceRecording()
+                                } else {
+                                    voicePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                                }
+                            },
+                            onStopVoice = { stopVoiceRecording() },
                             onSendText = { text, replyTarget, onResult ->
                                 val token = sessionToken
                                 val receiver = selectedChatReceiver
