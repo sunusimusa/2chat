@@ -9,6 +9,7 @@ import java.io.File
 internal data class NativeVoiceRecording(val file: File, val durationSeconds: Int)
 
 internal class NativeVoiceRecorder(context: Context) {
+    private val appContext = context.applicationContext
     private val outputFile = File(context.cacheDir, "2chat-voice-${System.currentTimeMillis()}.m4a")
     private var recorder: MediaRecorder? = null
     private var startedAt = 0L
@@ -16,7 +17,7 @@ internal class NativeVoiceRecorder(context: Context) {
     fun start() {
         check(recorder == null) { "A voice recording is already active." }
         val activeRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            MediaRecorder(null as Context?)
+            MediaRecorder(appContext)
         } else {
             @Suppress("DEPRECATION")
             MediaRecorder()
