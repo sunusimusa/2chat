@@ -129,6 +129,27 @@ class NativeShellActivity : ComponentActivity() {
                                 val cursor = conversationCursor
                                 if (!cursor.isNullOrBlank()) loadConversation(receiver, cursor)
                             },
+                            onSendText = { text, onResult ->
+                                val token = sessionToken
+                                val receiver = selectedChatReceiver
+                                if (token.isNullOrBlank() || receiver.isNullOrBlank()) {
+                                    onResult(false, "Your session has expired. Sign in again.", null)
+                                } else {
+                                    networkExecutor.execute {
+                                        val result = NativeAuthApi.sendTextMessage(receiver, text, token)
+                                        mainHandler.post {
+                                            if (!isFinishing && !isDestroyed && selectedChatReceiver == receiver) {
+                                                if (result.success && result.message != null) {
+                                                    conversationMessages = conversationMessages + result.message
+                                                    onResult(true, "", result.message)
+                                                } else {
+                                                    onResult(false, result.error, null)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
                             onBack = {
                                 selectedChatReceiver = null
                                 conversationMessages = emptyList()
