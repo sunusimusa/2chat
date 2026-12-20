@@ -7,8 +7,8 @@ on:
       - 'controllers/groupController.js'
       - 'controllers/groupMessageController.js'
       - 'utils/groupMessagePagination.js'
-      - 'utils/groupMembership.js'
-      - 'tests/group-membership.test.js'
+      - 'utils/groupMembership.js'\n      - 'utils/groupMessageUploadValidation.js'
+      - 'tests/group-membership.test.js'\n      - 'tests/group-message-upload-validation.test.js'
       - 'tests/group-message-pagination.test.js'
       - 'routes/groupRoutes.js'
       - 'utils/nativeGroupSummary.js'
@@ -67,4 +67,4 @@ jobs:
         run: npm ci
 
       - name: Test native group response, pagination, and membership
-        run: node --test tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js
+        run: node --test tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js
