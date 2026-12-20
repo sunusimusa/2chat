@@ -163,7 +163,7 @@ internal fun NativeConversationScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         val imageUrl = message.optString("image")
-                        val safeImageUrl = imageUrl.takeIf { isTrustedChatImageUrl(it) }
+                        val safeImageUrl = imageUrl.takeIf { isTrustedChatMediaUrl(it) }
                         val replyText = message.optString("replyText")
                         val replyUser = message.optString("replyUser")
                         val replyImage = message.optString("replyImage")
@@ -345,8 +345,9 @@ private fun NativeVoicePlayback(url: String) {
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
+    var playbackError by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(url) {
         onDispose {
             runCatching { player?.release() }
             player = null
@@ -359,14 +360,17 @@ private fun NativeVoicePlayback(url: String) {
             val current = player
             if (current != null && isPlaying) {
                 runCatching { current.pause() }
-                isPlaying = false
+                    .onSuccess { isPlaying = false }
+                    .onFailure { playbackError = true }
             } else if (current != null) {
                 runCatching { current.start() }
-                isPlaying = true
+                    .onSuccess { isPlaying = true; playbackError = false }
+                    .onFailure { playbackError = true }
             } else if (isTrustedChatImageUrl(url)) {
                 val next = MediaPlayer()
                 player = next
                 isLoading = true
+                playbackError = false
                 runCatching {
                     next.setDataSource(url)
                     next.setOnPreparedListener {
@@ -383,6 +387,7 @@ private fun NativeVoicePlayback(url: String) {
                         isPlaying = false
                         runCatching { next.release() }
                         player = null
+                        playbackError = true
                         true
                     }
                     next.prepareAsync()
@@ -390,6 +395,7 @@ private fun NativeVoicePlayback(url: String) {
                     isLoading = false
                     runCatching { next.release() }
                     player = null
+                    playbackError = true
                 }
             }
         },
@@ -398,7 +404,11 @@ private fun NativeVoicePlayback(url: String) {
         Text(when {
             isLoading -> "Loading voice…"
             isPlaying -> "Pause voice"
+            playbackError -> "Retry voice"
             else -> "Play voice"
         })
+    }
+    if (playbackError) {
+        Text("Voice message could not be played. Check your connection and try again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
 }
