@@ -320,7 +320,7 @@ internal fun NativeConversationScreen(
                 }
             }
             Text(
-                "Text, photos, replies, reactions and voice recording are available. Voice playback is still being completed.",
+                "Text, photos, replies, reactions, voice recording and voice playback are available. Voice messages are limited to 2 minutes and 10 MB.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
