@@ -114,11 +114,15 @@ internal object NativeAuthApi {
         }
     }
 
-    fun getGroupMessages(groupId: String, token: String): NativeMessagesResult {
+    fun getGroupMessages(groupId: String, token: String, before: String? = null): NativeMessagesResult {
         var connection: HttpURLConnection? = null
         return try {
             val safeGroupId = URLEncoder.encode(groupId, "UTF-8")
-            connection = (URL("$BASE_URL/api/group-messages/$safeGroupId?limit=50").openConnection() as HttpURLConnection).apply {
+            val query = buildString {
+                append("?limit=50")
+                if (!before.isNullOrBlank()) append("&before=").append(URLEncoder.encode(before, "UTF-8"))
+            }
+            connection = (URL("$BASE_URL/api/group-messages/$safeGroupId$query").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15000
                 readTimeout = 30000
@@ -133,7 +137,9 @@ internal object NativeAuthApi {
             if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
                 NativeMessagesResult(
                     (0 until array.length()).mapNotNull { array.optJSONObject(it) },
-                    false, null, "Group messages loaded.", true, status
+                    response.optBoolean("hasMore"),
+                    response.optString("nextCursor").takeIf { it.isNotBlank() && it != "null" },
+                    "Group messages loaded.", true, status
                 )
             } else {
                 NativeMessagesResult(emptyList(), false, null,
