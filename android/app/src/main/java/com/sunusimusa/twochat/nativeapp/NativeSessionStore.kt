@@ -95,7 +95,7 @@ internal object NativeSessionStore {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 cipher.init(
                     Cipher.DECRYPT_MODE,
-                    getOrCreateAesKey(),
+                    getExistingAesKey(),
                     GCMParameterSpec(GCM_TAG_BITS, ivBytes)
                 )
             } else {
@@ -131,6 +131,12 @@ internal object NativeSessionStore {
                 }
             }
         }
+    }
+
+    private fun getExistingAesKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
+        return keyStore.getKey(AES_KEY_ALIAS, null) as? SecretKey
+            ?: throw IllegalStateException("Secure session key is unavailable.")
     }
 
     private fun getOrCreateAesKey(): SecretKey {
