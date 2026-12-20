@@ -266,7 +266,7 @@ function renderGroup() {
 
         (currentGroup.memberCount != null
             ? currentGroup.memberCount
-            : (currentGroup.members ? currentGroup.members.length : 0));
+            : 0);
 
 
     /* ==========================================
@@ -396,13 +396,7 @@ function updateMembershipUI() {
         ).trim();
 
 
-    const members =
-        currentGroup.members || [];
-
-
-    if (
-        members.includes(username)
-    ) {
+    if (currentGroup.isMember === true) {
 
         /*
            Already member
