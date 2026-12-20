@@ -516,6 +516,8 @@ class NativeShellActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        activeVoiceRecorder?.cancel()
+        activeVoiceRecorder = null
         networkExecutor.shutdownNow()
         sessionToken = null
         super.onDestroy()
