@@ -96,7 +96,25 @@ internal object NativeAuthApi {
             val response = runCatching { JSONObject(body) }.getOrNull()
             val array = response?.optJSONArray("chats")
             if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
-                val chats = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                val chats = (0 until array.length())
+                    .mapNotNull { array.optJSONObject(it) }
+                    .sortedByDescending { chat ->
+                        val rawTime = chat.optString("time")
+                        if (rawTime.isBlank() || rawTime == "null") {
+                            0L
+                        } else {
+                            runCatching {
+                                val parser = java.text.SimpleDateFormat(
+                                    "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                                    java.util.Locale.US
+                                ).apply {
+                                    timeZone = java.util.TimeZone.getTimeZone("UTC")
+                                    isLenient = false
+                                }
+                                parser.parse(rawTime)?.time ?: 0L
+                            }.getOrDefault(0L)
+                        }
+                    }
                 NativeChatListResult(chats, response.optInt("unreadPeople"), "Chats loaded.", true, status)
             } else {
                 NativeChatListResult(emptyList(), 0, response?.optString("message").orEmpty().ifBlank { "Unable to load chats." }, false, status)
