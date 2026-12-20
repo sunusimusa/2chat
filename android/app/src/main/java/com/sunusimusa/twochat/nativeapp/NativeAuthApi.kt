@@ -114,6 +114,78 @@ internal object NativeAuthApi {
         }
     }
 
+    fun getGroupMessages(groupId: String, token: String): NativeMessagesResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val safeGroupId = URLEncoder.encode(groupId, "UTF-8")
+            connection = (URL("$BASE_URL/api/group-messages/$safeGroupId").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 30000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val array = response?.optJSONArray("messages")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                NativeMessagesResult(
+                    (0 until array.length()).mapNotNull { array.optJSONObject(it) },
+                    false, null, "Group messages loaded.", true, status
+                )
+            } else {
+                NativeMessagesResult(emptyList(), false, null,
+                    response?.optString("message").orEmpty().ifBlank { "Unable to load group messages." }, false, status)
+            }
+        } catch (_: Exception) {
+            NativeMessagesResult(emptyList(), false, null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    fun sendGroupTextMessage(groupId: String, text: String, token: String): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val boundary = "2ChatGroupBoundary7MA4YWxkTrZu0gW"
+            connection = (URL("$BASE_URL/api/group-messages/send").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 30000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
+                fun field(name: String, value: String) {
+                    writer.append("--").append(boundary).append("\r\n")
+                    writer.append("Content-Disposition: form-data; name=\"").append(name).append("\"\r\n\r\n")
+                    writer.append(value).append("\r\n")
+                }
+                field("groupId", groupId)
+                field("text", text)
+                writer.append("--").append(boundary).append("--\r\n")
+                writer.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(message,
+                if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send group message." },
+                success, status)
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
     fun getMyProfile(username: String, token: String): NativeProfileResult {
         var connection: HttpURLConnection? = null
         return try {
