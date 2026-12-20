@@ -31,7 +31,11 @@ async function validateGroupMessageUploads(files) {
 
     const detected = await fileTypeFromBuffer(file.buffer);
     const allowed = field === "image" ? IMAGE_MIME_TYPES : VOICE_MIME_TYPES;
-    if (!detected || !allowed.has(detected.mime) || detected.mime !== file.mimetype) {
+    const compatibleVoiceContainer = field === "voice" && (
+      (file.mimetype === "audio/webm" && detected?.mime === "video/webm") ||
+      (file.mimetype === "audio/mp4" && detected?.mime === "video/mp4")
+    );
+    if (!detected || !allowed.has(detected.mime) || (detected.mime !== file.mimetype && !compatibleVoiceContainer)) {
       return {
         valid: false,
         message: field === "image"
