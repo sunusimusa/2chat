@@ -202,6 +202,42 @@ exports.getGroups = async (req, res) => {
 
 };
 
+// ================= GET MY GROUPS (NATIVE-SAFE DTO) =================
+exports.getMyGroups = async (req, res) => {
+    try {
+        const username = req.user?.username;
+        if (!username) {
+            return res.status(401).json({
+                success: false,
+                message: "Not authorized."
+            });
+        }
+
+        const groups = await Group.find({
+            $or: [
+                { members: username },
+                { owner: username }
+            ]
+        })
+        .select("_id name avatar description owner privacy members lastMessage lastMessageSender lastMessageTime createdAt updatedAt")
+        .sort({ lastMessageTime: -1, updatedAt: -1, createdAt: -1 })
+        .lean();
+
+        const { toNativeGroupSummary } = require("../utils/nativeGroupSummary");
+
+        return res.status(200).json({
+            success: true,
+            groups: groups.map(toNativeGroupSummary)
+        });
+    } catch (error) {
+        console.error("GET MY GROUPS ERROR:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to load your groups."
+        });
+    }
+};
+
 // ==================================================
 // GET GROUP BY INVITE CODE
 // ==================================================
