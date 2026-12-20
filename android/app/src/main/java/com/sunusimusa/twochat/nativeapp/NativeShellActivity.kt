@@ -211,6 +211,54 @@ class NativeShellActivity : ComponentActivity() {
                                     }
                                 }
                             },
+                            onDeleteMessage = { messageId, forEveryone, onResult ->
+                                val token = sessionToken
+                                val receiverAtRequest = selectedChatReceiver
+                                val conversationAtRequest = conversationRequestId
+                                if (token.isNullOrBlank()) {
+                                    onResult(false, "Your session has expired. Sign in again.")
+                                } else {
+                                    networkExecutor.execute {
+                                        val result = if (forEveryone) {
+                                            NativeAuthApi.deleteMessageForEveryone(messageId, token)
+                                        } else {
+                                            NativeAuthApi.deleteMessageForMe(messageId, token)
+                                        }
+                                        mainHandler.post {
+                                            if (!isFinishing && !isDestroyed &&
+                                                selectedChatReceiver == receiverAtRequest &&
+                                                conversationRequestId == conversationAtRequest
+                                            ) {
+                                                if (result.success) {
+                                                    if (forEveryone) {
+                                                        conversationMessages = conversationMessages.map { existing ->
+                                                            if (existing.optString("_id") == messageId) {
+                                                                runCatching {
+                                                                    JSONObject(existing.toString())
+                                                                        .put("deletedForEveryone", true)
+                                                                        .put("text", "")
+                                                                        .put("image", "")
+                                                                        .put("voice", "")
+                                                                        .put("reactions", org.json.JSONArray())
+                                                                }.getOrDefault(existing)
+                                                            } else existing
+                                                        }
+                                                    } else {
+                                                        conversationMessages = conversationMessages.filterNot {
+                                                            it.optString("_id") == messageId
+                                                        }
+                                                    }
+                                                    loadChatList()
+                                                    onResult(true, result.message)
+                                                } else {
+                                                    conversationError = result.message
+                                                    onResult(false, result.message)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
                             onBack = {
                                 conversationRequestId++
                                 selectedChatReceiver = null
