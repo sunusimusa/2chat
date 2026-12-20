@@ -64,11 +64,24 @@ internal object NativeAuthApi {
 
     // Keep every native request on HTTPS and refuse redirects so auth headers
     // cannot be carried to an unexpected host or downgraded to cleartext.
-    private fun openConnection(url: String): HttpURLConnection =
-        (URL(url).openConnection() as HttpURLConnection).apply {
+    private fun openConnection(url: String): HttpURLConnection {
+        val baseUri = java.net.URI(NativeApiConfig.baseUrl)
+        val requestUri = runCatching { java.net.URI(url) }.getOrNull()
+            ?: throw IllegalArgumentException("Native API request URL is invalid.")
+        require(
+            requestUri.scheme.equals("https", ignoreCase = true) &&
+                requestUri.host.equals(baseUri.host, ignoreCase = true) &&
+                requestUri.port == baseUri.port &&
+                requestUri.userInfo == null &&
+                requestUri.fragment == null
+        ) {
+            "Native API requests must use the configured HTTPS host."
+        }
+        return (URL(url).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15000
         }
+    }
 
     private fun parseServerTimestamp(rawValue: String): Long? {
         if (rawValue.isBlank() || rawValue == "null") return null
