@@ -177,7 +177,7 @@ internal object NativeAuthApi {
     }
 
 
-    fun sendTextMessage(receiver: String, text: String, token: String): NativeSendMessageResult {
+    fun sendTextMessage(receiver: String, text: String, token: String, replyTo: JSONObject? = null): NativeSendMessageResult {
         var connection: HttpURLConnection? = null
         return try {
             val boundary = "2ChatBoundary7MA4YWxkTrZu0gW"
@@ -198,6 +198,16 @@ internal object NativeAuthApi {
                 }
                 field("receiver", receiver)
                 field("text", text)
+                if (replyTo != null) {
+                    val replyId = replyTo.optString("_id")
+                    if (replyId.isNotBlank()) {
+                        field("replyTo", replyId)
+                        field("replyText", replyTo.optString("text"))
+                        field("replyImage", replyTo.optString("image"))
+                        field("replyVoice", replyTo.optString("voice"))
+                        field("replyUser", replyTo.optString("sender"))
+                    }
+                }
                 writer.append("--").append(boundary).append("--\r\n")
                 writer.flush()
             }
