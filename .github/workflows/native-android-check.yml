@@ -53,7 +53,7 @@ jobs:
 
       - name: Compile debug Kotlin and Android resources
         working-directory: android
-        run: gradle :app:compileDebugKotlin :app:processDebugResources --no-daemon
+        run: gradle :app:compileDebugKotlin :app:processDebugResources :app:testDebugUnitTest --no-daemon
 
   test-native-group-api:
     name: Test native group API response privacy and authorization helpers
