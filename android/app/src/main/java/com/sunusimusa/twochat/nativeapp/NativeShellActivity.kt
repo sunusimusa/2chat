@@ -68,6 +68,26 @@ class NativeShellActivity : ComponentActivity() {
         var conversationRequestId = 0L
         var chatListRequestId = 0L
 
+        fun loadChatList() {
+            val token = sessionToken ?: return
+            val username = signedInUsername ?: return
+            chatLoading = true
+            chatError = ""
+            val requestId = ++chatListRequestId
+            networkExecutor.execute {
+                val result = NativeAuthApi.getChats(username, token)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && requestId == chatListRequestId) {
+                        chatLoading = false
+                        if (result.success) {
+                            chatItems = result.chats
+                            chatUnreadPeople = result.unreadPeople
+                        } else chatError = result.message
+                    }
+                }
+            }
+        }
+
         val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null) {
                 val token = sessionToken
@@ -114,26 +134,6 @@ class NativeShellActivity : ComponentActivity() {
                                 conversationError = uploadResult.error
                             }
                         }
-                    }
-                }
-            }
-        }
-
-        fun loadChatList() {
-            val token = sessionToken ?: return
-            val username = signedInUsername ?: return
-            chatLoading = true
-            chatError = ""
-            val requestId = ++chatListRequestId
-            networkExecutor.execute {
-                val result = NativeAuthApi.getChats(username, token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == chatListRequestId) {
-                        chatLoading = false
-                        if (result.success) {
-                            chatItems = result.chats
-                            chatUnreadPeople = result.unreadPeople
-                        } else chatError = result.message
                     }
                 }
             }
