@@ -9,10 +9,14 @@ on:
       - 'utils/groupMessagePagination.js'
       - 'utils/groupMembership.js'
       - 'utils/groupMessageUploadValidation.js'
+      - 'utils/publicGroupSummary.js'
       - 'tests/group-membership.test.js'
       - 'tests/group-message-upload-validation.test.js'
+      - 'tests/public-group-summary.test.js'
       - 'tests/group-message-pagination.test.js'
       - 'routes/groupRoutes.js'
+      - 'public/js/group.js'
+      - 'public/js/groups.js'
       - 'utils/nativeGroupSummary.js'
       - 'tests/native-group-summary.test.js'
       - 'package.json'
@@ -69,4 +73,4 @@ jobs:
         run: npm ci
 
       - name: Test native group response, pagination, membership, and upload signatures
-        run: node --test tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js
+        run: node --test tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js
