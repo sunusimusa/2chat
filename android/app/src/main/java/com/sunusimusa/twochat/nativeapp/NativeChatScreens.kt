@@ -47,7 +47,7 @@ internal fun NativeChatListScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 TextButton(onClick = onBack) { Text("Back") }
                 Text("Messages", style = MaterialTheme.typography.headlineSmall)
-                TextButton(onClick = onRefresh) { Text("Refresh") }
+                TextButton(onClick = onRefresh, enabled = !isLoading) { Text("Refresh") }
             }
             if (unreadPeople > 0) Text("$unreadPeople chats with unread messages", color = MaterialTheme.colorScheme.primary)
             if (isLoading) {
@@ -106,7 +106,7 @@ internal fun NativeConversationScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack) { Text("Back") }
                 Text("@$receiver", style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = onLoad) { Text("Refresh") }
+                TextButton(onClick = onLoad, enabled = !isLoading) { Text("Refresh") }
             }
             if (hasMore) TextButton(onClick = onLoadOlder, enabled = !isLoading) { Text("Load older messages") }
             if (isLoading) CircularProgressIndicator()
@@ -129,11 +129,20 @@ internal fun NativeConversationScreen(
                     ) {
                         val rawCreatedAt = message.optString("createdAt")
                         val messageTime = runCatching {
-                            val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
-                                timeZone = TimeZone.getTimeZone("UTC")
-                                isLenient = false
-                            }
-                            val date = parser.parse(rawCreatedAt) ?: return@runCatching ""
+                            val patterns = listOf(
+                                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                                "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+                                "yyyy-MM-dd'T'HH:mm:ssXXX"
+                            )
+                            val date = patterns.firstNotNullOfOrNull { pattern ->
+                                runCatching {
+                                    SimpleDateFormat(pattern, Locale.US).apply {
+                                        timeZone = TimeZone.getTimeZone("UTC")
+                                        isLenient = false
+                                    }.parse(rawCreatedAt)
+                                }.getOrNull()
+                            } ?: return@runCatching ""
                             SimpleDateFormat("h:mm a", Locale.getDefault()).format(date)
                         }.getOrDefault("")
                         Text(
