@@ -47,6 +47,12 @@ internal data class NativeSendMessageResult(
     val httpStatus: Int
 )
 
+internal data class NativeActionResult(
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal object NativeAuthApi {
     private const val BASE_URL = "https://twochat-vg3s.onrender.com"
 
@@ -239,6 +245,41 @@ internal object NativeAuthApi {
             )
         } catch (_: Exception) {
             NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    fun deleteMessageForMe(messageId: String, token: String): NativeActionResult =
+        performMessageAction("/api/messages/delete/${URLEncoder.encode(messageId, "UTF-8")}", "DELETE", token)
+
+    fun deleteMessageForEveryone(messageId: String, token: String): NativeActionResult =
+        performMessageAction("/api/messages/delete-everyone/${URLEncoder.encode(messageId, "UTF-8")}", "PUT", token)
+
+    private fun performMessageAction(path: String, method: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Message deleted." else "Unable to delete message."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
             connection?.disconnect()
         }
