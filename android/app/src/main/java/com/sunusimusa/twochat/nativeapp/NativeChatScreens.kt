@@ -273,7 +273,7 @@ internal fun NativeConversationScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
+                    TextButton(onClick = { replyTarget = null }, enabled = !isRecordingVoice) { Text("Cancel") }
                 }
             }
             if (voiceError.isNotBlank()) {
