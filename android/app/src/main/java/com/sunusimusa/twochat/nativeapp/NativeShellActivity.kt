@@ -72,6 +72,7 @@ class NativeShellActivity : ComponentActivity() {
         var chatListRequestId = 0L
         var isRecordingVoice by mutableStateOf(false)
         var voiceError by mutableStateOf("")
+        var pendingImageReply by mutableStateOf<JSONObject?>(null)
         lateinit var beginVoiceRecording: () -> Unit
         lateinit var stopVoiceRecording: () -> Unit
         val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -102,6 +103,8 @@ class NativeShellActivity : ComponentActivity() {
             if (uri != null) {
                 val token = sessionToken
                 val receiver = selectedChatReceiver
+                val reply = pendingImageReply
+                pendingImageReply = null
                 val conversationAtRequest = conversationRequestId
                 if (token.isNullOrBlank() || receiver.isNullOrBlank()) return@registerForActivityResult
                 networkExecutor.execute {
@@ -128,7 +131,7 @@ class NativeShellActivity : ComponentActivity() {
                             "image/gif" -> "gif"
                             else -> "jpg"
                         }
-                        NativeAuthApi.sendImageMessage(receiver, bytes, mimeType, "2chat-photo.$extension", token)
+                        NativeAuthApi.sendImageMessage(receiver, bytes, mimeType, "2chat-photo.$extension", token, reply)
                     }.getOrElse { error ->
                         NativeSendMessageResult(null, error.message ?: "Photo upload failed.", false, -1)
                     }
@@ -287,7 +290,10 @@ class NativeShellActivity : ComponentActivity() {
                                 val cursor = conversationCursor
                                 if (!cursor.isNullOrBlank()) loadConversation(receiver, cursor)
                             },
-                            onPickImage = { imagePicker.launch("image/*") },
+                            onPickImage = { reply ->
+                                pendingImageReply = reply
+                                imagePicker.launch("image/*")
+                            },
                             isRecordingVoice = isRecordingVoice,
                             voiceError = voiceError,
                             onStartVoice = {
