@@ -143,7 +143,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
             ) {
                 Uri uri = request.getUrl();
 
-                if (TrustedWebOriginPolicy.isTrustedOrigin(uri)) {
+                if (TrustedWebOriginPolicy.isTrustedUrl(uri.toString())) {
 
                     return false;
                 }
@@ -596,7 +596,7 @@ private void deliverFcmToken() {
 
         Uri origin = request.getOrigin();
 
-        if (!TrustedWebOriginPolicy.isTrustedOrigin(origin)) {
+        if (!TrustedWebOriginPolicy.isTrustedUrl(origin.toString())) {
 
             request.deny();
             return;
