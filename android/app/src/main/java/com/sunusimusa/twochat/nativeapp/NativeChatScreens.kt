@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import android.media.MediaPlayer
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -204,6 +206,10 @@ internal fun NativeConversationScreen(
                                 }
                             }
                         }
+                        val voiceUrl = message.optString("voice")
+                        if (voiceUrl.isNotBlank() && !message.optBoolean("deletedForEveryone")) {
+                            NativeVoicePlayback(url = voiceUrl)
+                        }
                         if (mine && !message.optBoolean("deletedForEveryone")) {
                             val deliveryLabel = when {
                                 message.optBoolean("seen") -> "Seen"
@@ -331,4 +337,68 @@ private fun isTrustedChatImageUrl(value: String): Boolean {
             (uri.host.equals("res.cloudinary.com", ignoreCase = true) ||
                 uri.host.endsWith(".cloudinary.com", ignoreCase = true))
     }.getOrDefault(false)
+}
+
+
+@Composable
+private fun NativeVoicePlayback(url: String) {
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { player?.release() }
+            player = null
+        }
+    }
+
+    TextButton(
+        onClick = {
+            if (isLoading) return@TextButton
+            val current = player
+            if (current != null && isPlaying) {
+                runCatching { current.pause() }
+                isPlaying = false
+            } else if (current != null) {
+                runCatching { current.start() }
+                isPlaying = true
+            } else if (isTrustedChatImageUrl(url)) {
+                val next = MediaPlayer()
+                player = next
+                isLoading = true
+                runCatching {
+                    next.setDataSource(url)
+                    next.setOnPreparedListener {
+                        isLoading = false
+                        isPlaying = true
+                        it.start()
+                    }
+                    next.setOnCompletionListener {
+                        isPlaying = false
+                        runCatching { it.seekTo(0) }
+                    }
+                    next.setOnErrorListener { _, _, _ ->
+                        isLoading = false
+                        isPlaying = false
+                        runCatching { next.release() }
+                        player = null
+                        true
+                    }
+                    next.prepareAsync()
+                }.onFailure {
+                    isLoading = false
+                    runCatching { next.release() }
+                    player = null
+                }
+            }
+        },
+        enabled = !isLoading && isTrustedChatImageUrl(url)
+    ) {
+        Text(when {
+            isLoading -> "Loading voice…"
+            isPlaying -> "Pause voice"
+            else -> "Play voice"
+        })
+    }
 }
