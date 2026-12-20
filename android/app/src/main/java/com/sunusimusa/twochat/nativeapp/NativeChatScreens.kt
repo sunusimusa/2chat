@@ -96,6 +96,7 @@ internal fun NativeConversationScreen(
     onLoadOlder: () -> Unit,
     onSendText: (String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onReactMessage: (String, String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
+    onDeleteMessage: (String, Boolean, (Boolean, String) -> Unit) -> Unit,
     onBack: () -> Unit
 ) {
     var draft by remember { mutableStateOf("") }
@@ -187,6 +188,20 @@ internal fun NativeConversationScreen(
                                             }
                                         }
                                     ) { Text(emoji) }
+                                }
+                            }
+                        }
+                        if (!message.optBoolean("deletedForEveryone")) {
+                            Row {
+                                TextButton(onClick = {
+                                    val messageId = message.optString("_id")
+                                    if (messageId.isNotBlank()) onDeleteMessage(messageId, false) { _, _ -> }
+                                }) { Text("Delete for me") }
+                                if (mine) {
+                                    TextButton(onClick = {
+                                        val messageId = message.optString("_id")
+                                        if (messageId.isNotBlank()) onDeleteMessage(messageId, true) { _, _ -> }
+                                    }) { Text("Delete for everyone") }
                                 }
                             }
                         }
