@@ -53,6 +53,13 @@ internal data class NativeSendMessageResult(
     val httpStatus: Int
 )
 
+internal data class NativeShortUploadResult(
+    val video: JSONObject?,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal data class NativeShortFeedResult(
     val videos: List<JSONObject>,
     val message: String,
@@ -392,6 +399,73 @@ internal object NativeAuthApi {
             }
         } catch (error: Exception) {
             NativeShortFeedResult(emptyList(), error.message ?: "Could not load Shorts.", false, -1)
+        }
+    }
+
+
+    fun uploadShortVideo(
+        input: InputStream,
+        mimeType: String,
+        fileName: String,
+        caption: String,
+        hashtags: String,
+        token: String
+    ): NativeShortUploadResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(mimeType.startsWith("video/")) { "Choose a video file." }
+            val boundary = "2ChatShortUploadBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/shorts/upload").apply {
+                requestMethod = "POST"
+                connectTimeout = 20000
+                readTimeout = 600000
+                doOutput = true
+                setChunkedStreamingMode(64 * 1024)
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                fun field(name: String, value: String) {
+                    output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\\"$name\\"\\r\\n\\r\\n$value\\r\\n".toByteArray(Charsets.UTF_8))
+                }
+                field("caption", caption.take(500))
+                field("category", "general")
+                field("hashtags", hashtags.take(600))
+                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\\"video\\"; filename=\\"$fileName\\"\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 100L * 1024 * 1024) { "Video must be 100 MB or smaller." }
+                    output.write(buffer, 0, count)
+                }
+                require(total > 0) { "The selected video is empty." }
+                output.write("\\r\\n--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val video = response?.optJSONObject("video")
+            val success = status in 200..299 && response?.optBoolean("success") == true && video != null
+            NativeShortUploadResult(
+                video,
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Short uploaded." else "Unable to upload this Short."
+                },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeShortUploadResult(null, error.message ?: "Could not upload this Short.", false, -1)
+        } finally {
+            releaseConnection(connection)
         }
     }
 
