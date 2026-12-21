@@ -746,6 +746,7 @@ class NativeShellActivity : ComponentActivity() {
         activeVoiceRecorder?.cancel()
         activeVoiceRecorder = null
         networkExecutor.shutdownNow()
+        NativeAuthApi.cancelActiveRequests()
         sessionToken = null
         super.onDestroy()
     }
