@@ -1215,8 +1215,11 @@ class NativeShellActivity : ComponentActivity() {
             } else null
             mainHandler.post {
                 if (!isFinishing && !isDestroyed) {
-                    if (!token.isNullOrBlank() && !username.isNullOrBlank() &&
-                        profile?.httpStatus != 401 && profile?.httpStatus != 403
+                    if (shouldKeepStoredSession(
+                            hasToken = !token.isNullOrBlank(),
+                            hasUsername = !username.isNullOrBlank(),
+                            profileHttpStatus = profile?.httpStatus
+                        )
                     ) {
                         // A temporary network/server failure must not sign the user out.
                         sessionToken = token
