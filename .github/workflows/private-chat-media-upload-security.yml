@@ -10,6 +10,7 @@ on:
     paths:
       - "middleware/validateMediaUpload.js"
       - "routes/messageRoutes.js"
+      - "routes/postRoutes.js"
       - "tests/private-chat-media-upload.security.test.js"
       - ".github/workflows/private-chat-media-upload-security.yml"
 
