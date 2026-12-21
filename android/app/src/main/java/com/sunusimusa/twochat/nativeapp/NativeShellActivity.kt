@@ -830,6 +830,14 @@ class NativeShellActivity : ComponentActivity() {
                             activeVoiceRecorder = null
                             activeVoiceReplyTarget = null
                             isRecordingVoice = false
+                            groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                            groupVoiceLimitRunnable = null
+                            activeGroupVoiceRecorder?.cancel()
+                            activeGroupVoiceRecorder = null
+                            isRecordingGroupVoice = false
+                            groupPendingImageUri = null
+                            groupPendingImageId = null
+                            groupVoiceError = ""
                             NativeSessionStore.clear(applicationContext)
                             pendingImageReply = null
                             pendingVoiceReply = null
