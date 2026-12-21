@@ -354,7 +354,9 @@ internal fun NativeConversationScreen(
                                 if (success && sentMessage != null) {
                                     draft = ""
                                     replyTarget = null
-                                } else sendError = error.ifBlank { "Message could not be sent." }
+                                } else if (error.isNotBlank()) {
+                                    sendError = error
+                                }
                             }
                         }
                     },
