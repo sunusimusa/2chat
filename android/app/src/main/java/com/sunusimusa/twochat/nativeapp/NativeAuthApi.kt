@@ -270,6 +270,73 @@ internal object NativeAuthApi {
         }
     }
 
+    fun sendGroupMediaMessage(
+        groupId: String,
+        mediaField: String,
+        mediaBytes: ByteArray,
+        mimeType: String,
+        fileName: String,
+        token: String,
+        voiceDurationSeconds: Int = 0
+    ): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(mediaField == "image" || mediaField == "voice") { "Unsupported group media type." }
+            require(mediaBytes.isNotEmpty()) { "Selected media is empty." }
+            require(mediaBytes.size <= 10 * 1024 * 1024) { "Media must be 10 MB or smaller." }
+            if (mediaField == "image") {
+                require(mimeType in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
+                    "Choose a JPEG, PNG, WebP or GIF image."
+                }
+            } else {
+                require(mimeType == "audio/mp4") { "Voice recording format is not supported." }
+                require(voiceDurationSeconds in 1..120) { "Voice message must be 2 minutes or shorter." }
+            }
+
+            val boundary = "2ChatGroupMediaBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/group-messages/send").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                fun field(name: String, value: String) {
+                    output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\\"$name\\"\\r\\n\\r\\n$value\\r\\n".toByteArray(Charsets.UTF_8))
+                }
+                field("groupId", groupId)
+                field("text", "")
+                if (mediaField == "voice") field("voiceDuration", voiceDurationSeconds.toString())
+                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\\"$mediaField\\"; filename=\\"$fileName\\"\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write(mediaBytes)
+                output.write("\\r\\n--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(
+                message,
+                if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send group media." },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeSendMessageResult(null, error.message ?: "Could not upload group media. Check your connection and try again.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     fun getMyProfile(username: String, token: String): NativeProfileResult {
         var connection: HttpURLConnection? = null
         return try {
