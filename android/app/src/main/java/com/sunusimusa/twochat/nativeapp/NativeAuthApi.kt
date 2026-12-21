@@ -67,6 +67,14 @@ internal data class NativeShortFeedResult(
     val httpStatus: Int
 )
 
+
+internal data class NativeNotificationResult(
+    val notifications: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal data class NativeActionResult(
     val message: String,
     val success: Boolean,
@@ -170,6 +178,66 @@ internal object NativeAuthApi {
                     isLenient = false
                 }.parse(rawValue)?.time
             }.getOrNull()
+        }
+    }
+
+
+    fun getNotifications(username: String, token: String): NativeNotificationResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val safeUsername = URLEncoder.encode(username, "UTF-8")
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/notifications/$safeUsername").apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val array = response?.optJSONArray("notifications")
+            val success = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeNotificationResult(
+                if (success) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                if (success) "Notifications loaded." else response?.optString("message").orEmpty().ifBlank { "Unable to load notifications." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeNotificationResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun markNotificationRead(notificationId: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject().put("id", notificationId)
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/notifications/read").apply {
+                requestMethod = "PUT"
+                connectTimeout = 15000
+                readTimeout = 25000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (success) "Notification marked as read." else "Unable to update notification." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
         }
     }
 
