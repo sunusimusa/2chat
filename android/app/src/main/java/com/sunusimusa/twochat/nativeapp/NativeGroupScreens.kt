@@ -1,5 +1,6 @@
 package com.sunusimusa.twochat.nativeapp
 
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,8 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -28,7 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import org.json.JSONObject
 
 @Composable
@@ -84,7 +88,13 @@ internal fun NativeGroupListScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        val lastMessage = group.optString("lastMessage")
+                        val lastMessage = group.optString("lastMessage").ifBlank {
+                            when {
+                                group.optString("lastMessage").contains("Photo") -> "📷 Photo"
+                                group.optString("lastMessage").contains("Voice") -> "🎤 Voice message"
+                                else -> ""
+                            }
+                        }
                         if (lastMessage.isNotBlank() && lastMessage != "null") {
                             Text("Latest: $lastMessage", style = MaterialTheme.typography.bodySmall)
                         }
@@ -106,13 +116,22 @@ internal fun NativeGroupConversationScreen(
     isLoadingOlder: Boolean,
     isSending: Boolean,
     errorMessage: String,
+    pendingImageUri: Uri?,
+    isRecordingVoice: Boolean,
+    voiceError: String,
     onRefresh: () -> Unit,
     onLoadOlder: () -> Unit,
+    onPickImage: () -> Unit,
+    onCancelImage: () -> Unit,
+    onSendImage: (Uri, (Boolean, String, JSONObject?) -> Unit) -> Unit,
+    onStartVoice: () -> Unit,
+    onStopVoice: () -> Unit,
     onSendText: (String, (Boolean, String, JSONObject?) -> Unit) -> Unit,
     onBack: () -> Unit
 ) {
     var draft by remember(group.optString("_id")) { mutableStateOf("") }
     var sendError by remember(group.optString("_id")) { mutableStateOf("") }
+    var imageSending by remember(group.optString("_id")) { mutableStateOf(false) }
     val messageListState = rememberLazyListState()
     var pendingScrollAnchor by remember(group.optString("_id")) {
         mutableStateOf<Triple<Int, Int, Int>?>(null)
@@ -175,25 +194,88 @@ internal fun NativeGroupConversationScreen(
             ) {
                 items(messages, key = { it.optString("_id") }) { message ->
                     val sender = message.optString("sender").ifBlank { "Unknown" }
+                    val deleted = message.optBoolean("deletedForEveryone") || message.optBoolean("deleted")
                     val text = message.optString("text")
+                    val imageUrl = message.optString("image")
+                    val voiceUrl = message.optString("voice")
                     Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
                         Text(sender, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(
-                            if (message.optBoolean("deleted")) "This message was deleted." else text,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                        if (deleted) {
+                            Text("This message was deleted.", style = MaterialTheme.typography.bodyLarge)
+                        } else {
+                            if (text.isNotBlank()) Text(text, style = MaterialTheme.typography.bodyLarge)
+                            if (imageUrl.isNotBlank()) {
+                                if (isTrustedChatMediaUrl(imageUrl)) {
+                                    AsyncImage(
+                                        model = imageUrl,
+                                        contentDescription = "Group photo",
+                                        modifier = Modifier.fillMaxWidth().widthIn(max = 320.dp).height(210.dp),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Text("Photo unavailable: untrusted media URL.", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                            if (voiceUrl.isNotBlank()) {
+                                if (isTrustedChatMediaUrl(voiceUrl)) NativeVoicePlayback(voiceUrl)
+                                else Text("Voice message unavailable: untrusted media URL.", color = MaterialTheme.colorScheme.error)
+                                val duration = message.optInt("voiceDuration")
+                                if (duration > 0) Text("$duration sec", style = MaterialTheme.typography.labelSmall)
+                            }
+                            if (text.isBlank() && imageUrl.isBlank() && voiceUrl.isBlank()) {
+                                Text("Message content unavailable.", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         Text(message.optString("createdAt"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         HorizontalDivider(Modifier.padding(top = 8.dp))
                     }
                 }
             }
+            if (pendingImageUri != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(
+                        model = pendingImageUri,
+                        contentDescription = "Selected group photo preview",
+                        modifier = Modifier.weight(1f).height(110.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                    TextButton(onClick = onCancelImage, enabled = !imageSending && !isSending) { Text("Cancel") }
+                    Button(
+                        onClick = {
+                            if (!imageSending && !isSending) {
+                                imageSending = true
+                                onSendImage(pendingImageUri) { success, message, _ ->
+                                    imageSending = false
+                                    if (success) onCancelImage() else sendError = message
+                                }
+                            }
+                        },
+                        enabled = !imageSending && !isSending
+                    ) {
+                        if (imageSending) CircularProgressIndicator() else Text("Send photo")
+                    }
+                }
+            }
+            if (voiceError.isNotBlank()) {
+                Text(voiceError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = onPickImage,
+                    enabled = !isSending && !imageSending && !isRecordingVoice && pendingImageUri == null
+                ) { Text("Photo") }
+                TextButton(
+                    onClick = if (isRecordingVoice) onStopVoice else onStartVoice,
+                    enabled = !isSending && !imageSending && pendingImageUri == null
+                ) {
+                    Text(if (isRecordingVoice) "Stop & send" else "Voice")
+                }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it; sendError = "" },
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("Message your group") },
-                    enabled = !isSending,
+                    enabled = !isSending && !imageSending && !isRecordingVoice,
                     maxLines = 4
                 )
                 Button(
@@ -205,14 +287,14 @@ internal fun NativeGroupConversationScreen(
                             }
                         }
                     },
-                    enabled = draft.isNotBlank() && !isSending,
+                    enabled = draft.isNotBlank() && !isSending && !imageSending && !isRecordingVoice,
                     modifier = Modifier.padding(start = 8.dp)
                 ) {
                     if (isSending) CircularProgressIndicator() else Text("Send")
                 }
             }
             Text(
-                "Text messages only in this first version. Photos and voice are not enabled here.",
+                "Text, photos and voice messages are supported. Photos can be previewed before sending; voice is limited to 2 minutes and 10 MB.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)
