@@ -18,6 +18,15 @@ const ALLOWED_MIME_TYPES = Object.freeze({
     ])
 });
 
+function isDeclaredMimeCompatible(kind, declaredMime, detectedMime) {
+    if (declaredMime === detectedMime) return true;
+    if (kind === "voice" && (
+        (declaredMime === "audio/webm" && detectedMime === "video/webm") ||
+        (declaredMime === "audio/mp4" && detectedMime === "video/mp4")
+    )) return true;
+    return false;
+}
+
 function validateMediaUpload(kind) {
     const allowed = ALLOWED_MIME_TYPES[kind];
 
@@ -45,13 +54,15 @@ function validateMediaUpload(kind) {
                 !(kind === "post"
                     ? (detected.mime.startsWith("image/") || detected.mime.startsWith("video/"))
                     : allowed.has(detected.mime)) ||
-                detected.mime !== req.file.mimetype
+                !isDeclaredMimeCompatible(kind, req.file.mimetype, detected.mime)
             ) {
                 return res.status(400).json({
                     success: false,
                     message: kind === "image"
                         ? "Invalid image. Upload a genuine JPG, PNG, WEBP or GIF file."
-                        : "Invalid voice recording. Upload a supported audio recording."
+                        : kind === "post"
+                            ? "Invalid post media. Upload a genuine supported image or video."
+                            : "Invalid voice recording. Upload a supported audio recording."
                 });
             }
 
