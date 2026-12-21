@@ -52,6 +52,8 @@ class NativeShellActivity : ComponentActivity() {
     private var sessionToken: String? = null
     private var activeVoiceRecorder: NativeVoiceRecorder? = null
     private var voiceLimitRunnable: Runnable? = null
+    private var activeGroupVoiceRecorder: NativeVoiceRecorder? = null
+    private var groupVoiceLimitRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +75,13 @@ class NativeShellActivity : ComponentActivity() {
         var groupOlderLoading by mutableStateOf(false)
         var groupMessageSending by mutableStateOf(false)
         var groupConversationError by mutableStateOf("")
+        var groupPendingImageUri by mutableStateOf<Uri?>(null)
+        var groupPendingImageId by mutableStateOf<String?>(null)
+        var isRecordingGroupVoice by mutableStateOf(false)
+        var groupVoiceError by mutableStateOf("")
+        var pendingGroupVoicePermission by mutableStateOf(false)
+        lateinit var startGroupVoiceRecording: () -> Unit
+        lateinit var stopGroupVoiceRecording: () -> Unit
         var groupConversationRequestId = 0L
         var selectedChatReceiver by mutableStateOf<String?>(null)
         var chatItems by mutableStateOf<List<JSONObject>>(emptyList())
@@ -94,8 +103,13 @@ class NativeShellActivity : ComponentActivity() {
         lateinit var beginVoiceRecording: (JSONObject?) -> Unit
         lateinit var stopVoiceRecording: (JSONObject?) -> Unit
         val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) beginVoiceRecording(pendingVoiceReply.also { pendingVoiceReply = null })
-            else {
+            if (pendingGroupVoicePermission) {
+                pendingGroupVoicePermission = false
+                if (granted) startGroupVoiceRecording()
+                else groupVoiceError = "Microphone permission is required to record a group voice message."
+            } else if (granted) {
+                beginVoiceRecording(pendingVoiceReply.also { pendingVoiceReply = null })
+            } else {
                 pendingVoiceReply = null
                 voiceError = "Microphone permission is required to record a voice message."
             }
@@ -244,6 +258,16 @@ class NativeShellActivity : ComponentActivity() {
             }
         }
 
+        val groupImagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null && selectedGroup?.optString("_id") == groupPendingImageId) {
+                groupPendingImageUri = uri
+                groupConversationError = ""
+            } else {
+                groupPendingImageUri = null
+                groupPendingImageId = null
+            }
+        }
+
         fun loadConversation(receiver: String, before: String? = null) {
             val token = sessionToken ?: return
             conversationLoading = true
@@ -357,6 +381,83 @@ class NativeShellActivity : ComponentActivity() {
             }
         }
 
+
+        startGroupVoiceRecording = {
+            val recorder = NativeVoiceRecorder(applicationContext)
+            runCatching { recorder.start() }
+                .onSuccess {
+                    activeGroupVoiceRecorder = recorder
+                    isRecordingGroupVoice = true
+                    groupVoiceError = ""
+                    groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                    groupVoiceLimitRunnable = Runnable {
+                        if (activeGroupVoiceRecorder != null && !isFinishing && !isDestroyed) {
+                            stopGroupVoiceRecording()
+                            groupVoiceError = "Two-minute limit reached. Sending your group voice message."
+                        }
+                    }.also { mainHandler.postDelayed(it, 120_000L) }
+                }
+                .onFailure { error ->
+                    recorder.cancel()
+                    groupVoiceError = error.message ?: "Could not start group voice recording."
+                }
+        }
+
+        stopGroupVoiceRecording = {
+            val recorder = activeGroupVoiceRecorder
+            if (recorder != null) {
+                groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                groupVoiceLimitRunnable = null
+                val recording = runCatching { recorder.stop() }.getOrElse { error ->
+                    recorder.cancel()
+                    activeGroupVoiceRecorder = null
+                    isRecordingGroupVoice = false
+                    groupVoiceError = error.message ?: "Could not finish group voice recording."
+                    null
+                }
+                activeGroupVoiceRecorder = null
+                isRecordingGroupVoice = false
+                if (recording != null) {
+                    val token = sessionToken
+                    val groupId = selectedGroup?.optString("_id")
+                    val requestId = groupConversationRequestId
+                    if (token.isNullOrBlank() || groupId.isNullOrBlank()) {
+                        recording.file.delete()
+                        groupVoiceError = "Your session has expired. Sign in again."
+                    } else if (!groupMessageSending) {
+                        groupMessageSending = true
+                        executeNetwork {
+                            val result = runCatching {
+                                NativeAuthApi.sendGroupMediaMessage(
+                                    groupId, "voice", recording.file.readBytes(), "audio/mp4",
+                                    recording.file.name, token, recording.durationSeconds
+                                )
+                            }.getOrElse { error ->
+                                NativeSendMessageResult(null, error.message ?: "Group voice upload failed.", false, -1)
+                            }
+                            recording.file.delete()
+                            mainHandler.post {
+                                if (!isFinishing && !isDestroyed &&
+                                    selectedGroup?.optString("_id") == groupId &&
+                                    groupConversationRequestId == requestId
+                                ) {
+                                    groupMessageSending = false
+                                    if (result.success && result.message != null) {
+                                        groupMessages = groupMessages + result.message
+                                        groupVoiceError = ""
+                                        groupConversationError = ""
+                                        loadMyGroups()
+                                    } else groupVoiceError = result.error
+                                }
+                            }
+                        }
+                    } else {
+                        recording.file.delete()
+                        groupVoiceError = "Another group message is still sending. Try again."
+                    }
+                }
+            }
+        }
 
         setContent {
             MaterialTheme {
@@ -556,8 +657,85 @@ class NativeShellActivity : ComponentActivity() {
                             isLoadingOlder = groupOlderLoading,
                             isSending = groupMessageSending,
                             errorMessage = groupConversationError,
+                            pendingImageUri = groupPendingImageUri,
+                            isRecordingVoice = isRecordingGroupVoice,
+                            voiceError = groupVoiceError,
                             onRefresh = { loadGroupConversation(selectedGroup!!.optString("_id")) },
                             onLoadOlder = { loadOlderGroupMessages(selectedGroup!!.optString("_id")) },
+                            onPickImage = {
+                                groupPendingImageId = selectedGroup?.optString("_id")
+                                groupImagePicker.launch("image/*")
+                            },
+                            onCancelImage = {
+                                groupPendingImageUri = null
+                                groupPendingImageId = null
+                            },
+                            onSendImage = { uri, onResult ->
+                                val token = sessionToken
+                                val groupId = selectedGroup?.optString("_id")
+                                val requestId = groupConversationRequestId
+                                if (token.isNullOrBlank() || groupId.isNullOrBlank()) {
+                                    onResult(false, "Your session has expired. Sign in again.", null)
+                                } else if (!groupMessageSending) {
+                                    groupMessageSending = true
+                                    executeNetwork {
+                                        val result = runCatching {
+                                            val mimeType = contentResolver.getType(uri)?.lowercase()
+                                                ?: throw IllegalStateException("Could not identify this image format.")
+                                            val extension = when (mimeType) {
+                                                "image/jpeg" -> "jpg"
+                                                "image/png" -> "png"
+                                                "image/webp" -> "webp"
+                                                "image/gif" -> "gif"
+                                                else -> throw IllegalArgumentException("Choose a JPEG, PNG, WebP or GIF image.")
+                                            }
+                                            val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                                                val output = java.io.ByteArrayOutputStream()
+                                                val buffer = ByteArray(8192)
+                                                var total = 0
+                                                while (true) {
+                                                    val count = input.read(buffer)
+                                                    if (count < 0) break
+                                                    total += count
+                                                    require(total <= 10 * 1024 * 1024) { "Photo must be 10 MB or smaller." }
+                                                    output.write(buffer, 0, count)
+                                                }
+                                                output.toByteArray()
+                                            } ?: throw IllegalStateException("Could not read the selected photo.")
+                                            require(bytes.isNotEmpty()) { "The selected photo is empty." }
+                                            NativeAuthApi.sendGroupMediaMessage(
+                                                groupId, "image", bytes, mimeType, "2chat-group-photo.$extension", token
+                                            )
+                                        }.getOrElse { error ->
+                                            NativeSendMessageResult(null, error.message ?: "Group photo upload failed.", false, -1)
+                                        }
+                                        mainHandler.post {
+                                            if (!isFinishing && !isDestroyed &&
+                                                selectedGroup?.optString("_id") == groupId &&
+                                                groupConversationRequestId == requestId
+                                            ) {
+                                                groupMessageSending = false
+                                                if (result.success && result.message != null) {
+                                                    groupMessages = groupMessages + result.message
+                                                    groupConversationError = ""
+                                                    groupVoiceError = ""
+                                                    onResult(true, "", result.message)
+                                                    loadMyGroups()
+                                                } else onResult(false, result.error, null)
+                                            } else onResult(false, "Group changed before the photo finished uploading.", null)
+                                        }
+                                    }
+                                }
+                            },
+                            onStartVoice = {
+                                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                    startGroupVoiceRecording()
+                                } else {
+                                    pendingGroupVoicePermission = true
+                                    voicePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                                }
+                            },
+                            onStopVoice = { stopGroupVoiceRecording() },
                             onSendText = { text, onResult ->
                                 val token = sessionToken
                                 val groupId = selectedGroup?.optString("_id")
@@ -589,6 +767,14 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onBack = {
                                 groupConversationRequestId++
+                                groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                groupVoiceLimitRunnable = null
+                                activeGroupVoiceRecorder?.cancel()
+                                activeGroupVoiceRecorder = null
+                                isRecordingGroupVoice = false
+                                groupPendingImageUri = null
+                                groupPendingImageId = null
+                                groupVoiceError = ""
                                 // Release the composer lock when leaving while a send is in flight.
                                 groupMessageSending = false
                                 selectedGroup = null
@@ -608,6 +794,14 @@ class NativeShellActivity : ComponentActivity() {
                             onRefresh = { loadMyGroups() },
                             onOpenGroup = { group ->
                                 groupConversationRequestId++
+                                groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                groupVoiceLimitRunnable = null
+                                activeGroupVoiceRecorder?.cancel()
+                                activeGroupVoiceRecorder = null
+                                isRecordingGroupVoice = false
+                                groupPendingImageUri = null
+                                groupPendingImageId = null
+                                groupVoiceError = ""
                                 // A previous group's stale response must not keep the new composer locked.
                                 groupMessageSending = false
                                 selectedGroup = group
@@ -762,6 +956,10 @@ class NativeShellActivity : ComponentActivity() {
         voiceLimitRunnable = null
         activeVoiceRecorder?.cancel()
         activeVoiceRecorder = null
+        groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+        groupVoiceLimitRunnable = null
+        activeGroupVoiceRecorder?.cancel()
+        activeGroupVoiceRecorder = null
         networkExecutor.shutdownNow()
         NativeAuthApi.cancelActiveRequests(requestSessionId)
         sessionToken = null
