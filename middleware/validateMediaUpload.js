@@ -27,6 +27,10 @@ function validateMediaUpload(kind) {
 
     return async function validateUploadedMedia(req, res, next) {
         try {
+            if (kind === "post" && !req.file) {
+                return next();
+            }
+
             if (!req.file || !Buffer.isBuffer(req.file.buffer) || req.file.buffer.length === 0) {
                 return res.status(400).json({
                     success: false,
