@@ -54,6 +54,7 @@ class NativeShellActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NativeAuthApi.beginRequestSession()
         var signedInUsername by mutableStateOf<String?>(null)
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
