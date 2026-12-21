@@ -7,6 +7,7 @@ const ALLOWED_MIME_TYPES = Object.freeze({
         "image/webp",
         "image/gif"
     ]),
+    post: null,
     voice: new Set([
         "audio/webm",
         "audio/mp4",
@@ -20,7 +21,7 @@ const ALLOWED_MIME_TYPES = Object.freeze({
 function validateMediaUpload(kind) {
     const allowed = ALLOWED_MIME_TYPES[kind];
 
-    if (!allowed) {
+    if (!(kind === "post" || allowed instanceof Set)) {
         throw new TypeError("Unsupported media validation profile.");
     }
 
@@ -37,7 +38,9 @@ function validateMediaUpload(kind) {
 
             if (
                 !detected ||
-                !allowed.has(detected.mime) ||
+                !(kind === "post"
+                    ? (detected.mime.startsWith("image/") || detected.mime.startsWith("video/"))
+                    : allowed.has(detected.mime)) ||
                 detected.mime !== req.file.mimetype
             ) {
                 return res.status(400).json({
@@ -67,5 +70,6 @@ function validateMediaUpload(kind) {
 
 module.exports = {
     validateImageUpload: validateMediaUpload("image"),
-    validateVoiceUpload: validateMediaUpload("voice")
+    validateVoiceUpload: validateMediaUpload("voice"),
+    validatePostMediaUpload: validateMediaUpload("post")
 };
