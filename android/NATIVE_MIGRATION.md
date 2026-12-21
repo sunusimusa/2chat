@@ -164,3 +164,15 @@ This section records the latest verified branch changes and supersedes earlier v
 - **Open product/security decision:** when AI moderation is disabled, the Shorts controller currently creates new uploads with `moderationStatus: "approved"`. This means they become publicly eligible without a moderation review. This behavior has not been changed; changing it requires an explicit product decision because it affects creator publishing and moderation operations.
 - **Open server-side upload review:** the shared private-chat upload middleware currently uses Multer memory storage and permits files up to 100 MiB. Native clients enforce smaller limits, but those client checks are not a substitute for server-side limits. Review compatibility with existing WebView uploads before changing the server limit or storage strategy.
 - PR #116 remains Draft and unmerged. The production launcher and `main` branch have not been changed.
+
+## Current implementation correction — 2026-12-21 (private message deletion hardening)
+
+- Private-message "delete for me" now uses a single atomic findOneAndUpdate scoped to the authenticated username as either sender or receiver. The update uses $addToSet so repeated/concurrent requests cannot duplicate the username in deletedForMe.
+- "Delete for everyone" now performs an atomic update scoped to both message ID and authenticated sender, and only when the message has not already been deleted. The same update clears message content, attachment metadata, reply previews, and reactions.
+- Both deletion endpoints reject malformed MongoDB ObjectId values before querying the database. If the atomic update finds no match, the controller distinguishes a missing message, a non-participant/non-owner request, and an already-deleted message.
+- Added tests/message-deletion.security.test.js covering participant-only delete-for-me, rejection of non-participants, sender-only delete-for-everyone, content clearing, and malformed IDs.
+- Added a dedicated GitHub Actions workflow .github/workflows/message-deletion-security.yml to run these tests independently.
+- Commit fa8421966f32acbf08bd9f6806e086ac7c81a245 passed the private-message deletion security workflow (run 50853416874), Android debug compilation/unit tests and native API backend checks (run 50853416822), Pages tests (run 50853416789), and Language tests (run 50853416729).
+- These are automated CI checks only. They do not replace runtime verification against MongoDB or end-to-end testing with two real user accounts.
+- Upload review remains open: the shared private-chat Multer middleware uses memory storage and accepts up to 100 MiB. No global limit was changed because the legacy WebView upload contract and actual frontend media constraints must be verified first. Client-side 10 MiB limits in the native app do not protect the server from oversized requests.
+- PR #116 remains Draft and unmerged; production main and the WebView launcher remain unchanged.
