@@ -74,6 +74,8 @@ internal fun NativeShortsScreen(
                     Text("No Shorts available yet.", color = Color.White)
                     if (errorMessage.isNotBlank()) Text(errorMessage, color = Color.LightGray)
                     Button(onClick = onRefresh) { Text("Try again") }
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onPickVideo) { Text("Upload your first Short", color = Color.White) }
                 }
                 else -> VerticalPager(
                     state = pagerState,
