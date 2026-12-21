@@ -136,3 +136,17 @@ This section supersedes older status statements above where they conflict with t
 - Latest validation at commit `913e12dbdb81020c5ab123bbccd4c4c665a3bdcd` passed GitHub Actions run `50844398800`: Android debug compilation, native API profile/group privacy tests, and language tests all succeeded.
 - PR #116 remains open, Draft, and unmerged. Production `main` remains unchanged at `cdd45125c8ec6951d231830c950c6cc4a3e8222c`; the existing WebView launcher remains in place.
 - Green CI confirms compilation and the listed automated tests only. Real-device testing, API 21/22/23+ compatibility checks, full web/native feature parity, accessibility, offline behavior, lifecycle testing, release signing, and Play Console validation remain outstanding.
+
+
+## Current implementation correction — 2026-12-21 (notification and session hardening)
+
+This section records the latest verified branch changes and supersedes earlier validation references where newer commits are available.
+
+- Native notification list responses are restricted to `_id`, `text`, `read`, and `createdAt`. The database query selects only those fields, sorts newest first, and serializes through an explicit allowlist. Receiver, sender, email, and internal document fields are not returned to the native client.
+- Notification read updates are scoped to both the notification ID and the authenticated user's username. The URL username is not used to determine ownership; the controller derives the receiver from the authenticated request.
+- Automated controller tests verify authenticated-user scoping, response field selection, owner-scoped mark-as-read updates, and rejection of missing notification IDs. Serializer tests verify the response allowlist.
+- Native session restoration now uses an explicit policy: retain locally stored credentials during temporary network/server failures, but invalidate them when credentials are missing or the server explicitly rejects authentication with HTTP 401/403.
+- JUnit tests cover successful profile validation, temporary failures (including unavailable status and HTTP 500/503), authentication rejection, and incomplete local credentials.
+- Latest validated PR head at this update: `194245ac3b933658ad63b00a527617354d9699cc`. GitHub Actions run `50847143039` completed successfully: Android Debug Kotlin/resource compilation and `testDebugUnitTest`, plus the selected backend notification/profile/group security tests. Language and Pages tests for the same head also passed (runs `50847143115` and `50847143103`).
+- These checks are automated CI only. They do not replace real-device testing of Keystore/session behavior, network transitions, notification navigation, or lifecycle cancellation.
+- PR #116 remains Draft and unmerged. Do not merge, change the launcher, or create a release AAB until all release gates above are complete.
