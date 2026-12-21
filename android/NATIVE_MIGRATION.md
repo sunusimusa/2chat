@@ -176,3 +176,13 @@ This section records the latest verified branch changes and supersedes earlier v
 - These are automated CI checks only. They do not replace runtime verification against MongoDB or end-to-end testing with two real user accounts.
 - Upload review remains open: the shared private-chat Multer middleware uses memory storage and accepts up to 100 MiB. No global limit was changed because the legacy WebView upload contract and actual frontend media constraints must be verified first. Client-side 10 MiB limits in the native app do not protect the server from oversized requests.
 - PR #116 remains Draft and unmerged; production main and the WebView launcher remain unchanged.
+
+
+## Current implementation correction — 2026-12-21 (server-side media signature validation)
+
+- Private chat image uploads now pass through server-side file-signature validation before the controller sends the buffer to Cloudinary. The allowlist is JPEG, PNG, WebP, and GIF, and the detected MIME must match the multipart-declared MIME.
+- Private voice uploads now validate detected audio signatures before Cloudinary upload. Supported signatures are WebM, MP4/M4A, OGG, MPEG audio, and WAV variants; the detected MIME must match the declared MIME.
+- Post media uploads now validate actual file signatures and require the detected MIME to match the declared MIME. The validator accepts detected image/* and video/* formats supported by file-type. Text-only posts remain valid and do not require an uploaded file.
+- The shared Multer middleware's existing 100 MiB file-size cap and legacy MIME pre-filter were not changed, preserving existing WebView upload size behavior. The MIME pre-filter is only an early filter; the new signature validation is the security check.
+- Added focused tests for valid and disguised private chat image/voice payloads, MIME mismatches, text-only post compatibility, and invalid post media.
+- These tests exercise middleware behavior with representative byte signatures; they do not prove Cloudinary integration, every browser/device codec, or live multipart limits. Test results must be checked for the exact latest commit before merge.
