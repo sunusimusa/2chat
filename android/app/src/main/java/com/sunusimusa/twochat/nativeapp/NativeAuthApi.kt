@@ -427,15 +427,15 @@ internal object NativeAuthApi {
             }
             connection.outputStream.use { output ->
                 fun field(name: String, value: String) {
-                    output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                    output.write("Content-Disposition: form-data; name=\\"$name\\"\\r\\n\\r\\n$value\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\\"$name\\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
                 }
                 field("caption", caption.take(500))
                 field("category", "general")
                 field("hashtags", hashtags.take(600))
-                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\\"video\\"; filename=\\"$fileName\\"\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Type: $mimeType\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\\"video\\"; filename=\\"$fileName\\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
                 val buffer = ByteArray(64 * 1024)
                 var total = 0L
                 while (true) {
@@ -446,7 +446,7 @@ internal object NativeAuthApi {
                     output.write(buffer, 0, count)
                 }
                 require(total > 0) { "The selected video is empty." }
-                output.write("\\r\\n--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
                 output.flush()
             }
             val status = connection.responseCode
