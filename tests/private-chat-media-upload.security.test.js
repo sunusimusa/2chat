@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateImageUpload, validateVoiceUpload } = require("../middleware/validateMediaUpload");
+const { validateImageUpload, validateVoiceUpload, validatePostMediaUpload } = require("../middleware/validateMediaUpload");
 
 function responseRecorder() {
     return {
@@ -58,4 +58,28 @@ test("voice upload rejects empty and unsupported files", async () => {
     });
     assert.equal(empty.res.statusCode, 400);
     assert.equal(unsupported.res.statusCode, 400);
+});
+
+test("post media accepts text-only posts without requiring an upload", async () => {
+    const result = await run(validatePostMediaUpload, undefined);
+    assert.equal(result.nextCalled, true);
+    assert.equal(result.res.statusCode, 200);
+});
+
+test("post media rejects a non-media payload disguised as a video", async () => {
+    const result = await run(validatePostMediaUpload, {
+        mimetype: "video/mp4",
+        buffer: Buffer.from("not a video")
+    });
+    assert.equal(result.nextCalled, false);
+    assert.equal(result.res.statusCode, 400);
+});
+
+test("post media accepts a genuine image with matching MIME", async () => {
+    const result = await run(validatePostMediaUpload, {
+        mimetype: "image/jpeg",
+        buffer: Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x43, 0x00])
+    });
+    assert.equal(result.nextCalled, true);
+    assert.equal(result.req.validatedMedia.kind, "post");
 });
