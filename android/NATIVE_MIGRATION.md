@@ -72,6 +72,7 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Secure WebView bridge changes through commit `5b311626497f0d696b0e131d16ac3bee24155544` passed GitHub Actions run `50659110798`: Android debug compilation and backend group API security tests both succeeded.
 - The follow-up legacy-navigation hardening is in commit `40a17b404c8a2463d94c1fcadeeee6d292a31543`; its CI run must complete before this change is treated as validated.
 - Workflow run 50651081448 passed on retry for the voice-recording lifecycle fix: Android Debug Kotlin/resource compilation, `testDebugUnitTest`, and backend group API security tests all succeeded. The initial Android attempt failed before compilation while resolving the Kotlin Compose Gradle plugin; retry succeeded without source changes.
+- Latest foundation validation: commit `8a09136081b7d1ed6381fc2410ba80fda91a107b` passed GitHub Actions run `50790177664`. Both Android debug compilation and backend group API privacy/authorization tests succeeded. The earlier `InputStream` compilation failure is resolved. This remains CI-only validation, not device or release validation.
 - This CI validates compilation and selected backend tests only. It does not prove app runtime behavior, device compatibility, release signing, or Play Store readiness.
 - Pull request #116 remains open and draft. The production `main` branch and WebView launcher remain unchanged.
 - No release APK/AAB has been built or uploaded as part of this migration.
