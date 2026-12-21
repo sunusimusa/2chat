@@ -121,7 +121,9 @@ internal object NativeSessionStore {
             .remove(IV_KEY)
             .remove(USERNAME_KEY)
             .remove(WRAPPED_KEY_KEY)
-            .apply()
+            // Persist removal before deleting the Keystore key; otherwise an
+            // asynchronous preference write can leave stale ciphertext behind.
+            .commit()
 
         runCatching {
             KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }.let { keyStore ->
