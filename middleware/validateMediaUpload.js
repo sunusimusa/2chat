@@ -14,7 +14,9 @@ const ALLOWED_MIME_TYPES = Object.freeze({
         "audio/ogg",
         "audio/mpeg",
         "audio/wav",
-        "audio/x-wav"
+        "audio/x-wav",
+        "video/webm",
+        "video/mp4"
     ])
 });
 
