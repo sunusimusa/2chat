@@ -502,7 +502,7 @@ internal object NativeAuthApi {
                 field("category", "general")
                 field("hashtags", hashtags.take(600))
                 output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\"video\"; filename=\"$fileName\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"video\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
                 output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
                 val buffer = ByteArray(64 * 1024)
                 var total = 0L
@@ -770,7 +770,7 @@ internal object NativeAuthApi {
                     }
                 }
                 output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"file\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
                 output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
                 output.write(imageBytes)
                 output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
@@ -823,7 +823,7 @@ internal object NativeAuthApi {
                     }
                 }
                 output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\"voice\"; filename=\"$fileName\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"voice\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
                 output.write("Content-Type: audio/mp4\r\n\r\n".toByteArray(Charsets.UTF_8))
                 output.write(audioBytes)
                 output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
