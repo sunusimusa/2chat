@@ -242,6 +242,7 @@ internal fun NativeConversationScreen(
                             Row {
                                 listOf("👍", "❤️", "😂", "😮", "😢").forEach { emoji ->
                                     TextButton(
+                                        enabled = !actionBusy,
                                         onClick = {
                                             val messageId = message.optString("_id")
                                             if (messageId.isNotBlank()) {
@@ -259,17 +260,17 @@ internal fun NativeConversationScreen(
                             }
                         }
                         if (!message.optBoolean("deletedForEveryone")) {
-                            TextButton(onClick = { replyTarget = message }) { Text("Reply") }
+                            TextButton(onClick = { replyTarget = message }, enabled = !actionBusy) { Text("Reply") }
                             Row {
                                 TextButton(onClick = {
                                     val messageId = message.optString("_id")
                                     if (messageId.isNotBlank()) pendingDelete = messageId to false
-                                }) { Text("Delete for me") }
+                                }, enabled = !actionBusy) { Text("Delete for me") }
                                 if (mine) {
                                     TextButton(onClick = {
                                         val messageId = message.optString("_id")
                                         if (messageId.isNotBlank()) pendingDelete = messageId to true
-                                    }) { Text("Delete for everyone") }
+                                    }, enabled = !actionBusy) { Text("Delete for everyone") }
                                 }
                             }
                         }
