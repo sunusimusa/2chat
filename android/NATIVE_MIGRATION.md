@@ -150,3 +150,14 @@ This section records the latest verified branch changes and supersedes earlier v
 - Latest validated PR head at this update: `194245ac3b933658ad63b00a527617354d9699cc`. GitHub Actions run `50847143039` completed successfully: Android Debug Kotlin/resource compilation and `testDebugUnitTest`, plus the selected backend notification/profile/group security tests. Language and Pages tests for the same head also passed (runs `50847143115` and `50847143103`).
 - These checks are automated CI only. They do not replace real-device testing of Keystore/session behavior, network transitions, notification navigation, or lifecycle cancellation.
 - PR #116 remains Draft and unmerged. Do not merge, change the launcher, or create a release AAB until all release gates above are complete.
+
+## Current implementation correction — 2026-12-21 (multipart upload hardening review)
+
+- Native multipart upload filenames are now normalized before being inserted into `Content-Disposition` headers. The sanitizer removes CR/LF, quotes, path separators, whitespace, and other non-allowlisted characters, limits the output to 100 characters, and falls back to `upload.bin` when no safe name remains.
+- The sanitizer is applied to all four native multipart upload paths: group image/voice media, Shorts video, private-chat image, and private-chat voice.
+- Unit tests cover header/path character removal, maximum filename length, and safe fallback behavior.
+- CI for commit `db0d37ce5cd3543aaf9a8b17ce074fc8f2a87c43` passed: Android compilation and unit tests (run `50848692875`), Pages tests (run `50848692678`), and Language tests (run `50848692849`).
+- Backend review confirmed Shorts upload checks the detected file signature using `file-type` after receiving the temporary file, and removes the temporary file in a `finally` block. The upload middleware also applies a 100 MiB file-size limit and uses disk-backed temporary storage.
+- **Open product/security decision:** when AI moderation is disabled, the Shorts controller currently creates new uploads with `moderationStatus: "approved"`. This means they become publicly eligible without a moderation review. This behavior has not been changed; changing it requires an explicit product decision because it affects creator publishing and moderation operations.
+- **Open server-side upload review:** the shared private-chat upload middleware currently uses Multer memory storage and permits files up to 100 MiB. Native clients enforce smaller limits, but those client checks are not a substitute for server-side limits. Review compatibility with existing WebView uploads before changing the server limit or storage strategy.
+- PR #116 remains Draft and unmerged. The production launcher and `main` branch have not been changed.
