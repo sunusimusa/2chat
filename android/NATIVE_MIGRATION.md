@@ -87,6 +87,10 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - WebView `file://` access and file-origin cross-access are disabled; `content://` access remains enabled for user-selected media. Mixed content is blocked. These settings need end-to-end validation with the legacy upload/file chooser flows before release.
 - No real-device runtime validation has been performed by CI. Device tests remain a separate release gate.
 
+
+- Native session username reads now fail closed on malformed or partially restored SharedPreferences values instead of allowing a type mismatch to crash Activity startup. Commit `d4aa020b2618aee299460b19e74fd7b480792c24` passed GitHub Actions run `50810355033`: Android debug compilation and backend group API privacy/authorization tests both succeeded.
+- Logout currently invalidates account-scoped UI callbacks and clears local credentials, but it does not cancel every already-submitted authenticated operation independently of the Activity request session. A request already accepted by the server may still complete after local sign-out. Treat this as a known lifecycle/security review item; do not claim server-side cancellation or transactional logout. Any future cancellation design must preserve the Activity request session so a subsequent sign-in can still issue requests.
+
 ## Required work before production
 
 1. Refactor Activity-owned state and network operations into lifecycle-aware ViewModels/repositories; remove manual request-ID/state plumbing only after equivalent stale-response protection is tested.
