@@ -395,6 +395,19 @@ internal object NativeAuthApi {
         }
     }
 
+    fun getSavedShortIds(token: String): Set<String> {
+        return try {
+            val (response, status) = shortJsonRequest("/api/shorts/saved", "GET", token)
+            val array = response?.optJSONArray("videos")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                (0 until array.length()).mapNotNull { array.optJSONObject(it)?.optString("_id") }
+                    .filter { it.isNotBlank() && it != "null" }.toSet()
+            } else emptySet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
     fun likeShort(videoId: String, token: String): NativeActionResult =
         shortAction("/api/shorts/like", "PUT", token, JSONObject().put("videoId", videoId))
 
