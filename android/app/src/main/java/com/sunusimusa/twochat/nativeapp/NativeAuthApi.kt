@@ -53,6 +53,13 @@ internal data class NativeSendMessageResult(
     val httpStatus: Int
 )
 
+internal data class NativeShortFeedResult(
+    val videos: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal data class NativeActionResult(
     val message: String,
     val success: Boolean,
@@ -334,6 +341,96 @@ internal object NativeAuthApi {
             NativeSendMessageResult(null, error.message ?: "Could not upload group media. Check your connection and try again.", false, -1)
         } finally {
             releaseConnection(connection)
+        }
+    }
+
+
+    private fun shortJsonRequest(
+        path: String,
+        method: String,
+        token: String,
+        payload: JSONObject? = null
+    ): Pair<JSONObject?, Int> {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = openConnection("${NativeApiConfig.baseUrl}$path").apply {
+                requestMethod = method
+                connectTimeout = 15000
+                readTimeout = 30000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                if (payload != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
+                }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            response to status
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun getShorts(token: String): NativeShortFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/shorts/foryou", "GET", token)
+            val array = response?.optJSONArray("videos")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                NativeShortFeedResult(
+                    (0 until array.length()).mapNotNull { array.optJSONObject(it) },
+                    "Shorts loaded.", true, status
+                )
+            } else {
+                NativeShortFeedResult(
+                    emptyList(),
+                    response?.optString("message").orEmpty().ifBlank { "Unable to load Shorts." },
+                    false, status
+                )
+            }
+        } catch (error: Exception) {
+            NativeShortFeedResult(emptyList(), error.message ?: "Could not load Shorts.", false, -1)
+        }
+    }
+
+    fun likeShort(videoId: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/like", "PUT", token, JSONObject().put("videoId", videoId))
+
+    fun commentShort(videoId: String, text: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/comment", "PUT", token, JSONObject().put("videoId", videoId).put("text", text))
+
+    fun saveShort(videoId: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/save", "PUT", token, JSONObject().put("videoId", videoId))
+
+    fun viewShort(videoId: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/view/${URLEncoder.encode(videoId, "UTF-8")}", "PUT", token)
+
+    fun shareShort(videoId: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/share/${URLEncoder.encode(videoId, "UTF-8")}", "PUT", token)
+
+    fun followShortCreator(username: String, token: String): NativeActionResult =
+        shortAction("/api/users/follow", "PUT", token, JSONObject().put("targetUsername", username))
+
+    private fun shortAction(
+        path: String,
+        method: String,
+        token: String,
+        payload: JSONObject? = null
+    ): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val success = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Done." else "Unable to complete this action."
+                },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not connect to 2Chat.", false, -1)
         }
     }
 
