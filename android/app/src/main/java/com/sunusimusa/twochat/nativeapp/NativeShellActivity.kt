@@ -80,6 +80,7 @@ class NativeShellActivity : ComponentActivity() {
         var isRecordingGroupVoice by mutableStateOf(false)
         var groupVoiceError by mutableStateOf("")
         var pendingGroupVoicePermission by mutableStateOf(false)
+        var pendingGroupVoiceGroupId by mutableStateOf<String?>(null)
         lateinit var startGroupVoiceRecording: () -> Unit
         lateinit var stopGroupVoiceRecording: () -> Unit
         var groupConversationRequestId = 0L
@@ -105,8 +106,15 @@ class NativeShellActivity : ComponentActivity() {
         val voicePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (pendingGroupVoicePermission) {
                 pendingGroupVoicePermission = false
-                if (granted) startGroupVoiceRecording()
-                else groupVoiceError = "Microphone permission is required to record a group voice message."
+                val requestedGroupId = pendingGroupVoiceGroupId
+                pendingGroupVoiceGroupId = null
+                if (granted && !requestedGroupId.isNullOrBlank() &&
+                    selectedGroup?.optString("_id") == requestedGroupId
+                ) {
+                    startGroupVoiceRecording()
+                } else if (!granted) {
+                    groupVoiceError = "Microphone permission is required to record a group voice message."
+                }
             } else if (granted) {
                 beginVoiceRecording(pendingVoiceReply.also { pendingVoiceReply = null })
             } else {
@@ -732,6 +740,7 @@ class NativeShellActivity : ComponentActivity() {
                                     startGroupVoiceRecording()
                                 } else {
                                     pendingGroupVoicePermission = true
+                                    pendingGroupVoiceGroupId = selectedGroup?.optString("_id")
                                     voicePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                                 }
                             },
@@ -774,6 +783,8 @@ class NativeShellActivity : ComponentActivity() {
                                 isRecordingGroupVoice = false
                                 groupPendingImageUri = null
                                 groupPendingImageId = null
+                                pendingGroupVoicePermission = false
+                                pendingGroupVoiceGroupId = null
                                 groupVoiceError = ""
                                 // Release the composer lock when leaving while a send is in flight.
                                 groupMessageSending = false
@@ -801,6 +812,8 @@ class NativeShellActivity : ComponentActivity() {
                                 isRecordingGroupVoice = false
                                 groupPendingImageUri = null
                                 groupPendingImageId = null
+                                pendingGroupVoicePermission = false
+                                pendingGroupVoiceGroupId = null
                                 groupVoiceError = ""
                                 // A previous group's stale response must not keep the new composer locked.
                                 groupMessageSending = false
@@ -837,6 +850,8 @@ class NativeShellActivity : ComponentActivity() {
                             isRecordingGroupVoice = false
                             groupPendingImageUri = null
                             groupPendingImageId = null
+                            pendingGroupVoicePermission = false
+                            pendingGroupVoiceGroupId = null
                             groupVoiceError = ""
                             NativeSessionStore.clear(applicationContext)
                             pendingImageReply = null
