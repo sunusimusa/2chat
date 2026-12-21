@@ -68,6 +68,7 @@ class NativeShellActivity : ComponentActivity() {
         var shortVideos by mutableStateOf<List<JSONObject>>(emptyList())
         var shortLoading by mutableStateOf(false)
         var shortError by mutableStateOf("")
+        var shortSavedVideoIds by mutableStateOf<Set<String>>(emptySet())
         var shortRequestId = 0L
         var groupItems by mutableStateOf<List<JSONObject>>(emptyList())
         var groupLoading by mutableStateOf(false)
@@ -153,11 +154,14 @@ class NativeShellActivity : ComponentActivity() {
             val requestId = ++shortRequestId
             executeNetwork {
                 val result = NativeAuthApi.getShorts(token)
+                val savedIds = NativeAuthApi.getSavedShortIds(token)
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed && requestId == shortRequestId && showingShorts) {
                         shortLoading = false
-                        if (result.success) shortVideos = result.videos
-                        else shortError = result.message
+                        if (result.success) {
+                            shortVideos = result.videos
+                            shortSavedVideoIds = savedIds
+                        } else shortError = result.message
                     }
                 }
             }
@@ -685,7 +689,18 @@ class NativeShellActivity : ComponentActivity() {
                             username = usernameNow,
                             isLoading = shortLoading,
                             errorMessage = shortError,
-                            savedVideoIds = emptySet(),
+                            savedVideoIds = shortSavedVideoIds,
+                            followedCreators = run {
+                                val following = signedInProfile?.optJSONArray("following")
+                                (0 until (following?.length() ?: 0)).mapNotNull { index ->
+                                    val item = following?.opt(index)
+                                    when (item) {
+                                        is JSONObject -> item.optString("username").takeIf { it.isNotBlank() && it != "null" }
+                                        is String -> item.takeIf { it.isNotBlank() && it != "null" }
+                                        else -> null
+                                    }
+                                }.toSet()
+                            },
                             onRefresh = { loadShorts() },
                             onView = { videoId ->
                                 val token = sessionToken
@@ -954,6 +969,7 @@ class NativeShellActivity : ComponentActivity() {
                             showingShorts = false
                             shortRequestId++
                             shortVideos = emptyList()
+                            shortSavedVideoIds = emptySet()
                             shortLoading = false
                             shortError = ""
                             selectedChatReceiver = null
