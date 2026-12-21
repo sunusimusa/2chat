@@ -390,7 +390,7 @@ internal fun isTrustedChatMediaUrl(value: String): Boolean {
 
 
 @Composable
-private fun NativeVoicePlayback(url: String) {
+internal fun NativeVoicePlayback(url: String) {
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
