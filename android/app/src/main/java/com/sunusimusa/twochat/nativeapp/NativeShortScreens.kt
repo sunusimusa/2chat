@@ -89,11 +89,22 @@ internal fun NativeShortsScreen(
                             AndroidView(
                                 factory = { context ->
                                     VideoView(context).apply {
+                                        tag = false
                                         setVideoURI(Uri.parse(url))
-                                        setOnPreparedListener { player -> player.isLooping = true; start() }
+                                        setOnPreparedListener { player ->
+                                            player.isLooping = true
+                                            tag = true
+                                            if (page == pagerState.currentPage) start()
+                                        }
                                     }
                                 },
                                 modifier = Modifier.fillMaxSize(),
+                                update = { view ->
+                                    if (view.tag == true) {
+                                        if (page == pagerState.currentPage && !view.isPlaying) view.start()
+                                        else if (page != pagerState.currentPage && view.isPlaying) view.pause()
+                                    }
+                                },
                                 onRelease = { view -> runCatching { view.stopPlayback() } }
                             )
                         } else {
