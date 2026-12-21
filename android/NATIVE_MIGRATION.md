@@ -123,3 +123,16 @@ This section supersedes earlier status statements above where they conflict with
 - Latest commit `d3e29cce8b760d338570916ad6a81a4a387e5cf4` passed GitHub Actions run `50829498067` (workflow conclusion: success). This confirms the configured CI checks only, not runtime/device testing.
 - PR #116 remains Draft and unmerged. The production `main` branch remains at `cdd45125c8ec6951d231830c950c6cc4a3e8222c`; the WebView launcher is unchanged.
 - The next migration work is a full feature inventory and parity matrix against the existing 2Chat web app, followed by prioritizing native navigation/profile/social feed/notifications/calls and the architecture work (ViewModels, typed API layer, accessibility, offline/lifecycle handling). No launcher switch or release build until the complete parity and validation gates are satisfied.
+
+## Current implementation correction — 2026-12-21 (latest branch state)
+
+This section supersedes older status statements above where they conflict with the current source tree.
+
+- Native group conversations support text, image selection/upload, and voice recording/upload/playback. This replaces the earlier text-only status.
+- Native Shorts include vertical playback, likes, comments, saves, sharing, view updates, creator follow actions, and video upload. The upload client currently enforces a 100 MiB limit; production server limits and real-device/network behavior still require verification.
+- Native Notifications include an authenticated list, unread presentation, refresh, and mark-as-read action.
+- Native Profile is currently read-only. It displays public profile information and owner-only account details through the authenticated profile endpoint. Profile editing and avatar/cover upload are intentionally not claimed as migrated.
+- The profile API response now uses an explicit field allowlist. Public responses exclude private account fields; owner responses include only the approved private fields. Passwords, reset tokens, internal flags, and unapproved properties are never serialized. Automated tests cover both public and owner responses.
+- Latest validation at commit `913e12dbdb81020c5ab123bbccd4c4c665a3bdcd` passed GitHub Actions run `50844398800`: Android debug compilation, native API profile/group privacy tests, and language tests all succeeded.
+- PR #116 remains open, Draft, and unmerged. Production `main` remains unchanged at `cdd45125c8ec6951d231830c950c6cc4a3e8222c`; the existing WebView launcher remains in place.
+- Green CI confirms compilation and the listed automated tests only. Real-device testing, API 21/22/23+ compatibility checks, full web/native feature parity, accessibility, offline behavior, lifecycle testing, release signing, and Play Console validation remain outstanding.
