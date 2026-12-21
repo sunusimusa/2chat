@@ -105,3 +105,5 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Do not change the launcher from WebView to Native until feature parity and all validation gates are complete.
 - Do not merge PR #116 or publish based only on a green Debug compile.
 - Do not generate a release AAB during this migration foundation phase.
+
+- Documentation commit `4de134680dd985c6cd2f92bc46c65839510b6192` was validated by rerunning only the failed Android job in workflow run `50794825796` (attempt 2). The first attempt could not resolve the Kotlin Compose Gradle plugin before compilation; the retry passed Android debug compilation and unit tests. The backend group API privacy/authorization job also passed. No source changes were made to address the transient plugin-resolution failure.
