@@ -158,6 +158,9 @@ This section records the latest verified branch changes and supersedes earlier v
 - Unit tests cover header/path character removal, maximum filename length, and safe fallback behavior.
 - CI for commit `db0d37ce5cd3543aaf9a8b17ce074fc8f2a87c43` passed: Android compilation and unit tests (run `50848692875`), Pages tests (run `50848692678`), and Language tests (run `50848692849`).
 - Backend review confirmed Shorts upload checks the detected file signature using `file-type` after receiving the temporary file, and removes the temporary file in a `finally` block. The upload middleware also applies a 100 MiB file-size limit and uses disk-backed temporary storage.
+
+- Product decision confirmed by the project owner: keep the current Shorts moderation fallback unchanged while a paid AI moderation API key is unavailable. Do not switch uploads to a pending-only workflow or otherwise block creator publishing in this phase. Revisit moderation automation when API funding is available.
+
 - **Open product/security decision:** when AI moderation is disabled, the Shorts controller currently creates new uploads with `moderationStatus: "approved"`. This means they become publicly eligible without a moderation review. This behavior has not been changed; changing it requires an explicit product decision because it affects creator publishing and moderation operations.
 - **Open server-side upload review:** the shared private-chat upload middleware currently uses Multer memory storage and permits files up to 100 MiB. Native clients enforce smaller limits, but those client checks are not a substitute for server-side limits. Review compatibility with existing WebView uploads before changing the server limit or storage strategy.
 - PR #116 remains Draft and unmerged. The production launcher and `main` branch have not been changed.
