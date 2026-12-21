@@ -33,6 +33,11 @@ internal fun NativeShortsScreen(
     errorMessage: String,
     savedVideoIds: Set<String>,
     followedCreators: Set<String>,
+    pendingVideoUri: Uri?,
+    isUploading: Boolean,
+    onPickVideo: () -> Unit,
+    onCancelUpload: () -> Unit,
+    onUploadVideo: (Uri, String, String, (Boolean, String) -> Unit) -> Unit,
     onRefresh: () -> Unit,
     onView: (String) -> Unit,
     onLike: (String, (Boolean, String) -> Unit) -> Unit,
@@ -46,6 +51,8 @@ internal fun NativeShortsScreen(
     var commentVideoId by remember { mutableStateOf<String?>(null) }
     var commentDraft by remember { mutableStateOf("") }
     var commentSending by remember { mutableStateOf(false) }
+    var uploadCaption by remember { mutableStateOf("") }
+    var uploadHashtags by remember { mutableStateOf("") }
     var actionError by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf<Set<String>>(emptySet()) }
     var likedState by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
@@ -113,7 +120,11 @@ internal fun NativeShortsScreen(
 
                         Column(Modifier.align(Alignment.TopStart).padding(12.dp)) {
                             TextButton(onClick = onBack) { Text("‹ Back", color = Color.White) }
-                            Text("2Chat Shorts", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("2Chat Shorts", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                                Spacer(Modifier.width(12.dp))
+                                TextButton(onClick = onPickVideo) { Text("+ Upload", color = Color.White) }
+                            }
                         }
 
                         Column(
@@ -182,6 +193,52 @@ internal fun NativeShortsScreen(
             }
 
             val selected = videos.firstOrNull { it.optString("_id") == commentVideoId }
+            if (pendingVideoUri != null) {
+                AlertDialog(
+                    onDismissRequest = { if (!isUploading) onCancelUpload() },
+                    title = { Text("Upload a Short") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Video selected. Maximum file size: 100 MB.")
+                            OutlinedTextField(
+                                value = uploadCaption,
+                                onValueChange = { uploadCaption = it.take(500) },
+                                label = { Text("Caption") },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = uploadHashtags,
+                                onValueChange = { uploadHashtags = it.take(600) },
+                                label = { Text("Hashtags (optional)") },
+                                placeholder = { Text("#2Chat #Shorts") },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !isUploading,
+                            onClick = {
+                                val uri = pendingVideoUri ?: return@TextButton
+                                onUploadVideo(uri, uploadCaption.trim(), uploadHashtags.trim()) { success, message ->
+                                    if (success) {
+                                        uploadCaption = ""
+                                        uploadHashtags = ""
+                                        actionError = ""
+                                        onCancelUpload()
+                                    } else actionError = message
+                                }
+                            }
+                        ) {
+                            if (isUploading) CircularProgressIndicator() else Text("Upload")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(enabled = !isUploading, onClick = onCancelUpload) { Text("Cancel") }
+                    }
+                )
+            }
+
             if (commentVideoId != null) {
                 val array = selected?.optJSONArray("comments")
                 val rows = buildList {
