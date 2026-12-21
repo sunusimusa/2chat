@@ -395,10 +395,19 @@ private fun NativeVoicePlayback(url: String) {
     var isLoading by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf(false) }
 
-    DisposableEffect(url) {
+    // Re-key when the MediaPlayer instance changes so disposal always owns
+    // the exact player created for this message, not a stale/null composition.
+    DisposableEffect(url, player) {
+        val activePlayer = player
         onDispose {
-            runCatching { player?.release() }
-            player = null
+            activePlayer?.let { active ->
+                // Detach callbacks before release so a late platform callback
+                // cannot update state after this message leaves composition.
+                runCatching { active.setOnPreparedListener(null) }
+                runCatching { active.setOnCompletionListener(null) }
+                runCatching { active.setOnErrorListener(null) }
+                runCatching { active.release() }
+            }
         }
     }
 
