@@ -69,6 +69,8 @@ class NativeShellActivity : ComponentActivity() {
         var shortLoading by mutableStateOf(false)
         var shortError by mutableStateOf("")
         var shortSavedVideoIds by mutableStateOf<Set<String>>(emptySet())
+        var pendingShortVideoUri by mutableStateOf<Uri?>(null)
+        var isUploadingShort by mutableStateOf(false)
         var shortRequestId = 0L
         var groupItems by mutableStateOf<List<JSONObject>>(emptyList())
         var groupLoading by mutableStateOf(false)
@@ -290,6 +292,13 @@ class NativeShellActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
+        }
+
+        val shortVideoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null && showingShorts) {
+                pendingShortVideoUri = uri
+                shortError = ""
             }
         }
 
@@ -701,6 +710,52 @@ class NativeShellActivity : ComponentActivity() {
                                     }
                                 }.toSet()
                             },
+                            pendingVideoUri = pendingShortVideoUri,
+                            isUploading = isUploadingShort,
+                            onPickVideo = { shortVideoPicker.launch("video/*") },
+                            onCancelUpload = { pendingShortVideoUri = null },
+                            onUploadVideo = { uri, caption, hashtags, onResult ->
+                                val token = sessionToken
+                                val requestId = shortRequestId
+                                if (token.isNullOrBlank()) {
+                                    onResult(false, "Your session has expired. Sign in again.")
+                                } else if (!isUploadingShort) {
+                                    isUploadingShort = true
+                                    executeNetwork {
+                                        val result = runCatching {
+                                            val mimeType = contentResolver.getType(uri)?.lowercase()
+                                                ?: "video/mp4"
+                                            require(mimeType.startsWith("video/")) { "Choose a valid video file." }
+                                            val extension = when (mimeType) {
+                                                "video/quicktime" -> "mov"
+                                                "video/webm" -> "webm"
+                                                "video/3gpp" -> "3gp"
+                                                else -> "mp4"
+                                            }
+                                            val input = contentResolver.openInputStream(uri)
+                                                ?: throw IllegalStateException("Could not read the selected video.")
+                                            input.use {
+                                                NativeAuthApi.uploadShortVideo(
+                                                    it, mimeType, "2chat-short.$extension", caption, hashtags, token
+                                                )
+                                            }
+                                        }.getOrElse { error ->
+                                            NativeShortUploadResult(null, error.message ?: "Short upload failed.", false, -1)
+                                        }
+                                        mainHandler.post {
+                                            if (!isFinishing && !isDestroyed && showingShorts && requestId == shortRequestId) {
+                                                isUploadingShort = false
+                                                if (result.success && result.video != null) {
+                                                    shortVideos = listOf(result.video) + shortVideos
+                                                    shortError = ""
+                                                    onResult(true, result.message)
+                                                    loadShorts()
+                                                } else onResult(false, result.message)
+                                            } else onResult(false, "Shorts screen changed before upload completed.")
+                                        }
+                                    }
+                                }
+                            },
                             onRefresh = { loadShorts() },
                             onView = { videoId ->
                                 val token = sessionToken
@@ -756,6 +811,8 @@ class NativeShellActivity : ComponentActivity() {
                             onBack = {
                                 showingShorts = false
                                 shortRequestId++
+                                pendingShortVideoUri = null
+                                isUploadingShort = false
                             }
                         )
                     } else if (usernameNow != null && selectedGroup != null) {
@@ -970,6 +1027,8 @@ class NativeShellActivity : ComponentActivity() {
                             shortRequestId++
                             shortVideos = emptyList()
                             shortSavedVideoIds = emptySet()
+                            pendingShortVideoUri = null
+                            isUploadingShort = false
                             shortLoading = false
                             shortError = ""
                             selectedChatReceiver = null
