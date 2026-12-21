@@ -111,8 +111,13 @@ internal object NativeSessionStore {
     }
 
     fun readUsername(context: Context): String? {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(USERNAME_KEY, null)
+        // Treat malformed or partially restored preferences as an unavailable session,
+        // rather than allowing a SharedPreferences type mismatch to crash Activity startup.
+        return runCatching {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(USERNAME_KEY, null)
+                ?.takeIf { it.isNotBlank() }
+        }.getOrNull()
     }
 
     fun clear(context: Context) {
