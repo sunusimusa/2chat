@@ -1,6 +1,7 @@
 package com.sunusimusa.twochat.nativeapp
 
 import android.os.Bundle
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,6 +64,11 @@ class NativeShellActivity : ComponentActivity() {
         var isRestoringSession by mutableStateOf(true)
         var showingChatList by mutableStateOf(false)
         var showingGroupList by mutableStateOf(false)
+        var showingShorts by mutableStateOf(false)
+        var shortVideos by mutableStateOf<List<JSONObject>>(emptyList())
+        var shortLoading by mutableStateOf(false)
+        var shortError by mutableStateOf("")
+        var shortRequestId = 0L
         var groupItems by mutableStateOf<List<JSONObject>>(emptyList())
         var groupLoading by mutableStateOf(false)
         var groupError by mutableStateOf("")
@@ -135,6 +141,23 @@ class NativeShellActivity : ComponentActivity() {
                         groupLoading = false
                         if (result.success) groupItems = result.groups
                         else groupError = result.message
+                    }
+                }
+            }
+        }
+
+        fun loadShorts() {
+            val token = sessionToken ?: return
+            shortLoading = true
+            shortError = ""
+            val requestId = ++shortRequestId
+            executeNetwork {
+                val result = NativeAuthApi.getShorts(token)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && requestId == shortRequestId && showingShorts) {
+                        shortLoading = false
+                        if (result.success) shortVideos = result.videos
+                        else shortError = result.message
                     }
                 }
             }
@@ -656,6 +679,70 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onBack = { showingChatList = false }
                         )
+                    } else if (usernameNow != null && showingShorts) {
+                        NativeShortsScreen(
+                            videos = shortVideos,
+                            username = usernameNow,
+                            isLoading = shortLoading,
+                            errorMessage = shortError,
+                            savedVideoIds = emptySet(),
+                            onRefresh = { loadShorts() },
+                            onView = { videoId ->
+                                val token = sessionToken
+                                if (!token.isNullOrBlank()) executeNetwork { NativeAuthApi.viewShort(videoId, token) }
+                            },
+                            onLike = { videoId, onResult ->
+                                val token = sessionToken
+                                if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
+                                else executeNetwork {
+                                    val result = NativeAuthApi.likeShort(videoId, token)
+                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                }
+                            },
+                            onComment = { videoId, text, onResult ->
+                                val token = sessionToken
+                                if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
+                                else executeNetwork {
+                                    val result = NativeAuthApi.commentShort(videoId, text, token)
+                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                }
+                            },
+                            onSave = { videoId, onResult ->
+                                val token = sessionToken
+                                if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
+                                else executeNetwork {
+                                    val result = NativeAuthApi.saveShort(videoId, token)
+                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                }
+                            },
+                            onShare = { video ->
+                                val videoId = video.optString("_id")
+                                val shareUrl = "${NativeApiConfig.baseUrl}/shorts.html?video=${Uri.encode(videoId)}"
+                                runCatching {
+                                    startActivity(Intent.createChooser(
+                                        Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, "Watch this Short on 2Chat: $shareUrl")
+                                        },
+                                        "Share Short"
+                                    ))
+                                }
+                                val token = sessionToken
+                                if (!token.isNullOrBlank()) executeNetwork { NativeAuthApi.shareShort(videoId, token) }
+                            },
+                            onFollow = { creator, onResult ->
+                                val token = sessionToken
+                                if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
+                                else executeNetwork {
+                                    val result = NativeAuthApi.followShortCreator(creator, token)
+                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                }
+                            },
+                            onBack = {
+                                showingShorts = false
+                                shortRequestId++
+                            }
+                        )
                     } else if (usernameNow != null && selectedGroup != null) {
                         NativeGroupConversationScreen(
                             group = selectedGroup!!,
@@ -831,6 +918,9 @@ class NativeShellActivity : ComponentActivity() {
                         }, onOpenGroups = {
                             showingGroupList = true
                             loadMyGroups()
+                        }, onOpenShorts = {
+                            showingShorts = true
+                            loadShorts()
                         }) {
                             // Invalidate in-flight callbacks and discard all account-scoped UI state.
                             chatListRequestId++
@@ -861,6 +951,11 @@ class NativeShellActivity : ComponentActivity() {
                             signedInProfile = null
                             showingChatList = false
                             showingGroupList = false
+                            showingShorts = false
+                            shortRequestId++
+                            shortVideos = emptyList()
+                            shortLoading = false
+                            shortError = ""
                             selectedChatReceiver = null
                             chatItems = emptyList()
                             chatUnreadPeople = 0
