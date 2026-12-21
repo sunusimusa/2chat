@@ -7,7 +7,7 @@ class NativeMultipartFileNameTest {
     @Test
     fun replacesHeaderAndPathControlCharacters() {
         assertEquals(
-            "photo__evil_.jpg",
+            "photo____evil_.jpg",
             NativeMultipartFileName.sanitize("photo\r\n\";evil/.jpg")
         )
     }
