@@ -1,0 +1,61 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { validateImageUpload, validateVoiceUpload } = require("../middleware/validateMediaUpload");
+
+function responseRecorder() {
+    return {
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(value) { this.body = value; return this; }
+    };
+}
+
+async function run(middleware, file) {
+    const req = { file };
+    const res = responseRecorder();
+    let nextCalled = false;
+    await middleware(req, res, () => { nextCalled = true; });
+    return { req, res, nextCalled };
+}
+
+test("image upload accepts a genuine JPEG whose declared MIME matches its signature", async () => {
+    const result = await run(validateImageUpload, {
+        mimetype: "image/jpeg",
+        buffer: Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x43, 0x00])
+    });
+    assert.equal(result.nextCalled, true);
+    assert.equal(result.req.validatedMedia.mime, "image/jpeg");
+});
+
+test("image upload rejects a non-image payload disguised as JPEG", async () => {
+    const result = await run(validateImageUpload, {
+        mimetype: "image/jpeg",
+        buffer: Buffer.from("this is not an image")
+    });
+    assert.equal(result.nextCalled, false);
+    assert.equal(result.res.statusCode, 400);
+    assert.equal(result.res.body.success, false);
+});
+
+test("image upload rejects a genuine image with a mismatched declared MIME", async () => {
+    const result = await run(validateImageUpload, {
+        mimetype: "image/png",
+        buffer: Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x43, 0x00])
+    });
+    assert.equal(result.nextCalled, false);
+    assert.equal(result.res.statusCode, 400);
+});
+
+test("voice upload rejects empty and unsupported files", async () => {
+    const empty = await run(validateVoiceUpload, {
+        mimetype: "audio/webm",
+        buffer: Buffer.alloc(0)
+    });
+    const unsupported = await run(validateVoiceUpload, {
+        mimetype: "audio/webm",
+        buffer: Buffer.from("not an audio recording")
+    });
+    assert.equal(empty.res.statusCode, 400);
+    assert.equal(unsupported.res.statusCode, 400);
+});
