@@ -61,20 +61,30 @@ internal data class NativeActionResult(
 
 internal object NativeAuthApi {
 
-    // Track sockets so Activity teardown can close active requests.
-    private val activeConnections = java.util.concurrent.ConcurrentHashMap.newKeySet<HttpURLConnection>()
+    // A lock makes registration atomic with Activity teardown: a connection
+    // cannot be added after cancellation has taken its snapshot.
+    private val connectionLock = Any()
+    private val activeConnections = LinkedHashSet<HttpURLConnection>()
+    private var acceptingRequests = false
+
+    fun beginRequestSession() {
+        synchronized(connectionLock) {
+            acceptingRequests = true
+        }
+    }
 
     fun cancelActiveRequests() {
-        activeConnections.toList().forEach { connection ->
-            runCatching { connection.disconnect() }
-            activeConnections.remove(connection)
+        val connections = synchronized(connectionLock) {
+            acceptingRequests = false
+            activeConnections.toList().also { activeConnections.clear() }
         }
+        connections.forEach { connection -> runCatching { connection.disconnect() } }
     }
 
     private fun releaseConnection(connection: HttpURLConnection?) {
         if (connection == null) return
-        activeConnections.remove(connection)
-        connection.disconnect()
+        synchronized(connectionLock) { activeConnections.remove(connection) }
+        runCatching { connection.disconnect() }
     }
 
     private fun readResponseBody(stream: InputStream?): String =
@@ -95,10 +105,24 @@ internal object NativeAuthApi {
         ) {
             "Native API requests must use the configured HTTPS host."
         }
-        return (URL(url).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15000
-        }.also { activeConnections.add(it) }
+            readTimeout = 30000
+        }
+        val registered = synchronized(connectionLock) {
+            if (!acceptingRequests) {
+                false
+            } else {
+                activeConnections.add(connection)
+                true
+            }
+        }
+        if (!registered) {
+            runCatching { connection.disconnect() }
+            throw IllegalStateException("Native request session is no longer active.")
+        }
+        return connection
     }
 
     private fun parseServerTimestamp(rawValue: String): Long? {
