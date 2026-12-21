@@ -66,6 +66,22 @@ internal object NativeAuthApi {
     // misconfigured endpoint must not be able to exhaust the app heap.
     private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
+    // Track sockets so Activity teardown can close active requests.
+    private val activeConnections = java.util.concurrent.ConcurrentHashMap.newKeySet<HttpURLConnection>()
+
+    fun cancelActiveRequests() {
+        activeConnections.toList().forEach { connection ->
+            runCatching { connection.disconnect() }
+            activeConnections.remove(connection)
+        }
+    }
+
+    private fun releaseConnection(connection: HttpURLConnection?) {
+        if (connection == null) return
+        activeConnections.remove(connection)
+        connection.disconnect()
+    }
+
     private fun readResponseBody(stream: InputStream?): String {
         if (stream == null) return ""
         return stream.use { input ->
@@ -103,7 +119,7 @@ internal object NativeAuthApi {
         return (URL(url).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15000
-        }
+        }.also { activeConnections.add(it) }
     }
 
     private fun parseServerTimestamp(rawValue: String): Long? {
@@ -153,7 +169,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeGroupListResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -191,7 +207,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeMessagesResult(emptyList(), false, null, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -231,7 +247,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -259,7 +275,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeProfileResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -293,7 +309,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeChatListResult(emptyList(), 0, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -333,7 +349,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeMessagesResult(emptyList(), false, null, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -382,7 +398,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -432,7 +448,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeSendMessageResult(null, "Could not upload photo. Check your connection and try again.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -490,7 +506,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeSendMessageResult(null, "Could not upload voice message. Check your connection and try again.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -525,7 +541,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -560,7 +576,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeActionResult("Could not connect to 2Chat. Check your connection.", false, -1)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -627,7 +643,7 @@ internal object NativeAuthApi {
         } catch (_: Exception) {
             NativeLoginResult(null, null, "Could not connect to 2Chat. Check your internet connection and try again.", false)
         } finally {
-            connection?.disconnect()
+            releaseConnection(connection)
         }
     }
 }
