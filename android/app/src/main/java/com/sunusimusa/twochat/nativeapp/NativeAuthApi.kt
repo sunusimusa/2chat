@@ -394,7 +394,7 @@ internal object NativeAuthApi {
                 field("text", "")
                 if (mediaField == "voice") field("voiceDuration", voiceDurationSeconds.toString())
                 output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\"$mediaField\"; filename=\"$fileName\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"$mediaField\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
                 output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
                 output.write(mediaBytes)
                 output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
