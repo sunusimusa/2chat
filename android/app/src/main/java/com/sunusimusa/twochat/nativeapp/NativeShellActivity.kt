@@ -66,6 +66,10 @@ class NativeShellActivity : ComponentActivity() {
         var showingGroupList by mutableStateOf(false)
         var showingShorts by mutableStateOf(false)
         var showingNotifications by mutableStateOf(false)
+        var showingProfile by mutableStateOf(false)
+        var profileRefreshing by mutableStateOf(false)
+        var profileError by mutableStateOf("")
+        var profileRequestId = 0L
         var nativeNotifications by mutableStateOf<List<JSONObject>>(emptyList())
         var notificationsLoading by mutableStateOf(false)
         var notificationsError by mutableStateOf("")
@@ -149,6 +153,24 @@ class NativeShellActivity : ComponentActivity() {
                         groupLoading = false
                         if (result.success) groupItems = result.groups
                         else groupError = result.message
+                    }
+                }
+            }
+        }
+
+        fun refreshNativeProfile() {
+            val token = sessionToken ?: return
+            val username = signedInUsername ?: return
+            profileRefreshing = true
+            profileError = ""
+            val requestId = ++profileRequestId
+            executeNetwork {
+                val result = NativeAuthApi.getMyProfile(username, token)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && requestId == profileRequestId && showingProfile) {
+                        profileRefreshing = false
+                        if (result.success && result.user != null) signedInProfile = result.user
+                        else profileError = result.message
                     }
                 }
             }
@@ -715,6 +737,15 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onBack = { showingChatList = false }
                         )
+                    } else if (usernameNow != null && showingProfile) {
+                        NativeProfileScreen(
+                            username = usernameNow,
+                            profile = signedInProfile,
+                            isRefreshing = profileRefreshing,
+                            errorMessage = profileError,
+                            onRefresh = { refreshNativeProfile() },
+                            onBack = { showingProfile = false }
+                        )
                     } else if (usernameNow != null && showingNotifications) {
                         NativeNotificationsScreen(
                             notifications = nativeNotifications,
@@ -1045,6 +1076,9 @@ class NativeShellActivity : ComponentActivity() {
                         }, onOpenNotifications = {
                             showingNotifications = true
                             loadNativeNotifications()
+                        }, onOpenProfile = {
+                            showingProfile = true
+                            refreshNativeProfile()
                         }) {
                             // Invalidate in-flight callbacks and discard all account-scoped UI state.
                             chatListRequestId++
@@ -1077,6 +1111,10 @@ class NativeShellActivity : ComponentActivity() {
                             showingGroupList = false
                             showingShorts = false
                             showingNotifications = false
+                            showingProfile = false
+                            profileRequestId++
+                            profileRefreshing = false
+                            profileError = ""
                             notificationsRequestId++
                             nativeNotifications = emptyList()
                             notificationsLoading = false
