@@ -305,17 +305,17 @@ internal object NativeAuthApi {
             }
             connection.outputStream.use { output ->
                 fun field(name: String, value: String) {
-                    output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                    output.write("Content-Disposition: form-data; name=\\"$name\\"\\r\\n\\r\\n$value\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\\"$name\\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
                 }
                 field("groupId", groupId)
                 field("text", "")
                 if (mediaField == "voice") field("voiceDuration", voiceDurationSeconds.toString())
-                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\\"$mediaField\\"; filename=\\"$fileName\\"\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Type: $mimeType\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\\"$mediaField\\"; filename=\\"$fileName\\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
                 output.write(mediaBytes)
-                output.write("\\r\\n--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
                 output.flush()
             }
             val status = connection.responseCode
