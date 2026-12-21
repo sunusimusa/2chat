@@ -47,6 +47,7 @@ import org.json.JSONObject
  */
 class NativeShellActivity : ComponentActivity() {
     private val networkExecutor = Executors.newSingleThreadExecutor()
+    private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
     private var sessionToken: String? = null
     private var activeVoiceRecorder: NativeVoiceRecorder? = null
@@ -54,7 +55,7 @@ class NativeShellActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        NativeAuthApi.beginRequestSession()
+        requestSessionId = NativeAuthApi.beginRequestSession()
         var signedInUsername by mutableStateOf<String?>(null)
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
@@ -105,7 +106,7 @@ class NativeShellActivity : ComponentActivity() {
             groupLoading = true
             groupError = ""
             val requestId = ++groupListRequestId
-            networkExecutor.execute {
+            executeNetwork {
                 val result = NativeAuthApi.getMyGroups(token)
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed && requestId == groupListRequestId) {
@@ -122,7 +123,7 @@ class NativeShellActivity : ComponentActivity() {
             groupConversationLoading = true
             groupConversationError = ""
             val requestId = ++groupConversationRequestId
-            networkExecutor.execute {
+            executeNetwork {
                 val result = NativeAuthApi.getGroupMessages(groupId, token)
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed &&
@@ -147,7 +148,7 @@ class NativeShellActivity : ComponentActivity() {
             groupOlderLoading = true
             groupConversationError = ""
             val requestId = groupConversationRequestId
-            networkExecutor.execute {
+            executeNetwork {
                 val result = NativeAuthApi.getGroupMessages(groupId, token, cursor)
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed &&
@@ -175,7 +176,7 @@ class NativeShellActivity : ComponentActivity() {
             chatLoading = true
             chatError = ""
             val requestId = ++chatListRequestId
-            networkExecutor.execute {
+            executeNetwork {
                 val result = NativeAuthApi.getChats(username, token)
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed && requestId == chatListRequestId) {
@@ -197,7 +198,7 @@ class NativeShellActivity : ComponentActivity() {
                 val receiver = selectedChatReceiver
                 val conversationAtRequest = conversationRequestId
                 if (token.isNullOrBlank() || receiver.isNullOrBlank()) return@registerForActivityResult
-                networkExecutor.execute {
+                executeNetwork {
                     val uploadResult = runCatching {
                         val mimeType = contentResolver.getType(uri)?.lowercase()
                             ?: throw IllegalStateException("Could not identify this image format.")
@@ -248,7 +249,7 @@ class NativeShellActivity : ComponentActivity() {
             conversationLoading = true
             conversationError = ""
             val requestId = ++conversationRequestId
-            networkExecutor.execute {
+            executeNetwork {
                 val result = NativeAuthApi.getMessages(receiver, token, 30, before)
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed &&
@@ -330,7 +331,7 @@ class NativeShellActivity : ComponentActivity() {
                 voiceError = "Your session has expired. Sign in again."
                 return@stop
             }
-            networkExecutor.execute {
+            executeNetwork {
                 val result = runCatching {
                     val bytes = recording.file.readBytes()
                     NativeAuthApi.sendVoiceMessage(
@@ -406,7 +407,7 @@ class NativeShellActivity : ComponentActivity() {
                                 if (token.isNullOrBlank() || receiver.isNullOrBlank()) {
                                     onResult(false, "Your session has expired. Sign in again.", null)
                                 } else {
-                                    networkExecutor.execute {
+                                    executeNetwork {
                                         val result = NativeAuthApi.sendTextMessage(receiver, text, token, replyTarget)
                                         mainHandler.post {
                                             if (!isFinishing && !isDestroyed &&
@@ -434,7 +435,7 @@ class NativeShellActivity : ComponentActivity() {
                                 if (token.isNullOrBlank()) {
                                     onResult(false, "Your session has expired. Sign in again.", null)
                                 } else {
-                                    networkExecutor.execute {
+                                    executeNetwork {
                                         val result = NativeAuthApi.reactToMessage(messageId, emoji, token)
                                         mainHandler.post {
                                             if (!isFinishing && !isDestroyed &&
@@ -462,7 +463,7 @@ class NativeShellActivity : ComponentActivity() {
                                 if (token.isNullOrBlank()) {
                                     onResult(false, "Your session has expired. Sign in again.")
                                 } else {
-                                    networkExecutor.execute {
+                                    executeNetwork {
                                         val result = if (forEveryone) {
                                             NativeAuthApi.deleteMessageForEveryone(messageId, token)
                                         } else {
@@ -561,7 +562,7 @@ class NativeShellActivity : ComponentActivity() {
                                     onResult(false, "Your session has expired. Sign in again.", null)
                                 } else if (!groupMessageSending) {
                                     groupMessageSending = true
-                                    networkExecutor.execute {
+                                    executeNetwork {
                                         val result = NativeAuthApi.sendGroupTextMessage(groupId, text, token)
                                         mainHandler.post {
                                             if (!isFinishing && !isDestroyed &&
@@ -661,7 +662,7 @@ class NativeShellActivity : ComponentActivity() {
                     } else {
                         NativeAuthScreen(
                             onLogin = { identifier, password, onResult ->
-                                networkExecutor.execute {
+                                executeNetwork {
                                     val result = NativeAuthApi.login(identifier, password)
                                     val profile = if (result.success && result.token != null && result.username != null) NativeAuthApi.getMyProfile(result.username, result.token) else null
                                     mainHandler.post {
@@ -684,7 +685,7 @@ class NativeShellActivity : ComponentActivity() {
                                 }
                             },
                             onRegister = { fields, onResult ->
-                                networkExecutor.execute {
+                                executeNetwork {
                                     val result = NativeAuthApi.register(
                                         username = fields[0], firstName = fields[1], lastName = fields[2],
                                         email = fields[3], phoneNumber = fields[4], dateOfBirth = fields[5],
@@ -716,7 +717,7 @@ class NativeShellActivity : ComponentActivity() {
             }
         }
 
-        networkExecutor.execute {
+        executeNetwork {
             val token = NativeSessionStore.read(applicationContext)
             val username = NativeSessionStore.readUsername(applicationContext)
             val profile = if (!token.isNullOrBlank() && !username.isNullOrBlank()) {
@@ -741,13 +742,20 @@ class NativeShellActivity : ComponentActivity() {
         }
     }
 
+    private fun executeNetwork(block: () -> Unit) {
+        val sessionId = requestSessionId
+        networkExecutor.execute {
+            NativeAuthApi.withRequestSession(sessionId, block)
+        }
+    }
+
     override fun onDestroy() {
         voiceLimitRunnable?.let(mainHandler::removeCallbacks)
         voiceLimitRunnable = null
         activeVoiceRecorder?.cancel()
         activeVoiceRecorder = null
         networkExecutor.shutdownNow()
-        NativeAuthApi.cancelActiveRequests()
+        NativeAuthApi.cancelActiveRequests(requestSessionId)
         sessionToken = null
         super.onDestroy()
     }
