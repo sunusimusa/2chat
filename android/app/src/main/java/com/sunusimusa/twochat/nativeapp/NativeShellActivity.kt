@@ -423,6 +423,10 @@ class NativeShellActivity : ComponentActivity() {
                                                 } else {
                                                     onResult(false, result.error, null)
                                                 }
+                                            } else {
+                                                // Always release the originating composer lock, but never
+                                                // mutate the currently selected conversation with stale data.
+                                                onResult(false, "", null)
                                             }
                                         }
                                     }
