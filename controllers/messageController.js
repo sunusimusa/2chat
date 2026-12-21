@@ -925,56 +925,66 @@ if (
 };
 
 exports.deleteMessage = async (req, res) => {
-
     try {
-
         const username = req.user.username;
+        const messageId = req.params.id;
 
-        const message = await Message.findById(req.params.id);
+        if (!messageId || !/^[a-fA-F0-9]{24}$/.test(String(messageId))) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid message ID."
+            });
+        }
+
+        // Atomic participant-scoped update prevents a read/check/save race and
+        // guarantees that one user can only hide the message for themselves.
+        const message = await Message.findOneAndUpdate(
+            {
+                _id: messageId,
+                $or: [
+                    { sender: username },
+                    { receiver: username }
+                ],
+                deletedForMe: { $ne: username }
+            },
+            {
+                $addToSet: { deletedForMe: username }
+            },
+            { new: true }
+        );
 
         if (!message) {
-            return res.status(404).json({
-                success: false,
-                message: "Message not found."
-            });
-        }
+            const existing = await Message.findById(messageId);
 
-        // Sender ko receiver kawai zai iya ɓoye message
-        if (
-            message.sender !== username &&
-            message.receiver !== username
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "Permission denied."
-            });
-        }
+            if (!existing) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Message not found."
+                });
+            }
 
-        // Kada a maimaita username idan an riga an ɓoye message
-        if (!message.deletedForMe.includes(username)) {
-
-            message.deletedForMe.push(username);
-
-            await message.save();
-
+            if (
+                existing.sender !== username &&
+                existing.receiver !== username
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Permission denied."
+                });
+            }
         }
 
         return res.json({
             success: true,
             message: "Message deleted for you."
         });
-
     } catch (err) {
-
         console.error(err);
-
         return res.status(500).json({
             success: false,
             message: "Failed to delete message."
         });
-
     }
-
 };
 
 exports.clearChat = async (req, res) => {
