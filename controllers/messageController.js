@@ -1058,81 +1058,80 @@ if (!otherUser) {
 };
 
 exports.deleteForEveryone = async (req, res) => {
-
     try {
-
         const { id } = req.params;
         const username = req.user.username;
 
-        if (!id) {
+        if (!id || !/^[a-fA-F0-9]{24}$/.test(String(id))) {
             return res.status(400).json({
                 success: false,
-                message: "Missing message ID."
+                message: "Invalid message ID."
             });
         }
 
-        const message = await Message.findById(id);
+        // Ownership and undeleted state are part of the update filter, so a
+        // concurrent request cannot overwrite an already-deleted message.
+        const message = await Message.findOneAndUpdate(
+            {
+                _id: id,
+                sender: username,
+                deletedForEveryone: { $ne: true }
+            },
+            {
+                $set: {
+                    deletedForEveryone: true,
+                    deletedBy: username,
+                    text: "",
+                    image: "",
+                    voice: "",
+                    file: "",
+                    fileName: "",
+                    fileSize: 0,
+                    replyTo: null,
+                    replyText: "",
+                    replyImage: "",
+                    replyVoice: "",
+                    replyUser: "",
+                    replyType: "",
+                    replyStatusId: null,
+                    reactions: []
+                }
+            },
+            { new: true }
+        );
 
         if (!message) {
-            return res.status(404).json({
-                success: false,
-                message: "Message not found."
-            });
-        }
+            const existing = await Message.findById(id);
 
-        // Sender kaɗai zai iya gogewa
-        if (message.sender !== username) {
-            return res.status(403).json({
-                success: false,
-                message: "Permission denied."
-            });
-        }
+            if (!existing) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Message not found."
+                });
+            }
 
-        if (message.deletedForEveryone) {
+            if (existing.sender !== username) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Permission denied."
+                });
+            }
+
             return res.json({
                 success: false,
                 message: "Message already deleted."
             });
         }
 
-        message.deletedForEveryone = true;
-        message.deletedBy = username;
-      
-        message.text = "";
-        message.image = "";
-        message.voice = "";
-
-        message.file = "";
-        message.fileName = "";
-        message.fileSize = 0;
-      
-        message.replyTo = null;
-        message.replyText = "";
-        message.replyImage = "";
-        message.replyVoice = "";
-        message.replyUser = "";
-        message.replyType = "";
-        message.replyStatusId = null;
-
-        message.reactions = [];
-
-        await message.save();
-
         return res.json({
             success: true,
             message: "Message deleted for everyone."
         });
-
     } catch (err) {
-
         console.error("Delete For Everyone Error:", err);
-
         return res.status(500).json({
             success: false,
             message: "Internal Server Error"
         });
-
     }
-
 };
-
