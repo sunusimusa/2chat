@@ -585,6 +585,8 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onBack = {
                                 groupConversationRequestId++
+                                // Release the composer lock when leaving while a send is in flight.
+                                groupMessageSending = false
                                 selectedGroup = null
                                 groupMessages = emptyList()
                                 groupHasMore = false
@@ -602,6 +604,8 @@ class NativeShellActivity : ComponentActivity() {
                             onRefresh = { loadMyGroups() },
                             onOpenGroup = { group ->
                                 groupConversationRequestId++
+                                // A previous group's stale response must not keep the new composer locked.
+                                groupMessageSending = false
                                 selectedGroup = group
                                 groupMessages = emptyList()
                                 groupConversationError = ""
