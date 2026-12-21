@@ -83,3 +83,23 @@ test("post media accepts a genuine image with matching MIME", async () => {
     assert.equal(result.nextCalled, true);
     assert.equal(result.req.validatedMedia.kind, "post");
 });
+
+test("voice upload accepts genuine WebM reported as audio/webm", async () => {
+    const webm = Buffer.from("1a45dfa3 9f 42 86 81 01 42 f7 81 01 42 f2 81 04 42 f3 81 08 42 82 84 77 65 62 6d".replace(/\\s/g, ""), "hex");
+    const result = await run(validateVoiceUpload, {
+        mimetype: "audio/webm",
+        buffer: webm
+    });
+    assert.equal(result.nextCalled, true);
+    assert.equal(result.req.validatedMedia.mime, "video/webm");
+});
+
+test("voice upload accepts genuine MP4 reported as audio/mp4", async () => {
+    const mp4 = Buffer.from("00000018667479706d703432000000006d70343269736f6d", "hex");
+    const result = await run(validateVoiceUpload, {
+        mimetype: "audio/mp4",
+        buffer: mp4
+    });
+    assert.equal(result.nextCalled, true);
+    assert.equal(result.req.validatedMedia.mime, "video/mp4");
+});
