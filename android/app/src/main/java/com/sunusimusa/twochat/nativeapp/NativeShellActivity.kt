@@ -65,6 +65,11 @@ class NativeShellActivity : ComponentActivity() {
         var showingChatList by mutableStateOf(false)
         var showingGroupList by mutableStateOf(false)
         var showingShorts by mutableStateOf(false)
+        var showingNotifications by mutableStateOf(false)
+        var nativeNotifications by mutableStateOf<List<JSONObject>>(emptyList())
+        var notificationsLoading by mutableStateOf(false)
+        var notificationsError by mutableStateOf("")
+        var notificationsRequestId = 0L
         var shortVideos by mutableStateOf<List<JSONObject>>(emptyList())
         var shortLoading by mutableStateOf(false)
         var shortError by mutableStateOf("")
@@ -144,6 +149,24 @@ class NativeShellActivity : ComponentActivity() {
                         groupLoading = false
                         if (result.success) groupItems = result.groups
                         else groupError = result.message
+                    }
+                }
+            }
+        }
+
+        fun loadNativeNotifications() {
+            val token = sessionToken ?: return
+            val username = signedInUsername ?: return
+            notificationsLoading = true
+            notificationsError = ""
+            val requestId = ++notificationsRequestId
+            executeNetwork {
+                val result = NativeAuthApi.getNotifications(username, token)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && requestId == notificationsRequestId && showingNotifications) {
+                        notificationsLoading = false
+                        if (result.success) nativeNotifications = result.notifications
+                        else notificationsError = result.message
                     }
                 }
             }
@@ -692,6 +715,32 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onBack = { showingChatList = false }
                         )
+                    } else if (usernameNow != null && showingNotifications) {
+                        NativeNotificationsScreen(
+                            notifications = nativeNotifications,
+                            isLoading = notificationsLoading,
+                            errorMessage = notificationsError,
+                            onRefresh = { loadNativeNotifications() },
+                            onOpenNotification = { notification ->
+                                val token = sessionToken
+                                val id = notification.optString("_id")
+                                if (!token.isNullOrBlank() && id.isNotBlank()) {
+                                    executeNetwork {
+                                        val result = NativeAuthApi.markNotificationRead(id, token)
+                                        mainHandler.post {
+                                            if (!isFinishing && !isDestroyed && showingNotifications) {
+                                                if (result.success) {
+                                                    nativeNotifications = nativeNotifications.map { item ->
+                                                        if (item.optString("_id") == id) JSONObject(item.toString()).put("read", true) else item
+                                                    }
+                                                } else notificationsError = result.message
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            onBack = { showingNotifications = false }
+                        )
                     } else if (usernameNow != null && showingShorts) {
                         NativeShortsScreen(
                             videos = shortVideos,
@@ -993,6 +1042,9 @@ class NativeShellActivity : ComponentActivity() {
                         }, onOpenShorts = {
                             showingShorts = true
                             loadShorts()
+                        }, onOpenNotifications = {
+                            showingNotifications = true
+                            loadNativeNotifications()
                         }) {
                             // Invalidate in-flight callbacks and discard all account-scoped UI state.
                             chatListRequestId++
@@ -1024,6 +1076,11 @@ class NativeShellActivity : ComponentActivity() {
                             showingChatList = false
                             showingGroupList = false
                             showingShorts = false
+                            showingNotifications = false
+                            notificationsRequestId++
+                            nativeNotifications = emptyList()
+                            notificationsLoading = false
+                            notificationsError = ""
                             shortRequestId++
                             shortVideos = emptyList()
                             shortSavedVideoIds = emptySet()
