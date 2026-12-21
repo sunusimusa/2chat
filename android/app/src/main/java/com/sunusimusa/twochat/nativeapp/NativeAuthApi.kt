@@ -61,22 +61,37 @@ internal data class NativeActionResult(
 
 internal object NativeAuthApi {
 
-    // A lock makes registration atomic with Activity teardown: a connection
-    // cannot be added after cancellation has taken its snapshot.
+    // Each Activity owns a monotonically increasing request-session ID. A worker
+    // captures that ID when it is submitted, so a late task from a destroyed
+    // Activity can never join a newer Activity's session.
     private val connectionLock = Any()
-    private val activeConnections = LinkedHashSet<HttpURLConnection>()
-    private var acceptingRequests = false
+    private val activeConnections = LinkedHashMap<HttpURLConnection, Long>()
+    private val requestSessionContext = ThreadLocal<Long?>()
+    private var nextRequestSessionId = 0L
+    private var activeRequestSessionId: Long? = null
 
-    fun beginRequestSession() {
-        synchronized(connectionLock) {
-            acceptingRequests = true
+    fun beginRequestSession(): Long = synchronized(connectionLock) {
+        (++nextRequestSessionId).also { activeRequestSessionId = it }
+    }
+
+    fun <T> withRequestSession(sessionId: Long, block: () -> T): T {
+        val previous = requestSessionContext.get()
+        requestSessionContext.set(sessionId)
+        return try {
+            block()
+        } finally {
+            if (previous == null) requestSessionContext.remove()
+            else requestSessionContext.set(previous)
         }
     }
 
-    fun cancelActiveRequests() {
+    fun cancelActiveRequests(sessionId: Long) {
         val connections = synchronized(connectionLock) {
-            acceptingRequests = false
-            activeConnections.toList().also { activeConnections.clear() }
+            if (activeRequestSessionId != sessionId) return
+            activeRequestSessionId = null
+            val owned = activeConnections.filterValues { it == sessionId }.keys.toList()
+            owned.forEach { activeConnections.remove(it) }
+            owned
         }
         connections.forEach { connection -> runCatching { connection.disconnect() } }
     }
@@ -110,11 +125,12 @@ internal object NativeAuthApi {
             connectTimeout = 15000
             readTimeout = 30000
         }
+        val sessionId = requestSessionContext.get()
         val registered = synchronized(connectionLock) {
-            if (!acceptingRequests) {
+            if (sessionId == null || activeRequestSessionId != sessionId) {
                 false
             } else {
-                activeConnections.add(connection)
+                activeConnections[connection] = sessionId
                 true
             }
         }
