@@ -111,3 +111,15 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Do not generate a release AAB during this migration foundation phase.
 
 - Documentation commit `4de134680dd985c6cd2f92bc46c65839510b6192` was validated by rerunning only the failed Android job in workflow run `50794825796` (attempt 2). The first attempt could not resolve the Kotlin Compose Gradle plugin before compilation; the retry passed Android debug compilation and unit tests. The backend group API privacy/authorization job also passed. No source changes were made to address the transient plugin-resolution failure.
+
+
+## Current implementation correction — 2026-12-21
+
+This section supersedes earlier status statements above where they conflict with the actual source tree at commit `d3e29cce8b760d338570916ad6a81a4a387e5cf4`.
+
+- Native group conversation now includes image selection/upload and voice recording/upload/playback in addition to text messages. These features are implemented in `NativeGroupScreens.kt` and wired through `NativeShellActivity.kt`; therefore the earlier statement that native group chat is text-only is stale.
+- Native Shorts now includes vertical feed playback, active-page playback control, creator identity, likes, comments, saves, sharing, views, follow actions, and video upload. It is implemented in `NativeShortScreens.kt` and wired through `NativeShellActivity.kt`.
+- The Shorts upload path uses the existing `POST /api/shorts/upload` contract and streams multipart video content; the client enforces a 100 MiB upload cap. This must still be tested against real device/network conditions and the production server's configured upload limits.
+- Latest commit `d3e29cce8b760d338570916ad6a81a4a387e5cf4` passed GitHub Actions run `50829498067` (workflow conclusion: success). This confirms the configured CI checks only, not runtime/device testing.
+- PR #116 remains Draft and unmerged. The production `main` branch remains at `cdd45125c8ec6951d231830c950c6cc4a3e8222c`; the WebView launcher is unchanged.
+- The next migration work is a full feature inventory and parity matrix against the existing 2Chat web app, followed by prioritizing native navigation/profile/social feed/notifications/calls and the architecture work (ViewModels, typed API layer, accessibility, offline/lifecycle handling). No launcher switch or release build until the complete parity and validation gates are satisfied.
