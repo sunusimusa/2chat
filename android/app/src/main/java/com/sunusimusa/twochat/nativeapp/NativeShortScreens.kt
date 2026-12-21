@@ -32,6 +32,7 @@ internal fun NativeShortsScreen(
     isLoading: Boolean,
     errorMessage: String,
     savedVideoIds: Set<String>,
+    followedCreators: Set<String>,
     onRefresh: () -> Unit,
     onView: (String) -> Unit,
     onLike: (String, (Boolean, String) -> Unit) -> Unit,
@@ -50,7 +51,7 @@ internal fun NativeShortsScreen(
     var likedState by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var likeCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var savedState by remember { mutableStateOf(savedVideoIds) }
-    var followingState by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var followingState by remember { mutableStateOf(followedCreators) }
     var localComments by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
 
     LaunchedEffect(pagerState.currentPage, videos.size) {
