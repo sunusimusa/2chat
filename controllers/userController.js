@@ -340,7 +340,7 @@ exports.getUserProfile = async (req, res) => {
         const isOwner =
             req.user._id.toString() === user._id.toString();
 
-        const profileData = user.toObject();
+        const { toUserProfileResponse } = require("../utils/userProfileResponse");
 
         // Determine Verified Badge visibility on the server. A newly approved
         // account must not receive a public badge until its first payment is
@@ -357,19 +357,13 @@ exports.getUserProfile = async (req, res) => {
             user.verifiedBadgeExpiresAt &&
             user.verifiedBadgeExpiresAt > new Date()
         );
-        profileData.verifiedBadgeActive = Boolean(
+        const verifiedBadgeActive = Boolean(
             user.verifiedBadgeStatus === "approved" &&
             (isLegacyVerifiedBadgeAccount || hasActivePaidVerifiedBadge)
         );
-        delete profileData.createdAt;
-
-        // Private information is visible only to the account owner
-        if (!isOwner) {
-            delete profileData.email;
-            delete profileData.phoneNumber;
-            delete profileData.dateOfBirth;
-            delete profileData.accountType;
-        }
+        const profileData = toUserProfileResponse(user, isOwner, {
+            verifiedBadgeActive
+        });
 
         return res.json({
             success: true,
