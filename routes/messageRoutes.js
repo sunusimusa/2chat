@@ -22,7 +22,7 @@ const {
 router.post(
     "/send",
     protect,
-    upload.single("file"),
+    upload.array("file", 5),
     validateImageUpload,
     sendMessage
 );
