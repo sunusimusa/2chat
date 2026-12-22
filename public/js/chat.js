@@ -94,7 +94,7 @@ let recordSeconds = 0;
 let recordTimer = null;
 
 let loadingMessages = false;
-let selectedChatImage = null;
+let selectedChatImages = [];
 let imagePreparing = false;
 let loadingOlderMessages = false;
 let hasOlderMessages = false;
@@ -369,19 +369,15 @@ function renderMessage(msg) {
 
     /* IMAGE */
 
-    if (msg.image) {
-
+    const messageImages = Array.isArray(msg.images) && msg.images.length
+        ? msg.images
+        : (msg.image ? [msg.image] : []);
+    if (messageImages.length) {
         content += `
-            <div class="message-image">
-                <img
-                    src="${image}"
-                    alt="Image"
-                    loading="lazy"
-                    onclick="openImage(this.src)"
-                >
+            <div class="message-image message-image-grid">
+                ${messageImages.map(url => `<img src="${escapeHTML(url)}" alt="Image" loading="lazy" onclick="openImage(this.src)">`).join("")}
             </div>
         `;
-
     }
 
 
@@ -960,16 +956,12 @@ async function sendMessage() {
     const text =
         messageInput.value.trim();
 
-    const image = selectedChatImage || (
-        imageInput.files && imageInput.files.length
-            ? imageInput.files[0]
-            : null
-    );
+    const images = selectedChatImages.length ? selectedChatImages : Array.from(imageInput.files || []).slice(0, 5);
 
 
     if (
         text === "" &&
-        !image &&
+        images.length === 0 &&
         !replyMessage
     ) {
         return;
@@ -991,14 +983,7 @@ async function sendMessage() {
     );
 
 
-    if (image) {
-
-        formData.append(
-            "file",
-            image
-        );
-
-    }
+    images.forEach(image => formData.append("file", image));
 
 
     if (replyMessage) {
@@ -1086,7 +1071,7 @@ async function sendMessage() {
         messageInput.value = "";
 
         imageInput.value = "";
-        selectedChatImage = null;
+        selectedChatImages = [];
         imagePreparing = false;
 
 
@@ -1167,7 +1152,7 @@ function updateSendButton() {
     const hasText =
         messageInput.value.trim() !== "";
 
-    const hasImage = !!selectedChatImage || !!(
+    const hasImage = selectedChatImages.length > 0 || !!(
         imageInput.files && imageInput.files.length > 0
     );
 
@@ -1299,29 +1284,41 @@ async function compressChatImage(file) {
 }
 
 imageInput && imageInput.addEventListener("change", async function() {
-    const file = imageInput.files && imageInput.files[0];
-    selectedChatImage = null;
-
-    if (!file) {
+    const files = Array.from(imageInput.files || []);
+    selectedChatImages = [];
+    if (files.length > 5) {
+        alert("Choose no more than 5 photos.");
+        imageInput.value = "";
         imagePreparing = false;
         updateSendButton();
         return;
     }
-
+    if (!files.length) {
+        imagePreparing = false;
+        updateSendButton();
+        return;
+    }
     imagePreparing = true;
     updateSendButton();
-
-    const reader = new FileReader();
-    reader.onload = function(e) {
+    try {
+        selectedChatImages = await Promise.all(files.map(file => compressChatImage(file)));
         const img = document.getElementById("previewImage");
         const box = document.getElementById("previewBox");
-        if (img) img.src = e.target.result;
-        if (box) box.style.display = "block";
-    };
-    reader.readAsDataURL(file);
-
-    try {
-        selectedChatImage = await compressChatImage(file);
+        if (img) img.src = URL.createObjectURL(files[0]);
+        if (box) {
+            box.style.display = "block";
+            let count = box.querySelector(".multi-photo-count");
+            if (!count) {
+                count = document.createElement("small");
+                count.className = "multi-photo-count";
+                box.appendChild(count);
+            }
+            count.textContent = files.length > 1 ? files.length + " photos selected" : "";
+        }
+    } catch (error) {
+        selectedChatImages = [];
+        alert("Could not prepare the selected photos.");
+        console.error("Chat photo preparation failed:", error);
     } finally {
         imagePreparing = false;
         updateSendButton();
