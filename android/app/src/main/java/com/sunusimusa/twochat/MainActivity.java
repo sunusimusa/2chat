@@ -722,7 +722,7 @@ private void deliverFcmToken() {
                 "color:white;font-size:16px;font-weight:700}small{display:block;color:#94a3b8;margin-top:16px;line-height:1.5}" +
                 "</style></head><body><main class='card'><div class='brand'>2Chat</div><div class='symbol'>📡</div>" +
                 "<h1>You're offline</h1><p>2Chat couldn't connect to the internet. Please check your mobile data or Wi-Fi connection.</p>" +
-                "<div class='status'><span class='dot'></span><span>Offline — ana jiran network</span></div>" +
+                
                 "<button onclick=\"location.href='/home.html'\">Sake gwadawa</button>" +
                 "<small>Da zarar internet ya dawo, 2Chat zai sake buɗewa kai tsaye. Ba za a iya yin ayyukan online ba yayin offline.</small>" +
                 "</main></body></html>";
