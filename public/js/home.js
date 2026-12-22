@@ -613,11 +613,8 @@ async function createPost() {
     const videoInput =
         document.getElementById("postVideo");
 
-    const image =
-        imageInput.files[0];
-
-    const video =
-        videoInput.files[0];
+    const images = Array.from(imageInput.files || []).slice(0, 5);
+    const video = videoInput.files[0];
 
     // ==========================================
     // CHECK
@@ -625,7 +622,7 @@ async function createPost() {
 
     if (
         text === "" &&
-        !image &&
+        images.length === 0 &&
         !video
     ) {
 
@@ -637,7 +634,7 @@ async function createPost() {
     // PREVENT BOTH IMAGE + VIDEO
     // ==========================================
 
-    if (image && video) {
+    if (images.length && video) {
 
         alert(
             "Please select Photo OR Video, not both."
@@ -685,14 +682,7 @@ async function createPost() {
     // FILE
     // ==========================================
 
-    if (image) {
-
-        formData.append(
-            "file",
-            image
-        );
-
-    }
+    images.forEach(image => formData.append("file", image));
 
     if (video) {
 
@@ -1635,9 +1625,14 @@ async function loadPosts() {
 
             const postId = escapeHTML(post._id);
 
-            const imageURL = post.image
-                ? escapeHTML(post.image)
-                : "";
+            const postImages = Array.isArray(post.images) && post.images.length
+                ? post.images
+                : (post.image ? [post.image] : []);
+            const imageURL = postImages[0] ? escapeHTML(postImages[0]) : "";
+            const imagesHTML = postImages.map(url => {
+                const safeUrl = escapeHTML(url);
+                return '<img src="' + safeUrl + '" alt="Post image" loading="lazy" onclick="openPostImage(this.dataset.imageUrl)" data-image-url="' + safeUrl + '">';
+            }).join("");
 
             const videoURL = post.video
                 ? escapeHTML(post.video)
@@ -1837,13 +1832,8 @@ async function loadPosts() {
                         ?
                         `
 
-                            <div class="post-image">
-
-                                <img
-                                    src="${imageURL}"
-                                    alt="Post image"
-                                    onclick="openPostImage(this.dataset.imageUrl)" data-image-url="${escapeHTML(imageURL)}">
-
+                            <div class="post-image post-image-grid">
+                                ${imagesHTML}
                             </div>
 
                         `
@@ -2237,57 +2227,32 @@ if(postImage){
         "change",
         () => {
 
-            const file =
-                postImage.files[0];
-
-
-            if(!file){
-
+            const files = Array.from(postImage.files || []);
+            if (files.length > 5) {
+                alert("Choose no more than 5 photos.");
+                postImage.value = "";
                 return;
-
             }
-
-
-            const reader =
-                new FileReader();
-
-
-            reader.onload =
-                function(e){
-
-                    const previewImage =
-                        document.getElementById(
-                            "postPreviewImage"
-                        );
-
-
-                    const preview =
-                        document.getElementById(
-                            "postPreview"
-                        );
-
-
-                    if(previewImage){
-
-                        previewImage.src =
-                            e.target.result;
-
+            const previewImage = document.getElementById("postPreviewImage");
+            const preview = document.getElementById("postPreview");
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                if (previewImage) {
+                    previewImage.src = e.target.result;
+                    previewImage.style.display = "block";
+                }
+                if (preview) {
+                    preview.style.display = "block";
+                    let count = preview.querySelector(".multi-photo-count");
+                    if (!count) {
+                        count = document.createElement("small");
+                        count.className = "multi-photo-count";
+                        preview.appendChild(count);
                     }
-
-
-                    if(preview){
-
-                        preview.style.display =
-                            "block";
-
-                    }
-
-                };
-
-
-            reader.readAsDataURL(
-                file
-            );
+                    count.textContent = files.length > 1 ? files.length + " photos selected" : "";
+                }
+            };
+            if (files[0]) reader.readAsDataURL(files[0]);
 
         }
     );
