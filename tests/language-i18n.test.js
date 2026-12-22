@@ -115,3 +115,19 @@ test("language manager reapplies translations after asynchronous DOM updates", (
   assert.match(manager, /applyTranslations\(record\.target\)/);
   assert.match(manager, /if \(element\.textContent !== value\) element\.textContent = value/);
 });
+
+
+test("Home page never renders translation bindings as literal visible text", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "public", "home.html"), "utf8");
+  assert.doesNotMatch(html, />\\s*data-i18n="[^"]+"\\s*</);
+  assert.doesNotMatch(html, /aria-label="data-i18n=/);
+  assert.match(html, /<h1 data-i18n="home.heroTitle">Connect\\. Create\\. Achieve\\.<\\/h1>/);
+  assert.match(html, /id="goalsPromptText" data-i18n="home.goalPrompt"/);
+});
+
+test("language manager waits for a loaded dictionary before mutating translated labels", () => {
+  const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
+  assert.match(manager, /let dictionaryReady = false/);
+  assert.match(manager, /if \\(!dictionaryReady\\) return/);
+  assert.match(manager, /dictionary = nextDictionary;\\s*dictionaryReady = true;\\s*document\\.documentElement\\.lang/);
+});
