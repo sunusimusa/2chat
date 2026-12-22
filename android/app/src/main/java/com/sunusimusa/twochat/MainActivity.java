@@ -794,6 +794,54 @@ private void deliverFcmToken() {
         }
     }
 
+    private void setCallAudioRoute(boolean useSpeaker) {
+        if (isFinishing() || isDestroyed()) return;
+        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager == null) return;
+        try {
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                int wantedType = useSpeaker
+                        ? android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                        : android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE;
+                android.media.AudioDeviceInfo target = null;
+                for (android.media.AudioDeviceInfo device : audioManager.getAvailableCommunicationDevices()) {
+                    if (device.getType() == wantedType) {
+                        target = device;
+                        break;
+                    }
+                }
+                if (target != null) {
+                    if (!audioManager.setCommunicationDevice(target)) {
+                        android.util.Log.w("2ChatCallAudio", "Android rejected the requested communication device.");
+                    }
+                } else {
+                    android.util.Log.w("2ChatCallAudio", "Requested call output device is unavailable: " + wantedType);
+                    if (useSpeaker) audioManager.clearCommunicationDevice();
+                }
+            } else {
+                audioManager.setSpeakerphoneOn(useSpeaker);
+            }
+        } catch (Exception error) {
+            android.util.Log.e("2ChatCallAudio", "Could not change call audio route.", error);
+        }
+    }
+
+    private void resetCallAudioMode() {
+        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice();
+            } else {
+                audioManager.setSpeakerphoneOn(false);
+            }
+            audioManager.setMode(AudioManager.MODE_NORMAL);
+        } catch (Exception error) {
+            android.util.Log.e("2ChatCallAudio", "Could not reset call audio mode.", error);
+        }
+    }
+
     private void handleNativeBridgeMessage(String rawMessage) {
         if (rawMessage == null || rawMessage.length() > 4096 || isFinishing() || isDestroyed()) {
             return;
@@ -808,30 +856,10 @@ private void deliverFcmToken() {
                     break;
                 case "setCallSpeakerphone":
                     boolean enabled = payload.optBoolean("enabled", false);
-                    runOnUiThread(() -> {
-                        try {
-                            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                            if (audioManager != null) {
-                                audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                                audioManager.setSpeakerphoneOn(enabled);
-                            }
-                        } catch (Exception error) {
-                            android.util.Log.e("2ChatCallAudio", "Could not change call audio route.", error);
-                        }
-                    });
+                    runOnUiThread(() -> setCallAudioRoute(enabled));
                     break;
                 case "resetCallAudioMode":
-                    runOnUiThread(() -> {
-                        try {
-                            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                            if (audioManager != null) {
-                                audioManager.setSpeakerphoneOn(false);
-                                audioManager.setMode(AudioManager.MODE_NORMAL);
-                            }
-                        } catch (Exception error) {
-                            android.util.Log.e("2ChatCallAudio", "Could not reset call audio mode.", error);
-                        }
-                    });
+                    runOnUiThread(this::resetCallAudioMode);
                     break;
                 case "requestCallMicrophonePermission":
                     runOnUiThread(() -> requestNativeCallMicrophonePermission());
