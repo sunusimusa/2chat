@@ -987,6 +987,7 @@ exports.deleteForEveryone = async (req, res) => {
                     deletedBy: username,
                     text: "",
                     image: "",
+                    images: [],
                     voice: "",
                     file: "",
                     fileName: "",
