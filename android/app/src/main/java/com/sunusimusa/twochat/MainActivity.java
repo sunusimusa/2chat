@@ -1463,7 +1463,7 @@ private void deliverFcmToken() {
                 Uri previousUri = Uri.parse(previousUrl);
                 String previousPath = previousUri.getPath() == null ? "" : previousUri.getPath();
                 // Never let Android Back return an authenticated user to the login screen.
-                if (previousPath.endsWith("/login.html") || previousPath.endsWith("/index.html")) continue;
+                if (previousPath.endsWith("/login.html")) continue;
                 webView.goBackOrForward(i - currentIndex);
                 return;
             }
