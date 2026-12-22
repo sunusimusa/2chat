@@ -62,6 +62,8 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private boolean offlinePageVisible = false;
+    private int weakNetworkRetryCount = 0;
+    private static final int MAX_WEAK_NETWORK_RETRIES = 3;
     private ValueCallback<Uri[]> filePathCallback;
 
     private String pendingFcmToken;
@@ -195,6 +197,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
                 swipeRefreshLayout.setRefreshing(false);
             }
 
+            weakNetworkRetryCount = 0;
             fcmRetryCount = 0;
             deliverFcmToken();
         }
@@ -207,7 +210,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
         ) {
             super.onReceivedError(view, request, error);
             if (request != null && request.isForMainFrame()) {
-                showOfflinePage();
+                handleMainFrameLoadError();
             }
         }
 
@@ -221,7 +224,7 @@ static final String ACTION_FCM_TOKEN_REFRESHED =
         ) {
             super.onReceivedError(view, errorCode, description, failingUrl);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                showOfflinePage();
+                handleMainFrameLoadError();
             }
         }
             
@@ -666,6 +669,22 @@ private void deliverFcmToken() {
     // ==========================================
     // NATIVE VOICE RECORDER
     // ==========================================
+
+    private void handleMainFrameLoadError() {
+        if (webView == null || isFinishing()) return;
+        // A slow response is not the same as a disconnected device.
+        // Retry the real page before replacing it with the offline screen.
+        if (hasInternetConnection() && weakNetworkRetryCount < MAX_WEAK_NETWORK_RETRIES) {
+            weakNetworkRetryCount++;
+            webView.postDelayed(() -> {
+                if (webView != null && !isFinishing() && !offlinePageVisible) {
+                    webView.reload();
+                }
+            }, 1800L * weakNetworkRetryCount);
+            return;
+        }
+        showOfflinePage();
+    }
 
     private boolean hasInternetConnection() {
         if (connectivityManager == null) {
