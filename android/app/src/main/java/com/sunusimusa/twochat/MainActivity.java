@@ -709,22 +709,21 @@ private void deliverFcmToken() {
 
         String offlineHtml =
                 "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
-                "<meta name='theme-color' content='#07152f'><style>" +
+                "<meta name='theme-color' content='#ffffff'><style>" +
                 "*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;" +
-                "padding:24px;background:#07152f;color:#fff;font-family:Arial,sans-serif;text-align:center}" +
-                ".card{width:100%;max-width:380px}.brand{font-size:24px;font-weight:800;letter-spacing:.5px;margin-bottom:34px}" +
-                ".symbol{font-size:48px;margin-bottom:18px}h1{font-size:23px;margin:0 0 10px}" +
-                "p{color:#cbd5e1;line-height:1.6;font-size:15px;margin:0}" +
+                "padding:24px;background:#ffffff;color:#0f172a;font-family:Arial,sans-serif;text-align:center}" +
+                ".card{width:100%;max-width:380px}.brand{font-size:24px;font-weight:800;letter-spacing:.5px;margin-bottom:34px;color:#168bff}" +
+                ".symbol{font-size:48px;margin-bottom:18px}h1{font-size:23px;margin:0 0 10px;color:#0f172a}" +
+                "p{color:#475569;line-height:1.6;font-size:15px;margin:0}" +
                 ".status{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:9px 13px;" +
-                "border:1px solid #475569;border-radius:30px;color:#fbbf24;font-size:13px}" +
+                "border:1px solid #cbd5e1;border-radius:30px;color:#b45309;font-size:13px}" +
                 ".dot{width:8px;height:8px;border-radius:50%;background:#f59e0b}" +
                 "button{margin-top:22px;width:100%;padding:15px;border:0;border-radius:12px;background:#168bff;" +
-                "color:white;font-size:16px;font-weight:700}small{display:block;color:#94a3b8;margin-top:16px;line-height:1.5}" +
+                "color:white;font-size:16px;font-weight:700}" +
                 "</style></head><body><main class='card'><div class='brand'>2Chat</div><div class='symbol'>📡</div>" +
                 "<h1>You're offline</h1><p>2Chat couldn't connect to the internet. Please check your mobile data or Wi-Fi connection.</p>" +
-                
-                "<button onclick=\"location.href='/home.html'\">Sake gwadawa</button>" +
-                "<small>Da zarar internet ya dawo, 2Chat zai sake buɗewa kai tsaye. Ba za a iya yin ayyukan online ba yayin offline.</small>" +
+                "<div class='status'><span class='dot'></span><span>Offline — ana jiran network</span></div>" +
+                "<button onclick=\\"location.href='/home.html'\\">Sake gwadawa</button>" +
                 "</main></body></html>";
 
         webView.loadDataWithBaseURL(APP_URL + "/", offlineHtml, "text/html", "UTF-8", null);
