@@ -41,6 +41,7 @@ import java.util.GregorianCalendar
 import java.util.TimeZone
 import java.util.concurrent.Executors
 import org.json.JSONObject
+import com.google.firebase.messaging.FirebaseMessaging
 
 /**
  * Native authentication foundation for the gradual 2Chat migration.
@@ -55,10 +56,18 @@ class NativeShellActivity : ComponentActivity() {
     private var voiceLimitRunnable: Runnable? = null
     private var activeGroupVoiceRecorder: NativeVoiceRecorder? = null
     private var groupVoiceLimitRunnable: Runnable? = null
+    private var fcmSyncInProgress = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestSessionId = NativeAuthApi.beginRequestSession()
+
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4104)
+        }
+
         var signedInUsername by mutableStateOf<String?>(null)
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
@@ -1160,6 +1169,7 @@ class NativeShellActivity : ComponentActivity() {
                                             var resultForUi = result
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
+                                                syncNativeFcmToken()
                                                 val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
                                                 if (!sessionSaved) {
                                                     resultForUi = result.copy(
@@ -1187,6 +1197,7 @@ class NativeShellActivity : ComponentActivity() {
                                             var resultForUi = result
                                             if (result.success && result.token != null && result.username != null) {
                                                 sessionToken = result.token
+                                                syncNativeFcmToken()
                                                 val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
                                                 if (!sessionSaved) {
                                                     resultForUi = result.copy(
@@ -1223,6 +1234,7 @@ class NativeShellActivity : ComponentActivity() {
                     ) {
                         // A temporary network/server failure must not sign the user out.
                         sessionToken = token
+                        syncNativeFcmToken()
                         signedInUsername = username
                         signedInProfile = profile?.user
                     } else {
@@ -1230,6 +1242,29 @@ class NativeShellActivity : ComponentActivity() {
                         NativeSessionStore.clear(applicationContext)
                     }
                     isRestoringSession = false
+                }
+            }
+        }
+    }
+
+    private fun syncNativeFcmToken() {
+        if (fcmSyncInProgress) return
+        val authToken = sessionToken?.takeIf { it.isNotBlank() } ?: return
+        fcmSyncInProgress = true
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            fcmSyncInProgress = false
+            if (!task.isSuccessful) {
+                android.util.Log.w("2ChatFCM", "Could not obtain native FCM token.", task.exception)
+                return@addOnCompleteListener
+            }
+            val pushToken = task.result?.trim().orEmpty()
+            if (pushToken.isBlank() || isFinishing || isDestroyed || sessionToken != authToken) return@addOnCompleteListener
+            executeNetwork {
+                val result = NativeAuthApi.registerFcmToken(authToken, pushToken)
+                if (!result.success) {
+                    android.util.Log.w("2ChatFCM", "Native FCM registration failed: ${result.message}")
+                } else {
+                    android.util.Log.d("2ChatFCM", "Native FCM token registered.")
                 }
             }
         }
