@@ -128,34 +128,38 @@
         if (initializationPromise) return initializationPromise;
 
         initializationPromise = (async function () {
+            // Paint the saved/device language first. Do not wait for the account
+            // API: a slow request must never leave navigation showing i18n keys.
             const saved = normalizeLanguage(localStorage.getItem(STORAGE_KEY));
-            let accountLanguage = null;
+            const initialLanguage = saved || detectDeviceLanguage();
+            await setLanguage(initialLanguage, { persist: false });
+            initialized = true;
+
+            // Resolve the account preference in the background and update only
+            // when it differs from the immediately rendered local preference.
             const authToken = token();
             if (authToken) {
-                try {
-                    const response = await fetch("/api/users/language", {
-                        headers: { "Authorization": "Bearer " + authToken }
-                    });
-                    if (response.ok) {
-                        const result = await response.json();
-                        accountLanguage = normalizeLanguage(result.language);
+                fetch("/api/users/language", {
+                    headers: { "Authorization": "Bearer " + authToken },
+                    cache: "no-store"
+                }).then(async response => {
+                    if (!response.ok) return;
+                    const result = await response.json();
+                    const accountLanguage = normalizeLanguage(result.language);
+                    if (accountLanguage && accountLanguage !== currentLanguage) {
+                        await setLanguage(accountLanguage, { persist: false });
                     }
-                } catch (error) {
-                    console.warn("2Chat account language unavailable; using local preference.", error);
-                }
+                }).catch(error => {
+                    console.warn("2Chat account language unavailable; keeping local preference.", error);
+                });
             }
 
-            const selected = accountLanguage || saved || detectDeviceLanguage();
-            await setLanguage(selected, { persist: !accountLanguage && !!authToken });
-            initialized = true;
             return currentLanguage;
         })();
 
         try {
             return await initializationPromise;
         } catch (error) {
-            // Permit a later initialization attempt after a transient API or
-            // dictionary failure instead of permanently locking the manager.
             initialized = false;
             throw error;
         } finally {
