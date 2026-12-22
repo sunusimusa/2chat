@@ -98,6 +98,7 @@ test("deleteForEveryone atomically restricts deletion to the sender and clears m
       deletedBy: "alice",
       text: "",
       image: "",
+      images: [],
       voice: "",
       file: "",
       fileName: "",
