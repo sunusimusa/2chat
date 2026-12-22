@@ -723,7 +723,7 @@ private void deliverFcmToken() {
                 "</style></head><body><main class='card'><div class='brand'>2Chat</div><div class='symbol'>📡</div>" +
                 "<h1>You're offline</h1><p>2Chat couldn't connect to the internet. Please check your mobile data or Wi-Fi connection.</p>" +
                 "<div class='status'><span class='dot'></span><span>Offline — waiting for network</span></div>" +
-                "<button onclick=\\"location.href='/home.html'\\">Sake gwadawa</button>" +
+                "<button onclick=\"location.href='/home.html'\">Sake gwadawa</button>" +
                 "</main></body></html>";
 
         webView.loadDataWithBaseURL(APP_URL + "/", offlineHtml, "text/html", "UTF-8", null);
