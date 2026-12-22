@@ -11,6 +11,7 @@
     let currentLanguage = "en";
     let dictionary = {};
     let initialized = false;
+    let dictionaryReady = false;
     let initializationPromise = null;
 
     function normalizeLanguage(value) {
@@ -50,6 +51,9 @@
     }
 
     function applyTranslations(root) {
+        // The MutationObserver can fire while the async dictionary is still loading.
+        // Never replace readable fallback labels with raw translation keys.
+        if (!dictionaryReady) return;
         const scope = root && root.querySelectorAll ? root : document;
         if (scope.nodeType === 1 && scope.hasAttribute("data-i18n")) {
             const value = translate(scope.getAttribute("data-i18n"));
@@ -108,6 +112,7 @@
 
         currentLanguage = normalized;
         dictionary = nextDictionary;
+        dictionaryReady = true;
         document.documentElement.lang = normalized;
         document.documentElement.dir = normalized === "ar" ? "rtl" : "ltr";
         localStorage.setItem(STORAGE_KEY, normalized);
