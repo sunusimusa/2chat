@@ -2,25 +2,32 @@ package com.sunusimusa.twochat.nativeapp
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
 /**
- * Authenticated native landing screen. Only public profile fields are rendered.
+ * Native 2Chat dashboard. Renders only profile fields already approved for the
+ * authenticated owner response; all actions remain connected to existing callbacks.
  */
 @Composable
 internal fun NativeHomeScreen(
@@ -33,85 +40,256 @@ internal fun NativeHomeScreen(
     onOpenProfile: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    val firstName = profile?.optString("firstName").orEmpty().takeUnless { it == "null" }.orEmpty()
-    val lastName = profile?.optString("lastName").orEmpty().takeUnless { it == "null" }.orEmpty()
-    val displayName = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
-    val bio = profile?.optString("bio").orEmpty().takeUnless { it == "null" }.orEmpty()
-    val followers = profile?.optJSONArray("followers")?.length()
-    val following = profile?.optJSONArray("following")?.length()
+    fun safeString(key: String): String =
+        profile?.optString(key).orEmpty().takeUnless { it == "null" }.orEmpty()
+
+    val firstName = safeString("firstName")
+    val lastName = safeString("lastName")
+    val displayName = listOf(firstName, lastName)
+        .filter { it.isNotBlank() }
+        .joinToString(" ")
+        .ifBlank { username }
+    val bio = safeString("bio")
+    val followers = profile?.optJSONArray("followers")?.length() ?: 0
+    val following = profile?.optJSONArray("following")?.length() ?: 0
     val isCreator = profile?.optBoolean("isCreator") == true
     val verified = profile?.optBoolean("verifiedBadgeActive") == true
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text("2Chat", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(20.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "2Chat",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Your world, connected.",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Good to see you, $displayName",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "YOUR PROFILE",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (verified || isCreator) {
+                            Text(
+                                listOfNotNull(
+                                    if (verified) "✓ Verified" else null,
+                                    if (isCreator) "Creator" else null
+                                ).joinToString("  •  "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                     Text(
-                        displayName.ifBlank { username },
-                        style = MaterialTheme.typography.headlineSmall
+                        displayName,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.Bold
                     )
-                    Text("@$username", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (verified || isCreator) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            listOfNotNull(
-                                if (verified) "Verified" else null,
-                                if (isCreator) "Creator" else null
-                            ).joinToString(" • "),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
+                    Text(
+                        "@$username",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                     if (bio.isNotBlank()) {
-                        Spacer(Modifier.height(12.dp))
-                        Text(bio, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    if (followers != null || following != null) {
-                        Spacer(Modifier.height(16.dp))
                         Text(
-                            "${followers ?: 0} followers  •  ${following ?: 0} following",
-                            style = MaterialTheme.typography.labelLarge
+                            bio,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ProfileStat(
+                            modifier = Modifier.weight(1f),
+                            value = followers.toString(),
+                            label = "Followers"
+                        )
+                        ProfileStat(
+                            modifier = Modifier.weight(1f),
+                            value = following.toString(),
+                            label = "Following"
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenProfile,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("View and edit profile")
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            Text(
-                "Your native 2Chat workspace is being built feature by feature. Chat, Shorts and the remaining account tools will be connected after their API and UI checks.",
-                style = MaterialTheme.typography.bodyMedium
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Explore 2Chat",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Pick up where your community is active.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            DashboardAction(
+                title = "Messages",
+                subtitle = "Continue private conversations",
+                symbol = "✉",
+                onClick = onOpenChats,
+                primary = true
             )
-            Spacer(Modifier.height(24.dp))
-            Button(onClick = onOpenChats, modifier = Modifier.fillMaxWidth()) {
-                Text("Open messages")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DashboardAction(
+                    modifier = Modifier.weight(1f),
+                    title = "Groups",
+                    subtitle = "Talk together",
+                    symbol = "◎",
+                    onClick = onOpenGroups
+                )
+                DashboardAction(
+                    modifier = Modifier.weight(1f),
+                    title = "Shorts",
+                    subtitle = "Watch and share",
+                    symbol = "▶",
+                    onClick = onOpenShorts
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = onOpenGroups, modifier = Modifier.fillMaxWidth()) {
-                Text("Your groups")
-            }
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = onOpenShorts, modifier = Modifier.fillMaxWidth()) {
-                Text("Watch Shorts")
-            }
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = onOpenNotifications, modifier = Modifier.fillMaxWidth()) {
-                Text("Notifications")
-            }
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = onOpenProfile, modifier = Modifier.fillMaxWidth()) {
-                Text("My profile")
-            }
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
+            DashboardAction(
+                title = "Notifications",
+                subtitle = "See your latest activity",
+                symbol = "●",
+                onClick = onOpenNotifications
+            )
+
+            OutlinedButton(
+                onClick = onSignOut,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text("Sign out")
+            }
+            Text(
+                "2Chat • Stay connected",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileStat(
+    modifier: Modifier = Modifier,
+    value: String,
+    label: String
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            value,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    }
+}
+
+@Composable
+private fun DashboardAction(
+    title: String,
+    subtitle: String,
+    symbol: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false
+) {
+    val colors = if (primary) {
+        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    } else {
+        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    }
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = colors
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                symbol,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
