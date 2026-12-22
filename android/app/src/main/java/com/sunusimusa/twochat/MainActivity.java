@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkRequest;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.Build;
 import org.json.JSONObject;
@@ -666,24 +667,66 @@ private void deliverFcmToken() {
     // NATIVE VOICE RECORDER
     // ==========================================
 
+    private boolean hasInternetConnection() {
+        if (connectivityManager == null) {
+            connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        }
+        if (connectivityManager == null) return false;
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Network activeNetwork = connectivityManager.getActiveNetwork();
+                if (activeNetwork == null) return false;
+                NetworkCapabilities capabilities =
+                        connectivityManager.getNetworkCapabilities(activeNetwork);
+                return capabilities != null
+                        && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            }
+
+            android.net.NetworkInfo activeInfo = connectivityManager.getActiveNetworkInfo();
+            return activeInfo != null && activeInfo.isConnected();
+        } catch (Exception error) {
+            android.util.Log.w("2ChatNetwork", "Could not inspect active network.", error);
+            return false;
+        }
+    }
+
+    private void returnToAppWhenOnline() {
+        if (offlinePageVisible && webView != null && !isFinishing() && hasInternetConnection()) {
+            offlinePageVisible = false;
+            webView.postDelayed(() -> {
+                if (webView != null && !isFinishing()) {
+                    webView.loadUrl(APP_URL + "/home.html");
+                }
+            }, 800);
+        }
+    }
+
     private void registerNetworkCallback() {
         connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         if (connectivityManager == null) return;
+
         networkCallback = new ConnectivityManager.NetworkCallback() {
             @Override
             public void onAvailable(Network network) {
-                runOnUiThread(() -> {
-                    if (offlinePageVisible && webView != null && !isFinishing()) {
-                        offlinePageVisible = false;
-                        webView.loadUrl(APP_URL + "/home.html");
-                    }
-                });
+                runOnUiThread(() -> returnToAppWhenOnline());
+            }
+
+            @Override
+            public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                if (capabilities != null
+                        && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                    runOnUiThread(() -> returnToAppWhenOnline());
+                }
             }
 
             @Override
             public void onLost(Network network) {
                 runOnUiThread(() -> {
-                    if (!offlinePageVisible && webView != null && !isFinishing()) {
+                    // A device may have Wi-Fi and mobile data at the same time.
+                    // Losing one network must not force the app offline if another remains active.
+                    if (!hasInternetConnection() && !offlinePageVisible
+                            && webView != null && !isFinishing()) {
                         String currentUrl = webView.getUrl();
                         if (currentUrl != null && currentUrl.startsWith(APP_URL)) {
                             showOfflinePage();
@@ -692,11 +735,18 @@ private void deliverFcmToken() {
                 });
             }
         };
+
         try {
-            connectivityManager.registerNetworkCallback(
-                    new NetworkRequest.Builder().build(),
-                    networkCallback
-            );
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                connectivityManager.registerDefaultNetworkCallback(networkCallback);
+            } else {
+                connectivityManager.registerNetworkCallback(
+                        new NetworkRequest.Builder()
+                                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                                .build(),
+                        networkCallback
+                );
+            }
         } catch (Exception error) {
             android.util.Log.w("2ChatNetwork", "Could not register network callback.", error);
         }
@@ -717,14 +767,12 @@ private void deliverFcmToken() {
                 "p{color:#475569;line-height:1.6;font-size:15px;margin:0}" +
                 ".status{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:9px 13px;" +
                 "border:1px solid #cbd5e1;border-radius:30px;color:#b45309;font-size:13px}" +
-                ".dot{width:8px;height:8px;border-radius:50%;background:#f59e0b}" +
-                "button{margin-top:22px;width:100%;padding:15px;border:0;border-radius:12px;background:#168bff;" +
-                "color:white;font-size:16px;font-weight:700}" +
+                ".dot{width:8px;height:8px;border-radius:50%;background:#f59e0b;animation:pulse 1.4s infinite}" +
+                "@keyframes pulse{50%{opacity:.3}}" +
                 "</style></head><body><main class='card'><div class='brand'>2Chat</div><div class='symbol'>📡</div>" +
-                "<h1>You're offline</h1><p>2Chat couldn't connect to the internet. Please check your mobile data or Wi-Fi connection.</p>" +
-                "<div class='status'><span class='dot'></span><span>Offline — waiting for network</span></div>" +
-                "<button onclick=\"location.href='/home.html'\">Sake gwadawa</button>" +
-                "</main></body></html>";
+                "<h1>You're offline</h1><p>2Chat is trying to reconnect. Your app will open automatically when the connection is ready.</p>" +
+                "<div class='status'><span class='dot'></span><span>Waiting for network…</span></div>" +
+                "</main><script>setTimeout(function(){location.replace('/home.html');},7000);</script></body></html>";
 
         webView.loadDataWithBaseURL(APP_URL + "/", offlineHtml, "text/html", "UTF-8", null);
     }
