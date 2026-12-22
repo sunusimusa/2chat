@@ -21,7 +21,7 @@ const { validatePostMediaUpload } = require("../middleware/validateMediaUpload")
 router.post(
     "/create",
     protect,
-    upload.single("file"),
+    upload.array("file", 5),
     validatePostMediaUpload,
     createPost
 );
