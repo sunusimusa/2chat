@@ -180,158 +180,62 @@ if (blocked) {
     });
 }    
 
-let image = "";
-
-if(req.file){
-
-const uploadStream = cloudinary.uploader.upload_stream(
-
-{
-resource_type:"image",
-folder:"2chat-images"
-},
-
-async(error,result)=>{
-
-if(error){
-
-return res.status(500).json({
-success:false,
-message:"Image upload failed."
-});
-
+const uploadedFiles = Array.isArray(req.files) ? req.files : (req.file ? [req.file] : []);
+if (uploadedFiles.length > 5) {
+    return res.status(400).json({ success: false, message: "Choose no more than 5 photos." });
 }
+const images = await Promise.all(uploadedFiles.map(file => new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+        { resource_type: "image", folder: "2chat-images" },
+        (error, result) => error ? reject(error) : resolve(result.secure_url)
+    );
+    streamifier.createReadStream(file.buffer).pipe(stream);
+})));
+const image = images[0] || "";
 
-image = result.secure_url;
-
-if((!text || text.trim()==="") && !image){
-
-return res.json({
-success:false,
-message:"Message cannot be empty."
-});
-
+if ((!text || text.trim() === "") && images.length === 0) {
+    return res.status(400).json({ success: false, message: "Message cannot be empty." });
 }
 
 const message = await Message.create({
-
-sender,
-receiver,
-
-text:text || "",
-image,
-type: image ? "image" : "text",
-  
-replyTo:replyTo || null,
-replyText:storedReplyText,
-replyImage:replyImage || "",
-replyVoice:replyVoice || "",
-replyUser:storedReplyUser,
-replyType: statusReply ? "status" : "",
-replyStatusId: storedReplyStatusId,
-
-reactions:[],
-
-delivered:true,
-deliveredAt:new Date()
-
+    sender,
+    receiver,
+    text: text || "",
+    image,
+    images,
+    type: images.length ? "image" : "text",
+    replyTo: replyTo || null,
+    replyText: storedReplyText,
+    replyImage: replyImage || "",
+    replyVoice: replyVoice || "",
+    replyUser: storedReplyUser,
+    replyType: statusReply ? "status" : "",
+    replyStatusId: storedReplyStatusId,
+    reactions: [],
+    delivered: true,
+    deliveredAt: new Date()
 });
 
 if (!isSameUsername(sender, receiver)) {
-
     await Notification.create({
         receiver,
         sender,
         type: "message",
-        text: `${sender} sent you a message 📨`
+        text: images.length
+            ? `${sender} sent you ${images.length} photo${images.length === 1 ? "" : "s"} 📷`
+            : `${sender} sent you a message 📨`
     });
-
     sendPushNotification({
         recipientUsername: receiver,
         title: sender,
-        body: `${sender} sent you a photo 📷`,
+        body: images.length
+            ? `${sender} sent you ${images.length} photo${images.length === 1 ? "" : "s"} 📷`
+            : `${sender} sent you a message 📨`,
         data: { type: "message", sender, receiver }
-    }).catch(err => console.error("Image push error:", err));
-
+    }).catch(err => console.error("Message push error:", err));
 }
 
-return res.json({
-
-success:true,
-message
-
-});
-
-}
-
-);
-
-streamifier
-.createReadStream(req.file.buffer)
-.pipe(uploadStream);
-
-return;
-
-}
-
-if((!text || text.trim()==="") && !image){
-
-return res.json({
-success:false,
-message:"Message cannot be empty."
-});
-
-}
-
-const message = await Message.create({
-
-sender,
-receiver,
-
-text:text || "",
-image,
-type: image ? "image" : "text",
-  
-replyTo:replyTo || null,
-replyText:storedReplyText,
-replyImage:replyImage || "",
-replyVoice:replyVoice || "",
-replyUser:storedReplyUser,
-replyType: statusReply ? "status" : "",
-replyStatusId: storedReplyStatusId,
-
-reactions:[],
-
-delivered:true,
-deliveredAt:new Date()
-
-});
-
-if (!isSameUsername(sender, receiver)) {
-
-    await Notification.create({
-        receiver,
-        sender,
-        type: "message",
-        text: `${sender} sent you a message 📨`
-    });
-
-    sendPushNotification({
-        recipientUsername: receiver,
-        title: sender,
-        body: `${sender} sent you a message 📨`,
-        data: { type: "message", sender, receiver }
-    }).catch(err => console.error("Chat push error:", err));
-
-}
-
-return res.json({
-
-success:true,
-message
-
-});
-
+return res.json({ success: true, message });
 }catch(err){
 
 console.error(err);
