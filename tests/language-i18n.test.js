@@ -117,17 +117,24 @@ test("language manager reapplies translations after asynchronous DOM updates", (
 });
 
 
-test("Home page never renders translation bindings as literal visible text", () => {
+test("Home page has readable fallback labels for navigation and hero content", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "public", "home.html"), "utf8");
-  assert.doesNotMatch(html, />\\s*data-i18n="[^"]+"\\s*</);
+  assert.ok(html.includes('<span data-i18n="common.home">Home</span>'));
+  assert.ok(html.includes('<span data-i18n="nav.shorts">Shorts</span>'));
+  assert.ok(html.includes('<span data-i18n="nav.chats">Chats</span>'));
+  assert.ok(html.includes('<h1 data-i18n="home.heroTitle">Connect. Create. Achieve.</h1>'));
   assert.doesNotMatch(html, /aria-label="data-i18n=/);
-  assert.match(html, /<h1 data-i18n="home.heroTitle">Connect\\. Create\\. Achieve\\.<\\/h1>/);
-  assert.match(html, /id="goalsPromptText" data-i18n="home.goalPrompt"/);
 });
 
-test("language manager waits for a loaded dictionary before mutating translated labels", () => {
+test("language initialization renders local language before background account lookup", () => {
   const manager = fs.readFileSync(path.join(__dirname, "..", "public", "js", "language-manager.js"), "utf8");
-  assert.match(manager, /let dictionaryReady = false/);
-  assert.match(manager, /if \\(!dictionaryReady\\) return/);
-  assert.match(manager, /dictionary = nextDictionary;\\s*dictionaryReady = true;\\s*document\\.documentElement\\.lang/);
+  const initializeStart = manager.indexOf("async function initialize()");
+  const initializeEnd = manager.indexOf("async function refreshFromAccount()", initializeStart);
+  const initialize = manager.slice(initializeStart, initializeEnd);
+  const localLanguageAt = initialize.indexOf("await setLanguage(initialLanguage, { persist: false })");
+  const accountFetchAt = initialize.indexOf('fetch("/api/users/language"');
+  assert.ok(localLanguageAt >= 0);
+  assert.ok(accountFetchAt > localLanguageAt, "account lookup must not block first language render");
+  assert.match(initialize, /const initialLanguage = saved \|\| detectDeviceLanguage\(\)/);
+  assert.match(manager, /if \(!dictionaryReady\) return/);
 });
