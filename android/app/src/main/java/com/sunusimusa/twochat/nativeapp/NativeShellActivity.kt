@@ -2,6 +2,9 @@ package com.sunusimusa.twochat.nativeapp
 
 import android.os.Bundle
 import android.content.Intent
+import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
@@ -57,10 +60,27 @@ class NativeShellActivity : ComponentActivity() {
     private var activeGroupVoiceRecorder: NativeVoiceRecorder? = null
     private var groupVoiceLimitRunnable: Runnable? = null
     private var fcmSyncInProgress = false
+    private var fcmTokenReceiverRegistered = false
+    private val fcmTokenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == "com.sunusimusa.twochat.FCM_TOKEN_REFRESHED") {
+                syncNativeFcmToken()
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestSessionId = NativeAuthApi.beginRequestSession()
+
+        val tokenFilter = IntentFilter("com.sunusimusa.twochat.FCM_TOKEN_REFRESHED")
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(fcmTokenReceiver, tokenFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(fcmTokenReceiver, tokenFilter)
+        }
+        fcmTokenReceiverRegistered = true
 
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -1278,6 +1298,11 @@ class NativeShellActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (fcmTokenReceiverRegistered) {
+            runCatching { unregisterReceiver(fcmTokenReceiver) }
+            fcmTokenReceiverRegistered = false
+        }
+
         voiceLimitRunnable?.let(mainHandler::removeCallbacks)
         voiceLimitRunnable = null
         activeVoiceRecorder?.cancel()
