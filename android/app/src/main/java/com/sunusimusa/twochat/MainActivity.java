@@ -1445,17 +1445,37 @@ private void deliverFcmToken() {
     // BACK BUTTON
     // ==========================================
 
+    private long lastBackPressedAt = 0L;
+
     @Override
     public void onBackPressed() {
-
         if (isNativeRecording) {
             cancelNativeRecording();
+            return;
         }
 
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (webView != null) {
+            android.webkit.WebBackForwardList history = webView.copyBackForwardList();
+            int currentIndex = history.getCurrentIndex();
+            for (int i = currentIndex - 1; i >= 0; i--) {
+                String previousUrl = history.getItemAtIndex(i).getUrl();
+                if (previousUrl == null || !TrustedWebOriginPolicy.isTrustedUrl(previousUrl)) continue;
+                Uri previousUri = Uri.parse(previousUrl);
+                String previousPath = previousUri.getPath() == null ? "" : previousUri.getPath();
+                // Never let Android Back return an authenticated user to the login screen.
+                if (previousPath.endsWith("/login.html") || previousPath.endsWith("/index.html")) continue;
+                webView.goBackOrForward(i - currentIndex);
+                return;
+            }
+        }
+
+        // At the app's root, keep the signed-in session intact and require a second Back to exit.
+        long now = System.currentTimeMillis();
+        if (now - lastBackPressedAt < 2000L) {
+            finish();
         } else {
-            super.onBackPressed();
+            lastBackPressedAt = now;
+            Toast.makeText(this, "Press Back again to exit 2Chat", Toast.LENGTH_SHORT).show();
         }
     }
 
