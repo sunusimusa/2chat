@@ -3,6 +3,7 @@ const router = require("express").Router();
 const upload = require("../middleware/upload");
 
 const protect = require("../middleware/auth");
+const { validateImageUpload, validateVoiceUpload } = require("../middleware/validateMediaUpload");
 
 const {
     sendMessage,
@@ -21,7 +22,8 @@ const {
 router.post(
     "/send",
     protect,
-    upload.single("file"),
+    upload.array("file", 5),
+    validateImageUpload,
     sendMessage
 );
 
@@ -29,6 +31,7 @@ router.post(
     "/voice",
     protect,
     upload.single("voice"),
+    validateVoiceUpload,
     sendVoice
 );
 

@@ -14,13 +14,15 @@ const {
 
 const upload = require("../middleware/upload");
 const protect = require("../middleware/auth");
+const { validatePostMediaUpload } = require("../middleware/validateMediaUpload");
 
 // PROTECTED ROUTES
 
 router.post(
     "/create",
     protect,
-    upload.single("file"),
+    upload.array("file", 5),
+    validatePostMediaUpload,
     createPost
 );
 

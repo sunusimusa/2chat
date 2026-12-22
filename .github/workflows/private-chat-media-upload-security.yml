@@ -1,0 +1,27 @@
+name: Validate Private Chat Media Upload Security
+
+on:
+  push:
+    branches:
+      - feature/native-android-foundation
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "middleware/validateMediaUpload.js"
+      - "routes/messageRoutes.js"
+      - "routes/postRoutes.js"
+      - "tests/private-chat-media-upload.security.test.js"
+      - ".github/workflows/private-chat-media-upload-security.yml"
+
+jobs:
+  media-upload-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/private-chat-media-upload.security.test.js

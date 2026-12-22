@@ -4111,3 +4111,24 @@ body [aria-disabled="true"] {
 .home-welcome-links>a.home-earn-shortcut{position:relative;border:1px solid #f0dcae;background:linear-gradient(135deg,#fff9e9,#fff);color:#8c6418}
 .home-welcome-links>a.home-earn-shortcut i{color:#d89b20}
 .home-welcome-links>a.home-earn-shortcut small{display:block;font-size:9px;font-weight:800;letter-spacing:.5px;color:#a17a2d}
+
+
+/* Multiple photos in one Home post */
+.post-image-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    background: #000;
+}
+.post-image-grid img {
+    width: 100%;
+    height: 220px;
+    max-height: none;
+    object-fit: cover;
+}
+.post-image-grid img:only-child {
+    grid-column: 1 / -1;
+    height: auto;
+    max-height: 600px;
+    object-fit: contain;
+}

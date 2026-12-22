@@ -545,7 +545,6 @@ poster="${buildShortPosterUrl(video.video)}"
 playsinline
 webkit-playsinline
 muted
-controls="false"
 preload="none"
 disablepictureinpicture
 disableremoteplayback

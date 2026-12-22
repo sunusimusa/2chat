@@ -22,6 +22,11 @@ const messageSchema = new mongoose.Schema(
         default:""
     },
 
+    images:{
+        type:[String],
+        default:[]
+    },
+
     voice:{
         type:String,
         default:""

@@ -13,55 +13,45 @@ require("../services/notificationService");
 
 exports.createPost = async (req, res) => {
     try {
-
         const userId = req.user._id;
         const username = req.user.username;
         const avatar = req.user.avatar;
         const { text } = req.body;
+        const files = Array.isArray(req.files) ? req.files : (req.file ? [req.file] : []);
 
+        if (files.length > 5) {
+            return res.status(400).json({ success: false, message: "Choose up to 5 photos, or one video." });
+        }
+        const hasVideo = files.some(file => file.mimetype.startsWith("video/"));
+        if (hasVideo && files.length !== 1) {
+            return res.status(400).json({ success: false, message: "A video must be uploaded by itself." });
+        }
+        if (files.some(file => !file.mimetype.startsWith("image/") && !file.mimetype.startsWith("video/"))) {
+            return res.status(400).json({ success: false, message: "Only image and video files are allowed." });
+        }
+
+        let images = [];
         let image = "";
         let video = "";
 
-        if (req.file) {
-
-            const isImage =
-                req.file.mimetype.startsWith("image/");
-
-            const isVideo =
-                req.file.mimetype.startsWith("video/");
-
-            if (!isImage && !isVideo) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Only image and video files are allowed."
-                });
-            }
-
+        if (hasVideo) {
             const result = await new Promise((resolve, reject) => {
-
                 const stream = cloudinary.uploader.upload_stream(
-                    {
-                        resource_type: isImage ? "image" : "video",
-                        folder: isImage ? "2chat-images" : "2chat-videos"
-                    },
-                    (error, result) => {
-                        if (error) {
-                            reject(error);
-                        } else {
-                            resolve(result);
-                        }
-                    }
+                    { resource_type: "video", folder: "2chat-videos" },
+                    (error, uploaded) => error ? reject(error) : resolve(uploaded)
                 );
-
-                stream.end(req.file.buffer);
-
+                stream.end(files[0].buffer);
             });
-
-            if (isImage) {
-                image = result.secure_url;
-            } else {
-                video = result.secure_url;
-            }
+            video = result.secure_url;
+        } else if (files.length) {
+            images = await Promise.all(files.map(file => new Promise((resolve, reject) => {
+                const stream = cloudinary.uploader.upload_stream(
+                    { resource_type: "image", folder: "2chat-images" },
+                    (error, uploaded) => error ? reject(error) : resolve(uploaded.secure_url)
+                );
+                stream.end(file.buffer);
+            })));
+            image = images[0] || "";
         }
 
         const post = await Post.create({
@@ -70,25 +60,19 @@ exports.createPost = async (req, res) => {
             avatar,
             text,
             image,
+            images,
             video
         });
 
-        return res.json({
-            success: true,
-            post
-        });
-
+        return res.json({ success: true, post });
     } catch (err) {
-
         console.error("CREATE POST ERROR:", err);
-
         return res.status(500).json({
             success: false,
             message: "Failed to create post."
         });
     }
 };
-
 
 // GET POSTS
 

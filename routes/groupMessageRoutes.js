@@ -8,6 +8,21 @@ const multer = require("multer");
 
 const storage = multer.memoryStorage();
 
+const { validateGroupMessageUploads } = require("../utils/groupMessageUploadValidation");
+
+const validateUploadedMessageFiles = async (req, res, next) => {
+    try {
+        const result = await validateGroupMessageUploads(req.files);
+        if (!result.valid) {
+            return res.status(400).json({ success: false, message: result.message });
+        }
+        return next();
+    } catch (error) {
+        console.error("GROUP MESSAGE FILE VALIDATION ERROR:", error);
+        return res.status(500).json({ success: false, message: "Unable to validate uploaded message files." });
+    }
+};
+
 const upload = multer({
     storage,
     limits: {
@@ -60,6 +75,7 @@ router.post(
             maxCount: 1
         }
     ]),
+    validateUploadedMessageFiles,
     sendMessage
 );
 

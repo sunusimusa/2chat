@@ -143,8 +143,13 @@ async function loadGroup() {
         }
 
 
-        const res =
-            await fetch(url);
+        const token = localStorage.getItem("token");
+        const headers = { "Accept": "application/json" };
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+
+        const res = await fetch(url, { headers });
 
 
         const data =
@@ -266,7 +271,7 @@ function renderGroup() {
 
         (currentGroup.memberCount != null
             ? currentGroup.memberCount
-            : (currentGroup.members ? currentGroup.members.length : 0));
+            : 0);
 
 
     /* ==========================================
@@ -317,13 +322,13 @@ function getGroupLink() {
        /group.html?invite=INVITECODE
     */
 
-    if (currentGroup.inviteCode) {
+    if (inviteCode) {
 
         return (
             window.location.origin +
             "/group.html?invite=" +
             encodeURIComponent(
-                currentGroup.inviteCode
+                inviteCode
             )
         );
 
@@ -396,13 +401,7 @@ function updateMembershipUI() {
         ).trim();
 
 
-    const members =
-        currentGroup.members || [];
-
-
-    if (
-        members.includes(username)
-    ) {
+    if (currentGroup.isMember === true) {
 
         /*
            Already member

@@ -249,7 +249,7 @@
             { icon: '<i class="fa-solid fa-grip"></i>', text: "Keypad", label: "Open call keypad", action: () => {
                 keypad.classList.toggle("is-visible");
             }},
-            { icon: speakerEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>', text: "Speaker", label: speakerEnabled ? "Turn speaker off" : "Turn speaker on", active: speakerEnabled, action: () => {
+            { icon: speakerEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-ear-listen"></i>', text: speakerEnabled ? "Speaker" : "Earpiece", label: speakerEnabled ? "Switch to earpiece" : "Switch to speaker", active: speakerEnabled, action: () => {
                 speakerEnabled = !speakerEnabled;
                 // Speaker routing is handled by the Android bridge. Do not set
                 // remoteAudio.volume to zero: that would mute the call entirely.
@@ -505,7 +505,7 @@
         remoteAudio.srcObject = null;
         stopCallTimer();
         microphoneMuted = false;
-        speakerEnabled = true;
+        speakerEnabled = false;
         remoteAudio.volume = 1;
         if (window.AndroidVoiceRecorder && typeof window.AndroidVoiceRecorder.resetCallAudioMode === "function") {
             window.AndroidVoiceRecorder.resetCallAudioMode();

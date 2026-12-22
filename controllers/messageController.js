@@ -180,158 +180,62 @@ if (blocked) {
     });
 }    
 
-let image = "";
-
-if(req.file){
-
-const uploadStream = cloudinary.uploader.upload_stream(
-
-{
-resource_type:"image",
-folder:"2chat-images"
-},
-
-async(error,result)=>{
-
-if(error){
-
-return res.status(500).json({
-success:false,
-message:"Image upload failed."
-});
-
+const uploadedFiles = Array.isArray(req.files) ? req.files : (req.file ? [req.file] : []);
+if (uploadedFiles.length > 5) {
+    return res.status(400).json({ success: false, message: "Choose no more than 5 photos." });
 }
+const images = await Promise.all(uploadedFiles.map(file => new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+        { resource_type: "image", folder: "2chat-images" },
+        (error, result) => error ? reject(error) : resolve(result.secure_url)
+    );
+    streamifier.createReadStream(file.buffer).pipe(stream);
+})));
+const image = images[0] || "";
 
-image = result.secure_url;
-
-if((!text || text.trim()==="") && !image){
-
-return res.json({
-success:false,
-message:"Message cannot be empty."
-});
-
+if ((!text || text.trim() === "") && images.length === 0) {
+    return res.status(400).json({ success: false, message: "Message cannot be empty." });
 }
 
 const message = await Message.create({
-
-sender,
-receiver,
-
-text:text || "",
-image,
-type: image ? "image" : "text",
-  
-replyTo:replyTo || null,
-replyText:storedReplyText,
-replyImage:replyImage || "",
-replyVoice:replyVoice || "",
-replyUser:storedReplyUser,
-replyType: statusReply ? "status" : "",
-replyStatusId: storedReplyStatusId,
-
-reactions:[],
-
-delivered:true,
-deliveredAt:new Date()
-
+    sender,
+    receiver,
+    text: text || "",
+    image,
+    images,
+    type: images.length ? "image" : "text",
+    replyTo: replyTo || null,
+    replyText: storedReplyText,
+    replyImage: replyImage || "",
+    replyVoice: replyVoice || "",
+    replyUser: storedReplyUser,
+    replyType: statusReply ? "status" : "",
+    replyStatusId: storedReplyStatusId,
+    reactions: [],
+    delivered: true,
+    deliveredAt: new Date()
 });
 
 if (!isSameUsername(sender, receiver)) {
-
     await Notification.create({
         receiver,
         sender,
         type: "message",
-        text: `${sender} sent you a message 📨`
+        text: images.length
+            ? `${sender} sent you ${images.length} photo${images.length === 1 ? "" : "s"} 📷`
+            : `${sender} sent you a message 📨`
     });
-
     sendPushNotification({
         recipientUsername: receiver,
         title: sender,
-        body: `${sender} sent you a photo 📷`,
+        body: images.length
+            ? `${sender} sent you ${images.length} photo${images.length === 1 ? "" : "s"} 📷`
+            : `${sender} sent you a message 📨`,
         data: { type: "message", sender, receiver }
-    }).catch(err => console.error("Image push error:", err));
-
+    }).catch(err => console.error("Message push error:", err));
 }
 
-return res.json({
-
-success:true,
-message
-
-});
-
-}
-
-);
-
-streamifier
-.createReadStream(req.file.buffer)
-.pipe(uploadStream);
-
-return;
-
-}
-
-if((!text || text.trim()==="") && !image){
-
-return res.json({
-success:false,
-message:"Message cannot be empty."
-});
-
-}
-
-const message = await Message.create({
-
-sender,
-receiver,
-
-text:text || "",
-image,
-type: image ? "image" : "text",
-  
-replyTo:replyTo || null,
-replyText:storedReplyText,
-replyImage:replyImage || "",
-replyVoice:replyVoice || "",
-replyUser:storedReplyUser,
-replyType: statusReply ? "status" : "",
-replyStatusId: storedReplyStatusId,
-
-reactions:[],
-
-delivered:true,
-deliveredAt:new Date()
-
-});
-
-if (!isSameUsername(sender, receiver)) {
-
-    await Notification.create({
-        receiver,
-        sender,
-        type: "message",
-        text: `${sender} sent you a message 📨`
-    });
-
-    sendPushNotification({
-        recipientUsername: receiver,
-        title: sender,
-        body: `${sender} sent you a message 📨`,
-        data: { type: "message", sender, receiver }
-    }).catch(err => console.error("Chat push error:", err));
-
-}
-
-return res.json({
-
-success:true,
-message
-
-});
-
+return res.json({ success: true, message });
 }catch(err){
 
 console.error(err);
@@ -352,7 +256,7 @@ exports.sendVoice = async (req, res) => {
 
 try{
 
-const { receiver } = req.body;
+const { receiver, replyTo, replyText, replyImage, replyVoice, replyUser } = req.body;
 
 const sender = req.user.username;
   
@@ -446,6 +350,12 @@ voice:result.secure_url,
 type:"voice",
 
 voiceDuration:Number(req.body.duration) || 0,
+
+replyTo:replyTo || null,
+replyText:replyText || "",
+replyImage:replyImage || "",
+replyVoice:replyVoice || "",
+replyUser:replyUser || "",
 
 delivered:true,
 deliveredAt:new Date()
@@ -919,56 +829,66 @@ if (
 };
 
 exports.deleteMessage = async (req, res) => {
-
     try {
-
         const username = req.user.username;
+        const messageId = req.params.id;
 
-        const message = await Message.findById(req.params.id);
+        if (!messageId || !/^[a-fA-F0-9]{24}$/.test(String(messageId))) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid message ID."
+            });
+        }
+
+        // Atomic participant-scoped update prevents a read/check/save race and
+        // guarantees that one user can only hide the message for themselves.
+        const message = await Message.findOneAndUpdate(
+            {
+                _id: messageId,
+                $or: [
+                    { sender: username },
+                    { receiver: username }
+                ],
+                deletedForMe: { $ne: username }
+            },
+            {
+                $addToSet: { deletedForMe: username }
+            },
+            { new: true }
+        );
 
         if (!message) {
-            return res.status(404).json({
-                success: false,
-                message: "Message not found."
-            });
-        }
+            const existing = await Message.findById(messageId);
 
-        // Sender ko receiver kawai zai iya ɓoye message
-        if (
-            message.sender !== username &&
-            message.receiver !== username
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "Permission denied."
-            });
-        }
+            if (!existing) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Message not found."
+                });
+            }
 
-        // Kada a maimaita username idan an riga an ɓoye message
-        if (!message.deletedForMe.includes(username)) {
-
-            message.deletedForMe.push(username);
-
-            await message.save();
-
+            if (
+                existing.sender !== username &&
+                existing.receiver !== username
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Permission denied."
+                });
+            }
         }
 
         return res.json({
             success: true,
             message: "Message deleted for you."
         });
-
     } catch (err) {
-
         console.error(err);
-
         return res.status(500).json({
             success: false,
             message: "Failed to delete message."
         });
-
     }
-
 };
 
 exports.clearChat = async (req, res) => {
@@ -1042,81 +962,81 @@ if (!otherUser) {
 };
 
 exports.deleteForEveryone = async (req, res) => {
-
     try {
-
         const { id } = req.params;
         const username = req.user.username;
 
-        if (!id) {
+        if (!id || !/^[a-fA-F0-9]{24}$/.test(String(id))) {
             return res.status(400).json({
                 success: false,
-                message: "Missing message ID."
+                message: "Invalid message ID."
             });
         }
 
-        const message = await Message.findById(id);
+        // Ownership and undeleted state are part of the update filter, so a
+        // concurrent request cannot overwrite an already-deleted message.
+        const message = await Message.findOneAndUpdate(
+            {
+                _id: id,
+                sender: username,
+                deletedForEveryone: { $ne: true }
+            },
+            {
+                $set: {
+                    deletedForEveryone: true,
+                    deletedBy: username,
+                    text: "",
+                    image: "",
+                    images: [],
+                    voice: "",
+                    file: "",
+                    fileName: "",
+                    fileSize: 0,
+                    replyTo: null,
+                    replyText: "",
+                    replyImage: "",
+                    replyVoice: "",
+                    replyUser: "",
+                    replyType: "",
+                    replyStatusId: null,
+                    reactions: []
+                }
+            },
+            { new: true }
+        );
 
         if (!message) {
-            return res.status(404).json({
-                success: false,
-                message: "Message not found."
-            });
-        }
+            const existing = await Message.findById(id);
 
-        // Sender kaɗai zai iya gogewa
-        if (message.sender !== username) {
-            return res.status(403).json({
-                success: false,
-                message: "Permission denied."
-            });
-        }
+            if (!existing) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Message not found."
+                });
+            }
 
-        if (message.deletedForEveryone) {
+            if (existing.sender !== username) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Permission denied."
+                });
+            }
+
             return res.json({
                 success: false,
                 message: "Message already deleted."
             });
         }
 
-        message.deletedForEveryone = true;
-        message.deletedBy = username;
-      
-        message.text = "";
-        message.image = "";
-        message.voice = "";
-
-        message.file = "";
-        message.fileName = "";
-        message.fileSize = 0;
-      
-        message.replyTo = null;
-        message.replyText = "";
-        message.replyImage = "";
-        message.replyVoice = "";
-        message.replyUser = "";
-        message.replyType = "";
-        message.replyStatusId = null;
-
-        message.reactions = [];
-
-        await message.save();
-
         return res.json({
             success: true,
             message: "Message deleted for everyone."
         });
-
     } catch (err) {
-
         console.error("Delete For Everyone Error:", err);
-
         return res.status(500).json({
             success: false,
             message: "Internal Server Error"
         });
-
     }
-
 };
-

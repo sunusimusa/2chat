@@ -1,6 +1,7 @@
 const router = require("express").Router();
 
 const protect = require("../middleware/auth");
+const optionalAuth = require("../middleware/optionalAuth");
 
 const multer = require("multer");
 
@@ -77,6 +78,7 @@ const validateGroupImages = async (req, res, next) => {
 const {
     createGroup,
     getGroups,
+    getMyGroups,
     getGroup,
     getGroupByInviteCode,
     joinGroup,
@@ -109,7 +111,16 @@ router.post(
 
 router.get(
     "/all",
+    optionalAuth,
     getGroups
+);
+
+// Native client: return only groups for the authenticated user.
+// Keep this before /:id so "mine" is not treated as a group ID.
+router.get(
+    "/mine",
+    protect,
+    getMyGroups
 );
 
 
@@ -217,6 +228,7 @@ router.put(
 
 router.get(
     "/invite/:inviteCode",
+    optionalAuth,
     getGroupByInviteCode
 );
 
@@ -227,6 +239,7 @@ router.get(
 
 router.get(
     "/:id",
+    optionalAuth,
     getGroup
 );
 

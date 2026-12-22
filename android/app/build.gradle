@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'com.google.gms.google-services'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
@@ -8,11 +9,18 @@ android {
     compileSdk 36
 
     compileOptions {
-    sourceCompatibility JavaVersion.VERSION_17
-    targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
     }
 
     defaultConfig {
+        def nativeApiBaseUrl = providers.gradleProperty('TWOCHAT_API_BASE_URL').getOrElse('https://twochat-vg3s.onrender.com').trim()
+        buildConfigField 'String', 'API_BASE_URL', '"' + nativeApiBaseUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
         applicationId 'com.sunusimusa.twochat'
         minSdk 21
         targetSdk 36
@@ -40,8 +48,6 @@ android {
 
         release {
             signingConfig signingConfigs.release
-
-            // Enable R8 code shrinking, optimization and obfuscation.
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -50,7 +56,18 @@ android {
 }
 
 dependencies {
+    implementation 'io.coil-kt:coil-compose:2.7.0'
     implementation 'com.google.firebase:firebase-messaging:24.1.2'
     implementation 'com.google.android.play:app-update:2.1.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    // WebMessageListener provides origin- and frame-aware communication with the WebView.
+    implementation 'androidx.webkit:webkit:1.14.0'
+
+    implementation platform('androidx.compose:compose-bom:2025.10.00')
+    implementation 'androidx.activity:activity-compose:1.11.0'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.material3:material3'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    testImplementation 'junit:junit:4.13.2'
 }

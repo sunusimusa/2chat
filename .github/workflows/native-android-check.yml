@@ -1,0 +1,86 @@
+name: Validate 2Chat Native Android Foundation
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'controllers/groupController.js'
+      - 'controllers/userController.js'
+      - 'controllers/notificationController.js'
+      - 'utils/nativeNotificationResponse.js'
+      - 'tests/native-notification-response.security.test.js'
+      - 'tests/notification-controller.security.test.js'
+      - 'utils/userProfileResponse.js'
+      - 'tests/user-profile-response.security.test.js'
+      - 'controllers/groupMessageController.js'
+      - 'utils/groupMessagePagination.js'
+      - 'utils/groupMembership.js'
+      - 'utils/groupMessageUploadValidation.js'
+      - 'utils/publicGroupSummary.js'
+      - 'tests/group-membership.test.js'
+      - 'tests/group-message-upload-validation.test.js'
+      - 'tests/public-group-summary.test.js'
+      - 'tests/group-message-pagination.test.js'
+      - 'routes/groupRoutes.js'
+      - 'public/js/group.js'
+      - 'public/js/groups.js'
+      - 'utils/nativeGroupSummary.js'
+      - 'tests/native-group-summary.test.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/native-android-check.yml'
+
+jobs:
+  compile-native:
+    name: Compile Android debug variant
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout 2Chat
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.1'
+
+      - name: Compile debug Kotlin and Android resources
+        working-directory: android
+        run: gradle :app:compileDebugKotlin :app:processDebugResources :app:testDebugUnitTest --no-daemon
+
+  test-native-group-api:
+    name: Test native API profile and notification privacy, group response privacy and authorization helpers
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout 2Chat
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check group discovery JavaScript syntax
+        run: node --check public/js/groups.js
+
+      - name: Test native group response, pagination, membership, and upload signatures
+        run: node --test tests/user-profile-response.security.test.js tests/native-notification-response.security.test.js tests/notification-controller.security.test.js tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js

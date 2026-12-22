@@ -14,6 +14,23 @@ let allGroups = [];
 let ownedGroup = null;
 let invitationCount = 0;
 
+function escapeGroupHtml(value) {
+    return String(value ?? "").replace(/[&<>\"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+    })[character]);
+}
+
+function safeGroupAvatar(value) {
+    const fallback = "/images/default-group.png";
+    if (typeof value !== "string" || !value.trim()) return fallback;
+    const candidate = value.trim();
+    if (candidate.startsWith("/") && !candidate.startsWith("//")) return candidate;
+    try {
+        const parsed = new URL(candidate, window.location.origin);
+        return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : fallback;
+    } catch { return fallback; }
+}
+
 /* ==========================
 LOAD GROUPS
 ========================== */
@@ -22,10 +39,17 @@ async function loadGroups(){
 
     try{
 
-        const res =
-await fetch("/api/groups/all", {
-    cache: "no-store"
-});
+        const token = localStorage.getItem("token");
+        const headers = { "Accept": "application/json" };
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+
+        const res = await fetch("/api/groups/all", {
+            method: "GET",
+            headers,
+            cache: "no-store"
+        });
         
         const data =
         await res.json();
@@ -60,7 +84,7 @@ function renderGroups(groups){
 
     ownedGroup = groups.find(
     group =>
-        group.owner === user.username
+        group.isOwner
 );
 
 const adminManagementSection =
@@ -80,28 +104,28 @@ if(adminManagementSection){
     groups.forEach(group=>{
 
         const joined =
-        group.members.includes(user.username);
+        group.isMember;
 
         const card = `
 
         <div class="group-card">
 
             <img
-            src="${
-            group.avatar || "/images/default-group.png"
-            }">
+            src="${escapeGroupHtml(safeGroupAvatar(group.avatar))}"
+            alt="${escapeGroupHtml(group.name || "Group")}"
+            >
 
             <div class="group-details">
 
                 <div class="group-name">
 
-                    ${group.name}
+                    ${escapeGroupHtml(group.name || "Unnamed group")}
 
                 </div>
 
                 <div class="group-desc">
 
-                    ${group.description || "No description"}
+                    ${escapeGroupHtml(group.description || "No description")}
 
                 </div>
 
@@ -119,7 +143,7 @@ if(adminManagementSection){
             joined ?
 
             `<button
-            onclick="openGroup('${group._id}')">
+            onclick="openGroup('${escapeGroupHtml(group._id)}')">
 
             Open
 
@@ -128,7 +152,7 @@ if(adminManagementSection){
             :
 
             `<button
-            onclick="joinGroup('${group._id}')">
+            onclick="joinGroup('${escapeGroupHtml(group._id)}')">
 
             Join
 

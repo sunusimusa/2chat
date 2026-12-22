@@ -26,6 +26,11 @@ const postSchema = new mongoose.Schema({
         default: ""
     },
 
+    images: {
+        type: [String],
+        default: []
+    },
+
     video: {
         type: String,
         default: ""

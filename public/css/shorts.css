@@ -57,7 +57,7 @@ body {
     min-height: 100vh;
     min-height: 100dvh;
     overflow: hidden;
-    background: #000;
+    background: #fff;
     scroll-snap-align: start;
     scroll-snap-stop: always;
 }
@@ -73,7 +73,7 @@ body {
     height: 100%;
     display: block;
     object-fit: contain;
-    background: #000;
+    background: #fff;
     -webkit-tap-highlight-color: transparent;
 }
 

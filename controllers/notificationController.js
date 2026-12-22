@@ -6,15 +6,18 @@ async(req,res)=>{
 
 try{
 
-const notifications =
-await Notification.find({
+const { toNativeNotification } = require("../utils/nativeNotificationResponse");
+
+const notifications = await Notification.find({
     receiver: req.user.username
 })
-.sort({createdAt:-1});
-  
+.select("_id text read createdAt")
+.sort({ createdAt: -1 })
+.lean();
+
 res.json({
-success:true,
-notifications
+    success: true,
+    notifications: notifications.map(toNativeNotification)
 });
 
 }catch(err){

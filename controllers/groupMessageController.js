@@ -6,6 +6,8 @@ const { sendPushNotification } = require("../services/notificationService");
 
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
+const { parseOptionalMessageLimit, parseOptionalMessageCursor } = require("../utils/groupMessagePagination");
+const { isGroupMember } = require("../utils/groupMembership");
 
 // ==================================================
 // SEND GROUP MESSAGE
@@ -72,9 +74,7 @@ const sender = req.user.username;
 
         }
 
-        const isMember =
-    group.members.includes(sender) ||
-    group.owner === sender;
+        const isMember = isGroupMember(group, sender);
 
 if (!isMember) {
     return res.status(403).json({
@@ -440,9 +440,7 @@ exports.getMessages = async (req, res) => {
 
         const username = req.user.username;
 
-        const isMember =
-            group.members.includes(username) ||
-            group.owner === username;
+        const isMember = isGroupMember(group, username);
 
         if (!isMember) {
             return res.status(403).json({
@@ -451,27 +449,64 @@ exports.getMessages = async (req, res) => {
             });
         }
 
-        const messages =
-            await GroupMessage.find({
-
-
-                groupId:
-                    req.params.groupId
-
-            })
-            .sort({
-
-                createdAt: 1
-
+        // Optional bounded, cursor-based history for native clients. Keep
+        // the legacy web response unchanged when no limit is supplied.
+        const pagination = parseOptionalMessageLimit(req.query.limit);
+        const cursorInput = parseOptionalMessageCursor(req.query.before);
+        if (!pagination.valid) {
+            return res.status(400).json({
+                success: false,
+                message: "Message limit must be a positive integer."
             });
+        }
+        if (!cursorInput.valid || (cursorInput.provided && !pagination.provided)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid message history cursor."
+            });
+        }
 
+        let messages;
+        let hasMore = false;
+        let nextCursor = null;
+        if (pagination.provided) {
+            const filter = { groupId: req.params.groupId };
+            if (cursorInput.provided) {
+                // Resolve the cursor only inside this group. This prevents a
+                // message ID from another group being used as a history key.
+                const cursorMessage = await GroupMessage.findOne({
+                    _id: cursorInput.cursor,
+                    groupId: req.params.groupId
+                }).select("_id createdAt");
+                if (!cursorMessage) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Invalid message history cursor."
+                    });
+                }
+                filter.$or = [
+                    { createdAt: { $lt: cursorMessage.createdAt } },
+                    { createdAt: cursorMessage.createdAt, _id: { $lt: cursorMessage._id } }
+                ];
+            }
+
+            const newestFirst = await GroupMessage.find(filter)
+                .sort({ createdAt: -1, _id: -1 })
+                .limit(pagination.limit + 1);
+            hasMore = newestFirst.length > pagination.limit;
+            messages = newestFirst.slice(0, pagination.limit).reverse();
+            if (hasMore && messages.length) {
+                nextCursor = String(messages[0]._id);
+            }
+        } else {
+            messages = await GroupMessage.find({ groupId: req.params.groupId })
+                .sort({ createdAt: 1, _id: 1 });
+        }
 
         return res.json({
-
             success: true,
-
-            messages
-
+            messages,
+            ...(pagination.provided ? { hasMore, nextCursor } : {})
         });
 
 
@@ -547,9 +582,7 @@ if (!group) {
 }
 
 // CHECK MEMBERSHIP
-const isMember =
-    group.members.includes(username) ||
-    group.owner === username;
+const isMember = isGroupMember(group, username);
 
 if (!isMember) {
     return res.status(403).json({
@@ -766,9 +799,7 @@ if (!messageId) {
 
         }
 
-        const isMember =
-    group.members.includes(username) ||
-    group.owner === username;
+        const isMember = isGroupMember(group, username);
 
 if (!isMember) {
     return res.status(403).json({
@@ -899,9 +930,7 @@ if (!group) {
 }
 
 // CHECK MEMBERSHIP
-const isMember =
-    group.members.includes(username) ||
-    group.owner === username;
+const isMember = isGroupMember(group, username);
 
 if (!isMember) {
     return res.status(403).json({
@@ -1024,9 +1053,7 @@ if (!group) {
 }
 
 // CHECK MEMBERSHIP
-const isMember =
-    group.members.includes(username) ||
-    group.owner === username;
+const isMember = isGroupMember(group, username);
 
 if (!isMember) {
     return res.status(403).json({
@@ -1171,9 +1198,7 @@ if (!messageId) {
 
         }
 
-        const isMember =
-    group.members.includes(username) ||
-    group.owner === username;
+        const isMember = isGroupMember(group, username);
 
 if (!isMember) {
     return res.status(403).json({
@@ -1298,9 +1323,7 @@ if (!messageId) {
 
         }
 
-        const isMember =
-    group.members.includes(username) ||
-    group.owner === username;
+        const isMember = isGroupMember(group, username);
 
 if (!isMember) {
     return res.status(403).json({

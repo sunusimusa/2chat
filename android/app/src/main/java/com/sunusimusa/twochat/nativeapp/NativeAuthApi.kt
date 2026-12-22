@@ -1,0 +1,987 @@
+package com.sunusimusa.twochat.nativeapp
+
+import org.json.JSONObject
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+internal data class NativeLoginResult(
+    val token: String?,
+    val username: String?,
+    val message: String,
+    val success: Boolean
+)
+
+internal data class NativeProfileResult(
+    val user: JSONObject?,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+
+internal data class NativeChatListResult(
+    val chats: List<JSONObject>,
+    val unreadPeople: Int,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal data class NativeGroupListResult(
+    val groups: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal data class NativeMessagesResult(
+    val messages: List<JSONObject>,
+    val hasMore: Boolean,
+    val nextCursor: String?,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+
+internal data class NativeSendMessageResult(
+    val message: JSONObject?,
+    val error: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal data class NativeShortUploadResult(
+    val video: JSONObject?,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal data class NativeShortFeedResult(
+    val videos: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+
+internal data class NativeNotificationResult(
+    val notifications: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal data class NativeActionResult(
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal object NativeAuthApi {
+
+    // Each Activity owns a monotonically increasing request-session ID. A worker
+    // captures that ID when it is submitted, so a late task from a destroyed
+    // Activity can never join a newer Activity's session.
+    private val connectionLock = Any()
+    private val activeConnections = LinkedHashMap<HttpURLConnection, Long>()
+    private val requestSessionContext = ThreadLocal<Long?>()
+    private var nextRequestSessionId = 0L
+    private var activeRequestSessionId: Long? = null
+
+    fun beginRequestSession(): Long = synchronized(connectionLock) {
+        (++nextRequestSessionId).also { activeRequestSessionId = it }
+    }
+
+    fun <T> withRequestSession(sessionId: Long, block: () -> T): T {
+        val previous = requestSessionContext.get()
+        requestSessionContext.set(sessionId)
+        return try {
+            block()
+        } finally {
+            if (previous == null) requestSessionContext.remove()
+            else requestSessionContext.set(previous)
+        }
+    }
+
+    fun cancelActiveRequests(sessionId: Long) {
+        val connections = synchronized(connectionLock) {
+            if (activeRequestSessionId != sessionId) return
+            activeRequestSessionId = null
+            val owned = activeConnections.filterValues { it == sessionId }.keys.toList()
+            owned.forEach { activeConnections.remove(it) }
+            owned
+        }
+        connections.forEach { connection -> runCatching { connection.disconnect() } }
+    }
+
+    private fun releaseConnection(connection: HttpURLConnection?) {
+        if (connection == null) return
+        synchronized(connectionLock) { activeConnections.remove(connection) }
+        runCatching { connection.disconnect() }
+    }
+
+    private fun readResponseBody(stream: InputStream?): String =
+        NativeResponseBodyReader.read(stream)
+
+    // Keep every native request on HTTPS and refuse redirects so auth headers
+    // cannot be carried to an unexpected host or downgraded to cleartext.
+    private fun openConnection(url: String): HttpURLConnection {
+        val baseUri = java.net.URI(NativeApiConfig.baseUrl)
+        val requestUri = runCatching { java.net.URI(url) }.getOrNull()
+            ?: throw IllegalArgumentException("Native API request URL is invalid.")
+        require(
+            requestUri.scheme.equals("https", ignoreCase = true) &&
+                requestUri.host.equals(baseUri.host, ignoreCase = true) &&
+                requestUri.port == baseUri.port &&
+                requestUri.userInfo == null &&
+                requestUri.fragment == null
+        ) {
+            "Native API requests must use the configured HTTPS host."
+        }
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 15000
+            readTimeout = 30000
+        }
+        val sessionId = requestSessionContext.get()
+        val registered = synchronized(connectionLock) {
+            if (sessionId == null || activeRequestSessionId != sessionId) {
+                false
+            } else {
+                activeConnections[connection] = sessionId
+                true
+            }
+        }
+        if (!registered) {
+            runCatching { connection.disconnect() }
+            throw IllegalStateException("Native request session is no longer active.")
+        }
+        return connection
+    }
+
+    private fun parseServerTimestamp(rawValue: String): Long? {
+        if (rawValue.isBlank() || rawValue == "null") return null
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX"
+        )
+        return patterns.firstNotNullOfOrNull { pattern ->
+            runCatching {
+                java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
+                    timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }.parse(rawValue)?.time
+            }.getOrNull()
+        }
+    }
+
+
+    fun getNotifications(username: String, token: String): NativeNotificationResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val safeUsername = URLEncoder.encode(username, "UTF-8")
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/notifications/$safeUsername").apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val array = response?.optJSONArray("notifications")
+            val success = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeNotificationResult(
+                if (success) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                if (success) "Notifications loaded." else response?.optString("message").orEmpty().ifBlank { "Unable to load notifications." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeNotificationResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun markNotificationRead(notificationId: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject().put("id", notificationId)
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/notifications/read").apply {
+                requestMethod = "PUT"
+                connectTimeout = 15000
+                readTimeout = 25000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (success) "Notification marked as read." else "Unable to update notification." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun getMyGroups(token: String): NativeGroupListResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/groups/mine").apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val array = response?.optJSONArray("groups")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                val groups = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                NativeGroupListResult(groups, "Groups loaded.", true, status)
+            } else {
+                NativeGroupListResult(
+                    emptyList(),
+                    response?.optString("message").orEmpty().ifBlank { "Unable to load your groups." },
+                    false,
+                    status
+                )
+            }
+        } catch (_: Exception) {
+            NativeGroupListResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun getGroupMessages(groupId: String, token: String, before: String? = null): NativeMessagesResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val safeGroupId = URLEncoder.encode(groupId, "UTF-8")
+            val query = buildString {
+                append("?limit=50")
+                if (!before.isNullOrBlank()) append("&before=").append(URLEncoder.encode(before, "UTF-8"))
+            }
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/group-messages/$safeGroupId$query").apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 30000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val array = response?.optJSONArray("messages")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                NativeMessagesResult(
+                    (0 until array.length()).mapNotNull { array.optJSONObject(it) },
+                    response.optBoolean("hasMore"),
+                    response.optString("nextCursor").takeIf { it.isNotBlank() && it != "null" },
+                    "Group messages loaded.", true, status
+                )
+            } else {
+                NativeMessagesResult(emptyList(), false, null,
+                    response?.optString("message").orEmpty().ifBlank { "Unable to load group messages." }, false, status)
+            }
+        } catch (_: Exception) {
+            NativeMessagesResult(emptyList(), false, null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun sendGroupTextMessage(groupId: String, text: String, token: String): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val boundary = "2ChatGroupBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/group-messages/send").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 30000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
+                fun field(name: String, value: String) {
+                    writer.append("--").append(boundary).append("\r\n")
+                    writer.append("Content-Disposition: form-data; name=\"").append(name).append("\"\r\n\r\n")
+                    writer.append(value).append("\r\n")
+                }
+                field("groupId", groupId)
+                field("text", text)
+                writer.append("--").append(boundary).append("--\r\n")
+                writer.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(message,
+                if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send group message." },
+                success, status)
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun sendGroupMediaMessage(
+        groupId: String,
+        mediaField: String,
+        mediaBytes: ByteArray,
+        mimeType: String,
+        fileName: String,
+        token: String,
+        voiceDurationSeconds: Int = 0
+    ): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(mediaField == "image" || mediaField == "voice") { "Unsupported group media type." }
+            require(mediaBytes.isNotEmpty()) { "Selected media is empty." }
+            require(mediaBytes.size <= 10 * 1024 * 1024) { "Media must be 10 MB or smaller." }
+            if (mediaField == "image") {
+                require(mimeType in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
+                    "Choose a JPEG, PNG, WebP or GIF image."
+                }
+            } else {
+                require(mimeType == "audio/mp4") { "Voice recording format is not supported." }
+                require(voiceDurationSeconds in 1..120) { "Voice message must be 2 minutes or shorter." }
+            }
+
+            val boundary = "2ChatGroupMediaBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/group-messages/send").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                fun field(name: String, value: String) {
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
+                }
+                field("groupId", groupId)
+                field("text", "")
+                if (mediaField == "voice") field("voiceDuration", voiceDurationSeconds.toString())
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"$mediaField\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
+                output.write(mediaBytes)
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(
+                message,
+                if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send group media." },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeSendMessageResult(null, error.message ?: "Could not upload group media. Check your connection and try again.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+
+    private fun shortJsonRequest(
+        path: String,
+        method: String,
+        token: String,
+        payload: JSONObject? = null
+    ): Pair<JSONObject?, Int> {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = openConnection("${NativeApiConfig.baseUrl}$path").apply {
+                requestMethod = method
+                connectTimeout = 15000
+                readTimeout = 30000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                if (payload != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
+                }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            response to status
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun getShorts(token: String): NativeShortFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/shorts/foryou", "GET", token)
+            val array = response?.optJSONArray("videos")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                NativeShortFeedResult(
+                    (0 until array.length()).mapNotNull { array.optJSONObject(it) },
+                    "Shorts loaded.", true, status
+                )
+            } else {
+                NativeShortFeedResult(
+                    emptyList(),
+                    response?.optString("message").orEmpty().ifBlank { "Unable to load Shorts." },
+                    false, status
+                )
+            }
+        } catch (error: Exception) {
+            NativeShortFeedResult(emptyList(), error.message ?: "Could not load Shorts.", false, -1)
+        }
+    }
+
+
+    fun uploadShortVideo(
+        input: InputStream,
+        mimeType: String,
+        fileName: String,
+        caption: String,
+        hashtags: String,
+        token: String
+    ): NativeShortUploadResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(mimeType.startsWith("video/")) { "Choose a video file." }
+            val boundary = "2ChatShortUploadBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/shorts/upload").apply {
+                requestMethod = "POST"
+                connectTimeout = 20000
+                readTimeout = 600000
+                doOutput = true
+                setChunkedStreamingMode(64 * 1024)
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                fun field(name: String, value: String) {
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
+                }
+                field("caption", caption.take(500))
+                field("category", "general")
+                field("hashtags", hashtags.take(600))
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"video\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 100L * 1024 * 1024) { "Video must be 100 MB or smaller." }
+                    output.write(buffer, 0, count)
+                }
+                require(total > 0) { "The selected video is empty." }
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val video = response?.optJSONObject("video")
+            val success = status in 200..299 && response?.optBoolean("success") == true && video != null
+            NativeShortUploadResult(
+                video,
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Short uploaded." else "Unable to upload this Short."
+                },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeShortUploadResult(null, error.message ?: "Could not upload this Short.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun getSavedShortIds(token: String): Set<String> {
+        return try {
+            val (response, status) = shortJsonRequest("/api/shorts/saved", "GET", token)
+            val array = response?.optJSONArray("videos")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                (0 until array.length()).mapNotNull { array.optJSONObject(it)?.optString("_id") }
+                    .filter { it.isNotBlank() && it != "null" }.toSet()
+            } else emptySet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
+    fun likeShort(videoId: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/like", "PUT", token, JSONObject().put("videoId", videoId))
+
+    fun commentShort(videoId: String, text: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/comment", "PUT", token, JSONObject().put("videoId", videoId).put("text", text))
+
+    fun saveShort(videoId: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/save", "PUT", token, JSONObject().put("videoId", videoId))
+
+    fun viewShort(videoId: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/view/${URLEncoder.encode(videoId, "UTF-8")}", "PUT", token)
+
+    fun shareShort(videoId: String, token: String): NativeActionResult =
+        shortAction("/api/shorts/share/${URLEncoder.encode(videoId, "UTF-8")}", "PUT", token)
+
+    fun followShortCreator(username: String, token: String): NativeActionResult =
+        shortAction("/api/users/follow", "PUT", token, JSONObject().put("targetUsername", username))
+
+    private fun shortAction(
+        path: String,
+        method: String,
+        token: String,
+        payload: JSONObject? = null
+    ): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val success = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Done." else "Unable to complete this action."
+                },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not connect to 2Chat.", false, -1)
+        }
+    }
+
+    fun getMyProfile(username: String, token: String): NativeProfileResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val safeUsername = URLEncoder.encode(username, "UTF-8")
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/users/profile/$safeUsername").apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = readResponseBody(stream)
+            val response = runCatching { JSONObject(responseText) }.getOrNull()
+            val user = response?.optJSONObject("user")
+            if (status in 200..299 && response?.optBoolean("success") == true && user != null) {
+                NativeProfileResult(user, "Profile loaded.", true, status)
+            } else {
+                NativeProfileResult(null, response?.optString("message").orEmpty().ifBlank { "Unable to load profile." }, false, status)
+            }
+        } catch (_: Exception) {
+            NativeProfileResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+
+    fun getChats(username: String, token: String): NativeChatListResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val safeUsername = URLEncoder.encode(username, "UTF-8")
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/messages/list/$safeUsername").apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val array = response?.optJSONArray("chats")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                val chats = (0 until array.length())
+                    .mapNotNull { array.optJSONObject(it) }
+                    .sortedByDescending { chat ->
+                        parseServerTimestamp(chat.optString("time")) ?: 0L
+                    }
+                NativeChatListResult(chats, response.optInt("unreadPeople"), "Chats loaded.", true, status)
+            } else {
+                NativeChatListResult(emptyList(), 0, response?.optString("message").orEmpty().ifBlank { "Unable to load chats." }, false, status)
+            }
+        } catch (_: Exception) {
+            NativeChatListResult(emptyList(), 0, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun getMessages(receiver: String, token: String, limit: Int = 30, before: String? = null): NativeMessagesResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val query = buildString {
+                append("?receiver=").append(URLEncoder.encode(receiver, "UTF-8"))
+                append("&limit=").append(limit.coerceIn(1, 50))
+                if (!before.isNullOrBlank()) append("&before=").append(URLEncoder.encode(before, "UTF-8"))
+            }
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/messages/chat$query").apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val array = response?.optJSONArray("messages")
+            if (status in 200..299 && response?.optBoolean("success") == true && array != null) {
+                val messages = (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+                NativeMessagesResult(
+                    messages,
+                    response.optBoolean("hasMore"),
+                    response.optString("nextCursor").takeIf { it.isNotBlank() && it != "null" },
+                    "Messages loaded.",
+                    true,
+                    status
+                )
+            } else {
+                NativeMessagesResult(emptyList(), false, null, response?.optString("message").orEmpty().ifBlank { "Unable to load messages." }, false, status)
+            }
+        } catch (_: Exception) {
+            NativeMessagesResult(emptyList(), false, null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+
+    fun sendTextMessage(receiver: String, text: String, token: String, replyTo: JSONObject? = null): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val boundary = "2ChatBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/messages/send").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 30000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
+                fun field(name: String, value: String) {
+                    writer.append("--").append(boundary).append("\r\n")
+                    writer.append("Content-Disposition: form-data; name=\"").append(name).append("\"\r\n\r\n")
+                    writer.append(value).append("\r\n")
+                }
+                field("receiver", receiver)
+                field("text", text)
+                if (replyTo != null) {
+                    val replyId = replyTo.optString("_id")
+                    if (replyId.isNotBlank()) {
+                        field("replyTo", replyId)
+                        field("replyText", replyTo.optString("text"))
+                        field("replyImage", replyTo.optString("image"))
+                        field("replyVoice", replyTo.optString("voice"))
+                        field("replyUser", replyTo.optString("sender"))
+                    }
+                }
+                writer.append("--").append(boundary).append("--\r\n")
+                writer.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(message, if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send message." }, success, status)
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun sendImageMessage(receiver: String, imageBytes: ByteArray, mimeType: String, fileName: String, token: String, replyTo: JSONObject? = null): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val boundary = "2ChatImageBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/messages/send").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                fun field(name: String, value: String) {
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
+                }
+                field("receiver", receiver)
+                if (replyTo != null) {
+                    val replyId = replyTo.optString("_id")
+                    if (replyId.isNotBlank()) {
+                        field("replyTo", replyId)
+                        field("replyText", replyTo.optString("text"))
+                        field("replyImage", replyTo.optString("image"))
+                        field("replyVoice", replyTo.optString("voice"))
+                        field("replyUser", replyTo.optString("sender"))
+                    }
+                }
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"file\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
+                output.write(imageBytes)
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(message, if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send photo." }, success, status)
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not upload photo. Check your connection and try again.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun sendVoiceMessage(receiver: String, audioBytes: ByteArray, fileName: String, durationSeconds: Int, token: String, replyTo: JSONObject? = null): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(audioBytes.isNotEmpty()) { "Voice recording is empty." }
+            require(audioBytes.size <= 10 * 1024 * 1024) { "Voice message must be 10 MB or smaller." }
+            val boundary = "2ChatVoiceBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/messages/voice").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                fun field(name: String, value: String) {
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray(Charsets.UTF_8))
+                }
+                field("receiver", receiver)
+                field("duration", durationSeconds.coerceAtLeast(0).toString())
+                if (replyTo != null) {
+                    val replyId = replyTo.optString("_id")
+                    if (replyId.isNotBlank()) {
+                        field("replyTo", replyId)
+                        field("replyText", replyTo.optString("text"))
+                        field("replyImage", replyTo.optString("image"))
+                        field("replyVoice", replyTo.optString("voice"))
+                        field("replyUser", replyTo.optString("sender"))
+                    }
+                }
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"voice\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: audio/mp4\r\n\r\n".toByteArray(Charsets.UTF_8))
+                output.write(audioBytes)
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(
+                message,
+                if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to send voice message." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not upload voice message. Check your connection and try again.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun reactToMessage(messageId: String, emoji: String, token: String): NativeSendMessageResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject()
+                .put("messageId", messageId)
+                .put("emoji", emoji)
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/messages/react").apply {
+                requestMethod = "PUT"
+                connectTimeout = 15000
+                readTimeout = 25000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val message = response?.optJSONObject("message")
+            val success = status in 200..299 && response?.optBoolean("success") == true && message != null
+            NativeSendMessageResult(
+                message,
+                if (success) "" else response?.optString("message").orEmpty().ifBlank { "Unable to react to this message." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeSendMessageResult(null, "Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun deleteMessageForMe(messageId: String, token: String): NativeActionResult =
+        performMessageAction("/api/messages/delete/${URLEncoder.encode(messageId, "UTF-8")}", "DELETE", token)
+
+    fun deleteMessageForEveryone(messageId: String, token: String): NativeActionResult =
+        performMessageAction("/api/messages/delete-everyone/${URLEncoder.encode(messageId, "UTF-8")}", "PUT", token)
+
+    private fun performMessageAction(path: String, method: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = openConnection("${NativeApiConfig.baseUrl}$path").apply {
+                requestMethod = method
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = readResponseBody(stream)
+            val response = runCatching { JSONObject(body) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Message deleted." else "Unable to delete message."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not connect to 2Chat. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun login(identifier: String, password: String): NativeLoginResult {
+        val payload = JSONObject()
+            .put("username", identifier.trim())
+            .put("password", password)
+        return post("/api/auth/login", payload, "Unable to sign in. Please try again.")
+    }
+
+    fun register(
+        username: String,
+        firstName: String,
+        lastName: String,
+        email: String,
+        phoneNumber: String,
+        dateOfBirth: String,
+        password: String,
+        referralCode: String
+    ): NativeLoginResult {
+        val payload = JSONObject()
+            .put("username", username.trim())
+            .put("firstName", firstName.trim())
+            .put("lastName", lastName.trim())
+            .put("email", email.trim())
+            .put("phoneNumber", phoneNumber.trim())
+            .put("dateOfBirth", dateOfBirth.trim())
+            .put("password", password)
+        if (referralCode.isNotBlank()) payload.put("referralCode", referralCode.trim())
+        return post("/api/auth/register", payload, "Unable to create your account. Please try again.")
+    }
+
+    private fun post(path: String, payload: JSONObject, fallbackMessage: String): NativeLoginResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = openConnection("${NativeApiConfig.baseUrl}$path").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 25000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = readResponseBody(stream)
+            val response = runCatching { JSONObject(responseText) }.getOrNull()
+                ?: return NativeLoginResult(null, null, "The server returned an unreadable response.", false)
+            val succeeded = status in 200..299 && response.optBoolean("success", false)
+            if (!succeeded) {
+                NativeLoginResult(null, null, response.optString("message").ifBlank { fallbackMessage }, false)
+            } else {
+                val user = response.optJSONObject("user")
+                val token = response.optString("token").takeIf { it.isNotBlank() }
+                val username = user?.optString("username")?.takeIf { it.isNotBlank() }
+                NativeLoginResult(
+                    token,
+                    username,
+                    response.optString("message").ifBlank { "Signed in successfully." },
+                    token != null && username != null
+                )
+            }
+        } catch (_: Exception) {
+            NativeLoginResult(null, null, "Could not connect to 2Chat. Check your internet connection and try again.", false)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+}
