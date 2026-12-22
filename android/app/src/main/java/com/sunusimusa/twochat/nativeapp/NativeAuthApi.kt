@@ -589,6 +589,38 @@ internal object NativeAuthApi {
         }
     }
 
+    fun registerFcmToken(token: String, fcmToken: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject().put("token", fcmToken)
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/auth/fcm-token").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 20000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success", false) == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Push token registered." else "Unable to register push token."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not register push token while offline.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     fun getMyProfile(username: String, token: String): NativeProfileResult {
         var connection: HttpURLConnection? = null
         return try {
