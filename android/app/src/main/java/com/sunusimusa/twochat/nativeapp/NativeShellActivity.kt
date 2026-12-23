@@ -301,7 +301,6 @@ class NativeShellActivity : ComponentActivity() {
         val shortVideoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) {
                 pendingShortVideoUri = uri
-                shortError = ""
             }
         }
 
@@ -1085,6 +1084,7 @@ class NativeShellActivity : ComponentActivity() {
                             nativeGroupListViewModel.clear()
                             nativeConversationViewModel.clear()
                             nativeGroupConversationViewModel.clear()
+                            nativeShortsViewModel.clear()
                             selectedGroup = null
                             groupMessageSending = false
                             voiceError = ""
