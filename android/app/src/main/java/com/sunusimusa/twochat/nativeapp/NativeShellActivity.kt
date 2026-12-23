@@ -60,11 +60,12 @@ class NativeShellActivity : ComponentActivity() {
     private var activeGroupVoiceRecorder: NativeVoiceRecorder? = null
     private var groupVoiceLimitRunnable: Runnable? = null
     private var fcmSyncInProgress = false
+    private var pendingFcmToken: String? = null
     private var fcmTokenReceiverRegistered = false
     private val fcmTokenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == "com.sunusimusa.twochat.FCM_TOKEN_REFRESHED") {
-                syncNativeFcmToken()
+                syncNativeFcmToken(intent.getStringExtra("fcm_token"))
             }
         }
     }
@@ -1215,6 +1216,7 @@ class NativeShellActivity : ComponentActivity() {
                             pendingGroupVoiceGroupId = null
                             groupVoiceError = ""
                             NativeSessionStore.clear(applicationContext)
+                            pendingFcmToken = null
                             pendingImageReply = null
                             pendingVoiceReply = null
                             sessionToken = null
@@ -1351,24 +1353,67 @@ class NativeShellActivity : ComponentActivity() {
         }
     }
 
-    private fun syncNativeFcmToken() {
-        if (fcmSyncInProgress) return
+    /**
+     * Keep the newest FCM token even when Firebase refreshes it while a previous
+     * token lookup or registration request is still running.
+     *
+     * This method and its completion callbacks run on the main thread. Network
+     * registration itself remains on the Activity-scoped network executor.
+     */
+    private fun syncNativeFcmToken(refreshedToken: String? = null) {
         val authToken = sessionToken?.takeIf { it.isNotBlank() } ?: return
+        refreshedToken?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            pendingFcmToken = it
+        }
+        if (fcmSyncInProgress) return
+
+        val queuedToken = pendingFcmToken
+        if (!queuedToken.isNullOrBlank()) {
+            pendingFcmToken = null
+            registerNativeFcmToken(authToken, queuedToken)
+            return
+        }
+
         fcmSyncInProgress = true
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            fcmSyncInProgress = false
-            if (!task.isSuccessful) {
-                android.util.Log.w("2ChatFCM", "Could not obtain native FCM token.", task.exception)
+            if (isFinishing || isDestroyed || sessionToken != authToken) {
+                fcmSyncInProgress = false
                 return@addOnCompleteListener
             }
-            val pushToken = task.result?.trim().orEmpty()
-            if (pushToken.isBlank() || isFinishing || isDestroyed || sessionToken != authToken) return@addOnCompleteListener
-            executeNetwork {
-                val result = NativeAuthApi.registerFcmToken(authToken, pushToken)
-                if (!result.success) {
-                    android.util.Log.w("2ChatFCM", "Native FCM registration failed: ${result.message}")
-                } else {
-                    android.util.Log.d("2ChatFCM", "Native FCM token registered.")
+
+            if (!task.isSuccessful) {
+                fcmSyncInProgress = false
+                android.util.Log.w("2ChatFCM", "Could not obtain native FCM token.", task.exception)
+                if (!pendingFcmToken.isNullOrBlank()) syncNativeFcmToken()
+                return@addOnCompleteListener
+            }
+
+            val fetchedToken = task.result?.trim().orEmpty()
+            // A refresh broadcast may have supplied a newer token while this
+            // asynchronous Firebase lookup was in progress. Never overwrite it.
+            if (pendingFcmToken.isNullOrBlank() && fetchedToken.isNotBlank()) {
+                pendingFcmToken = fetchedToken
+            }
+            fcmSyncInProgress = false
+            if (!pendingFcmToken.isNullOrBlank()) syncNativeFcmToken()
+        }
+    }
+
+    private fun registerNativeFcmToken(authToken: String, pushToken: String) {
+        fcmSyncInProgress = true
+        executeNetwork {
+            val result = NativeAuthApi.registerFcmToken(authToken, pushToken)
+            if (!result.success) {
+                android.util.Log.w("2ChatFCM", "Native FCM registration failed: ${result.message}")
+            } else {
+                android.util.Log.d("2ChatFCM", "Native FCM token registered.")
+            }
+            mainHandler.post {
+                fcmSyncInProgress = false
+                if (!isFinishing && !isDestroyed && sessionToken == authToken &&
+                    !pendingFcmToken.isNullOrBlank()
+                ) {
+                    syncNativeFcmToken()
                 }
             }
         }
@@ -1398,6 +1443,7 @@ class NativeShellActivity : ComponentActivity() {
         networkExecutor.shutdownNow()
         NativeAuthApi.cancelActiveRequests(requestSessionId)
         sessionToken = null
+        pendingFcmToken = null
         super.onDestroy()
     }
 }
