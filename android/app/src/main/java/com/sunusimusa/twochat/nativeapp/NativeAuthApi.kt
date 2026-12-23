@@ -60,6 +60,13 @@ internal data class NativeShortUploadResult(
     val httpStatus: Int
 )
 
+internal data class NativePostFeedResult(
+    val posts: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal data class NativeShortFeedResult(
     val videos: List<JSONObject>,
     val message: String,
