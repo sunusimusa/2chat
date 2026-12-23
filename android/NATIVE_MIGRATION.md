@@ -186,3 +186,13 @@ This section records the latest verified branch changes and supersedes earlier v
 - The shared Multer middleware's existing 100 MiB file-size cap and legacy MIME pre-filter were not changed, preserving existing WebView upload size behavior. The MIME pre-filter is only an early filter; the new signature validation is the security check.
 - Added focused tests for valid and disguised private chat image/voice payloads, MIME mismatches, text-only post compatibility, and invalid post media.
 - These tests exercise middleware behavior with representative byte signatures; they do not prove Cloudinary integration, every browser/device codec, or live multipart limits. Test results must be checked for the exact latest commit before merge.
+
+
+## Current implementation correction — 2026-12-23 (native FCM and profile editing)
+
+- Native sign-in, registration, and restored sessions now synchronize the Firebase Cloud Messaging token through the authenticated `POST /api/auth/fcm-token` endpoint. Token refresh is bridged to the native shell using the existing `com.sunusimusa.twochat.FCM_TOKEN_REFRESHED` broadcast action; the receiver is unregistered with the Activity lifecycle.
+- Android 13+ notification permission is requested by the native shell. Permission denial does not block authentication or the rest of the app.
+- Native Profile now supports editing username and bio. Save uses the existing authenticated `PUT /api/auth/profile` contract; bio is limited to 500 characters and server validation remains authoritative. Successful saves refresh the displayed profile state and errors are surfaced in the screen.
+- GitHub Actions run `51269099435` passed both configured jobs for commit `6a050e030e1fa8f43a36ed5e3f19a9d838ff729b`: Android debug Kotlin/resource compilation and the selected backend profile/notification/group privacy and authorization tests.
+- This is CI validation only. FCM delivery, Android notification permission behavior, token refresh across process/device lifecycle, and profile editing still require end-to-end testing on real devices with authenticated test accounts.
+- The existing WebView `MainActivity` remains the production launcher. Incoming-call and Pages notification routing is deliberately not redirected to the incomplete native shell. PR #117 remains Draft and unmerged; do not switch the launcher or create a release AAB until feature parity and all release gates are complete.
