@@ -64,6 +64,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeChatListViewModel: NativeChatListViewModel by viewModels()
     private val nativeGroupListViewModel: NativeGroupListViewModel by viewModels()
     private val nativeConversationViewModel: NativeConversationViewModel by viewModels()
+    private val nativeGroupConversationViewModel: NativeGroupConversationViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -114,13 +115,7 @@ class NativeShellActivity : ComponentActivity() {
         var isUploadingShort by mutableStateOf(false)
         var shortRequestId = 0L
         var selectedGroup by mutableStateOf<JSONObject?>(null)
-        var groupMessages by mutableStateOf<List<JSONObject>>(emptyList())
-        var groupConversationLoading by mutableStateOf(false)
-        var groupHasMore by mutableStateOf(false)
-        var groupHistoryCursor by mutableStateOf<String?>(null)
-        var groupOlderLoading by mutableStateOf(false)
         var groupMessageSending by mutableStateOf(false)
-        var groupConversationError by mutableStateOf("")
         var groupPendingImageUri by mutableStateOf<Uri?>(null)
         var groupPendingImageId by mutableStateOf<String?>(null)
         var isRecordingGroupVoice by mutableStateOf(false)
@@ -198,54 +193,13 @@ class NativeShellActivity : ComponentActivity() {
 
         fun loadGroupConversation(groupId: String) {
             val token = sessionToken ?: return
-            groupConversationLoading = true
-            groupConversationError = ""
-            val requestId = ++groupConversationRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getGroupMessages(groupId, token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed &&
-                        selectedGroup?.optString("_id") == groupId &&
-                        requestId == groupConversationRequestId
-                    ) {
-                        groupConversationLoading = false
-                        if (result.success) {
-                            groupMessages = result.messages
-                            groupHasMore = result.hasMore
-                            groupHistoryCursor = result.nextCursor
-                        } else groupConversationError = result.message
-                    }
-                }
-            }
+            ++groupConversationRequestId
+            nativeGroupConversationViewModel.load(groupId, token)
         }
 
         fun loadOlderGroupMessages(groupId: String) {
             val token = sessionToken ?: return
-            val cursor = groupHistoryCursor ?: return
-            if (groupOlderLoading || !groupHasMore) return
-            groupOlderLoading = true
-            groupConversationError = ""
-            val requestId = groupConversationRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getGroupMessages(groupId, token, cursor)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed &&
-                        selectedGroup?.optString("_id") == groupId &&
-                        requestId == groupConversationRequestId
-                    ) {
-                        groupOlderLoading = false
-                        if (result.success) {
-                            val existingIds = groupMessages.map { it.optString("_id") }.toSet()
-                            val older = result.messages.filter { it.optString("_id") !in existingIds }
-                            groupMessages = older + groupMessages
-                            groupHasMore = result.hasMore
-                            groupHistoryCursor = result.nextCursor
-                        } else {
-                            groupConversationError = result.message
-                        }
-                    }
-                }
-            }
+            nativeGroupConversationViewModel.loadOlder(groupId, token)
         }
 
         fun loadChatList() {
@@ -372,7 +326,7 @@ class NativeShellActivity : ComponentActivity() {
         val groupImagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null && selectedGroup?.optString("_id") == groupPendingImageId) {
                 groupPendingImageUri = uri
-                groupConversationError = ""
+                nativeGroupConversationViewModel.reportError("")
             } else {
                 groupPendingImageUri = null
                 groupPendingImageId = null
@@ -518,9 +472,9 @@ class NativeShellActivity : ComponentActivity() {
                                 ) {
                                     groupMessageSending = false
                                     if (result.success && result.message != null) {
-                                        groupMessages = groupMessages + result.message
+                                        nativeGroupConversationViewModel.append(result.message)
                                         groupVoiceError = ""
-                                        groupConversationError = ""
+                                        nativeGroupConversationViewModel.reportError("")
                                         loadMyGroups()
                                     } else groupVoiceError = result.error
                                 }
@@ -543,6 +497,7 @@ class NativeShellActivity : ComponentActivity() {
                     val chatListUiState by nativeChatListViewModel.state.collectAsState()
                     val groupListUiState by nativeGroupListViewModel.state.collectAsState()
                     val conversationUiState by nativeConversationViewModel.state.collectAsState()
+                    val groupConversationUiState by nativeGroupConversationViewModel.state.collectAsState()
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
@@ -578,11 +533,8 @@ class NativeShellActivity : ComponentActivity() {
                                                             groupVoiceError = ""
                                                             groupMessageSending = false
                                                             selectedGroup = null
-                                                            groupMessages = emptyList()
-                                                            groupHasMore = false
-                                                            groupHistoryCursor = null
-                                                            groupOlderLoading = false
-                                                            groupConversationError = ""
+                                                            nativeGroupConversationViewModel.clear()
+                                                                                                                                                                                                                                                nativeGroupConversationViewModel.reportError("")
                                                             loadMyGroups()
                                                         }
                                                     }
@@ -935,12 +887,12 @@ class NativeShellActivity : ComponentActivity() {
                     } else if (usernameNow != null && selectedGroup != null) {
                         NativeGroupConversationScreen(
                             group = selectedGroup!!,
-                            messages = groupMessages,
-                            isLoading = groupConversationLoading,
-                            hasOlderMessages = groupHasMore,
-                            isLoadingOlder = groupOlderLoading,
+                            messages = groupConversationUiState.messages,
+                            isLoading = groupConversationUiState.loading,
+                            hasOlderMessages = groupConversationUiState.hasMore,
+                            isLoadingOlder = groupConversationUiState.loadingOlder,
                             isSending = groupMessageSending,
-                            errorMessage = groupConversationError,
+                            errorMessage = groupConversationUiState.error,
                             pendingImageUri = groupPendingImageUri,
                             isRecordingVoice = isRecordingGroupVoice,
                             voiceError = groupVoiceError,
@@ -1000,8 +952,8 @@ class NativeShellActivity : ComponentActivity() {
                                             ) {
                                                 groupMessageSending = false
                                                 if (result.success && result.message != null) {
-                                                    groupMessages = groupMessages + result.message
-                                                    groupConversationError = ""
+                                                    nativeGroupConversationViewModel.append(result.message)
+                                                    nativeGroupConversationViewModel.reportError("")
                                                     groupVoiceError = ""
                                                     onResult(true, "", result.message)
                                                     loadMyGroups()
@@ -1038,8 +990,8 @@ class NativeShellActivity : ComponentActivity() {
                                             ) {
                                                 groupMessageSending = false
                                                 if (result.success && result.message != null) {
-                                                    groupMessages = groupMessages + result.message
-                                                    groupConversationError = ""
+                                                    nativeGroupConversationViewModel.append(result.message)
+                                                    nativeGroupConversationViewModel.reportError("")
                                                     onResult(true, "", result.message)
                                                     loadMyGroups()
                                                 } else {
@@ -1065,11 +1017,8 @@ class NativeShellActivity : ComponentActivity() {
                                 // Release the composer lock when leaving while a send is in flight.
                                 groupMessageSending = false
                                 selectedGroup = null
-                                groupMessages = emptyList()
-                                groupHasMore = false
-                                groupHistoryCursor = null
-                                groupOlderLoading = false
-                                groupConversationError = ""
+                                nativeGroupConversationViewModel.clear()
+                                                                                                                                nativeGroupConversationViewModel.reportError("")
                                 loadMyGroups()
                             }
                         )
@@ -1094,8 +1043,8 @@ class NativeShellActivity : ComponentActivity() {
                                 // A previous group's stale response must not keep the new composer locked.
                                 groupMessageSending = false
                                 selectedGroup = group
-                                groupMessages = emptyList()
-                                groupConversationError = ""
+                                nativeGroupConversationViewModel.clear()
+                                nativeGroupConversationViewModel.reportError("")
                                 loadGroupConversation(group.optString("_id"))
                             },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
@@ -1162,13 +1111,10 @@ class NativeShellActivity : ComponentActivity() {
                             nativeConversationViewModel.clear()
                             nativeGroupListViewModel.clear()
                             selectedGroup = null
-                            groupMessages = emptyList()
-                            groupConversationLoading = false
-                            groupHasMore = false
-                            groupHistoryCursor = null
-                            groupOlderLoading = false
-                            groupMessageSending = false
-                            groupConversationError = ""
+                            nativeGroupConversationViewModel.clear()
+                            nativeGroupConversationViewModel.clear()
+                                                                                                                groupMessageSending = false
+                            nativeGroupConversationViewModel.reportError("")
                             voiceError = ""
                         }
                     } else {
