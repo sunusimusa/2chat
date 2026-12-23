@@ -39,6 +39,7 @@ internal class NativeGroupConversationViewModel(
             mutableState.value = NativeGroupConversationUiState(groupId = groupId)
         }
         if (token.isBlank()) {
+            requestGeneration++
             mutableState.value = mutableState.value.copy(loading = false, error = "Sign in to view this group.")
             return
         }
