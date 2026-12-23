@@ -621,6 +621,40 @@ internal object NativeAuthApi {
         }
     }
 
+    fun updateMyProfile(username: String, bio: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject()
+                .put("username", username.trim())
+                .put("bio", bio.trim())
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/auth/profile").apply {
+                requestMethod = "PUT"
+                connectTimeout = 15000
+                readTimeout = 25000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success", false) == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Profile updated." else "Unable to update profile."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not update your profile. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     fun getMyProfile(username: String, token: String): NativeProfileResult {
         var connection: HttpURLConnection? = null
         return try {
