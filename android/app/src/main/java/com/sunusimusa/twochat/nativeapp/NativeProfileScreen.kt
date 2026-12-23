@@ -1,6 +1,10 @@
 package com.sunusimusa.twochat.nativeapp
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +57,8 @@ internal fun NativeProfileScreen(
     val followers = profile?.optJSONArray("followers")?.length() ?: 0
     val following = profile?.optJSONArray("following")?.length() ?: 0
     val verified = profile?.optBoolean("verifiedBadgeActive") == true
+    val avatarUrl = safeProfileImageUrl(profile?.optString("avatar").orEmpty())
+    val coverUrl = safeProfileImageUrl(profile?.optString("cover").orEmpty())
     val creator = profile?.optBoolean("isCreator") == true
     var editedUsername by rememberSaveable(username) { mutableStateOf(username) }
     var editedBio by rememberSaveable(username) { mutableStateOf(bio) }
@@ -74,9 +80,48 @@ internal fun NativeProfileScreen(
         if (errorMessage.isNotBlank()) Text(errorMessage, color = MaterialTheme.colorScheme.error)
         Spacer(Modifier.height(16.dp))
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-            Column(Modifier.padding(20.dp)) {
-                Text(fullName.ifBlank { username }, style = MaterialTheme.typography.headlineMedium)
-                Text("@$username", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column {
+                if (coverUrl != null) {
+                    AsyncImage(
+                        model = coverUrl,
+                        contentDescription = "Profile cover photo",
+                        modifier = Modifier.fillMaxWidth().height(132.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Spacer(Modifier.fillMaxWidth().height(18.dp))
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    if (avatarUrl != null) {
+                        AsyncImage(
+                            model = avatarUrl,
+                            contentDescription = "Profile avatar",
+                            modifier = Modifier.height(76.dp).clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Surface(
+                            modifier = Modifier.height(76.dp).clip(CircleShape),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier.padding(18.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(username.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium)
+                            }
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(fullName.ifBlank { username }, style = MaterialTheme.typography.headlineMedium)
+                        Text("@$username", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                 if (verified || creator) {
                     Spacer(Modifier.height(8.dp))
                     Text(listOfNotNull(if (verified) "Verified" else null, if (creator) "Creator" else null).joinToString(" • "),
@@ -85,6 +130,7 @@ internal fun NativeProfileScreen(
                 if (bio.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
                     Text(bio, style = MaterialTheme.typography.bodyLarge)
+                }
                 }
             }
         }
@@ -176,5 +222,18 @@ private fun ProfileValue(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Only load profile media from the application's Cloudinary delivery host. */
+private fun safeProfileImageUrl(raw: String): String? {
+    val value = raw.trim()
+    if (value.isBlank() || value == "null") return null
+    val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return null
+    return value.takeIf {
+        uri.scheme.equals("https", ignoreCase = true) &&
+            uri.host.equals("res.cloudinary.com", ignoreCase = true) &&
+            (uri.port == -1 || uri.port == 443) &&
+            uri.userInfo == null && uri.fragment == null
     }
 }
