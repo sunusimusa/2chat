@@ -120,7 +120,8 @@ internal fun NativeFeedScreen(
                             }
                             val comments = post.optJSONArray("comments")
                             if (comments != null) {
-                                for (i in (0 until comments.length()).takeLast(3)) {
+                                val firstVisibleComment = maxOf(0, comments.length() - 3)
+                                for (i in firstVisibleComment until comments.length()) {
                                     val comment = comments.optJSONObject(i) ?: continue
                                     Text("@${comment.optString("username")}: ${comment.optString("text")}",
                                         style = MaterialTheme.typography.bodySmall)
