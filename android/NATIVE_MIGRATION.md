@@ -214,3 +214,12 @@ This section records the latest verified branch changes and supersedes earlier v
 - Backend upload response contracts were checked against `controllers/authController.js`: avatar uploads return `success` and `avatar`; cover uploads return `success` and `cover`.
 - Workflow run `51277801738` passed after retrying the Android job: Android debug Kotlin/resource compilation succeeded and the backend privacy, authorization, group response, and upload-signature tests succeeded. The first Android attempt was blocked by Maven Central HTTP 429 while resolving JUnit; retry passed without source changes.
 - This remains CI validation only. Avatar/cover picker behavior, Coil rendering, upload lifecycle, accessibility, and network failure behavior still require emulator and physical-device testing. The WebView launcher remains unchanged and this PR remains draft.
+
+## Verified native profile and FCM CI — 2026-12-23
+
+- Fixed the native Profile Compose compilation failure by importing Material 3 `Surface` in `NativeProfileScreen.kt`.
+- Confirmed the native FCM refresh broadcast action matches the existing `MyFirebaseMessagingService` action constant, and the native receiver is registered as not exported on Android 13+ and unregistered with the Activity lifecycle.
+- Rechecked the backend contracts: `POST /api/auth/fcm-token` is protected by authentication; `PUT /api/auth/profile` enforces the same 3–30 character username rule and 500-character bio limit; avatar and cover routes use authenticated upload middleware and signature validation.
+- Final PR head `2456e1751b7563999b6b6b0e6289284f51580b6f` passed GitHub Actions run `51280342109`: Android debug Kotlin/resource compilation and unit tests passed, and the configured backend privacy/authorization/group/upload-signature tests passed.
+- PR #117 description now records the delivered scope and verified CI result. PR #117 remains Draft and unmerged.
+- Remaining work is end-to-end validation on emulator and physical Android device: sign-in/session restore, FCM delivery/token refresh, notification permission, profile editing, avatar/cover picker and upload, and remote image rendering. Do not change the WebView production launcher, notification PendingIntent destinations, or incoming-call routing until native navigation/deep-link parity is implemented and tested.
