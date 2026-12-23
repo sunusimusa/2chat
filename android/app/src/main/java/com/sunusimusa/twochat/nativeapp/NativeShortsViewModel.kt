@@ -91,7 +91,13 @@ internal class NativeShortsViewModel(
 
     fun view(videoId: String, token: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching { repository.view(videoId, token) }
+            try {
+                repository.view(videoId, token)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Viewing is best-effort; a failed view counter must not interrupt playback.
+            }
         }
     }
 
@@ -106,7 +112,13 @@ internal class NativeShortsViewModel(
 
     fun share(videoId: String, token: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching { repository.share(videoId, token) }
+            try {
+                repository.share(videoId, token)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Sharing the system intent remains available if analytics cannot be recorded.
+            }
         }
     }
 
