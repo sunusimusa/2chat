@@ -50,10 +50,10 @@ internal fun NativeProfileScreen(
     val following = profile?.optJSONArray("following")?.length() ?: 0
     val verified = profile?.optBoolean("verifiedBadgeActive") == true
     val creator = profile?.optBoolean("isCreator") == true
-    val cleanEditedUsername = editedUsername.trim()
-    val usernameValid = cleanEditedUsername.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{1,28}[a-zA-Z0-9]$"))
     var editedUsername by rememberSaveable(username) { mutableStateOf(username) }
     var editedBio by rememberSaveable(username) { mutableStateOf(bio) }
+    val cleanEditedUsername = editedUsername.trim()
+    val usernameValid = cleanEditedUsername.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{1,28}[a-zA-Z0-9]$"))
 
     LaunchedEffect(profile, username) {
         editedUsername = username
