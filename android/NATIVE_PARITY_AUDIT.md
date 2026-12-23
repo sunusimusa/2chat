@@ -160,5 +160,5 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Added native API support for the DELETE endpoint.
 - The native shell tracks tokens it attempted to register for each authenticated session and queues token removal on sign-out and account switch. The single-thread request executor preserves register-before-unregister ordering for an in-flight registration.
 - Added backend controller tests for exact per-user removal, malformed token rejection, missing users and generic error responses. CI workflow now runs these tests and syntax-checks the auth route/controller.
-- Backend test job passed in GitHub Actions run `51285865382` (run #309). Android debug compilation was still running when this note was added; do not mark the full change green until that job completes.
+- GitHub Actions run `51285865382` (run #309) completed successfully: Android debug compilation/unit tests and backend token-removal/privacy/authorization tests all passed for the FCM unregister implementation.
 - Cleanup is best-effort while the app is online. Durable retry after process death/offline sign-out remains a follow-up; the existing web FCM client also needs equivalent logout cleanup before the WebView shell is retired.
