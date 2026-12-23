@@ -143,7 +143,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 this,
                 0,
                 intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                getPendingIntentFlags()
         );
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
