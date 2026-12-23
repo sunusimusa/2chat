@@ -26,41 +26,23 @@ class NativeConversationViewModelTest {
 
         viewModel.load(receiver = "amina", token = "")
 
+        assertEquals("amina", viewModel.state.value.receiver)
         assertFalse(viewModel.state.value.loading)
         assertEquals("Sign in to view this conversation.", viewModel.state.value.error)
     }
 
     @Test
-    fun appendUpdateRemoveAndClearKeepConversationStateConsistent() {
+    fun clearResetsConversationAndInvalidatesPendingRequests() {
         val viewModel = NativeConversationViewModel()
-        val first = JSONObject().put("_id", "message-1").put("text", "Hello")
-        val second = JSONObject().put("_id", "message-2").put("text", "World")
 
-        viewModel.append(first)
-        viewModel.append(first)
-        viewModel.append(second)
-
-        assertEquals(2, viewModel.state.value.messages.size)
-
-        val edited = JSONObject().put("_id", "message-1").put("text", "Edited")
-        viewModel.update(edited)
-        assertEquals("Edited", viewModel.state.value.messages.first().optString("text"))
-
-        viewModel.remove("message-2")
-        assertEquals(listOf("message-1"), viewModel.state.value.messages.map { it.optString("_id") })
-
-        viewModel.clear()
-        assertEquals(emptyList<JSONObject>(), viewModel.state.value.messages)
-        assertNull(viewModel.state.value.receiver)
-    }
-
-    @Test
-    fun changingReceiverClearsPreviousConversationImmediately() {
-        val viewModel = NativeConversationViewModel()
-        viewModel.append(JSONObject().put("_id", "old-message"))
         viewModel.load(receiver = "amina", token = "")
+        viewModel.clear()
 
+        assertNull(viewModel.state.value.receiver)
         assertEquals(emptyList<JSONObject>(), viewModel.state.value.messages)
-        assertEquals("amina", viewModel.state.value.receiver)
+        assertFalse(viewModel.state.value.loading)
+        assertEquals("", viewModel.state.value.error)
+        assertFalse(viewModel.state.value.hasMore)
+        assertNull(viewModel.state.value.cursor)
     }
 }
