@@ -65,6 +65,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeGroupListViewModel: NativeGroupListViewModel by viewModels()
     private val nativeConversationViewModel: NativeConversationViewModel by viewModels()
     private val nativeGroupConversationViewModel: NativeGroupConversationViewModel by viewModels()
+    private val nativeShortsViewModel: NativeShortsViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -107,10 +108,6 @@ class NativeShellActivity : ComponentActivity() {
         var signedInUsername by mutableStateOf<String?>(null)
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
-        var shortVideos by mutableStateOf<List<JSONObject>>(emptyList())
-        var shortLoading by mutableStateOf(false)
-        var shortError by mutableStateOf("")
-        var shortSavedVideoIds by mutableStateOf<Set<String>>(emptySet())
         var pendingShortVideoUri by mutableStateOf<Uri?>(null)
         var isUploadingShort by mutableStateOf(false)
         var shortRequestId = 0L
@@ -173,22 +170,7 @@ class NativeShellActivity : ComponentActivity() {
 
         fun loadShorts() {
             val token = sessionToken ?: return
-            shortLoading = true
-            shortError = ""
-            val requestId = ++shortRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getShorts(token)
-                val savedIds = NativeAuthApi.getSavedShortIds(token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == shortRequestId && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) {
-                        shortLoading = false
-                        if (result.success) {
-                            shortVideos = result.videos
-                            shortSavedVideoIds = savedIds
-                        } else shortError = result.message
-                    }
-                }
-            }
+            nativeShortsViewModel.load(token)
         }
 
         fun loadGroupConversation(groupId: String) {
