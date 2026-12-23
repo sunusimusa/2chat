@@ -169,4 +169,5 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Android system Back now returns from a private conversation to the chat list, returns from a group conversation to the group list, and closes profile/notifications/Shorts/chat list/group list instead of immediately finishing the native Activity.
 - Leaving a conversation also invalidates its in-flight request IDs and cancels active voice recording/timers so stale responses and recordings do not leak into the next screen.
 - Implementation commit: `738ba6b237b15203dd96de464399d1d4e1f49a28`.
-- Awaiting the Android debug compile and CI checks for this exact commit. This is a targeted back-navigation safety fix, not a replacement for the planned Navigation Compose back stack.
+- GitHub Actions run `51288593819` (run #312) passed for this implementation: Android debug compilation and the configured backend syntax/privacy/authorization/group tests both completed successfully.
+- This is a targeted back-navigation safety fix, not a replacement for the planned Navigation Compose back stack. The native shell still uses Boolean destination state and needs a typed navigation architecture before it can replace the production WebView launcher.
