@@ -3,6 +3,7 @@ package com.sunusimusa.twochat.nativeapp
 /** Mutually exclusive top-level destinations in the native shell. */
 enum class NativeTopLevelDestination {
     Home,
+    Feed,
     ChatList,
     GroupList,
     Shorts,
@@ -12,6 +13,7 @@ enum class NativeTopLevelDestination {
     val route: String
         get() = when (this) {
             Home -> "home"
+            Feed -> "feed"
             ChatList -> "chats"
             GroupList -> "groups"
             Shorts -> "shorts"
@@ -21,6 +23,7 @@ enum class NativeTopLevelDestination {
 
     companion object {
         fun fromRoute(route: String?): NativeTopLevelDestination = when (route) {
+            "feed" -> Feed
             "chats" -> ChatList
             "groups" -> GroupList
             "shorts" -> Shorts
