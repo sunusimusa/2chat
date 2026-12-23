@@ -613,6 +613,26 @@ internal object NativeAuthApi {
         }
     }
 
+    fun createTextPost(text: String, token: String): NativePostFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest(
+                "/api/posts/create", "POST", token, JSONObject().put("text", text.trim())
+            )
+            val post = response?.optJSONObject("post")
+            val success = status in 200..299 && response?.optBoolean("success") == true && post != null
+            NativePostFeedResult(
+                if (success) listOf(post!!) else emptyList(),
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Post published." else "Unable to publish post."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativePostFeedResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        }
+    }
+
     fun likePost(postId: String, token: String): NativeActionResult =
         postAction("/api/posts/like", token, JSONObject().put("postId", postId))
 
