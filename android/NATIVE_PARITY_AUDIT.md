@@ -136,3 +136,11 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Emulator and physical-device end-to-end validation.
 
 **No feature is marked complete by appearance alone.**
+
+## Phase 1 work started — FCM token refresh coalescing
+
+- The native FCM refresh receiver now forwards the refreshed token from the broadcast instead of discarding it and always starting another Firebase token lookup.
+- Native token synchronization now queues the latest token while a lookup/registration is in flight, avoids overwriting a newer refresh with an older lookup result, and processes the queued latest token after the current request completes.
+- The pending token is cleared on native sign-out and Activity teardown.
+- Implementation commit: `21395a5bbf447137c6664fca6cc57526ec0f497f`.
+- CI run `51284947706` (run #298) was queued for this exact head at audit update time. Do not treat this implementation as validated until both jobs complete successfully.
