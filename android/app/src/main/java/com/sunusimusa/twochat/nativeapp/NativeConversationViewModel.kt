@@ -29,13 +29,17 @@ internal class NativeConversationViewModel(
     private var requestGeneration = 0L
 
     fun load(receiver: String, token: String, before: String? = null) {
-        if (receiver.isBlank() || token.isBlank()) {
-            mutableState.value = mutableState.value.copy(loading = false, error = "Sign in to view this conversation.")
+        if (receiver.isBlank()) {
+            mutableState.value = mutableState.value.copy(loading = false, error = "Choose a conversation first.")
             return
         }
         if (mutableState.value.receiver != receiver) {
             requestGeneration++
             mutableState.value = NativeConversationUiState(receiver = receiver)
+        }
+        if (token.isBlank()) {
+            mutableState.value = mutableState.value.copy(loading = false, error = "Sign in to view this conversation.")
+            return
         }
         val generation = ++requestGeneration
         mutableState.value = mutableState.value.copy(loading = true, error = "")
