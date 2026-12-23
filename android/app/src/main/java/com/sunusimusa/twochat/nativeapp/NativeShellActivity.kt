@@ -66,6 +66,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeConversationViewModel: NativeConversationViewModel by viewModels()
     private val nativeGroupConversationViewModel: NativeGroupConversationViewModel by viewModels()
     private val nativeShortsViewModel: NativeShortsViewModel by viewModels()
+    private val nativeFeedViewModel: NativeFeedViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -480,6 +481,7 @@ class NativeShellActivity : ComponentActivity() {
                     val conversationUiState by nativeConversationViewModel.state.collectAsState()
                     val groupConversationUiState by nativeGroupConversationViewModel.state.collectAsState()
                     val shortsUiState by nativeShortsViewModel.state.collectAsState()
+                    val feedUiState by nativeFeedViewModel.state.collectAsState()
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
@@ -740,6 +742,19 @@ class NativeShellActivity : ComponentActivity() {
                                     nativeNotificationsViewModel.markRead(id, token)
                                 }
                             },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
+                        NativeFeedScreen(
+                            posts = feedUiState.posts,
+                            username = usernameNow,
+                            isLoading = feedUiState.loading,
+                            errorMessage = feedUiState.error,
+                            actionMessage = feedUiState.actionMessage,
+                            busyPostIds = feedUiState.busyPostIds,
+                            onRefresh = { nativeFeedViewModel.load(sessionToken.orEmpty()) },
+                            onLike = { postId -> nativeFeedViewModel.like(postId, sessionToken.orEmpty()) },
+                            onComment = { postId, text -> nativeFeedViewModel.comment(postId, text, sessionToken.orEmpty()) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) {
@@ -1032,7 +1047,10 @@ class NativeShellActivity : ComponentActivity() {
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null) {
-                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenChats = {
+                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenFeed = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Feed)
+                            nativeFeedViewModel.load(sessionToken.orEmpty())
+                        }, onOpenChats = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.ChatList)
                             loadChatList()
                         }, onOpenGroups = {
@@ -1089,6 +1107,7 @@ class NativeShellActivity : ComponentActivity() {
                             nativeConversationViewModel.clear()
                             nativeGroupConversationViewModel.clear()
                             nativeShortsViewModel.clear()
+                            nativeFeedViewModel.clear()
                             selectedGroup = null
                             groupMessageSending = false
                             voiceError = ""
