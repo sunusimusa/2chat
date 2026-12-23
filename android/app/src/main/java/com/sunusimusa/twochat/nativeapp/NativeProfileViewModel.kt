@@ -95,6 +95,10 @@ internal class NativeProfileViewModel(
         }
     }
 
+    fun reportImageError(message: String) {
+        mutableState.value = mutableState.value.copy(imageUploading = false, imageMessage = message)
+    }
+
     fun cancelPendingWork() {
         loadGeneration++
         mutationGeneration++
