@@ -60,7 +60,7 @@ class NativeShellActivity : ComponentActivity() {
     private var activeGroupVoiceRecorder: NativeVoiceRecorder? = null
     private var groupVoiceLimitRunnable: Runnable? = null
     private var fcmSyncInProgress = false
-    private var pendingFcmToken: String? = null
+    private val pendingFcmToken = NativeFcmTokenQueue()
     private var fcmTokenReceiverRegistered = false
     private val fcmTokenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -1216,7 +1216,7 @@ class NativeShellActivity : ComponentActivity() {
                             pendingGroupVoiceGroupId = null
                             groupVoiceError = ""
                             NativeSessionStore.clear(applicationContext)
-                            pendingFcmToken = null
+                            pendingFcmToken.clear()
                             pendingImageReply = null
                             pendingVoiceReply = null
                             sessionToken = null
@@ -1363,13 +1363,12 @@ class NativeShellActivity : ComponentActivity() {
     private fun syncNativeFcmToken(refreshedToken: String? = null) {
         val authToken = sessionToken?.takeIf { it.isNotBlank() } ?: return
         refreshedToken?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            pendingFcmToken = it
+            pendingFcmToken.offer(it)
         }
         if (fcmSyncInProgress) return
 
-        val queuedToken = pendingFcmToken
-        if (!queuedToken.isNullOrBlank()) {
-            pendingFcmToken = null
+        val queuedToken = pendingFcmToken.take()
+        if (queuedToken != null) {
             registerNativeFcmToken(authToken, queuedToken)
             return
         }
@@ -1384,18 +1383,16 @@ class NativeShellActivity : ComponentActivity() {
             if (!task.isSuccessful) {
                 fcmSyncInProgress = false
                 android.util.Log.w("2ChatFCM", "Could not obtain native FCM token.", task.exception)
-                if (!pendingFcmToken.isNullOrBlank()) syncNativeFcmToken()
+                if (pendingFcmToken.hasPending()) syncNativeFcmToken()
                 return@addOnCompleteListener
             }
 
             val fetchedToken = task.result?.trim().orEmpty()
             // A refresh broadcast may have supplied a newer token while this
             // asynchronous Firebase lookup was in progress. Never overwrite it.
-            if (pendingFcmToken.isNullOrBlank() && fetchedToken.isNotBlank()) {
-                pendingFcmToken = fetchedToken
-            }
+            if (fetchedToken.isNotBlank()) pendingFcmToken.offerIfEmpty(fetchedToken)
             fcmSyncInProgress = false
-            if (!pendingFcmToken.isNullOrBlank()) syncNativeFcmToken()
+            if (pendingFcmToken.hasPending()) syncNativeFcmToken()
         }
     }
 
@@ -1411,7 +1408,7 @@ class NativeShellActivity : ComponentActivity() {
             mainHandler.post {
                 fcmSyncInProgress = false
                 if (!isFinishing && !isDestroyed && sessionToken == authToken &&
-                    !pendingFcmToken.isNullOrBlank()
+                    pendingFcmToken.hasPending()
                 ) {
                     syncNativeFcmToken()
                 }
@@ -1443,7 +1440,7 @@ class NativeShellActivity : ComponentActivity() {
         networkExecutor.shutdownNow()
         NativeAuthApi.cancelActiveRequests(requestSessionId)
         sessionToken = null
-        pendingFcmToken = null
+        pendingFcmToken.clear()
         super.onDestroy()
     }
 }
