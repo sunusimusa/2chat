@@ -38,8 +38,12 @@ internal fun NativeProfileScreen(
     isSaving: Boolean,
     errorMessage: String,
     saveMessage: String,
+    isUploadingImage: Boolean,
+    imageMessage: String,
     onRefresh: () -> Unit,
     onSave: (String, String) -> Unit,
+    onPickAvatar: () -> Unit,
+    onPickCover: () -> Unit,
     onBack: () -> Unit
 ) {
     val firstName = profile?.optString("firstName").orEmpty().takeUnless { it == "null" }.orEmpty()
@@ -83,6 +87,17 @@ internal fun NativeProfileScreen(
                     Text(bio, style = MaterialTheme.typography.bodyLarge)
                 }
             }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("Profile photos", style = MaterialTheme.typography.titleMedium)
+        Text("JPEG, PNG or WebP • Maximum 5 MB", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onPickAvatar, enabled = !isUploadingImage && !isSaving) { Text("Change avatar") }
+            TextButton(onClick = onPickCover, enabled = !isUploadingImage && !isSaving) { Text("Change cover") }
+        }
+        if (isUploadingImage) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+        if (imageMessage.isNotBlank()) {
+            Text(imageMessage, color = if (imageMessage.startsWith("Profile image updated")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
         }
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
