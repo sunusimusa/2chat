@@ -59,7 +59,7 @@ internal class NativeShortsViewModel(
     fun prepend(video: JSONObject) {
         val id = video.optString("_id")
         val current = mutableState.value
-        if (id.isBlank() || current.videos.any { it.optString("_id") == id }) return
+        if (!NativeShortsFeedPolicy.shouldPrepend(current.videos.map { it.optString("_id") }, id)) return
         mutableState.value = current.copy(videos = listOf(video) + current.videos, error = "")
     }
 
