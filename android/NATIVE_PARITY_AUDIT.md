@@ -182,3 +182,15 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Implementation commits: `969d7a50abf9893f5f9d6f34735ba6de93998151`, `02353d9504e09645cbbfb44f33ac85010b943a17`, `ae9f819b598fadba51c3559dfb794980946267b0`.
 - **Validation pending:** run the Android compile/unit-test workflow for these latest Kotlin changes before treating this refactor as verified.
 - This is a preparatory state refactor, not yet Navigation Compose integration or ViewModel extraction.
+
+
+### Navigation Compose and first ViewModel extraction — in progress
+
+- Added Navigation Compose `2.9.5` and a `NativeNavigationHost` with routes for Home, ChatList, GroupList, Shorts, Notifications and Profile.
+- `NavController` now owns the top-level back stack. Back from a top-level screen returns to the prior destination; returning/signing out to Home clears the accumulated top-level stack.
+- Kept private-chat and group-conversation Back handling ahead of the top-level navigation handler so an open conversation is closed before leaving its list.
+- Extracted top-level destination state from `NativeShellActivity` into `NativeShellViewModel`, which survives Activity recreation through the Android ViewModel lifecycle.
+- Added JVM tests for the ViewModel's initial destination, destination changes and route round-trips.
+- The existing screen rendering and most feature state/network orchestration still reside in `NativeShellActivity`. This is intentional staged migration: next extract one feature slice (profile or notifications) into a repository + ViewModel with loading/error state and request cancellation, then apply the pattern to chat/groups/Shorts.
+- Validation for the latest navigation/ViewModel commits is pending. Earlier intermediate CI failures occurred before the Navigation Compose dependency and host file were both present in the branch; do not treat those intermediate runs as final validation.
+- The production launcher remains the legacy WebView Activity. No merge, release AAB or Play Store publishing.
