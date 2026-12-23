@@ -204,3 +204,13 @@ This section records the latest verified branch changes and supersedes earlier v
 - The Profile screen uses the shared validator to disable invalid saves and display the input rule before the request reaches the API.
 - Added JVM unit tests for valid names, minimum/maximum lengths, invalid boundary characters, disallowed characters, whitespace trimming, and blank input. The workflow triggered for the initial test commit is run `51273987732`; it must be confirmed against the final branch head before this change is considered validated.
 - The prior username-validation-only commit `6cb32e829697f1e7ac1d93556a7ef8e7b05a386c` passed run `51272975028` (Android debug compile and selected backend tests). The new shared validator and unit tests are additional coverage and remain pending final-head CI at the time of this note.
+
+
+## Native profile completion update — 2026-12-23
+
+- Native Profile now supports editing username and bio through the existing authenticated profile endpoint. Username validation matches the backend's 3–30 character rule and permitted character set; bio input is capped at 500 characters.
+- Avatar and cover selection now uploads JPEG, PNG, or WebP images to the existing authenticated `/api/auth/avatar` and `/api/auth/cover` endpoints. The client enforces a 5 MiB read limit; server middleware validates both MIME declaration and file signature.
+- The native Profile screen renders the current avatar and cover using Coil. Remote profile images are loaded only when their URL is HTTPS, has no credentials or fragment, and uses the exact `res.cloudinary.com` host. Missing or rejected image URLs fall back to a generated initial and a neutral cover area.
+- Backend upload response contracts were checked against `controllers/authController.js`: avatar uploads return `success` and `avatar`; cover uploads return `success` and `cover`.
+- Workflow run `51277801738` passed after retrying the Android job: Android debug Kotlin/resource compilation succeeded and the backend privacy, authorization, group response, and upload-signature tests succeeded. The first Android attempt was blocked by Maven Central HTTP 429 while resolving JUnit; retry passed without source changes.
+- This remains CI validation only. Avatar/cover picker behavior, Coil rendering, upload lifecycle, accessibility, and network failure behavior still require emulator and physical-device testing. The WebView launcher remains unchanged and this PR remains draft.
