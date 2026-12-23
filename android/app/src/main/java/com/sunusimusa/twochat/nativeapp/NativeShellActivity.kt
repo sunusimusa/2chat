@@ -1375,8 +1375,15 @@ class NativeShellActivity : ComponentActivity() {
 
         fcmSyncInProgress = true
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            if (isFinishing || isDestroyed || sessionToken != authToken) {
+            if (isFinishing || isDestroyed) {
                 fcmSyncInProgress = false
+                return@addOnCompleteListener
+            }
+            if (sessionToken != authToken) {
+                fcmSyncInProgress = false
+                // A sign-out/sign-in may have happened while Firebase was
+                // resolving the previous account's token request.
+                if (!sessionToken.isNullOrBlank()) syncNativeFcmToken()
                 return@addOnCompleteListener
             }
 
@@ -1407,9 +1414,10 @@ class NativeShellActivity : ComponentActivity() {
             }
             mainHandler.post {
                 fcmSyncInProgress = false
-                if (!isFinishing && !isDestroyed && sessionToken == authToken &&
-                    pendingFcmToken.hasPending()
-                ) {
+                if (isFinishing || isDestroyed) return@post
+                if (sessionToken != authToken) {
+                    if (!sessionToken.isNullOrBlank()) syncNativeFcmToken()
+                } else if (pendingFcmToken.hasPending()) {
                     syncNativeFcmToken()
                 }
             }
