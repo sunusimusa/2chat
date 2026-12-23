@@ -1162,8 +1162,8 @@ class NativeShellActivity : ComponentActivity() {
                             refreshNativeProfile()
                         }) {
                             // Invalidate in-flight callbacks and discard all account-scoped UI state.
-                            chatListRequestId++
-                            groupListRequestId++
+                            nativeChatListViewModel.clear()
+                            nativeGroupListViewModel.clear()
                             conversationRequestId++
                             groupConversationRequestId++
                             voiceLimitRunnable?.let(mainHandler::removeCallbacks)
@@ -1202,6 +1202,7 @@ class NativeShellActivity : ComponentActivity() {
                             shortError = ""
                             selectedChatReceiver = null
                             nativeChatListViewModel.clear()
+                            nativeGroupListViewModel.clear()
                             conversationMessages = emptyList()
                             conversationLoading = false
                             conversationError = ""
