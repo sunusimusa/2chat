@@ -203,3 +203,19 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Moved notification list loading and mark-as-read state updates out of `NativeShellActivity` into the ViewModel.
 - The Activity now observes notification state with Compose `collectAsState`; the screen continues using the same notification UI and API contracts.
 - Added unit tests for initial state and missing-credentials behavior. CI is running; these tests and Android compile must pass before this slice is considered validated.
+
+
+### Shorts feed action extraction and CI validation — 2026-12-23
+
+- Moved Shorts upload, view, like, comment, save and follow network work behind `NativeShortsViewModel` and `NativeShortsRepository`; the Activity retains Android-specific URI handling and system-share intents.
+- Upload streams are closed within repository execution. Coroutine cancellation is rethrown rather than converted into an ordinary network failure, and session-generation checks prevent stale callbacks from mutating state after sign-out/reset.
+- Added a pure `NativeShortsFeedPolicy` for rejecting blank and duplicate video IDs before prepending a newly uploaded Short.
+- The initial JVM tests that directly constructed Android `JSONObject` values failed because local Android JSON stubs are not functional in ordinary JVM unit tests. Those tests were replaced with focused tests of the pure insertion policy.
+- Final head `cbad58859089bde5a810443c687838951c6d6f0c` passed GitHub Actions run `51314279520` (run #366): Android debug compilation and the configured backend security/authorization checks both succeeded.
+- The pure policy tests validate blank/duplicate/new-ID decisions; they do not constitute an Android runtime test of JSON feed insertion or prove Shorts parity on a device.
+
+### Current validation boundary
+
+- PR #117 remains open, Draft and unmerged. The production launcher remains the legacy WebView Activity.
+- No release APK/AAB was built and no Play Store release was prepared.
+- The successful CI run is limited to the workflow's configured Android debug compile/unit tests and backend checks. Emulator, physical-device, accessibility, localization, lifecycle/process-death and complete native feature-parity validation remain outstanding.
