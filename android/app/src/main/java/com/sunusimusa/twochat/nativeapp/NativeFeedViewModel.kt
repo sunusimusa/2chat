@@ -16,7 +16,8 @@ internal data class NativeFeedUiState(
     val loading: Boolean = false,
     val error: String = "",
     val actionMessage: String = "",
-    val busyPostIds: Set<String> = emptySet()
+    val busyPostIds: Set<String> = emptySet(),
+    val publishing: Boolean = false
 )
 
 internal class NativeFeedViewModel(
@@ -48,6 +49,28 @@ internal class NativeFeedViewModel(
             } else {
                 mutableState.value.copy(loading = false, error = result.message)
             }
+        }
+    }
+
+    fun createTextPost(text: String, token: String) {
+        val cleanText = text.trim()
+        if (cleanText.isBlank() || token.isBlank() || mutableState.value.publishing) return
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(publishing = true, actionMessage = "", error = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { repository.createTextPost(cleanText, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                NativePostFeedResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+            }
+            if (session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                publishing = false,
+                actionMessage = if (result.success) "Post published." else result.message
+            )
+            if (result.success) load(token)
         }
     }
 
@@ -91,6 +114,7 @@ internal class NativeFeedViewModel(
 
 internal class NativeFeedRepository {
     fun load(token: String) = NativeAuthApi.getPosts(token)
+    fun createTextPost(text: String, token: String) = NativeAuthApi.createTextPost(text, token)
     fun like(postId: String, token: String) = NativeAuthApi.likePost(postId, token)
     fun comment(postId: String, text: String, token: String) = NativeAuthApi.commentPost(postId, text, token)
 }
