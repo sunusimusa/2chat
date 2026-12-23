@@ -153,3 +153,12 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Added account-change handling so an in-flight token lookup/registration resumes synchronization for a newly signed-in account instead of leaving the new session unsynchronized.
 - GitHub Actions run `51285140830` (run #300) passed Android debug compilation and unit tests plus the configured backend tests for the queue-helper/test commit `f105ce5c8b7c51f547d52d29f5e66672f527258f`.
 - The subsequent account-change guard is commit `569d4c35004a16f944d1a64bddd1c7f903490cc9`; run `51285192756` (run #301) is the required validation for that follow-up. Check its final conclusion before calling the account-switch fix validated.
+
+### FCM sign-out cleanup remediation
+
+- Added authenticated `DELETE /api/auth/fcm-token`, which removes only the submitted token from the authenticated user's `fcmTokens` array.
+- Added native API support for the DELETE endpoint.
+- The native shell tracks tokens it attempted to register for each authenticated session and queues token removal on sign-out and account switch. The single-thread request executor preserves register-before-unregister ordering for an in-flight registration.
+- Added backend controller tests for exact per-user removal, malformed token rejection, missing users and generic error responses. CI workflow now runs these tests and syntax-checks the auth route/controller.
+- Backend test job passed in GitHub Actions run `51285865382` (run #309). Android debug compilation was still running when this note was added; do not mark the full change green until that job completes.
+- Cleanup is best-effort while the app is online. Durable retry after process death/offline sign-out remains a follow-up; the existing web FCM client also needs equivalent logout cleanup before the WebView shell is retired.
