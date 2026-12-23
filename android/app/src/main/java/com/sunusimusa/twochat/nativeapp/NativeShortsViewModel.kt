@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.InputStream
 
 internal data class NativeShortsUiState(
     val videos: List<JSONObject> = emptyList(),
@@ -61,6 +62,54 @@ internal class NativeShortsViewModel(
         mutableState.value = current.copy(videos = listOf(video) + current.videos, error = "")
     }
 
+    fun upload(
+        input: InputStream,
+        mimeType: String,
+        fileName: String,
+        caption: String,
+        hashtags: String,
+        token: String,
+        onResult: (NativeShortUploadResult) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                repository.upload(input, mimeType, fileName, caption, hashtags, token)
+            }
+            if (result.success && result.video != null) prepend(result.video)
+            onResult(result)
+        }
+    }
+
+    fun view(videoId: String, token: String) {
+        viewModelScope.launch(Dispatchers.IO) { repository.view(videoId, token) }
+    }
+
+    fun like(videoId: String, token: String, onResult: (NativeActionResult) -> Unit) =
+        performAction({ repository.like(videoId, token) }, onResult)
+
+    fun comment(videoId: String, text: String, token: String, onResult: (NativeActionResult) -> Unit) =
+        performAction({ repository.comment(videoId, text, token) }, onResult)
+
+    fun save(videoId: String, token: String, onResult: (NativeActionResult) -> Unit) =
+        performAction({ repository.save(videoId, token) }, onResult)
+
+    fun share(videoId: String, token: String) {
+        viewModelScope.launch(Dispatchers.IO) { repository.share(videoId, token) }
+    }
+
+    fun followCreator(username: String, token: String, onResult: (NativeActionResult) -> Unit) =
+        performAction({ repository.followCreator(username, token) }, onResult)
+
+    private fun performAction(
+        action: () -> NativeActionResult,
+        onResult: (NativeActionResult) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { action() }
+            onResult(result)
+        }
+    }
+
     fun clear() {
         requestGeneration++
         mutableState.value = NativeShortsUiState()
@@ -77,4 +126,14 @@ internal class NativeShortsRepository {
         feed = NativeAuthApi.getShorts(token),
         savedVideoIds = NativeAuthApi.getSavedShortIds(token)
     )
+
+    fun upload(input: InputStream, mimeType: String, fileName: String, caption: String, hashtags: String, token: String) =
+        NativeAuthApi.uploadShortVideo(input, mimeType, fileName, caption, hashtags, token)
+
+    fun view(videoId: String, token: String) = NativeAuthApi.viewShort(videoId, token)
+    fun like(videoId: String, token: String) = NativeAuthApi.likeShort(videoId, token)
+    fun comment(videoId: String, text: String, token: String) = NativeAuthApi.commentShort(videoId, text, token)
+    fun save(videoId: String, token: String) = NativeAuthApi.saveShort(videoId, token)
+    fun share(videoId: String, token: String) = NativeAuthApi.shareShort(videoId, token)
+    fun followCreator(username: String, token: String) = NativeAuthApi.followShortCreator(username, token)
 }
