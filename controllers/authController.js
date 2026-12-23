@@ -1107,6 +1107,60 @@ console.log("✅ FCM TOKEN SAVED:", {
 };
 
 
+// =====================================================
+// UNREGISTER FCM TOKEN (DEVICE SIGN-OUT)
+// =====================================================
+
+exports.unregisterFcmToken = async (req, res) => {
+  try {
+    const { token } = req.body;
+
+    if (
+      typeof token !== "string" ||
+      !token.trim() ||
+      token.length > 4096
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid FCM token is required"
+      });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $pull: {
+          fcmTokens: token.trim()
+        }
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found while unregistering FCM token."
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "FCM token unregistered successfully"
+    });
+  } catch (err) {
+    console.error("UNREGISTER FCM TOKEN ERROR:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to unregister FCM token"
+    });
+  }
+};
+
+
 exports.verifyEmailOtp = async (req, res) => {
   try {
     const { email, otp } = req.body;
