@@ -7,5 +7,26 @@ enum class NativeTopLevelDestination {
     GroupList,
     Shorts,
     Notifications,
-    Profile
+    Profile;
+
+    val route: String
+        get() = when (this) {
+            Home -> "home"
+            ChatList -> "chats"
+            GroupList -> "groups"
+            Shorts -> "shorts"
+            Notifications -> "notifications"
+            Profile -> "profile"
+        }
+
+    companion object {
+        fun fromRoute(route: String?): NativeTopLevelDestination = when (route) {
+            "chats" -> ChatList
+            "groups" -> GroupList
+            "shorts" -> Shorts
+            "notifications" -> Notifications
+            "profile" -> Profile
+            else -> Home
+        }
+    }
 }
