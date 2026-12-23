@@ -146,3 +146,10 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - The pending token is cleared on native sign-out and Activity teardown.
 - Implementation commit: `21395a5bbf447137c6664fca6cc57526ec0f497f`.
 - CI run `51284947706` (run #298) was queued for this exact head at audit update time. Do not treat this implementation as validated until both jobs complete successfully.
+
+### Phase 1 validation update
+
+- Extracted the latest-value behavior into `NativeFcmTokenQueue` and added JVM tests for newest-token-wins, protection against an older asynchronous lookup overwriting a refresh, blank-token rejection, take/clear behavior.
+- Added account-change handling so an in-flight token lookup/registration resumes synchronization for a newly signed-in account instead of leaving the new session unsynchronized.
+- GitHub Actions run `51285140830` (run #300) passed Android debug compilation and unit tests plus the configured backend tests for the queue-helper/test commit `f105ce5c8b7c51f547d52d29f5e66672f527258f`.
+- The subsequent account-change guard is commit `569d4c35004a16f944d1a64bddd1c7f903490cc9`; run `51285192756` (run #301) is the required validation for that follow-up. Check its final conclusion before calling the account-switch fix validated.
