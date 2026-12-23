@@ -25,7 +25,7 @@ internal fun NativeNavigationHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    LaunchedEffect(destination, currentRoute) {
+    LaunchedEffect(destination) {
         val targetRoute = destination.route
         when {
             currentRoute == targetRoute -> Unit
