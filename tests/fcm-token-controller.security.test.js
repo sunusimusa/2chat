@@ -32,7 +32,7 @@ test("unregisterFcmToken removes only the requested token from the authenticated
     }, harness.res);
 
     assert.deepEqual(captured, [
-      { _id: "user-1" },
+      "user-1",
       { $pull: { fcmTokens: "device-token-1" } },
       { new: true, runValidators: true }
     ]);
