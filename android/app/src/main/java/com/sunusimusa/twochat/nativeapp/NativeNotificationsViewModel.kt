@@ -50,6 +50,20 @@ internal class NativeNotificationsViewModel(
         }
     }
 
+    fun markRead(notificationId: String, token: String) {
+        if (notificationId.isBlank() || token.isBlank()) return
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { NativeAuthApi.markNotificationRead(notificationId, token) }
+            if (result.success) {
+                mutableState.value = mutableState.value.copy(items = mutableState.value.items.map { item ->
+                    if (item.optString("_id") == notificationId) JSONObject(item.toString()).put("read", true) else item
+                }, error = null)
+            } else {
+                mutableState.value = mutableState.value.copy(error = result.message)
+            }
+        }
+    }
+
     fun cancelPendingLoad() {
         requestGeneration++
         mutableState.value = mutableState.value.copy(loading = false)
