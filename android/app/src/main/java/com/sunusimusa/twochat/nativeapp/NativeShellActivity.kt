@@ -480,6 +480,7 @@ class NativeShellActivity : ComponentActivity() {
                     val groupListUiState by nativeGroupListViewModel.state.collectAsState()
                     val conversationUiState by nativeConversationViewModel.state.collectAsState()
                     val groupConversationUiState by nativeGroupConversationViewModel.state.collectAsState()
+                    val shortsUiState by nativeShortsViewModel.state.collectAsState()
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
@@ -744,11 +745,11 @@ class NativeShellActivity : ComponentActivity() {
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) {
                         NativeShortsScreen(
-                            videos = shortVideos,
+                            videos = shortsUiState.videos,
                             username = usernameNow,
-                            isLoading = shortLoading,
-                            errorMessage = shortError,
-                            savedVideoIds = shortSavedVideoIds,
+                            isLoading = shortsUiState.loading,
+                            errorMessage = shortsUiState.error,
+                            savedVideoIds = shortsUiState.savedVideoIds,
                             followedCreators = run {
                                 val following = signedInProfile?.optJSONArray("following")
                                 (0 until (following?.length() ?: 0)).mapNotNull { index ->
@@ -796,8 +797,7 @@ class NativeShellActivity : ComponentActivity() {
                                             if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts && requestId == shortRequestId) {
                                                 isUploadingShort = false
                                                 if (result.success && result.video != null) {
-                                                    shortVideos = listOf(result.video) + shortVideos
-                                                    shortError = ""
+                                                    nativeShortsViewModel.prepend(result.video)
                                                     onResult(true, result.message)
                                                     loadShorts()
                                                 } else onResult(false, result.message)
@@ -1078,12 +1078,8 @@ class NativeShellActivity : ComponentActivity() {
                             nativeProfileViewModel.cancelPendingWork()
                             nativeNotificationsViewModel.cancelPendingLoad()
                             shortRequestId++
-                            shortVideos = emptyList()
-                            shortSavedVideoIds = emptySet()
                             pendingShortVideoUri = null
                             isUploadingShort = false
-                            shortLoading = false
-                            shortError = ""
                             selectedChatReceiver = null
                             nativeChatListViewModel.clear()
                             nativeGroupListViewModel.clear()
