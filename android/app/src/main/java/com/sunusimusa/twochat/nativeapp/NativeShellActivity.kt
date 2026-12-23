@@ -60,6 +60,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 class NativeShellActivity : ComponentActivity() {
     private val nativeShellViewModel: NativeShellViewModel by viewModels()
     private val nativeNotificationsViewModel: NativeNotificationsViewModel by viewModels()
+    private val nativeProfileViewModel: NativeProfileViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -102,13 +103,6 @@ class NativeShellActivity : ComponentActivity() {
         var signedInUsername by mutableStateOf<String?>(null)
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
-        var profileRefreshing by mutableStateOf(false)
-        var profileError by mutableStateOf("")
-        var profileSaving by mutableStateOf(false)
-        var profileSaveMessage by mutableStateOf("")
-        var profileImageUploading by mutableStateOf(false)
-        var profileImageMessage by mutableStateOf("")
-        var profileRequestId = 0L
         var shortVideos by mutableStateOf<List<JSONObject>>(emptyList())
         var shortLoading by mutableStateOf(false)
         var shortError by mutableStateOf("")
@@ -196,19 +190,7 @@ class NativeShellActivity : ComponentActivity() {
         fun refreshNativeProfile() {
             val token = sessionToken ?: return
             val username = signedInUsername ?: return
-            profileRefreshing = true
-            profileError = ""
-            val requestId = ++profileRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getMyProfile(username, token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == profileRequestId && nativeShellViewModel.destination == NativeTopLevelDestination.Profile) {
-                        profileRefreshing = false
-                        if (result.success && result.user != null) signedInProfile = result.user
-                        else profileError = result.message
-                    }
-                }
-            }
+            nativeProfileViewModel.load(username, token)
         }
 
         fun loadNativeNotifications() {
@@ -312,11 +294,9 @@ class NativeShellActivity : ComponentActivity() {
         fun uploadProfilePhoto(uri: Uri?, isCover: Boolean) {
             if (uri == null) return
             val token = sessionToken
-            if (token.isNullOrBlank() || nativeShellViewModel.destination != NativeTopLevelDestination.Profile || profileImageUploading) return
-            profileImageUploading = true
-            profileImageMessage = ""
+            if (token.isNullOrBlank() || nativeShellViewModel.destination != NativeTopLevelDestination.Profile) return
             executeNetwork {
-                val result = runCatching {
+                val prepared = runCatching {
                     val mimeType = contentResolver.getType(uri)?.lowercase()
                         ?: throw IllegalStateException("Could not identify this image format.")
                     val extension = when (mimeType) {
@@ -339,15 +319,19 @@ class NativeShellActivity : ComponentActivity() {
                         output.toByteArray()
                     } ?: throw IllegalStateException("Could not read the selected image.")
                     require(bytes.isNotEmpty()) { "The selected image is empty." }
-                    NativeAuthApi.uploadProfileImage(isCover, bytes, mimeType, "2chat-profile.$extension", token)
-                }.getOrElse { error ->
-                    NativeActionResult(error.message ?: "Profile image upload failed.", false, -1)
+                    Triple(bytes, mimeType, "2chat-profile.$extension")
                 }
                 mainHandler.post {
-                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Profile && sessionToken == token) {
-                        profileImageUploading = false
-                        profileImageMessage = if (result.success) "Profile image updated successfully." else result.message
-                        if (result.success) refreshNativeProfile()
+                    if (isFinishing || isDestroyed || sessionToken != token ||
+                        nativeShellViewModel.destination != NativeTopLevelDestination.Profile
+                    ) return@post
+                    prepared.onSuccess { (bytes, mimeType, fileName) ->
+                        nativeProfileViewModel.uploadImage(isCover, bytes, mimeType, fileName, token) {
+                            refreshNativeProfile()
+                        }
+                    }.onFailure { error ->
+                        // Validation failures are surfaced through the same profile image status.
+                        nativeProfileViewModel.reportImageError(error.message ?: "Profile image upload failed.")
                     }
                 }
             }
@@ -628,6 +612,7 @@ class NativeShellActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
                     val notificationUiState by nativeNotificationsViewModel.state.collectAsState()
+                    val profileUiState by nativeProfileViewModel.state.collectAsState()
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
@@ -861,33 +846,22 @@ class NativeShellActivity : ComponentActivity() {
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Profile) {
                         NativeProfileScreen(
                             username = usernameNow,
-                            profile = signedInProfile,
-                            isRefreshing = profileRefreshing,
-                            isSaving = profileSaving,
-                            errorMessage = profileError,
-                            saveMessage = profileSaveMessage,
-                            isUploadingImage = profileImageUploading,
-                            imageMessage = profileImageMessage,
+                            profile = profileUiState.profile,
+                            isRefreshing = profileUiState.refreshing,
+                            isSaving = profileUiState.saving,
+                            errorMessage = profileUiState.error,
+                            saveMessage = profileUiState.saveMessage,
+                            isUploadingImage = profileUiState.imageUploading,
+                            imageMessage = profileUiState.imageMessage,
                             onRefresh = { refreshNativeProfile() },
                             onSave = { editedUsername, editedBio ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) {
-                                    profileSaveMessage = "Your session expired. Please sign in again."
+                                    nativeProfileViewModel.save(editedUsername, editedBio, "")
                                 } else {
-                                    profileSaving = true
-                                    profileSaveMessage = ""
-                                    executeNetwork {
-                                        val result = NativeAuthApi.updateMyProfile(editedUsername, editedBio, token)
-                                        mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Profile) {
-                                                profileSaving = false
-                                                profileSaveMessage = if (result.success) "Profile updated successfully." else result.message
-                                                if (result.success) {
-                                                    signedInUsername = editedUsername
-                                                    refreshNativeProfile()
-                                                }
-                                            }
-                                        }
+                                    nativeProfileViewModel.save(editedUsername, editedBio, token) {
+                                        signedInUsername = editedUsername
+                                        refreshNativeProfile()
                                     }
                                 }
                             },
@@ -1248,9 +1222,7 @@ class NativeShellActivity : ComponentActivity() {
                             signedInUsername = null
                             signedInProfile = null
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home)
-                            profileRequestId++
-                            profileRefreshing = false
-                            profileError = ""
+                            nativeProfileViewModel.cancelPendingWork()
                             nativeNotificationsViewModel.cancelPendingLoad()
                             shortRequestId++
                             shortVideos = emptyList()
