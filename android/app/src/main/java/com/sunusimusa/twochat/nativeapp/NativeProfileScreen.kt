@@ -53,7 +53,7 @@ internal fun NativeProfileScreen(
     var editedUsername by rememberSaveable(username) { mutableStateOf(username) }
     var editedBio by rememberSaveable(username) { mutableStateOf(bio) }
     val cleanEditedUsername = editedUsername.trim()
-    val usernameValid = cleanEditedUsername.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{1,28}[a-zA-Z0-9]$"))
+    val usernameValid = NativeProfileValidation.isValidUsername(cleanEditedUsername)
 
     LaunchedEffect(profile, username) {
         editedUsername = username
