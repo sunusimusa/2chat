@@ -1109,12 +1109,9 @@ class NativeShellActivity : ComponentActivity() {
                             nativeChatListViewModel.clear()
                             nativeGroupListViewModel.clear()
                             nativeConversationViewModel.clear()
-                            nativeGroupListViewModel.clear()
+                            nativeGroupConversationViewModel.clear()
                             selectedGroup = null
-                            nativeGroupConversationViewModel.clear()
-                            nativeGroupConversationViewModel.clear()
-                                                                                                                groupMessageSending = false
-                            nativeGroupConversationViewModel.reportError("")
+                            groupMessageSending = false
                             voiceError = ""
                         }
                     } else {
