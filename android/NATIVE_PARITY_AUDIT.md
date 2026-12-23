@@ -229,3 +229,12 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Added a Compose Feed list that displays post text, available image media, like/comment counts, the latest three comments, and allows like/comment actions.
 - Current scope is deliberately partial: native post creation/media upload, edit/delete, replies, sharing, saved posts, pagination, video playback, feed ranking/privacy behavior and complete moderation filtering are not yet implemented or validated. The current GET endpoint returns the existing backend feed response; this migration slice does not silently alter its visibility rules.
 - Android CI for the new Feed files and shell integration is pending. Do not treat the feature as validated until the latest-head workflow succeeds.
+
+
+### Native Feed follow-up — text post composer (2026-12-23)
+
+- Added a native text-only post composer and wired it to the existing protected `POST /api/posts/create` route. The backend's existing `upload.array("file", 5)` middleware and post creation validation remain unchanged.
+- Added `NativeAuthApi.createTextPost`, ViewModel publishing state, duplicate-submit protection, and a success confirmation that remains visible after the feed refresh.
+- The composer intentionally supports text-only posts at this stage. Photo/video selection and multipart upload are not implemented yet; the Feed is not complete.
+- The prior Android CI run `51316656940` failed on the comment-preview loop because `JSONArray` is not a Kotlin collection. That loop was corrected to use explicit integer bounds. No passing CI run for the corrected/newest head has been confirmed yet.
+- Next Feed work: implement safe photo/video upload against the existing multipart contract, then owner-only edit/delete, comment replies, and validated share/saved behavior. Preserve the current backend authorization rules and do not invent endpoints.
