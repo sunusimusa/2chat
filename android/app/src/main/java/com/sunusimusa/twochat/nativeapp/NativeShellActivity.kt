@@ -61,6 +61,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeShellViewModel: NativeShellViewModel by viewModels()
     private val nativeNotificationsViewModel: NativeNotificationsViewModel by viewModels()
     private val nativeProfileViewModel: NativeProfileViewModel by viewModels()
+    private val nativeChatListViewModel: NativeChatListViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -132,17 +133,12 @@ class NativeShellActivity : ComponentActivity() {
         lateinit var stopGroupVoiceRecording: () -> Unit
         var groupConversationRequestId = 0L
         var selectedChatReceiver by mutableStateOf<String?>(null)
-        var chatItems by mutableStateOf<List<JSONObject>>(emptyList())
-        var chatUnreadPeople by mutableStateOf(0)
-        var chatLoading by mutableStateOf(false)
-        var chatError by mutableStateOf("")
         var conversationMessages by mutableStateOf<List<JSONObject>>(emptyList())
         var conversationLoading by mutableStateOf(false)
         var conversationError by mutableStateOf("")
         var conversationHasMore by mutableStateOf(false)
         var conversationCursor by mutableStateOf<String?>(null)
         var conversationRequestId = 0L
-        var chatListRequestId = 0L
         var isRecordingVoice by mutableStateOf(false)
         var voiceError by mutableStateOf("")
         var pendingImageReply by mutableStateOf<JSONObject?>(null)
@@ -274,21 +270,7 @@ class NativeShellActivity : ComponentActivity() {
         fun loadChatList() {
             val token = sessionToken ?: return
             val username = signedInUsername ?: return
-            chatLoading = true
-            chatError = ""
-            val requestId = ++chatListRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getChats(username, token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == chatListRequestId) {
-                        chatLoading = false
-                        if (result.success) {
-                            chatItems = result.chats
-                            chatUnreadPeople = result.unreadPeople
-                        } else chatError = result.message
-                    }
-                }
-            }
+            nativeChatListViewModel.load(username, token)
         }
 
         fun uploadProfilePhoto(uri: Uri?, isCover: Boolean) {
@@ -613,6 +595,7 @@ class NativeShellActivity : ComponentActivity() {
                     val usernameNow = signedInUsername
                     val notificationUiState by nativeNotificationsViewModel.state.collectAsState()
                     val profileUiState by nativeProfileViewModel.state.collectAsState()
+                    val chatListUiState by nativeChatListViewModel.state.collectAsState()
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
@@ -825,10 +808,10 @@ class NativeShellActivity : ComponentActivity() {
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.ChatList) {
                         NativeChatListScreen(
-                            chats = chatItems,
-                            unreadPeople = chatUnreadPeople,
-                            isLoading = chatLoading,
-                            errorMessage = chatError,
+                            chats = chatListUiState.chats,
+                            unreadPeople = chatListUiState.unreadPeople,
+                            isLoading = chatListUiState.loading,
+                            errorMessage = chatListUiState.error,
                             onRefresh = { loadChatList() },
                             onOpenChat = { receiver ->
                                 pendingImageReply = null
@@ -1232,10 +1215,7 @@ class NativeShellActivity : ComponentActivity() {
                             shortLoading = false
                             shortError = ""
                             selectedChatReceiver = null
-                            chatItems = emptyList()
-                            chatUnreadPeople = 0
-                            chatLoading = false
-                            chatError = ""
+                            nativeChatListViewModel.clear()
                             conversationMessages = emptyList()
                             conversationLoading = false
                             conversationError = ""
