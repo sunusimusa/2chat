@@ -589,6 +589,39 @@ internal object NativeAuthApi {
         }
     }
 
+
+    fun getPosts(token: String): NativePostFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/posts/", "GET", token)
+            val array = response?.optJSONArray("posts")
+            val success = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativePostFeedResult(
+                if (success) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                if (success) "Posts loaded." else response?.optString("message").orEmpty().ifBlank { "Unable to load posts." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativePostFeedResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        }
+    }
+
+    fun likePost(postId: String, token: String): NativeActionResult =
+        postAction("/api/posts/like", token, JSONObject().put("postId", postId))
+
+    fun commentPost(postId: String, text: String, token: String): NativeActionResult =
+        postAction("/api/posts/comment", token, JSONObject().put("postId", postId).put("text", text))
+
+    private fun postAction(path: String, token: String, payload: JSONObject): NativeActionResult {
+        val (response, status) = shortJsonRequest(path, "PUT", token, payload)
+        val success = status in 200..299 && response?.optBoolean("success") == true
+        return NativeActionResult(
+            response?.optString("message").orEmpty().ifBlank { if (success) "Done." else "Unable to complete this action." },
+            success,
+            status
+        )
+    }
+
     fun registerFcmToken(token: String, fcmToken: String): NativeActionResult {
         var connection: HttpURLConnection? = null
         return try {
