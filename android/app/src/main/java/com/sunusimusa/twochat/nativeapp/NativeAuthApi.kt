@@ -655,6 +655,53 @@ internal object NativeAuthApi {
         }
     }
 
+    fun uploadProfileImage(isCover: Boolean, imageBytes: ByteArray, mimeType: String, fileName: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(imageBytes.isNotEmpty()) { "The selected image is empty." }
+            require(imageBytes.size <= 5 * 1024 * 1024) { "Profile images must be 5 MB or smaller." }
+            require(mimeType in setOf("image/jpeg", "image/png", "image/webp")) {
+                "Choose a genuine JPEG, PNG or WebP image."
+            }
+            val boundary = "2ChatProfileBoundary7MA4YWxkTrZu0gW"
+            val fieldName = if (isCover) "cover" else "avatar"
+            val endpoint = if (isCover) "cover" else "avatar"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/auth/$endpoint").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"$fieldName\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
+                output.write(imageBytes)
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success", false) == true &&
+                !response.optString(if (isCover) "cover" else "avatar").isNullOrBlank()
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Profile image updated." else response?.optString("message").orEmpty().ifBlank { "Unable to upload profile image." }
+                },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not upload profile image.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     fun getMyProfile(username: String, token: String): NativeProfileResult {
         var connection: HttpURLConnection? = null
         return try {
