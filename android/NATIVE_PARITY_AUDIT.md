@@ -64,6 +64,8 @@ Admin dashboards and moderation consoles are separate operator tools. They shoul
 - FCM notification tap intents currently route to `MainActivity`. This is intentional until native navigation and authenticated destination handling are ready.
 - Full-screen incoming-call notifications, Android 13+ notification permission and Android 14+ full-screen-intent policy need physical-device validation. Do not assume the manifest permission alone guarantees full-screen presentation.
 - FCM token refresh can arrive while a previous registration request is in progress. Review the current in-progress guard so a newer token cannot be dropped; implement latest-token coalescing and retry only with bounded, safe semantics.
+
+- FCM registration currently only adds tokens to `User.fcmTokens`; there is no matching authenticated token-removal endpoint, and native sign-out clears local state without removing the device token from the signed-in account. The existing web FCM client also registers but does not unregister. This can leave a signed-out account associated with a device token and must be addressed before native release with an authenticated per-token unregister flow and account-switch tests.
 - `android:usesCleartextTraffic="true"` is enabled app-wide for legacy compatibility. Audit every remaining HTTP/media/socket dependency before removing it; native API requests already enforce HTTPS.
 - User-selected profile media is read into memory with a 5 MiB cap. Keep strict size/type checks and review memory behavior on low-RAM Android devices.
 
