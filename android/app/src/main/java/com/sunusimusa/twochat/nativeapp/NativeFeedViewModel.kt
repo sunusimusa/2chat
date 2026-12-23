@@ -45,7 +45,7 @@ internal class NativeFeedViewModel(
             }
             if (generation != requestGeneration) return@launch
             mutableState.value = if (result.success) {
-                NativeFeedUiState(posts = result.posts)
+                NativeFeedUiState(posts = result.posts, actionMessage = mutableState.value.actionMessage)
             } else {
                 mutableState.value.copy(loading = false, error = result.message)
             }
