@@ -98,6 +98,8 @@ class NativeShellActivity : ComponentActivity() {
         var showingProfile by mutableStateOf(false)
         var profileRefreshing by mutableStateOf(false)
         var profileError by mutableStateOf("")
+        var profileSaving by mutableStateOf(false)
+        var profileSaveMessage by mutableStateOf("")
         var profileRequestId = 0L
         var nativeNotifications by mutableStateOf<List<JSONObject>>(emptyList())
         var notificationsLoading by mutableStateOf(false)
@@ -771,8 +773,32 @@ class NativeShellActivity : ComponentActivity() {
                             username = usernameNow,
                             profile = signedInProfile,
                             isRefreshing = profileRefreshing,
+                            isSaving = profileSaving,
                             errorMessage = profileError,
+                            saveMessage = profileSaveMessage,
                             onRefresh = { refreshNativeProfile() },
+                            onSave = { editedUsername, editedBio ->
+                                val token = sessionToken
+                                if (token.isNullOrBlank()) {
+                                    profileSaveMessage = "Your session expired. Please sign in again."
+                                } else {
+                                    profileSaving = true
+                                    profileSaveMessage = ""
+                                    executeNetwork {
+                                        val result = NativeAuthApi.updateMyProfile(editedUsername, editedBio, token)
+                                        mainHandler.post {
+                                            if (!isFinishing && !isDestroyed && showingProfile) {
+                                                profileSaving = false
+                                                profileSaveMessage = if (result.success) "Profile updated successfully." else result.message
+                                                if (result.success) {
+                                                    signedInUsername = editedUsername
+                                                    refreshNativeProfile()
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
                             onBack = { showingProfile = false }
                         )
                     } else if (usernameNow != null && showingNotifications) {
