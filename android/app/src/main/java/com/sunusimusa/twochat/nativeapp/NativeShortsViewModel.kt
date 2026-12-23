@@ -74,8 +74,14 @@ internal class NativeShortsViewModel(
     ) {
         val generation = sessionGeneration
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                input.use { repository.upload(it, mimeType, fileName, caption, hashtags, token) }
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    input.use { repository.upload(it, mimeType, fileName, caption, hashtags, token) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeShortUploadResult(null, error.message ?: "Could not upload this Short.", false, -1)
             }
             if (generation != sessionGeneration) return@launch
             if (result.success && result.video != null) prepend(result.video)
@@ -84,7 +90,9 @@ internal class NativeShortsViewModel(
     }
 
     fun view(videoId: String, token: String) {
-        viewModelScope.launch(Dispatchers.IO) { repository.view(videoId, token) }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { repository.view(videoId, token) }
+        }
     }
 
     fun like(videoId: String, token: String, onResult: (NativeActionResult) -> Unit) =
@@ -97,7 +105,9 @@ internal class NativeShortsViewModel(
         performAction({ repository.save(videoId, token) }, onResult)
 
     fun share(videoId: String, token: String) {
-        viewModelScope.launch(Dispatchers.IO) { repository.share(videoId, token) }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { repository.share(videoId, token) }
+        }
     }
 
     fun followCreator(username: String, token: String, onResult: (NativeActionResult) -> Unit) =
@@ -109,7 +119,13 @@ internal class NativeShortsViewModel(
     ) {
         val generation = sessionGeneration
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { action() }
+            val result = try {
+                withContext(Dispatchers.IO) { action() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeActionResult(error.message ?: "Could not complete this action.", false, -1)
+            }
             if (generation != sessionGeneration) return@launch
             onResult(result)
         }
