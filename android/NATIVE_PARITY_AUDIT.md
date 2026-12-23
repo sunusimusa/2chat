@@ -194,3 +194,12 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - The existing screen rendering and most feature state/network orchestration still reside in `NativeShellActivity`. This is intentional staged migration: next extract one feature slice (profile or notifications) into a repository + ViewModel with loading/error state and request cancellation, then apply the pattern to chat/groups/Shorts.
 - Validation for the latest navigation/ViewModel commits is pending. Earlier intermediate CI failures occurred before the Navigation Compose dependency and host file were both present in the branch; do not treat those intermediate runs as final validation.
 - The production launcher remains the legacy WebView Activity. No merge, release AAB or Play Store publishing.
+
+
+### Notifications feature extraction — implementation added, CI validation pending
+
+- Added `NativeNotificationsRepository` as the feature data boundary for notification API access.
+- Added `NativeNotificationsViewModel` with lifecycle-aware coroutine execution, immutable `StateFlow` UI state, loading/error/empty handling, request-generation protection against stale responses, and cancellation invalidation when the user signs out.
+- Moved notification list loading and mark-as-read state updates out of `NativeShellActivity` into the ViewModel.
+- The Activity now observes notification state with Compose `collectAsState`; the screen continues using the same notification UI and API contracts.
+- Added unit tests for initial state and missing-credentials behavior. CI is running; these tests and Android compile must pass before this slice is considered validated.
