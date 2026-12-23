@@ -39,4 +39,37 @@ class NativeShortsViewModelTest {
         assertFalse(viewModel.state.value.loading)
         assertEquals("", viewModel.state.value.error)
     }
+
+    @Test
+    fun prependIgnoresVideosWithoutAnId() {
+        val viewModel = NativeShortsViewModel()
+
+        viewModel.prepend(org.json.JSONObject().put("caption", "No id"))
+
+        assertTrue(viewModel.state.value.videos.isEmpty())
+    }
+
+    @Test
+    fun prependDoesNotInsertTheSameVideoTwice() {
+        val viewModel = NativeShortsViewModel()
+        val video = org.json.JSONObject().put("_id", "short-1").put("caption", "First")
+
+        viewModel.prepend(video)
+        viewModel.prepend(org.json.JSONObject().put("_id", "short-1").put("caption", "Duplicate"))
+
+        assertEquals(1, viewModel.state.value.videos.size)
+        assertEquals("First", viewModel.state.value.videos.single().optString("caption"))
+    }
+
+    @Test
+    fun prependAddsNewVideoAtTheTopWithoutDroppingExistingVideos() {
+        val viewModel = NativeShortsViewModel()
+        val first = org.json.JSONObject().put("_id", "short-1")
+        val second = org.json.JSONObject().put("_id", "short-2")
+
+        viewModel.prepend(first)
+        viewModel.prepend(second)
+
+        assertEquals(listOf("short-2", "short-1"), viewModel.state.value.videos.map { it.optString("_id") })
+    }
 }
