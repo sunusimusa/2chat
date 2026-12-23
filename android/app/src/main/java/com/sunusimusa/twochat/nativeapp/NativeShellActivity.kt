@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -58,6 +59,7 @@ import com.google.firebase.messaging.FirebaseMessaging
  */
 class NativeShellActivity : ComponentActivity() {
     private val nativeShellViewModel: NativeShellViewModel by viewModels()
+    private val nativeNotificationsViewModel: NativeNotificationsViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -107,10 +109,6 @@ class NativeShellActivity : ComponentActivity() {
         var profileImageUploading by mutableStateOf(false)
         var profileImageMessage by mutableStateOf("")
         var profileRequestId = 0L
-        var nativeNotifications by mutableStateOf<List<JSONObject>>(emptyList())
-        var notificationsLoading by mutableStateOf(false)
-        var notificationsError by mutableStateOf("")
-        var notificationsRequestId = 0L
         var shortVideos by mutableStateOf<List<JSONObject>>(emptyList())
         var shortLoading by mutableStateOf(false)
         var shortError by mutableStateOf("")
@@ -216,19 +214,7 @@ class NativeShellActivity : ComponentActivity() {
         fun loadNativeNotifications() {
             val token = sessionToken ?: return
             val username = signedInUsername ?: return
-            notificationsLoading = true
-            notificationsError = ""
-            val requestId = ++notificationsRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getNotifications(username, token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == notificationsRequestId && nativeShellViewModel.destination == NativeTopLevelDestination.Notifications) {
-                        notificationsLoading = false
-                        if (result.success) nativeNotifications = result.notifications
-                        else notificationsError = result.message
-                    }
-                }
-            }
+            nativeNotificationsViewModel.load(username, token)
         }
 
         fun loadShorts() {
@@ -641,6 +627,7 @@ class NativeShellActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
+                    val notificationUiState by nativeNotificationsViewModel.state.collectAsState()
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
@@ -910,26 +897,15 @@ class NativeShellActivity : ComponentActivity() {
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Notifications) {
                         NativeNotificationsScreen(
-                            notifications = nativeNotifications,
-                            isLoading = notificationsLoading,
-                            errorMessage = notificationsError,
+                            notifications = notificationUiState.items,
+                            isLoading = notificationUiState.loading,
+                            errorMessage = notificationUiState.error.orEmpty(),
                             onRefresh = { loadNativeNotifications() },
                             onOpenNotification = { notification ->
                                 val token = sessionToken
                                 val id = notification.optString("_id")
                                 if (!token.isNullOrBlank() && id.isNotBlank()) {
-                                    executeNetwork {
-                                        val result = NativeAuthApi.markNotificationRead(id, token)
-                                        mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Notifications) {
-                                                if (result.success) {
-                                                    nativeNotifications = nativeNotifications.map { item ->
-                                                        if (item.optString("_id") == id) JSONObject(item.toString()).put("read", true) else item
-                                                    }
-                                                } else notificationsError = result.message
-                                            }
-                                        }
-                                    }
+                                    nativeNotificationsViewModel.markRead(id, token)
                                 }
                             },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
@@ -1276,9 +1252,7 @@ class NativeShellActivity : ComponentActivity() {
                             profileRefreshing = false
                             profileError = ""
                             notificationsRequestId++
-                            nativeNotifications = emptyList()
-                            notificationsLoading = false
-                            notificationsError = ""
+                            nativeNotificationsViewModel.cancelPendingLoad()
                             shortRequestId++
                             shortVideos = emptyList()
                             shortSavedVideoIds = emptySet()
