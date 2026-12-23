@@ -830,6 +830,8 @@ class NativeShellActivity : ComponentActivity() {
                             isSaving = profileSaving,
                             errorMessage = profileError,
                             saveMessage = profileSaveMessage,
+                            isUploadingImage = profileImageUploading,
+                            imageMessage = profileImageMessage,
                             onRefresh = { refreshNativeProfile() },
                             onSave = { editedUsername, editedBio ->
                                 val token = sessionToken
@@ -853,6 +855,8 @@ class NativeShellActivity : ComponentActivity() {
                                     }
                                 }
                             },
+                            onPickAvatar = { avatarPicker.launch("image/*") },
+                            onPickCover = { coverPicker.launch("image/*") },
                             onBack = { showingProfile = false }
                         )
                     } else if (usernameNow != null && showingNotifications) {
