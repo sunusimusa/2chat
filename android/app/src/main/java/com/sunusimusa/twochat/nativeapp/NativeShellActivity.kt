@@ -534,7 +534,6 @@ class NativeShellActivity : ComponentActivity() {
                                                             groupMessageSending = false
                                                             selectedGroup = null
                                                             nativeGroupConversationViewModel.clear()
-                                                                                                                                                                                                                                                nativeGroupConversationViewModel.reportError("")
                                                             loadMyGroups()
                                                         }
                                                     }
@@ -1018,7 +1017,6 @@ class NativeShellActivity : ComponentActivity() {
                                 groupMessageSending = false
                                 selectedGroup = null
                                 nativeGroupConversationViewModel.clear()
-                                                                                                                                nativeGroupConversationViewModel.reportError("")
                                 loadMyGroups()
                             }
                         )
@@ -1044,7 +1042,6 @@ class NativeShellActivity : ComponentActivity() {
                                 groupMessageSending = false
                                 selectedGroup = group
                                 nativeGroupConversationViewModel.clear()
-                                nativeGroupConversationViewModel.reportError("")
                                 loadGroupConversation(group.optString("_id"))
                             },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
