@@ -219,3 +219,13 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - PR #117 remains open, Draft and unmerged. The production launcher remains the legacy WebView Activity.
 - No release APK/AAB was built and no Play Store release was prepared.
 - The successful CI run is limited to the workflow's configured Android debug compile/unit tests and backend checks. Emulator, physical-device, accessibility, localization, lifecycle/process-death and complete native feature-parity validation remain outstanding.
+
+
+### Phase 2 started — Native Feed foundation (2026-12-23)
+
+- Added a native Feed top-level destination and a dashboard entry point.
+- Added `NativeAuthApi.getPosts`, `likePost` and `commentPost`, reusing the existing `/api/posts/`, `/api/posts/like` and `/api/posts/comment` contracts. No backend authorization or business rules were changed.
+- Added `NativeFeedRepository` and `NativeFeedViewModel` with loading/error state, request-generation protection, cancellation propagation, session invalidation on clear, and per-post action guards.
+- Added a Compose Feed list that displays post text, available image media, like/comment counts, the latest three comments, and allows like/comment actions.
+- Current scope is deliberately partial: native post creation/media upload, edit/delete, replies, sharing, saved posts, pagination, video playback, feed ranking/privacy behavior and complete moderation filtering are not yet implemented or validated. The current GET endpoint returns the existing backend feed response; this migration slice does not silently alter its visibility rules.
+- Android CI for the new Feed files and shell integration is pending. Do not treat the feature as validated until the latest-head workflow succeeds.
