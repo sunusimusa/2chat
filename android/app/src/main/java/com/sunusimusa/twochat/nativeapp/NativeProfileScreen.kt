@@ -50,6 +50,8 @@ internal fun NativeProfileScreen(
     val following = profile?.optJSONArray("following")?.length() ?: 0
     val verified = profile?.optBoolean("verifiedBadgeActive") == true
     val creator = profile?.optBoolean("isCreator") == true
+    val cleanEditedUsername = editedUsername.trim()
+    val usernameValid = cleanEditedUsername.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{1,28}[a-zA-Z0-9]$"))
     var editedUsername by rememberSaveable(username) { mutableStateOf(username) }
     var editedBio by rememberSaveable(username) { mutableStateOf(bio) }
 
@@ -101,6 +103,16 @@ internal fun NativeProfileScreen(
             onValueChange = { editedUsername = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Username") },
+            supportingText = {
+                Text(
+                    if (usernameValid || cleanEditedUsername.isBlank()) {
+                        "3–30 characters. Letters, numbers, dots, underscores and hyphens."
+                    } else {
+                        "Use 3–30 characters; start and end with a letter or number."
+                    }
+                )
+            },
+            isError = cleanEditedUsername.isNotBlank() && !usernameValid,
             singleLine = true,
             enabled = !isSaving
         )
@@ -126,8 +138,8 @@ internal fun NativeProfileScreen(
         Button(
             onClick = { onSave(editedUsername.trim(), editedBio) },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !isSaving && !isRefreshing && editedUsername.trim().isNotBlank() &&
-                (editedUsername.trim() != username || editedBio != bio)
+            enabled = !isSaving && !isRefreshing && usernameValid &&
+                (cleanEditedUsername != username || editedBio != bio)
         ) {
             if (isSaving) CircularProgressIndicator(Modifier.height(20.dp), strokeWidth = 2.dp)
             else Text("Save changes")
