@@ -13,6 +13,11 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -637,7 +642,7 @@ class NativeShellActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
                     val hasNativeDestination = usernameNow != null && (selectedChatReceiver != null || selectedGroup != null || activeDestination != NativeTopLevelDestination.Home)
-                    BackHandler(enabled = hasNativeDestination) {
+                    BackHandler(enabled = usernameNow != null && (selectedChatReceiver != null || selectedGroup != null)) {
                         when {
                             selectedChatReceiver != null -> {
                                 voiceLimitRunnable?.let(mainHandler::removeCallbacks)
@@ -675,13 +680,12 @@ class NativeShellActivity : ComponentActivity() {
                                 groupConversationError = ""
                                 loadMyGroups()
                             }
-                            activeDestination == NativeTopLevelDestination.Profile -> activeDestination = NativeTopLevelDestination.Home
-                            activeDestination == NativeTopLevelDestination.Notifications -> activeDestination = NativeTopLevelDestination.Home
-                            activeDestination == NativeTopLevelDestination.Shorts -> activeDestination = NativeTopLevelDestination.Home
-                            activeDestination == NativeTopLevelDestination.ChatList -> activeDestination = NativeTopLevelDestination.Home
-                            activeDestination == NativeTopLevelDestination.GroupList -> activeDestination = NativeTopLevelDestination.Home
                         }
                     }
+                    NativeNavigationHost(
+                        destination = activeDestination,
+                        onDestinationChanged = { activeDestination = it }
+                    ) {
                     if (isRestoringSession) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
@@ -1360,6 +1364,7 @@ class NativeShellActivity : ComponentActivity() {
                                 }
                             }
                         )
+                    }
                     }
                 }
             }
