@@ -94,11 +94,7 @@ class NativeShellActivity : ComponentActivity() {
         var signedInUsername by mutableStateOf<String?>(null)
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
-        var showingChatList by mutableStateOf(false)
-        var showingGroupList by mutableStateOf(false)
-        var showingShorts by mutableStateOf(false)
-        var showingNotifications by mutableStateOf(false)
-        var showingProfile by mutableStateOf(false)
+        var activeDestination by mutableStateOf(NativeTopLevelDestination.Home)
         var profileRefreshing by mutableStateOf(false)
         var profileError by mutableStateOf("")
         var profileSaving by mutableStateOf(false)
@@ -203,7 +199,7 @@ class NativeShellActivity : ComponentActivity() {
             executeNetwork {
                 val result = NativeAuthApi.getMyProfile(username, token)
                 mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == profileRequestId && showingProfile) {
+                    if (!isFinishing && !isDestroyed && requestId == profileRequestId && activeDestination == NativeTopLevelDestination.Profile) {
                         profileRefreshing = false
                         if (result.success && result.user != null) signedInProfile = result.user
                         else profileError = result.message
@@ -221,7 +217,7 @@ class NativeShellActivity : ComponentActivity() {
             executeNetwork {
                 val result = NativeAuthApi.getNotifications(username, token)
                 mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == notificationsRequestId && showingNotifications) {
+                    if (!isFinishing && !isDestroyed && requestId == notificationsRequestId && activeDestination == NativeTopLevelDestination.Notifications) {
                         notificationsLoading = false
                         if (result.success) nativeNotifications = result.notifications
                         else notificationsError = result.message
@@ -239,7 +235,7 @@ class NativeShellActivity : ComponentActivity() {
                 val result = NativeAuthApi.getShorts(token)
                 val savedIds = NativeAuthApi.getSavedShortIds(token)
                 mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == shortRequestId && showingShorts) {
+                    if (!isFinishing && !isDestroyed && requestId == shortRequestId && activeDestination == NativeTopLevelDestination.Shorts) {
                         shortLoading = false
                         if (result.success) {
                             shortVideos = result.videos
@@ -325,7 +321,7 @@ class NativeShellActivity : ComponentActivity() {
         fun uploadProfilePhoto(uri: Uri?, isCover: Boolean) {
             if (uri == null) return
             val token = sessionToken
-            if (token.isNullOrBlank() || !showingProfile || profileImageUploading) return
+            if (token.isNullOrBlank() || activeDestination != NativeTopLevelDestination.Profile || profileImageUploading) return
             profileImageUploading = true
             profileImageMessage = ""
             executeNetwork {
@@ -357,7 +353,7 @@ class NativeShellActivity : ComponentActivity() {
                     NativeActionResult(error.message ?: "Profile image upload failed.", false, -1)
                 }
                 mainHandler.post {
-                    if (!isFinishing && !isDestroyed && showingProfile && sessionToken == token) {
+                    if (!isFinishing && !isDestroyed && activeDestination == NativeTopLevelDestination.Profile && sessionToken == token) {
                         profileImageUploading = false
                         profileImageMessage = if (result.success) "Profile image updated successfully." else result.message
                         if (result.success) refreshNativeProfile()
@@ -429,7 +425,7 @@ class NativeShellActivity : ComponentActivity() {
         }
 
         val shortVideoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-            if (uri != null && showingShorts) {
+            if (uri != null && activeDestination == NativeTopLevelDestination.Shorts) {
                 pendingShortVideoUri = uri
                 shortError = ""
             }
@@ -640,11 +636,7 @@ class NativeShellActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
-                    val hasNativeDestination = usernameNow != null && (
-                        selectedChatReceiver != null || selectedGroup != null ||
-                            showingChatList || showingGroupList || showingShorts ||
-                            showingNotifications || showingProfile
-                        )
+                    val hasNativeDestination = usernameNow != null && (selectedChatReceiver != null || selectedGroup != null || activeDestination != NativeTopLevelDestination.Home)
                     BackHandler(enabled = hasNativeDestination) {
                         when {
                             selectedChatReceiver != null -> {
@@ -659,7 +651,7 @@ class NativeShellActivity : ComponentActivity() {
                                 conversationRequestId++
                                 selectedChatReceiver = null
                                 conversationMessages = emptyList()
-                                showingChatList = true
+                                activeDestination = NativeTopLevelDestination.ChatList
                                 loadChatList()
                             }
                             selectedGroup != null -> {
@@ -683,11 +675,11 @@ class NativeShellActivity : ComponentActivity() {
                                 groupConversationError = ""
                                 loadMyGroups()
                             }
-                            showingProfile -> showingProfile = false
-                            showingNotifications -> showingNotifications = false
-                            showingShorts -> showingShorts = false
-                            showingChatList -> showingChatList = false
-                            showingGroupList -> showingGroupList = false
+                            activeDestination == NativeTopLevelDestination.Profile -> activeDestination = NativeTopLevelDestination.Home
+                            activeDestination == NativeTopLevelDestination.Notifications -> activeDestination = NativeTopLevelDestination.Home
+                            activeDestination == NativeTopLevelDestination.Shorts -> activeDestination = NativeTopLevelDestination.Home
+                            activeDestination == NativeTopLevelDestination.ChatList -> activeDestination = NativeTopLevelDestination.Home
+                            activeDestination == NativeTopLevelDestination.GroupList -> activeDestination = NativeTopLevelDestination.Home
                         }
                     }
                     if (isRestoringSession) {
@@ -849,13 +841,13 @@ class NativeShellActivity : ComponentActivity() {
                                 conversationRequestId++
                                 selectedChatReceiver = null
                                 conversationMessages = emptyList()
-                                showingChatList = true
+                                activeDestination = NativeTopLevelDestination.ChatList
                                 // Opening a conversation marks incoming messages as seen.
                                 // Refresh the list so unread badges reflect the server state.
                                 loadChatList()
                             }
                         )
-                    } else if (usernameNow != null && showingChatList) {
+                    } else if (usernameNow != null && activeDestination == NativeTopLevelDestination.ChatList) {
                         NativeChatListScreen(
                             chats = chatItems,
                             unreadPeople = chatUnreadPeople,
@@ -873,9 +865,9 @@ class NativeShellActivity : ComponentActivity() {
                                 conversationCursor = null
                                 loadConversation(receiver)
                             },
-                            onBack = { showingChatList = false }
+                            onBack = { activeDestination = NativeTopLevelDestination.Home }
                         )
-                    } else if (usernameNow != null && showingProfile) {
+                    } else if (usernameNow != null && activeDestination == NativeTopLevelDestination.Profile) {
                         NativeProfileScreen(
                             username = usernameNow,
                             profile = signedInProfile,
@@ -896,7 +888,7 @@ class NativeShellActivity : ComponentActivity() {
                                     executeNetwork {
                                         val result = NativeAuthApi.updateMyProfile(editedUsername, editedBio, token)
                                         mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && showingProfile) {
+                                            if (!isFinishing && !isDestroyed && activeDestination == NativeTopLevelDestination.Profile) {
                                                 profileSaving = false
                                                 profileSaveMessage = if (result.success) "Profile updated successfully." else result.message
                                                 if (result.success) {
@@ -910,9 +902,9 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onPickAvatar = { avatarPicker.launch("image/*") },
                             onPickCover = { coverPicker.launch("image/*") },
-                            onBack = { showingProfile = false }
+                            onBack = { activeDestination = NativeTopLevelDestination.Home }
                         )
-                    } else if (usernameNow != null && showingNotifications) {
+                    } else if (usernameNow != null && activeDestination == NativeTopLevelDestination.Notifications) {
                         NativeNotificationsScreen(
                             notifications = nativeNotifications,
                             isLoading = notificationsLoading,
@@ -925,7 +917,7 @@ class NativeShellActivity : ComponentActivity() {
                                     executeNetwork {
                                         val result = NativeAuthApi.markNotificationRead(id, token)
                                         mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && showingNotifications) {
+                                            if (!isFinishing && !isDestroyed && activeDestination == NativeTopLevelDestination.Notifications) {
                                                 if (result.success) {
                                                     nativeNotifications = nativeNotifications.map { item ->
                                                         if (item.optString("_id") == id) JSONObject(item.toString()).put("read", true) else item
@@ -936,9 +928,9 @@ class NativeShellActivity : ComponentActivity() {
                                     }
                                 }
                             },
-                            onBack = { showingNotifications = false }
+                            onBack = { activeDestination = NativeTopLevelDestination.Home }
                         )
-                    } else if (usernameNow != null && showingShorts) {
+                    } else if (usernameNow != null && activeDestination == NativeTopLevelDestination.Shorts) {
                         NativeShortsScreen(
                             videos = shortVideos,
                             username = usernameNow,
@@ -989,7 +981,7 @@ class NativeShellActivity : ComponentActivity() {
                                             NativeShortUploadResult(null, error.message ?: "Short upload failed.", false, -1)
                                         }
                                         mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && showingShorts && requestId == shortRequestId) {
+                                            if (!isFinishing && !isDestroyed && activeDestination == NativeTopLevelDestination.Shorts && requestId == shortRequestId) {
                                                 isUploadingShort = false
                                                 if (result.success && result.video != null) {
                                                     shortVideos = listOf(result.video) + shortVideos
@@ -1012,7 +1004,7 @@ class NativeShellActivity : ComponentActivity() {
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
                                 else executeNetwork {
                                     val result = NativeAuthApi.likeShort(videoId, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                    mainHandler.post { if (!isFinishing && !isDestroyed && activeDestination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message) }
                                 }
                             },
                             onComment = { videoId, text, onResult ->
@@ -1020,7 +1012,7 @@ class NativeShellActivity : ComponentActivity() {
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
                                 else executeNetwork {
                                     val result = NativeAuthApi.commentShort(videoId, text, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                    mainHandler.post { if (!isFinishing && !isDestroyed && activeDestination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message) }
                                 }
                             },
                             onSave = { videoId, onResult ->
@@ -1028,7 +1020,7 @@ class NativeShellActivity : ComponentActivity() {
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
                                 else executeNetwork {
                                     val result = NativeAuthApi.saveShort(videoId, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                    mainHandler.post { if (!isFinishing && !isDestroyed && activeDestination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message) }
                                 }
                             },
                             onShare = { video ->
@@ -1051,11 +1043,11 @@ class NativeShellActivity : ComponentActivity() {
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
                                 else executeNetwork {
                                     val result = NativeAuthApi.followShortCreator(creator, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                    mainHandler.post { if (!isFinishing && !isDestroyed && activeDestination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message) }
                                 }
                             },
                             onBack = {
-                                showingShorts = false
+                                activeDestination = NativeTopLevelDestination.Home
                                 shortRequestId++
                                 pendingShortVideoUri = null
                                 isUploadingShort = false
@@ -1202,7 +1194,7 @@ class NativeShellActivity : ComponentActivity() {
                                 loadMyGroups()
                             }
                         )
-                    } else if (usernameNow != null && showingGroupList) {
+                    } else if (usernameNow != null && activeDestination == NativeTopLevelDestination.GroupList) {
                         NativeGroupListScreen(
                             groups = groupItems,
                             isLoading = groupLoading,
@@ -1227,23 +1219,23 @@ class NativeShellActivity : ComponentActivity() {
                                 groupConversationError = ""
                                 loadGroupConversation(group.optString("_id"))
                             },
-                            onBack = { showingGroupList = false }
+                            onBack = { activeDestination = NativeTopLevelDestination.Home }
                         )
                     } else if (usernameNow != null) {
                         NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenChats = {
-                            showingChatList = true
+                            activeDestination = NativeTopLevelDestination.ChatList
                             loadChatList()
                         }, onOpenGroups = {
-                            showingGroupList = true
+                            activeDestination = NativeTopLevelDestination.GroupList
                             loadMyGroups()
                         }, onOpenShorts = {
-                            showingShorts = true
+                            activeDestination = NativeTopLevelDestination.Shorts
                             loadShorts()
                         }, onOpenNotifications = {
-                            showingNotifications = true
+                            activeDestination = NativeTopLevelDestination.Notifications
                             loadNativeNotifications()
                         }, onOpenProfile = {
-                            showingProfile = true
+                            activeDestination = NativeTopLevelDestination.Profile
                             refreshNativeProfile()
                         }) {
                             // Invalidate in-flight callbacks and discard all account-scoped UI state.
@@ -1275,11 +1267,11 @@ class NativeShellActivity : ComponentActivity() {
                             sessionToken = null
                             signedInUsername = null
                             signedInProfile = null
-                            showingChatList = false
-                            showingGroupList = false
-                            showingShorts = false
-                            showingNotifications = false
-                            showingProfile = false
+                            activeDestination = NativeTopLevelDestination.Home
+                            activeDestination = NativeTopLevelDestination.Home
+                            activeDestination = NativeTopLevelDestination.Home
+                            activeDestination = NativeTopLevelDestination.Home
+                            activeDestination = NativeTopLevelDestination.Home
                             profileRequestId++
                             profileRefreshing = false
                             profileError = ""
