@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -639,6 +640,56 @@ class NativeShellActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
+                    val hasNativeDestination = usernameNow != null && (
+                        selectedChatReceiver != null || selectedGroup != null ||
+                            showingChatList || showingGroupList || showingShorts ||
+                            showingNotifications || showingProfile
+                        )
+                    BackHandler(enabled = hasNativeDestination) {
+                        when {
+                            selectedChatReceiver != null -> {
+                                voiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                voiceLimitRunnable = null
+                                activeVoiceRecorder?.cancel()
+                                activeVoiceRecorder = null
+                                activeVoiceReplyTarget = null
+                                pendingVoiceReply = null
+                                isRecordingVoice = false
+                                voiceError = ""
+                                conversationRequestId++
+                                selectedChatReceiver = null
+                                conversationMessages = emptyList()
+                                showingChatList = true
+                                loadChatList()
+                            }
+                            selectedGroup != null -> {
+                                groupConversationRequestId++
+                                groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                groupVoiceLimitRunnable = null
+                                activeGroupVoiceRecorder?.cancel()
+                                activeGroupVoiceRecorder = null
+                                isRecordingGroupVoice = false
+                                groupPendingImageUri = null
+                                groupPendingImageId = null
+                                pendingGroupVoicePermission = false
+                                pendingGroupVoiceGroupId = null
+                                groupVoiceError = ""
+                                groupMessageSending = false
+                                selectedGroup = null
+                                groupMessages = emptyList()
+                                groupHasMore = false
+                                groupHistoryCursor = null
+                                groupOlderLoading = false
+                                groupConversationError = ""
+                                loadMyGroups()
+                            }
+                            showingProfile -> showingProfile = false
+                            showingNotifications -> showingNotifications = false
+                            showingShorts -> showingShorts = false
+                            showingChatList -> showingChatList = false
+                            showingGroupList -> showingGroupList = false
+                        }
+                    }
                     if (isRestoringSession) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
