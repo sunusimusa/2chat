@@ -641,7 +641,6 @@ class NativeShellActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
-                    val hasNativeDestination = usernameNow != null && (selectedChatReceiver != null || selectedGroup != null || activeDestination != NativeTopLevelDestination.Home)
                     BackHandler(enabled = usernameNow != null && (selectedChatReceiver != null || selectedGroup != null)) {
                         when {
                             selectedChatReceiver != null -> {
