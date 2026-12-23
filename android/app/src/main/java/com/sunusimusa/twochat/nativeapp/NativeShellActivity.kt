@@ -752,6 +752,8 @@ class NativeShellActivity : ComponentActivity() {
                             errorMessage = feedUiState.error,
                             actionMessage = feedUiState.actionMessage,
                             busyPostIds = feedUiState.busyPostIds,
+                            isPublishing = feedUiState.publishing,
+                            onPublishTextPost = { text -> nativeFeedViewModel.createTextPost(text, sessionToken.orEmpty()) },
                             onRefresh = { nativeFeedViewModel.load(sessionToken.orEmpty()) },
                             onLike = { postId -> nativeFeedViewModel.like(postId, sessionToken.orEmpty()) },
                             onComment = { postId, text -> nativeFeedViewModel.comment(postId, text, sessionToken.orEmpty()) },
