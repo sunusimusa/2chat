@@ -771,36 +771,44 @@ class NativeShellActivity : ComponentActivity() {
                                     onResult(false, "Your session has expired. Sign in again.")
                                 } else if (!isUploadingShort) {
                                     isUploadingShort = true
-                                    executeNetwork {
-                                        val result = runCatching {
-                                            val mimeType = contentResolver.getType(uri)?.lowercase()
-                                                ?: "video/mp4"
-                                            require(mimeType.startsWith("video/")) { "Choose a valid video file." }
-                                            val extension = when (mimeType) {
-                                                "video/quicktime" -> "mov"
-                                                "video/webm" -> "webm"
-                                                "video/3gpp" -> "3gp"
-                                                else -> "mp4"
-                                            }
-                                            val input = contentResolver.openInputStream(uri)
-                                                ?: throw IllegalStateException("Could not read the selected video.")
-                                            input.use {
-                                                NativeAuthApi.uploadShortVideo(
-                                                    it, mimeType, "2chat-short.$extension", caption, hashtags, token
-                                                )
-                                            }
-                                        }.getOrElse { error ->
-                                            NativeShortUploadResult(null, error.message ?: "Short upload failed.", false, -1)
+                                    val mimeType = contentResolver.getType(uri)?.lowercase() ?: "video/mp4"
+                                    if (!mimeType.startsWith("video/")) {
+                                        isUploadingShort = false
+                                        onResult(false, "Choose a valid video file.")
+                                    } else {
+                                        val extension = when (mimeType) {
+                                            "video/quicktime" -> "mov"
+                                            "video/webm" -> "webm"
+                                            "video/3gpp" -> "3gp"
+                                            else -> "mp4"
                                         }
-                                        mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts && requestId == shortRequestId) {
-                                                isUploadingShort = false
-                                                if (result.success && result.video != null) {
-                                                    nativeShortsViewModel.prepend(result.video)
-                                                    onResult(true, result.message)
-                                                    loadShorts()
-                                                } else onResult(false, result.message)
-                                            } else onResult(false, "Shorts screen changed before upload completed.")
+                                        executeNetwork {
+                                            val input = runCatching { contentResolver.openInputStream(uri) }.getOrNull()
+                                            mainHandler.post {
+                                                if (input == null) {
+                                                    isUploadingShort = false
+                                                    onResult(false, "Could not read the selected video.")
+                                                } else if (isFinishing || isDestroyed || requestId != shortRequestId) {
+                                                    input.close()
+                                                    isUploadingShort = false
+                                                    onResult(false, "Shorts screen changed before upload completed.")
+                                                } else {
+                                                    nativeShortsViewModel.upload(
+                                                        input, mimeType, "2chat-short.$extension", caption, hashtags, token
+                                                    ) { result ->
+                                                        if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts && requestId == shortRequestId) {
+                                                            isUploadingShort = false
+                                                            if (result.success && result.video != null) {
+                                                                onResult(true, result.message)
+                                                                loadShorts()
+                                                            } else onResult(false, result.message)
+                                                        } else {
+                                                            isUploadingShort = false
+                                                            onResult(false, "Shorts screen changed before upload completed.")
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -808,30 +816,27 @@ class NativeShellActivity : ComponentActivity() {
                             onRefresh = { loadShorts() },
                             onView = { videoId ->
                                 val token = sessionToken
-                                if (!token.isNullOrBlank()) executeNetwork { NativeAuthApi.viewShort(videoId, token) }
+                                if (!token.isNullOrBlank()) nativeShortsViewModel.view(videoId, token)
                             },
                             onLike = { videoId, onResult ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
-                                else executeNetwork {
-                                    val result = NativeAuthApi.likeShort(videoId, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message) }
+                                else nativeShortsViewModel.like(videoId, token) { result ->
+                                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message)
                                 }
                             },
                             onComment = { videoId, text, onResult ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
-                                else executeNetwork {
-                                    val result = NativeAuthApi.commentShort(videoId, text, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message) }
+                                else nativeShortsViewModel.comment(videoId, text, token) { result ->
+                                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message)
                                 }
                             },
                             onSave = { videoId, onResult ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
-                                else executeNetwork {
-                                    val result = NativeAuthApi.saveShort(videoId, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message) }
+                                else nativeShortsViewModel.save(videoId, token) { result ->
+                                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message)
                                 }
                             },
                             onShare = { video ->
@@ -847,14 +852,13 @@ class NativeShellActivity : ComponentActivity() {
                                     ))
                                 }
                                 val token = sessionToken
-                                if (!token.isNullOrBlank()) executeNetwork { NativeAuthApi.shareShort(videoId, token) }
+                                if (!token.isNullOrBlank()) nativeShortsViewModel.share(videoId, token)
                             },
                             onFollow = { creator, onResult ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
-                                else executeNetwork {
-                                    val result = NativeAuthApi.followShortCreator(creator, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message) }
+                                else nativeShortsViewModel.followCreator(creator, token) { result ->
+                                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message)
                                 }
                             },
                             onBack = {
