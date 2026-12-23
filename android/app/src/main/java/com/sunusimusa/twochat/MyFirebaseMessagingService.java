@@ -139,9 +139,13 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
             intent.putExtra("twochat_page_post_id", data.get("pagePostId"));
         }
 
+        int notificationId = data.get("notificationId") != null
+                ? data.get("notificationId").hashCode()
+                : (int) (System.currentTimeMillis() & 0x7fffffff);
+
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 this,
-                0,
+                notificationId,
                 intent,
                 getPendingIntentFlags()
         );
@@ -160,6 +164,6 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 .setPriority(Notification.PRIORITY_DEFAULT)
                 .build();
 
-        manager.notify((int) System.currentTimeMillis(), notification);
+        manager.notify(notificationId, notification);
     }
 }
