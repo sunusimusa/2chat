@@ -90,7 +90,7 @@ internal fun NativeFeedScreen(
             Spacer(Modifier.weight(1f))
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(posts, key = { it.optString("_id") }) { post ->
