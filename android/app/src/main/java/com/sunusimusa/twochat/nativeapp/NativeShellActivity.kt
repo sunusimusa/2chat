@@ -61,6 +61,7 @@ class NativeShellActivity : ComponentActivity() {
     private var groupVoiceLimitRunnable: Runnable? = null
     private var fcmSyncInProgress = false
     private val pendingFcmToken = NativeFcmTokenQueue()
+    private val nativeFcmTokensByAuth = mutableMapOf<String, MutableSet<String>>()
     private var fcmTokenReceiverRegistered = false
     private val fcmTokenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -1215,6 +1216,7 @@ class NativeShellActivity : ComponentActivity() {
                             pendingGroupVoicePermission = false
                             pendingGroupVoiceGroupId = null
                             groupVoiceError = ""
+                            sessionToken?.let(::enqueueFcmTokenCleanup)
                             NativeSessionStore.clear(applicationContext)
                             pendingFcmToken.clear()
                             pendingImageReply = null
@@ -1362,6 +1364,7 @@ class NativeShellActivity : ComponentActivity() {
      */
     private fun syncNativeFcmToken(refreshedToken: String? = null) {
         val authToken = sessionToken?.takeIf { it.isNotBlank() } ?: return
+        nativeFcmTokensByAuth.keys.filter { it != authToken }.toList().forEach(::enqueueFcmTokenCleanup)
         refreshedToken?.trim()?.takeIf { it.isNotEmpty() }?.let {
             pendingFcmToken.offer(it)
         }
@@ -1404,6 +1407,7 @@ class NativeShellActivity : ComponentActivity() {
     }
 
     private fun registerNativeFcmToken(authToken: String, pushToken: String) {
+        nativeFcmTokensByAuth.getOrPut(authToken) { linkedSetOf() }.add(pushToken)
         fcmSyncInProgress = true
         executeNetwork {
             val result = NativeAuthApi.registerFcmToken(authToken, pushToken)
@@ -1419,6 +1423,23 @@ class NativeShellActivity : ComponentActivity() {
                     if (!sessionToken.isNullOrBlank()) syncNativeFcmToken()
                 } else if (pendingFcmToken.hasPending()) {
                     syncNativeFcmToken()
+                }
+            }
+        }
+    }
+
+    /**
+     * Remove every FCM token registered by this native Activity for an account.
+     * Requests are queued on the single-thread executor, so a token registration
+     * already in flight is completed before its matching removal request.
+     */
+    private fun enqueueFcmTokenCleanup(authToken: String) {
+        val tokens = nativeFcmTokensByAuth.remove(authToken)?.toList().orEmpty()
+        tokens.forEach { pushToken ->
+            executeNetwork {
+                val result = NativeAuthApi.unregisterFcmToken(authToken, pushToken)
+                if (!result.success) {
+                    android.util.Log.w("2ChatFCM", "Native FCM cleanup failed: ${result.message}")
                 }
             }
         }
