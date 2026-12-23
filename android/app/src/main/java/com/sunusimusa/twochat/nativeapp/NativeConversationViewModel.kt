@@ -38,6 +38,7 @@ internal class NativeConversationViewModel(
             mutableState.value = NativeConversationUiState(receiver = receiver)
         }
         if (token.isBlank()) {
+            requestGeneration++
             mutableState.value = mutableState.value.copy(loading = false, error = "Sign in to view this conversation.")
             return
         }
