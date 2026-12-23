@@ -319,6 +319,58 @@ class NativeShellActivity : ComponentActivity() {
             }
         }
 
+        fun uploadProfilePhoto(uri: Uri?, isCover: Boolean) {
+            if (uri == null) return
+            val token = sessionToken
+            if (token.isNullOrBlank() || !showingProfile || profileImageUploading) return
+            profileImageUploading = true
+            profileImageMessage = ""
+            executeNetwork {
+                val result = runCatching {
+                    val mimeType = contentResolver.getType(uri)?.lowercase()
+                        ?: throw IllegalStateException("Could not identify this image format.")
+                    val extension = when (mimeType) {
+                        "image/jpeg" -> "jpg"
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        else -> throw IllegalArgumentException("Choose a JPEG, PNG or WebP image.")
+                    }
+                    val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 5 * 1024 * 1024) { "Profile images must be 5 MB or smaller." }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    } ?: throw IllegalStateException("Could not read the selected image.")
+                    require(bytes.isNotEmpty()) { "The selected image is empty." }
+                    NativeAuthApi.uploadProfileImage(isCover, bytes, mimeType, "2chat-profile.$extension", token)
+                }.getOrElse { error ->
+                    NativeActionResult(error.message ?: "Profile image upload failed.", false, -1)
+                }
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && showingProfile && sessionToken == token) {
+                        profileImageUploading = false
+                        profileImageMessage = if (result.success) "Profile image updated successfully." else result.message
+                        if (result.success) refreshNativeProfile()
+                    }
+                }
+            }
+        }
+
+        val avatarPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            uploadProfilePhoto(uri, false)
+        }
+
+        val coverPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            uploadProfilePhoto(uri, true)
+        }
+
         val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             val reply = pendingImageReply
             pendingImageReply = null
