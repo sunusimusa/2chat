@@ -171,3 +171,14 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Implementation commit: `738ba6b237b15203dd96de464399d1d4e1f49a28`.
 - GitHub Actions run `51288593819` (run #312) passed for this implementation: Android debug compilation and the configured backend syntax/privacy/authorization/group tests both completed successfully.
 - This is a targeted back-navigation safety fix, not a replacement for the planned Navigation Compose back stack. The native shell still uses Boolean destination state and needs a typed navigation architecture before it can replace the production WebView launcher.
+
+
+### Native destination-state refactor — in progress
+
+- Replaced the five independent top-level destination booleans in `NativeShellActivity` with one mutually exclusive `NativeTopLevelDestination` state (`Home`, `ChatList`, `GroupList`, `Shorts`, `Notifications`, `Profile`).
+- Updated screen selection, entry callbacks, Back handling, request guards and sign-out reset to use the typed destination state.
+- This prevents contradictory top-level flags (for example, Profile and Shorts both being true) and provides a stable seam for the upcoming Navigation Compose back stack.
+- The selected private-chat and selected-group conversation models remain separate for now; they carry screen data and cleanup behavior that must be migrated deliberately rather than discarded.
+- Implementation commits: `969d7a50abf9893f5f9d6f34735ba6de93998151`, `02353d9504e09645cbbfb44f33ac85010b943a17`, `ae9f819b598fadba51c3559dfb794980946267b0`.
+- **Validation pending:** run the Android compile/unit-test workflow for these latest Kotlin changes before treating this refactor as verified.
+- This is a preparatory state refactor, not yet Navigation Compose integration or ViewModel extraction.
