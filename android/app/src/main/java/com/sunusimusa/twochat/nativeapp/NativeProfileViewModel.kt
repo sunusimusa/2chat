@@ -27,7 +27,8 @@ internal class NativeProfileViewModel(
     private val mutableState = MutableStateFlow(NativeProfileUiState())
     val state: StateFlow<NativeProfileUiState> = mutableState.asStateFlow()
     private var loadGeneration = 0L
-    private var mutationGeneration = 0L
+    private var saveGeneration = 0L
+    private var uploadGeneration = 0L
 
     fun load(username: String, token: String) {
         if (username.isBlank() || token.isBlank()) return
@@ -55,7 +56,7 @@ internal class NativeProfileViewModel(
             mutableState.value = mutableState.value.copy(saveMessage = "Your session expired. Please sign in again.")
             return
         }
-        val generation = ++mutationGeneration
+        val generation = ++saveGeneration
         mutableState.value = mutableState.value.copy(saving = true, saveMessage = "")
         viewModelScope.launch {
             val result = try {
@@ -65,7 +66,7 @@ internal class NativeProfileViewModel(
             } catch (_: Exception) {
                 NativeActionResult("Could not update your profile. Check your connection.", false, -1)
             }
-            if (generation != mutationGeneration) return@launch
+            if (generation != saveGeneration) return@launch
             mutableState.value = mutableState.value.copy(
                 saving = false,
                 saveMessage = if (result.success) "Profile updated successfully." else result.message
@@ -75,8 +76,11 @@ internal class NativeProfileViewModel(
     }
 
     fun uploadImage(isCover: Boolean, bytes: ByteArray, mimeType: String, fileName: String, token: String, onSuccess: () -> Unit = {}) {
-        if (token.isBlank()) return
-        val generation = ++mutationGeneration
+        if (token.isBlank()) {
+            mutableState.value = mutableState.value.copy(imageMessage = "Your session expired. Please sign in again.")
+            return
+        }
+        val generation = ++uploadGeneration
         mutableState.value = mutableState.value.copy(imageUploading = true, imageMessage = "")
         viewModelScope.launch {
             val result = try {
@@ -86,7 +90,7 @@ internal class NativeProfileViewModel(
             } catch (error: Exception) {
                 NativeActionResult(error.message ?: "Profile image upload failed.", false, -1)
             }
-            if (generation != mutationGeneration) return@launch
+            if (generation != uploadGeneration) return@launch
             mutableState.value = mutableState.value.copy(
                 imageUploading = false,
                 imageMessage = if (result.success) "Profile image updated successfully." else result.message
@@ -101,7 +105,8 @@ internal class NativeProfileViewModel(
 
     fun cancelPendingWork() {
         loadGeneration++
-        mutationGeneration++
+        saveGeneration++
+        uploadGeneration++
         mutableState.value = NativeProfileUiState()
     }
 }
