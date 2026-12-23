@@ -2,6 +2,7 @@ package com.sunusimusa.twochat.nativeapp
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -19,6 +20,8 @@ import androidx.navigation.compose.rememberNavController
 internal fun NativeNavigationHost(
     destination: NativeTopLevelDestination,
     onDestinationChanged: (NativeTopLevelDestination) -> Unit,
+    nestedBackEnabled: Boolean,
+    onNestedBack: () -> Unit,
     content: @Composable () -> Unit
 ) {
     val navController = rememberNavController()
@@ -56,8 +59,11 @@ internal fun NativeNavigationHost(
         navController = navController,
         startDestination = destination.route
     ) {
-        NativeTopLevelDestination.entries.forEach { route ->
+        NativeTopLevelDestination.values().forEach { route ->
             composable(route.route) { content() }
         }
     }
+
+    // Registered after NavHost so an open conversation handles Back before the top-level stack.
+    BackHandler(enabled = nestedBackEnabled, onBack = onNestedBack)
 }
