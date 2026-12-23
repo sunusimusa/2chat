@@ -100,6 +100,8 @@ class NativeShellActivity : ComponentActivity() {
         var profileError by mutableStateOf("")
         var profileSaving by mutableStateOf(false)
         var profileSaveMessage by mutableStateOf("")
+        var profileImageUploading by mutableStateOf(false)
+        var profileImageMessage by mutableStateOf("")
         var profileRequestId = 0L
         var nativeNotifications by mutableStateOf<List<JSONObject>>(emptyList())
         var notificationsLoading by mutableStateOf(false)
