@@ -26,6 +26,7 @@ internal class NativeShortsViewModel(
     private val mutableState = MutableStateFlow(NativeShortsUiState())
     val state: StateFlow<NativeShortsUiState> = mutableState.asStateFlow()
     private var requestGeneration = 0L
+    private var sessionGeneration = 0L
 
     fun load(token: String) {
         if (token.isBlank()) {
@@ -71,10 +72,12 @@ internal class NativeShortsViewModel(
         token: String,
         onResult: (NativeShortUploadResult) -> Unit
     ) {
+        val generation = sessionGeneration
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 input.use { repository.upload(it, mimeType, fileName, caption, hashtags, token) }
             }
+            if (generation != sessionGeneration) return@launch
             if (result.success && result.video != null) prepend(result.video)
             onResult(result)
         }
@@ -104,13 +107,16 @@ internal class NativeShortsViewModel(
         action: () -> NativeActionResult,
         onResult: (NativeActionResult) -> Unit
     ) {
+        val generation = sessionGeneration
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { action() }
+            if (generation != sessionGeneration) return@launch
             onResult(result)
         }
     }
 
     fun clear() {
+        sessionGeneration++
         requestGeneration++
         mutableState.value = NativeShortsUiState()
     }
