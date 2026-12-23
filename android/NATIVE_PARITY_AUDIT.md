@@ -162,3 +162,11 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Added backend controller tests for exact per-user removal, malformed token rejection, missing users and generic error responses. CI workflow now runs these tests and syntax-checks the auth route/controller.
 - GitHub Actions run `51285865382` (run #309) completed successfully: Android debug compilation/unit tests and backend token-removal/privacy/authorization tests all passed for the FCM unregister implementation.
 - Cleanup is best-effort while the app is online. Durable retry after process death/offline sign-out remains a follow-up; the existing web FCM client also needs equivalent logout cleanup before the WebView shell is retired.
+
+### Native system Back navigation fix
+
+- Added Compose `BackHandler` for the native shell's existing destinations.
+- Android system Back now returns from a private conversation to the chat list, returns from a group conversation to the group list, and closes profile/notifications/Shorts/chat list/group list instead of immediately finishing the native Activity.
+- Leaving a conversation also invalidates its in-flight request IDs and cancels active voice recording/timers so stale responses and recordings do not leak into the next screen.
+- Implementation commit: `738ba6b237b15203dd96de464399d1d4e1f49a28`.
+- Awaiting the Android debug compile and CI checks for this exact commit. This is a targeted back-navigation safety fix, not a replacement for the planned Navigation Compose back stack.
