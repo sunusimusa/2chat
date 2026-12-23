@@ -1251,7 +1251,6 @@ class NativeShellActivity : ComponentActivity() {
                             profileRequestId++
                             profileRefreshing = false
                             profileError = ""
-                            notificationsRequestId++
                             nativeNotificationsViewModel.cancelPendingLoad()
                             shortRequestId++
                             shortVideos = emptyList()
