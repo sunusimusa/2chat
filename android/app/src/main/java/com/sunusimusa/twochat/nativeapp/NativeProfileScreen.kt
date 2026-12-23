@@ -20,6 +20,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -122,15 +123,15 @@ internal fun NativeProfileScreen(
                     }
                 }
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                if (verified || creator) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(listOfNotNull(if (verified) "Verified" else null, if (creator) "Creator" else null).joinToString(" • "),
-                        color = MaterialTheme.colorScheme.primary)
-                }
-                if (bio.isNotBlank()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(bio, style = MaterialTheme.typography.bodyLarge)
-                }
+                    if (verified || creator) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(listOfNotNull(if (verified) "Verified" else null, if (creator) "Creator" else null).joinToString(" • "),
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                    if (bio.isNotBlank()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(bio, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
         }
