@@ -6,6 +6,9 @@ on:
       - 'android/**'
       - 'controllers/groupController.js'
       - 'controllers/userController.js'
+      - 'controllers/authController.js'
+      - 'routes/authRoutes.js'
+      - 'tests/fcm-token-controller.security.test.js'
       - 'controllers/notificationController.js'
       - 'utils/nativeNotificationResponse.js'
       - 'tests/native-notification-response.security.test.js'
@@ -83,4 +86,4 @@ jobs:
         run: node --check public/js/groups.js
 
       - name: Test native group response, pagination, membership, and upload signatures
-        run: node --test tests/user-profile-response.security.test.js tests/native-notification-response.security.test.js tests/notification-controller.security.test.js tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js
+        run: node --test tests/fcm-token-controller.security.test.js tests/user-profile-response.security.test.js tests/native-notification-response.security.test.js tests/notification-controller.security.test.js tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js
