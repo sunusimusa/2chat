@@ -641,49 +641,50 @@ class NativeShellActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
-                    BackHandler(enabled = usernameNow != null && (selectedChatReceiver != null || selectedGroup != null)) {
-                        when {
-                            selectedChatReceiver != null -> {
-                                voiceLimitRunnable?.let(mainHandler::removeCallbacks)
-                                voiceLimitRunnable = null
-                                activeVoiceRecorder?.cancel()
-                                activeVoiceRecorder = null
-                                activeVoiceReplyTarget = null
-                                pendingVoiceReply = null
-                                isRecordingVoice = false
-                                voiceError = ""
-                                conversationRequestId++
-                                selectedChatReceiver = null
-                                conversationMessages = emptyList()
-                                activeDestination = NativeTopLevelDestination.ChatList
-                                loadChatList()
-                            }
-                            selectedGroup != null -> {
-                                groupConversationRequestId++
-                                groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
-                                groupVoiceLimitRunnable = null
-                                activeGroupVoiceRecorder?.cancel()
-                                activeGroupVoiceRecorder = null
-                                isRecordingGroupVoice = false
-                                groupPendingImageUri = null
-                                groupPendingImageId = null
-                                pendingGroupVoicePermission = false
-                                pendingGroupVoiceGroupId = null
-                                groupVoiceError = ""
-                                groupMessageSending = false
-                                selectedGroup = null
-                                groupMessages = emptyList()
-                                groupHasMore = false
-                                groupHistoryCursor = null
-                                groupOlderLoading = false
-                                groupConversationError = ""
-                                loadMyGroups()
-                            }
-                        }
-                    }
                     NativeNavigationHost(
                         destination = activeDestination,
-                        onDestinationChanged = { activeDestination = it }
+                        onDestinationChanged = { activeDestination = it },
+                        nestedBackEnabled = usernameNow != null && (selectedChatReceiver != null || selectedGroup != null),
+                        onNestedBack = {
+                            when {
+                                                        selectedChatReceiver != null -> {
+                                                            voiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                                            voiceLimitRunnable = null
+                                                            activeVoiceRecorder?.cancel()
+                                                            activeVoiceRecorder = null
+                                                            activeVoiceReplyTarget = null
+                                                            pendingVoiceReply = null
+                                                            isRecordingVoice = false
+                                                            voiceError = ""
+                                                            conversationRequestId++
+                                                            selectedChatReceiver = null
+                                                            conversationMessages = emptyList()
+                                                            activeDestination = NativeTopLevelDestination.ChatList
+                                                            loadChatList()
+                                                        }
+                                                        selectedGroup != null -> {
+                                                            groupConversationRequestId++
+                                                            groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                                            groupVoiceLimitRunnable = null
+                                                            activeGroupVoiceRecorder?.cancel()
+                                                            activeGroupVoiceRecorder = null
+                                                            isRecordingGroupVoice = false
+                                                            groupPendingImageUri = null
+                                                            groupPendingImageId = null
+                                                            pendingGroupVoicePermission = false
+                                                            pendingGroupVoiceGroupId = null
+                                                            groupVoiceError = ""
+                                                            groupMessageSending = false
+                                                            selectedGroup = null
+                                                            groupMessages = emptyList()
+                                                            groupHasMore = false
+                                                            groupHistoryCursor = null
+                                                            groupOlderLoading = false
+                                                            groupConversationError = ""
+                                                            loadMyGroups()
+                                                        }
+                                                    }
+                        }
                     ) {
                     if (isRestoringSession) {
                         Column(
