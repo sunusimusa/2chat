@@ -32,6 +32,7 @@ import org.json.JSONObject
 internal fun NativeHomeScreen(
     username: String,
     profile: JSONObject?,
+    onOpenFeed: () -> Unit,
     onOpenChats: () -> Unit,
     onOpenGroups: () -> Unit,
     onOpenShorts: () -> Unit,
@@ -174,6 +175,13 @@ internal fun NativeHomeScreen(
                 )
             }
 
+            DashboardAction(
+                title = "Feed",
+                subtitle = "See posts from the 2Chat community",
+                symbol = "▤",
+                onClick = onOpenFeed,
+                primary = true
+            )
             DashboardAction(
                 title = "Messages",
                 subtitle = "Continue private conversations",
