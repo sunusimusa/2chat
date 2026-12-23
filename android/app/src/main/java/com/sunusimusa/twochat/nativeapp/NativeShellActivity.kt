@@ -63,6 +63,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeProfileViewModel: NativeProfileViewModel by viewModels()
     private val nativeChatListViewModel: NativeChatListViewModel by viewModels()
     private val nativeGroupListViewModel: NativeGroupListViewModel by viewModels()
+    private val nativeConversationViewModel: NativeConversationViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -130,11 +131,6 @@ class NativeShellActivity : ComponentActivity() {
         lateinit var stopGroupVoiceRecording: () -> Unit
         var groupConversationRequestId = 0L
         var selectedChatReceiver by mutableStateOf<String?>(null)
-        var conversationMessages by mutableStateOf<List<JSONObject>>(emptyList())
-        var conversationLoading by mutableStateOf(false)
-        var conversationError by mutableStateOf("")
-        var conversationHasMore by mutableStateOf(false)
-        var conversationCursor by mutableStateOf<String?>(null)
         var conversationRequestId = 0L
         var isRecordingVoice by mutableStateOf(false)
         var voiceError by mutableStateOf("")
@@ -355,10 +351,10 @@ class NativeShellActivity : ComponentActivity() {
                             conversationRequestId == conversationAtRequest
                         ) {
                             if (uploadResult.success && uploadResult.message != null) {
-                                conversationMessages = conversationMessages + uploadResult.message
+                                nativeConversationViewModel.append(uploadResult.message)
                                 loadChatList()
                             } else {
-                                conversationError = uploadResult.error
+                                nativeConversationViewModel.reportError(uploadResult.error)
                             }
                         }
                     }
@@ -385,44 +381,8 @@ class NativeShellActivity : ComponentActivity() {
 
         fun loadConversation(receiver: String, before: String? = null) {
             val token = sessionToken ?: return
-            conversationLoading = true
-            conversationError = ""
-            val requestId = ++conversationRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getMessages(receiver, token, 30, before)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed &&
-                        selectedChatReceiver == receiver && requestId == conversationRequestId
-                    ) {
-                        conversationLoading = false
-                        if (result.success) {
-                            // The chat endpoint marks incoming messages as seen before it responds.
-                            // Reflect that server-side change immediately in the native message list.
-                            val visibleMessages = result.messages.map { message ->
-                                if (message.optString("sender") == receiver) {
-                                    runCatching { JSONObject(message.toString()).put("seen", true) }.getOrDefault(message)
-                                } else {
-                                    message
-                                }
-                            }
-                            // The backend marks every incoming message in this conversation as seen,
-                            // not only the page returned by this request. Keep already loaded pages in sync.
-                            val previouslyLoaded = conversationMessages.map { message ->
-                                if (message.optString("sender") == receiver) {
-                                    runCatching { JSONObject(message.toString()).put("seen", true) }.getOrDefault(message)
-                                } else {
-                                    message
-                                }
-                            }
-                            val combinedMessages = if (before == null) visibleMessages else visibleMessages + previouslyLoaded
-                            // Cursor pages should not overlap, but de-duplicate defensively by Mongo message ID.
-                            conversationMessages = combinedMessages.distinctBy { it.optString("_id") }
-                            conversationHasMore = result.hasMore
-                            conversationCursor = result.nextCursor
-                        } else conversationError = result.message
-                    }
-                }
-            }
+            ++conversationRequestId
+            nativeConversationViewModel.load(receiver, token, before)
         }
 
         beginVoiceRecording = { replyAtStart ->
@@ -485,7 +445,7 @@ class NativeShellActivity : ComponentActivity() {
                         selectedChatReceiver == receiver && conversationRequestId == requestId
                     ) {
                         if (result.success && result.message != null) {
-                            conversationMessages = conversationMessages + result.message
+                            nativeConversationViewModel.append(result.message)
                             voiceError = ""
                             loadChatList()
                         } else {
@@ -582,6 +542,7 @@ class NativeShellActivity : ComponentActivity() {
                     val profileUiState by nativeProfileViewModel.state.collectAsState()
                     val chatListUiState by nativeChatListViewModel.state.collectAsState()
                     val groupListUiState by nativeGroupListViewModel.state.collectAsState()
+                    val conversationUiState by nativeConversationViewModel.state.collectAsState()
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
@@ -599,7 +560,7 @@ class NativeShellActivity : ComponentActivity() {
                                                             voiceError = ""
                                                             conversationRequestId++
                                                             selectedChatReceiver = null
-                                                            conversationMessages = emptyList()
+                                                            nativeConversationViewModel.clear()
                                                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.ChatList)
                                                             loadChatList()
                                                         }
@@ -640,14 +601,14 @@ class NativeShellActivity : ComponentActivity() {
                     } else if (usernameNow != null && selectedChatReceiver != null) {
                         NativeConversationScreen(
                             receiver = selectedChatReceiver!!,
-                            messages = conversationMessages,
-                            isLoading = conversationLoading,
-                            errorMessage = conversationError,
-                            hasMore = conversationHasMore,
+                            messages = conversationUiState.messages,
+                            isLoading = conversationUiState.loading,
+                            errorMessage = conversationUiState.error,
+                            hasMore = conversationUiState.hasMore,
                             onLoad = { loadConversation(selectedChatReceiver!!) },
                             onLoadOlder = {
                                 val receiver = selectedChatReceiver!!
-                                val cursor = conversationCursor
+                                val cursor = conversationUiState.cursor
                                 if (!cursor.isNullOrBlank()) loadConversation(receiver, cursor)
                             },
                             onPickImage = { reply ->
@@ -680,7 +641,7 @@ class NativeShellActivity : ComponentActivity() {
                                                 conversationRequestId == conversationAtRequest
                                             ) {
                                                 if (result.success && result.message != null) {
-                                                    conversationMessages = conversationMessages + result.message
+                                                    nativeConversationViewModel.append(result.message)
                                                     // Keep the conversation preview and unread summary current
                                                     // when the user returns to the native chat list.
                                                     loadChatList()
@@ -712,12 +673,10 @@ class NativeShellActivity : ComponentActivity() {
                                                 conversationRequestId == conversationAtRequest
                                             ) {
                                                 if (result.success && result.message != null) {
-                                                    conversationMessages = conversationMessages.map { existing ->
-                                                        if (existing.optString("_id") == messageId) result.message else existing
-                                                    }
+                                                    nativeConversationViewModel.update(result.message)
                                                     onResult(true, "", result.message)
                                                 } else {
-                                                    conversationError = result.error
+                                                    nativeConversationViewModel.reportError(result.error)
                                                     onResult(false, result.error, null)
                                                 }
                                             }
@@ -745,8 +704,9 @@ class NativeShellActivity : ComponentActivity() {
                                             ) {
                                                 if (result.success) {
                                                     if (forEveryone) {
-                                                        conversationMessages = conversationMessages.map { existing ->
-                                                            if (existing.optString("_id") == messageId) {
+                                                        val existing = conversationUiState.messages.firstOrNull { it.optString("_id") == messageId }
+                                                        if (existing != null) {
+                                                            nativeConversationViewModel.update(
                                                                 runCatching {
                                                                     JSONObject(existing.toString())
                                                                         .put("deletedForEveryone", true)
@@ -755,17 +715,15 @@ class NativeShellActivity : ComponentActivity() {
                                                                         .put("voice", "")
                                                                         .put("reactions", org.json.JSONArray())
                                                                 }.getOrDefault(existing)
-                                                            } else existing
+                                                            )
                                                         }
                                                     } else {
-                                                        conversationMessages = conversationMessages.filterNot {
-                                                            it.optString("_id") == messageId
-                                                        }
+                                                        nativeConversationViewModel.remove(messageId)
                                                     }
                                                     loadChatList()
                                                     onResult(true, result.message)
                                                 } else {
-                                                    conversationError = result.message
+                                                    nativeConversationViewModel.reportError(result.message)
                                                     onResult(false, result.message)
                                                 }
                                             }
@@ -785,7 +743,7 @@ class NativeShellActivity : ComponentActivity() {
                                 voiceError = ""
                                 conversationRequestId++
                                 selectedChatReceiver = null
-                                conversationMessages = emptyList()
+                                nativeConversationViewModel.clear()
                                 nativeShellViewModel.navigateTo(NativeTopLevelDestination.ChatList)
                                 // Opening a conversation marks incoming messages as seen.
                                 // Refresh the list so unread badges reflect the server state.
@@ -805,9 +763,7 @@ class NativeShellActivity : ComponentActivity() {
                                 voiceError = ""
                                 conversationRequestId++
                                 selectedChatReceiver = receiver
-                                conversationMessages = emptyList()
-                                conversationHasMore = false
-                                conversationCursor = null
+                                nativeConversationViewModel.clear()
                                 loadConversation(receiver)
                             },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
@@ -1203,11 +1159,7 @@ class NativeShellActivity : ComponentActivity() {
                             selectedChatReceiver = null
                             nativeChatListViewModel.clear()
                             nativeGroupListViewModel.clear()
-                            conversationMessages = emptyList()
-                            conversationLoading = false
-                            conversationError = ""
-                            conversationHasMore = false
-                            conversationCursor = null
+                            nativeConversationViewModel.clear()
                             nativeGroupListViewModel.clear()
                             selectedGroup = null
                             groupMessages = emptyList()
