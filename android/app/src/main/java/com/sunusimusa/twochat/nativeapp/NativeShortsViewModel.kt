@@ -73,7 +73,7 @@ internal class NativeShortsViewModel(
     ) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                repository.upload(input, mimeType, fileName, caption, hashtags, token)
+                input.use { repository.upload(it, mimeType, fileName, caption, hashtags, token) }
             }
             if (result.success && result.video != null) prepend(result.video)
             onResult(result)
