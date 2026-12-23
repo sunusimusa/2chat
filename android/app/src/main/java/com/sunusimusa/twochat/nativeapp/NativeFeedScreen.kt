@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,11 +38,17 @@ internal fun NativeFeedScreen(
     errorMessage: String,
     actionMessage: String,
     busyPostIds: Set<String>,
+    isPublishing: Boolean,
+    onPublishTextPost: (String) -> Unit,
     onRefresh: () -> Unit,
     onLike: (String) -> Unit,
     onComment: (String, String) -> Unit,
     onBack: () -> Unit
 ) {
+    var postDraft by remember { mutableStateOf("") }
+    LaunchedEffect(actionMessage) {
+        if (actionMessage == "Post published.") postDraft = ""
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -53,7 +60,22 @@ internal fun NativeFeedScreen(
             TextButton(onClick = onRefresh) { Text("Refresh") }
         }
         if (actionMessage.isNotBlank()) {
-            Text(actionMessage, color = MaterialTheme.colorScheme.error)
+            Text(actionMessage, color = if (actionMessage == "Post published.") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        }
+        OutlinedTextField(
+            value = postDraft,
+            onValueChange = { postDraft = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("What is happening?") },
+            minLines = 2,
+            maxLines = 5
+        )
+        Button(
+            onClick = { onPublishTextPost(postDraft) },
+            enabled = postDraft.isNotBlank() && !isPublishing,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (isPublishing) CircularProgressIndicator() else Text("Publish post")
         }
         if (isLoading && posts.isEmpty()) {
             Spacer(Modifier.weight(1f))
