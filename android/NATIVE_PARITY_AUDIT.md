@@ -1,0 +1,138 @@
+# 2Chat Native Android Parity Audit
+
+**Audit date:** 2026-12-23  
+**Repository:** `sunusimusa/2chat`  
+**Working branch:** `feature/native-fcm-integration`  
+**Audit baseline:** `5709031582bc1f19abb236213fd77b66b6dab2fc`  
+**Pull request:** [#117](https://github.com/sunusimusa/2chat/pull/117)
+
+## Purpose
+
+Inventory the existing 2Chat Android/web product, identify the native Android gaps and technical risks, and migrate the product incrementally to Kotlin + Jetpack Compose without losing existing behavior or destabilizing the published app.
+
+This is a parity and engineering audit, not permission to remove features or switch the production launcher.
+
+## Current safety constraints
+
+- Keep `com.sunusimusa.twochat.MainActivity` as the production launcher until native parity, device testing, security review, and release checks are complete.
+- Keep the native shell non-exported and non-launcher during migration.
+- Do not merge PR #117, publish, or create a release AAB as part of this audit.
+- Do not remove, silently disable, or redesign existing product capabilities merely because the native screen has not been built yet.
+- Reuse existing authenticated backend contracts. Do not weaken server authorization or duplicate business logic in the client.
+- Every migration slice must include loading, empty, error, offline, permission-denied, lifecycle, and accessibility behavior where relevant.
+- CI success is compile/unit/backend-test evidence only; it is not proof of runtime parity on a real phone.
+
+## Existing native coverage observed
+
+The native branch currently contains Compose screens and API support for:
+
+- Login and registration, encrypted session storage, and session restoration.
+- Home/dashboard entry point.
+- Profile viewing, username/bio editing, avatar and cover selection/upload.
+- Private chat list and one-to-one conversation: text, replies, reactions, deletion, history pagination, image and voice message flows.
+- Group list and group conversation foundation.
+- Shorts feed and its upload/like/comment/view/save/share/follow actions.
+- Notifications list and read-state action.
+- FCM token registration and Android 13+ notification permission request.
+- Secure WebView-to-native bridge used by the still-active legacy shell.
+
+These are partial native implementations, not proof that every corresponding web feature is at parity. Each action and edge case still needs endpoint and device validation.
+
+## Product areas not yet represented by a complete native screen
+
+The repository's current web product includes the following areas, for which the native tree has no complete corresponding screen/flow identified in this audit:
+
+1. **Main social feed and posts:** feed loading, create/edit/delete post, media carousel, reactions, comments, sharing, saved posts, feed pagination and refresh.
+2. **Stories/status:** create/upload, audience/privacy controls, status viewer, seen state, expiry, replies and status navigation.
+3. **Friends and people discovery:** friend requests, accept/reject, following/followers, people search, blocked users and connection management.
+4. **Search and discovery:** global search, users/posts/pages, trending content, saved content and recommendations.
+5. **Pages:** discover, create/manage, page profile, follow/unfollow, page posts/comments, insights, verification and page notifications.
+6. **Goals and Intent Network:** goals, milestones/resources, intent cards, discovery/matching and related professional connections.
+7. **Wallet and earnings:** wallet/balance/history, earn tasks/skills, referrals, welcome bonus, coin packages/purchases, gifts, withdrawals and payment status.
+8. **Creator and professional services:** creator gifts, expert profiles, expert verification/booking, paid connections and monetization settings.
+9. **Calls:** call history, incoming/outgoing call UX, audio routing, microphone/speaker/earpiece controls, call lifecycle and WebRTC runtime behavior.
+10. **Account and safety settings:** privacy, notification preferences, language selection, account security, reports, account deletion and child-safety flows.
+11. **Verification:** personal/creator/page verification application, payment state and badge status.
+
+Admin dashboards and moderation consoles are separate operator tools. They should remain on their existing secure web/admin surface unless a distinct native-admin requirement is approved; they are not silently included in end-user app migration.
+
+## Engineering findings and risks
+
+### P0 — Release safety / correctness
+
+- The WebView `MainActivity` remains the actual launcher; the native shell must not replace it until deep links, push routing, calls and all core journeys are covered.
+- FCM notification tap intents currently route to `MainActivity`. This is intentional until native navigation and authenticated destination handling are ready.
+- Full-screen incoming-call notifications, Android 13+ notification permission and Android 14+ full-screen-intent policy need physical-device validation. Do not assume the manifest permission alone guarantees full-screen presentation.
+- FCM token refresh can arrive while a previous registration request is in progress. Review the current in-progress guard so a newer token cannot be dropped; implement latest-token coalescing and retry only with bounded, safe semantics.
+- `android:usesCleartextTraffic="true"` is enabled app-wide for legacy compatibility. Audit every remaining HTTP/media/socket dependency before removing it; native API requests already enforce HTTPS.
+- User-selected profile media is read into memory with a 5 MiB cap. Keep strict size/type checks and review memory behavior on low-RAM Android devices.
+
+### P1 — Architecture / maintainability
+
+- `NativeShellActivity.kt` is approximately 90 KB / 1,650 lines and owns authentication, navigation flags, screen state, API orchestration, media pickers, permission handling and callbacks. This is too much responsibility for one Activity and makes lifecycle bugs likely.
+- `NativeAuthApi.kt` is approximately 53 KB / 1,100 lines and combines transport, JSON parsing, multipart encoding and feature-specific endpoints.
+- Navigation is implemented with multiple mutable Boolean flags rather than Navigation Compose. Back-stack, deep-link, process-restoration and repeated-tap behavior need a single explicit navigation model.
+- State and requests are Activity-owned rather than lifecycle-aware ViewModels/repositories. Rotation, process recreation, account switching, stale responses and cancellation need systematic coverage.
+- Networking uses raw `HttpURLConnection`. Consolidate typed request/response handling, authentication, error mapping, cancellation, timeouts and bounded retry rules. Do not automatically retry non-idempotent sends/uploads without an idempotency contract.
+- A second `MainActivity` class exists under package `com.twochat.app` in addition to the manifest's `com.sunusimusa.twochat.MainActivity`. Establish whether it is obsolete or referenced before deleting or changing it.
+- The current test tree is primarily JVM unit tests. Add Android instrumentation/UI tests and backend contract tests for migrated journeys.
+
+### P2 — UX, accessibility and resilience
+
+- Establish one native design system for typography, spacing, colors, surfaces, icons, navigation and responsive layouts.
+- Audit loading, empty, error, offline, retry and permission-denied states on every screen.
+- Verify TalkBack labels, focus order, touch targets, font scaling, contrast and keyboard behavior.
+- Verify image/video loading, playback lifecycle, upload progress, cancellation, low-memory handling and poor-network behavior.
+- Add localization parity for English, Hausa, French, Spanish and Arabic, including RTL layout for Arabic. The web product already ships language dictionaries; native strings should not be scattered as hard-coded literals.
+- Verify notification routing, deep links, sign-out, process death, rotation and app background/foreground transitions.
+
+## Recommended migration sequence
+
+### Phase 0 — Baseline and safety (current)
+- Preserve launcher and production behavior.
+- Record feature parity, API contracts, test evidence and known risks.
+- Confirm the exact CI result for every changed commit.
+
+### Phase 1 — Native foundation
+- Introduce Navigation Compose and a typed route/back-stack model.
+- Extract session/authentication, API transport and feature repositories.
+- Move Activity-owned screen state into lifecycle-aware ViewModels, one feature at a time.
+- Add request cancellation, stale-response protection and account-switch cleanup.
+- Resolve FCM token coalescing/retry and notification/deep-link routing without changing the legacy launcher.
+
+### Phase 2 — Core social experience
+- Build native feed/posts, status/stories, people/friends, search/discovery and saved content.
+- Preserve existing post, media, reaction, comment, share and privacy behavior.
+
+### Phase 3 — Community and creator experience
+- Complete Pages and Groups parity.
+- Complete Shorts, creator gifts, profiles, creator/professional discovery and expert booking.
+
+### Phase 4 — Money and account
+- Wallet, earnings, referrals, bonuses, coin purchases, gifts, withdrawals and payment states.
+- Account/security/privacy settings, notification settings, language, reports, blocking and account deletion.
+- Calls/WebRTC and call history after routing/audio lifecycle parity is proven.
+
+### Phase 5 — Release readiness
+- Full automated regression, backend authorization/security review, accessibility audit and dependency review.
+- Emulator/device matrix including API 21/22, API 23+, and current Android; low-RAM and poor-network tests.
+- Validate Play policy, target SDK behavior, signing, internal/closed testing and staged rollout.
+- Only after all gates pass: review launcher switch separately, then prepare a release artifact.
+
+## Current CI evidence
+
+- Commit `5709031582bc1f19abb236213fd77b66b6dab2fc` passed GitHub Actions run `51284164710` (run #296): Android debug compile and configured backend privacy/authorization/group tests both succeeded.
+- Commit `ad88354e5d2a88098db388742b81c872f6f75c97` passed run `51283583309` (run #294): Android debug compile and configured backend tests both succeeded.
+- These runs do not validate the later notification PendingIntent changes unless the exact commit is included in the run. Confirm CI for the current head before treating those changes as validated.
+
+## Definition of native parity
+
+A feature is not considered migrated merely because a screen exists. It must preserve the existing user-visible capabilities and backend rules, and pass:
+- API contract and authorization tests.
+- UI/state tests for success, empty, loading, error and offline states.
+- Lifecycle tests (rotation, background/foreground, process recreation, account switch, sign-out during requests).
+- Permission and media tests on supported Android versions.
+- Accessibility and localization checks.
+- Emulator and physical-device end-to-end validation.
+
+**No feature is marked complete by appearance alone.**
