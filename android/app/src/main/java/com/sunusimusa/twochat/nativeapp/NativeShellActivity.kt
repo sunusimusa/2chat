@@ -1268,10 +1268,6 @@ class NativeShellActivity : ComponentActivity() {
                             signedInUsername = null
                             signedInProfile = null
                             activeDestination = NativeTopLevelDestination.Home
-                            activeDestination = NativeTopLevelDestination.Home
-                            activeDestination = NativeTopLevelDestination.Home
-                            activeDestination = NativeTopLevelDestination.Home
-                            activeDestination = NativeTopLevelDestination.Home
                             profileRequestId++
                             profileRefreshing = false
                             profileError = ""
