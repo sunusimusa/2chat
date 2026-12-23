@@ -62,6 +62,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeNotificationsViewModel: NativeNotificationsViewModel by viewModels()
     private val nativeProfileViewModel: NativeProfileViewModel by viewModels()
     private val nativeChatListViewModel: NativeChatListViewModel by viewModels()
+    private val nativeGroupListViewModel: NativeGroupListViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -111,10 +112,6 @@ class NativeShellActivity : ComponentActivity() {
         var pendingShortVideoUri by mutableStateOf<Uri?>(null)
         var isUploadingShort by mutableStateOf(false)
         var shortRequestId = 0L
-        var groupItems by mutableStateOf<List<JSONObject>>(emptyList())
-        var groupLoading by mutableStateOf(false)
-        var groupError by mutableStateOf("")
-        var groupListRequestId = 0L
         var selectedGroup by mutableStateOf<JSONObject?>(null)
         var groupMessages by mutableStateOf<List<JSONObject>>(emptyList())
         var groupConversationLoading by mutableStateOf(false)
@@ -168,19 +165,7 @@ class NativeShellActivity : ComponentActivity() {
 
         fun loadMyGroups() {
             val token = sessionToken ?: return
-            groupLoading = true
-            groupError = ""
-            val requestId = ++groupListRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getMyGroups(token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == groupListRequestId) {
-                        groupLoading = false
-                        if (result.success) groupItems = result.groups
-                        else groupError = result.message
-                    }
-                }
-            }
+            nativeGroupListViewModel.load(token)
         }
 
         fun refreshNativeProfile() {
@@ -596,6 +581,7 @@ class NativeShellActivity : ComponentActivity() {
                     val notificationUiState by nativeNotificationsViewModel.state.collectAsState()
                     val profileUiState by nativeProfileViewModel.state.collectAsState()
                     val chatListUiState by nativeChatListViewModel.state.collectAsState()
+                    val groupListUiState by nativeGroupListViewModel.state.collectAsState()
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
@@ -1133,9 +1119,9 @@ class NativeShellActivity : ComponentActivity() {
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.GroupList) {
                         NativeGroupListScreen(
-                            groups = groupItems,
-                            isLoading = groupLoading,
-                            errorMessage = groupError,
+                            groups = groupListUiState.groups,
+                            isLoading = groupListUiState.loading,
+                            errorMessage = groupListUiState.error,
                             onRefresh = { loadMyGroups() },
                             onOpenGroup = { group ->
                                 groupConversationRequestId++
@@ -1221,9 +1207,7 @@ class NativeShellActivity : ComponentActivity() {
                             conversationError = ""
                             conversationHasMore = false
                             conversationCursor = null
-                            groupItems = emptyList()
-                            groupLoading = false
-                            groupError = ""
+                            nativeGroupListViewModel.clear()
                             selectedGroup = null
                             groupMessages = emptyList()
                             groupConversationLoading = false
