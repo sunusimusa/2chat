@@ -76,6 +76,10 @@ internal class NativeFeedViewModel(
         }
     }
 
+    fun reportPublishError(message: String) {
+        mutableState.value = mutableState.value.copy(publishing = false, actionMessage = message)
+    }
+
     fun like(postId: String, token: String) = runPostAction(postId, token) { repository.like(postId, token) }
 
     fun comment(postId: String, text: String, token: String) {
