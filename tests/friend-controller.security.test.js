@@ -112,3 +112,25 @@ test("only the authenticated recipient can reject a pending request", async () =
     assert.equal(res.statusCode, 404);
   });
 });
+
+
+test("does not create a reverse pending friend request when one already exists", async () => {
+  let lookup = 0;
+  let created = false;
+  await withStubs([
+    [User, { findOne: () => ({ select: async () => ({ username: "recipient" }) }) }],
+    [FriendRequest, {
+      findOne: async () => (++lookup === 1 ? null : { _id: "incoming-request" }),
+      create: async value => { created = true; return value; }
+    }]
+  ], async () => {
+    const res = response();
+    await controller.sendRequest({
+      user: { username: "authenticated-sender" },
+      body: { receiver: "recipient" }
+    }, res);
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.code, "INCOMING_REQUEST_EXISTS");
+    assert.equal(created, false);
+  });
+});
