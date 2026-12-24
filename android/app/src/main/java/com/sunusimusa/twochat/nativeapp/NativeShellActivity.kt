@@ -322,7 +322,6 @@ class NativeShellActivity : ComponentActivity() {
             val token = sessionToken ?: return
             val uris = pendingPostMediaUris.toList()
             if (text.isBlank() && uris.isEmpty()) return
-            pendingPostMediaUris = emptyList()
             executeNetwork {
                 val files = runCatching {
                     var totalBytes = 0L
@@ -547,6 +546,9 @@ class NativeShellActivity : ComponentActivity() {
                     val groupConversationUiState by nativeGroupConversationViewModel.state.collectAsState()
                     val shortsUiState by nativeShortsViewModel.state.collectAsState()
                     val feedUiState by nativeFeedViewModel.state.collectAsState()
+                    LaunchedEffect(feedUiState.actionMessage) {
+                        if (feedUiState.actionMessage == "Post published.") pendingPostMediaUris = emptyList()
+                    }
                     NativeNavigationHost(
                         destination = nativeShellViewModel.destination,
                         onDestinationChanged = nativeShellViewModel::navigateTo,
