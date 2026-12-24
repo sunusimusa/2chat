@@ -640,6 +640,9 @@ internal object NativeAuthApi {
         } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load friends.", false, -1) }
     }
 
+    fun toggleFollow(targetUsername: String, token: String): NativeActionResult =
+        friendAction("/api/users/follow", "PUT", token, JSONObject().put("targetUsername", targetUsername))
+
     fun sendFriendRequest(receiver: String, token: String): NativeActionResult =
         friendAction("/api/friends/send", "POST", token, JSONObject().put("receiver", receiver))
 
