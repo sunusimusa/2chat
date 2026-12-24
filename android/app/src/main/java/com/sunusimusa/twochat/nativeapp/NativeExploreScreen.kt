@@ -49,7 +49,7 @@ internal fun NativeExploreScreen(
                 if (state.tab == NativeExploreTab.People) {
                     items(state.people, key = { "person-" + it.optString("_id", it.optString("username")) }) { person ->
                         val username = person.optString("username")
-                        val following = followingUsernames.any { it.equals(username, ignoreCase = true) }
+                        val following = person.optBoolean("isFollowing") || followingUsernames.any { it.equals(username, ignoreCase = true) }
                         ExploreResultRow(title = if (username.isBlank()) "Unknown user" else "@$username",
                             subtitle = person.optString("bio"), action = if (following) "Following" else "Follow", enabled = state.busyId.isBlank(),
                             onAction = { if (username.isNotBlank()) onFollowPerson(username) })
