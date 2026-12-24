@@ -1,5 +1,6 @@
 package com.sunusimusa.twochat.nativeapp
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,8 +28,23 @@ internal fun NativeExploreScreen(
     state: NativeExploreUiState, onQueryChange: (String) -> Unit,
     onSelectTab: (NativeExploreTab) -> Unit, onRefresh: () -> Unit,
     followingUsernames: Set<String>, onFollowPerson: (String) -> Unit, onFollowPage: (String, Boolean) -> Unit,
-    onBack: () -> Unit
+    onOpenPage: (String) -> Unit, onClosePage: () -> Unit, onBack: () -> Unit
 ) {
+    state.selectedPage?.let { page ->
+        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = onClosePage) { Text("Back to Explore") }
+            Text(page.optString("name"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("@" + page.optString("username") + " • " + page.optString("category"))
+            if (page.optBoolean("verifiedBadgeActive")) Text("Verified Page", color = MaterialTheme.colorScheme.primary)
+            Text(page.optString("description"))
+            Text(page.optInt("followersCount").toString() + " followers")
+            listOf("city", "country", "website", "contactEmail", "phone").forEach { key ->
+                val value = page.optString(key)
+                if (value.isNotBlank() && value != "null") Text(key + ": " + value)
+            }
+        }
+        return
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -64,7 +80,8 @@ internal fun NativeExploreScreen(
                         val subtitle = listOf(page.optString("category"), page.optString("description"), page.optInt("followersCount").toString() + " followers").filter { it.isNotBlank() }.joinToString(" • ")
                         ExploreResultRow(title = page.optString("name").ifBlank { "@$username" },
                             subtitle = subtitle, action = if (following) "Following" else "Follow",
-                            enabled = state.busyId.isBlank(), onAction = { if (id.isNotBlank()) onFollowPage(id, following) })
+                            enabled = state.busyId.isBlank(), onOpen = { if (username.isNotBlank()) onOpenPage(username) },
+                            onAction = { if (id.isNotBlank()) onFollowPage(id, following) })
                     }
                 } else {
                     items(state.shorts, key = { "short-" + it.optString("_id") }) { video ->
@@ -88,8 +105,8 @@ internal fun NativeExploreScreen(
 }
 
 @Composable
-private fun ExploreResultRow(title: String, subtitle: String, action: String, enabled: Boolean, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun ExploreResultRow(title: String, subtitle: String, action: String, enabled: Boolean, onOpen: () -> Unit = {}, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 10.dp, horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.SemiBold)
             if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
