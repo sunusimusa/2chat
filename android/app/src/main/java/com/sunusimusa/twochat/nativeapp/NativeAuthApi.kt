@@ -611,6 +611,52 @@ internal object NativeAuthApi {
 
 
 
+
+    fun getFriendRequests(username: String, token: String): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(username, "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/friends/requests/$safe", "GET", token)
+            val array = response?.optJSONArray("requests")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Requests loaded." else "Unable to load requests." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load requests.", false, -1) }
+    }
+
+    fun getFriends(username: String, token: String): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(username, "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/friends/list/$safe", "GET", token)
+            val array = response?.optJSONArray("friends")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { value ->
+                val item = array.opt(value)
+                when (item) {
+                    is JSONObject -> item
+                    is String -> JSONObject().put("username", item)
+                    else -> null
+                }
+            } else emptyList(), response?.optString("message").orEmpty().ifBlank { if (ok) "Friends loaded." else "Unable to load friends." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load friends.", false, -1) }
+    }
+
+    fun sendFriendRequest(receiver: String, token: String): NativeActionResult =
+        friendAction("/api/friends/send", "POST", token, JSONObject().put("receiver", receiver))
+
+    fun acceptFriendRequest(requestId: String, token: String): NativeActionResult =
+        friendAction("/api/friends/accept", "POST", token, JSONObject().put("requestId", requestId))
+
+    fun rejectFriendRequest(requestId: String, token: String): NativeActionResult =
+        friendAction("/api/friends/reject", "POST", token, JSONObject().put("requestId", requestId))
+
+    private fun friendAction(path: String, method: String, token: String, payload: JSONObject): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(response?.optString("message").orEmpty().ifBlank { if (ok) "Done." else "Unable to complete friend action." }, ok, status)
+        } catch (e: Exception) { NativeActionResult(e.message ?: "Could not connect to 2Chat.", false, -1) }
+    }
+
     fun getStatuses(token: String): NativeStatusFeedResult {
         return try {
             val (response, status) = shortJsonRequest("/api/status/all", "GET", token)
