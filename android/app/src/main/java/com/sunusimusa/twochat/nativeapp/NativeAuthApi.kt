@@ -640,6 +640,34 @@ internal object NativeAuthApi {
         } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load friends.", false, -1) }
     }
 
+    fun searchPeople(keyword: String, token: String): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(keyword.trim(), "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/users/search/$safe", "GET", token)
+            val array = response?.optJSONArray("users")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "People found." else "Unable to search people." }, ok, status
+            )
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to search people.", false, -1) }
+    }
+
+    fun getBlockedPeople(token: String): NativeStatusFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/users/blocked", "GET", token)
+            val array = response?.optJSONArray("users")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Blocked users loaded." else "Unable to load blocked users." }, ok, status
+            )
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load blocked users.", false, -1) }
+    }
+
+    fun unblockPerson(userId: String, token: String): NativeActionResult =
+        friendAction("/api/users/block/$userId", "DELETE", token, JSONObject())
+
     fun toggleFollow(targetUsername: String, token: String): NativeActionResult =
         friendAction("/api/users/follow", "PUT", token, JSONObject().put("targetUsername", targetUsername))
 
