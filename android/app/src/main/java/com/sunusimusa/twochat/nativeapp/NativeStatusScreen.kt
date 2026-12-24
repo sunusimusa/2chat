@@ -53,7 +53,8 @@ internal fun NativeStatusScreen(
 ) {
     var draft by remember { mutableStateOf("") }
     var selectedBackground by remember { mutableStateOf(0) }
-    var activeStatus by remember { mutableStateOf<JSONObject?>(null) }
+    var activeStatuses by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var activeStatusIndex by remember { mutableStateOf(0) }
     androidx.compose.runtime.LaunchedEffect(state.message) {
         if (state.message == "Status published.") draft = ""
     }
@@ -109,13 +110,21 @@ internal fun NativeStatusScreen(
                 val grouped = state.statuses.groupBy { it.optString("username") }
                 items(grouped.entries.toList(), key = { it.key }) { entry ->
                     val latest = entry.value.first()
+                    val avatar = latest.optString("avatar").takeIf { it.isNotBlank() && it != "null" }
+                        ?: "/images/default.png"
+                    val avatarUrl = if (avatar.startsWith("https://", true) || avatar.startsWith("http://", true)) {
+                        avatar
+                    } else {
+                        NativeApiConfig.baseUrl.trimEnd('/') + "/" + avatar.trimStart('/')
+                    }
                     Card(Modifier.fillMaxWidth().clickable {
-                        activeStatus = entry.value.first()
+                        activeStatuses = entry.value
+                        activeStatusIndex = 0
                         onOpenStatus(entry.value.first())
                     }) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             AsyncImage(
-                                model = latest.optString("avatar").takeIf { it.isNotBlank() && it != "null" } ?: "/images/default.png",
+                                model = avatarUrl,
                                 contentDescription = "${entry.key} profile photo",
                                 modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                                 contentScale = ContentScale.Crop
@@ -131,19 +140,21 @@ internal fun NativeStatusScreen(
         }
     }
 
-    activeStatus?.let { status ->
-        Dialog(onDismissRequest = { activeStatus = null }) {
-            val media = status.optString("media").takeUnless { it == "null" }.orEmpty()
-            val mediaType = status.optString("mediaType")
-            var activeVideoView by remember(status) { mutableStateOf<VideoView?>(null) }
-            DisposableEffect(status) {
+    val status = activeStatuses.getOrNull(activeStatusIndex)
+    status?.let { currentStatus ->
+        Dialog(onDismissRequest = { activeStatuses = emptyList(); activeStatusIndex = 0 }) {
+            val media = currentStatus.optString("media").takeUnless { it == "null" }.orEmpty()
+            val mediaType = currentStatus.optString("mediaType")
+            var activeVideoView by remember(currentStatus) { mutableStateOf<VideoView?>(null) }
+            DisposableEffect(currentStatus) {
                 onDispose { activeVideoView?.stopPlayback() }
             }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("@${status.optString("username")}", style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = { activeStatus = null }) { Text("Close") }
+                        Text("@${currentStatus.optString("username")}", style = MaterialTheme.typography.titleMedium)
+                        Text("${activeStatusIndex + 1}/${activeStatuses.size}", style = MaterialTheme.typography.labelMedium)
+                        TextButton(onClick = { activeStatuses = emptyList(); activeStatusIndex = 0 }) { Text("Close") }
                     }
                     when {
                         mediaType == "text" -> Box(
@@ -152,7 +163,7 @@ internal fun NativeStatusScreen(
                             ).padding(18.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(status.optString("text"), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall)
+                            Text(currentStatus.optString("text"), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall)
                         }
                         mediaType == "video" && media.isNotBlank() -> {
                             val context = LocalContext.current
@@ -170,13 +181,29 @@ internal fun NativeStatusScreen(
                         }
                         media.isNotBlank() -> AsyncImage(
                             model = media,
-                            contentDescription = "Status photo by ${status.optString("username")}",
+                            contentDescription = "Status photo by ${currentStatus.optString("username")}",
                             modifier = Modifier.fillMaxWidth().height(320.dp),
                             contentScale = ContentScale.Fit
                         )
                         else -> Text("This status has no media.")
                     }
-                    Text(status.optString("createdAt"), style = MaterialTheme.typography.labelSmall)
+                    Text(currentStatus.optString("createdAt"), style = MaterialTheme.typography.labelSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(
+                            enabled = activeStatusIndex > 0,
+                            onClick = {
+                                activeStatusIndex -= 1
+                                activeStatuses.getOrNull(activeStatusIndex)?.let(onOpenStatus)
+                            }
+                        ) { Text("Previous") }
+                        TextButton(
+                            enabled = activeStatusIndex < activeStatuses.lastIndex,
+                            onClick = {
+                                activeStatusIndex += 1
+                                activeStatuses.getOrNull(activeStatusIndex)?.let(onOpenStatus)
+                            }
+                        ) { Text("Next") }
+                    }
                 }
             }
         }
