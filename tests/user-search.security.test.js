@@ -47,7 +47,7 @@ test("people search excludes self and both directions of blocked users and retur
     ]
   });
   const res = response();
-  await controller.searchUsers({ user: { _id: "me", username: "sunusi" }, params: { keyword: "new" } }, res);
+  await controller.searchUsers({ user: { _id: "me", username: "sunusi" }, params: { keyword: "new" }, query: {} }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.success, true);
   assert.deepEqual(getFilter()._id.$nin, ["me", "blocked-by-me", "blocked-me"]);
@@ -60,7 +60,7 @@ test("people search excludes self and both directions of blocked users and retur
 test("people search rejects malformed keyword lengths before database lookup", async () => {
   const { controller } = loadController({ me: null, blockedMe: [], users: [] });
   const res = response();
-  await controller.searchUsers({ user: { _id: "me", username: "sunusi" }, params: { keyword: "x" } }, res);
+  await controller.searchUsers({ user: { _id: "me", username: "sunusi" }, params: { keyword: "x" }, query: {} }, res);
   assert.equal(res.statusCode, 400);
   assert.equal(res.body.success, false);
 });
