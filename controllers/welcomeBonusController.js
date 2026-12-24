@@ -1,12 +1,17 @@
 const WelcomeCoinBonusClaim = require("../models/WelcomeCoinBonusClaim");
+const User = require("../models/User");
 const { awardWelcomeCoins, WELCOME_COINS } = require("../services/welcomeCoinBonusService");
 
 exports.getStatus = async (req, res) => {
   try {
-    const claim = await WelcomeCoinBonusClaim.findOne({ userId: req.user._id }).lean();
+    const [claim, user] = await Promise.all([
+      WelcomeCoinBonusClaim.findOne({ userId: req.user._id }).lean(),
+      User.findById(req.user._id).select("+welcomeBonusEligible").lean()
+    ]);
     return res.json({
       success: true,
       awarded: Boolean(claim),
+      eligible: Boolean(user && user.welcomeBonusEligible === true && !claim),
       coinsAwarded: claim ? claim.coins : 0,
       bonusCoins: WELCOME_COINS
     });
@@ -24,7 +29,9 @@ exports.claim = async (req, res) => {
       ...result,
       message: result.awarded
         ? "Welcome! 1,000 2Chat Coins have been added to your Wallet."
-        : "Your welcome bonus has already been credited."
+        : result.alreadyAwarded
+          ? "Your welcome bonus has already been credited."
+          : "This welcome bonus is available only to newly registered accounts."
     });
   } catch (error) {
     console.error("WELCOME COIN BONUS CLAIM ERROR:", error);
