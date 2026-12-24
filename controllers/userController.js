@@ -521,7 +521,7 @@ exports.searchUsers = async (req, res) => {
                     $options: "i"
                 }
             },
-            "username avatar bio following phoneNumber"
+            "username avatar bio following phoneNumber phoneNumberVerified"
         )
         .sort({ username: 1 })
         .limit(30)
