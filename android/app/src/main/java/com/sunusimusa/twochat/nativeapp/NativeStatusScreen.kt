@@ -110,8 +110,8 @@ internal fun NativeStatusScreen(
                 items(grouped.entries.toList(), key = { it.key }) { entry ->
                     val latest = entry.value.first()
                     Card(Modifier.fillMaxWidth().clickable {
-                        activeStatus = entry.value.last()
-                        onOpenStatus(entry.value.last())
+                        activeStatus = entry.value.first()
+                        onOpenStatus(entry.value.first())
                     }) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             AsyncImage(
