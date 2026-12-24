@@ -185,7 +185,9 @@ exports.uploadVideo = async (req, res) => {
 
 exports.getVideos = async (req, res) => {
     try {
-        const videos = await ShortVideo.find({
+        const page = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
+        const limit = Math.max(1, Math.min(30, Number.parseInt(req.query.limit, 10) || 20));
+        const filter = {
             moderationStatus: "approved"
         })
         .sort({ createdAt: -1, _id: -1 });
