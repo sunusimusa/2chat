@@ -53,6 +53,9 @@ internal fun NativeStatusScreen(
     var draft by remember { mutableStateOf("") }
     var selectedBackground by remember { mutableStateOf(0) }
     var activeStatus by remember { mutableStateOf<JSONObject?>(null) }
+    androidx.compose.runtime.LaunchedEffect(state.message) {
+        if (state.message == "Status published.") draft = ""
+    }
     val backgrounds = remember {
         listOf(
             "linear-gradient(135deg,#1877f2,#6546d9)",
