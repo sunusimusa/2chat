@@ -34,16 +34,19 @@ internal fun NativeFriendsScreen(
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         Text("People search", style = MaterialTheme.typography.titleMedium)
         OutlinedButton(onClick = { onSearch(target.trim()) }, enabled = target.trim().length >= 2 && !busy, modifier = Modifier.fillMaxWidth()) { Text("Search people") }
-        for (person in searchResults) {
-            val username = person.optString("username")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("@" + username, modifier = Modifier.weight(1f))
-                TextButton(enabled = !busy, onClick = { onToggleFollow(username) }) { Text("Follow") }
-            }
-        }
         Text("Pending requests (" + requests.size + ")", style = MaterialTheme.typography.titleMedium)
         if (requests.isEmpty() && !loading) Text("No pending requests.")
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (searchResults.isNotEmpty()) {
+                item { Text("Search results", style = MaterialTheme.typography.titleMedium) }
+                items(searchResults.take(10), key = { "search-" + it.optString("_id", it.optString("username")) }) { person ->
+                    val username = person.optString("username")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("@" + username, modifier = Modifier.weight(1f))
+                        TextButton(enabled = !busy, onClick = { onToggleFollow(username) }) { Text("Follow") }
+                    }
+                }
+            }
             items(requests, key = { it.optString("_id") }) { request ->
                 Card(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
