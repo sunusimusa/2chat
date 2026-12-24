@@ -870,6 +870,8 @@ class NativeShellActivity : ComponentActivity() {
                             requests = friendsUiState.requests,
                             searchResults = friendsUiState.searchResults,
                             blocked = friendsUiState.blocked,
+                            followers = friendsUiState.followers,
+                            following = friendsUiState.following,
                             loading = friendsUiState.loading,
                             busy = friendsUiState.busy,
                             message = friendsUiState.message,
