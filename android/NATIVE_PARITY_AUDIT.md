@@ -437,3 +437,10 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Added a Page-detail API wrapper and ViewModel loading entry point. The Page detail screen still needs to be connected to the Explore result-row click and verified in Android compile; do not count Page detail as complete yet.
 - The latest Android debug compile and backend checks for the follow-up commits are running; no result is claimed until GitHub reports completion.
 - Search / Explore is therefore not yet signed off: Page detail navigation, pagination/infinite scroll, visual/accessibility review, and physical-device testing remain.
+
+## 2026-12-24 — Explore verification update
+
+- GitHub Actions run for commit `0730ec9c248a9a75d99af225f8d4fcff70f52fc6` completed successfully: Android debug compile, backend/API checks, page tests and language tests all passed.
+- Follow-up fix in commit `6190839c9b4b49d3a655242338d51b1a5e396aa1` keeps suggested People results available when the user clears the search field, by allowing the blank-query discovery request to run. CI for this commit is pending at the time of this note.
+- Native Page detail API and ViewModel loading function exist, but the Explore screen click-through is not yet wired. Shorts search results currently display metadata only and do not yet open the Shorts viewer. These are known incomplete interactions, not completed features.
+- Remaining Search / Explore work: wire Page detail screen and Shorts viewer navigation, add pagination/infinite scroll, verify empty/error/loading states and accessibility, then run web regression and physical-device tests. Do not sign off until all are complete.
