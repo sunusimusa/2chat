@@ -67,6 +67,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeGroupConversationViewModel: NativeGroupConversationViewModel by viewModels()
     private val nativeShortsViewModel: NativeShortsViewModel by viewModels()
     private val nativeFeedViewModel: NativeFeedViewModel by viewModels()
+    private val nativeStatusViewModel: NativeStatusViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -111,6 +112,7 @@ class NativeShellActivity : ComponentActivity() {
         var isRestoringSession by mutableStateOf(true)
         var pendingShortVideoUri by mutableStateOf<Uri?>(null)
         var pendingPostMediaUris by mutableStateOf<List<Uri>>(emptyList())
+        var pendingStatusMediaUri by mutableStateOf<Uri?>(null)
         var isUploadingShort by mutableStateOf(false)
         var shortRequestId = 0L
         var selectedGroup by mutableStateOf<JSONObject?>(null)
@@ -168,6 +170,11 @@ class NativeShellActivity : ComponentActivity() {
             val token = sessionToken ?: return
             val username = signedInUsername ?: return
             nativeNotificationsViewModel.load(username, token)
+        }
+
+        fun loadStatuses() {
+            val token = sessionToken ?: return
+            nativeStatusViewModel.load(token)
         }
 
         fun loadShorts() {
@@ -309,6 +316,45 @@ class NativeShellActivity : ComponentActivity() {
         val postPhotosPicker = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
             if (nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
                 pendingPostMediaUris = uris
+            }
+        }
+
+        val statusMediaPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null && nativeShellViewModel.destination == NativeTopLevelDestination.Stories) {
+                pendingStatusMediaUri = uri
+                val token = sessionToken ?: return@registerForActivityResult
+                executeNetwork {
+                    val prepared = runCatching {
+                        val mime = contentResolver.getType(uri)?.lowercase()
+                            ?: throw IllegalArgumentException("Could not identify this media format.")
+                        require(mime == "image/jpeg" || mime == "image/png" || mime == "image/webp" || mime == "image/gif" || mime == "video/mp4" || mime == "video/webm") {
+                            "Choose JPEG, PNG, WebP, GIF, MP4 or WebM media."
+                        }
+                        val extension = mime.substringAfter("/")
+                        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(32 * 1024)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 10 * 1024 * 1024) { "Status media must be 10 MB or smaller." }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        } ?: throw IllegalStateException("Could not read selected media.")
+                        require(bytes.isNotEmpty()) { "Selected media is empty." }
+                        Triple(android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP), mime, extension)
+                    }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed || sessionToken != token || nativeShellViewModel.destination != NativeTopLevelDestination.Stories) return@post
+                        prepared.onSuccess { (encoded, mime, _) ->
+                            nativeStatusViewModel.publish("data:$mime;base64,$encoded", if (mime.startsWith("video/")) "video" else "image", "", "", token)
+                            pendingStatusMediaUri = null
+                        }.onFailure { error -> pendingStatusMediaUri = null; nativeStatusViewModel.publish("", "text", "", "", token); }
+                    }
+                }
             }
         }
 
@@ -550,6 +596,7 @@ class NativeShellActivity : ComponentActivity() {
                     val groupConversationUiState by nativeGroupConversationViewModel.state.collectAsState()
                     val shortsUiState by nativeShortsViewModel.state.collectAsState()
                     val feedUiState by nativeFeedViewModel.state.collectAsState()
+                    val statusUiState by nativeStatusViewModel.state.collectAsState()
                     LaunchedEffect(feedUiState.actionMessage) {
                         if (feedUiState.actionMessage == "Post published.") pendingPostMediaUris = emptyList()
                     }
@@ -813,6 +860,16 @@ class NativeShellActivity : ComponentActivity() {
                                     nativeNotificationsViewModel.markRead(id, token)
                                 }
                             },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Stories) {
+                        NativeStatusScreen(
+                            state = statusUiState,
+                            username = usernameNow,
+                            onRefresh = { loadStatuses() },
+                            onPublishText = { text, background -> nativeStatusViewModel.publish("", "text", text, background, sessionToken.orEmpty()) },
+                            onPickMedia = { statusMediaPicker.launch("*/*") },
+                            onOpenStatus = { status -> nativeStatusViewModel.markViewed(status.optString("_id"), sessionToken.orEmpty()) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
@@ -1124,7 +1181,10 @@ class NativeShellActivity : ComponentActivity() {
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null) {
-                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenFeed = {
+                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenStories = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Stories)
+                            loadStatuses()
+                        }, onOpenFeed = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Feed)
                             nativeFeedViewModel.load(sessionToken.orEmpty())
                         }, onOpenChats = {
