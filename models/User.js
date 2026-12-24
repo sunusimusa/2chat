@@ -7,6 +7,10 @@ const userSchema = new mongoose.Schema(
     // BASIC USER INFORMATION
     // =========================================
 
+    // One-time eligibility marker for the post-rollout welcome coin bonus.
+    // Existing accounts remain ineligible; registration sets this to true.
+    welcomeBonusEligible: { type: Boolean, default: false, select: false },
+
     username: {
       type: String,
       required: true,
