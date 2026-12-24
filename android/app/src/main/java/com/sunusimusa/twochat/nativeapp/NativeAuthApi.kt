@@ -654,7 +654,7 @@ internal object NativeAuthApi {
                 "Selected post media must total 50 MB or less."
             }
             val boundary = "2ChatPostUploadBoundary7MA4YWxkTrZu0gW"
-            connection = openConnection("${NativeApiConfig.baseUrl}/api/posts/create").apply {
+            connection = openConnection("\${NativeApiConfig.baseUrl}/api/posts/create").apply {
                 requestMethod = "POST"
                 connectTimeout = 20000
                 readTimeout = 180000
@@ -664,18 +664,18 @@ internal object NativeAuthApi {
                 setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             }
             connection.outputStream.use { output ->
-                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\\"text\\"\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"text\"\r\n\r\n".toByteArray(Charsets.UTF_8))
                 output.write(text.trim().toByteArray(Charsets.UTF_8))
-                output.write("\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("\r\n".toByteArray(Charsets.UTF_8))
                 files.forEach { file ->
-                    output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                    output.write("Content-Disposition: form-data; name=\\"file\\"; filename=\\"${NativeMultipartFileName.sanitize(file.fileName)}\\"\\r\\n".toByteArray(Charsets.UTF_8))
-                    output.write("Content-Type: ${file.mimeType}\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"file\"; filename=\"\${NativeMultipartFileName.sanitize(file.fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Type: \${file.mimeType}\r\n\r\n".toByteArray(Charsets.UTF_8))
                     output.write(file.bytes)
-                    output.write("\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("\r\n".toByteArray(Charsets.UTF_8))
                 }
-                output.write("--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("--$boundary--\r\n".toByteArray(Charsets.UTF_8))
                 output.flush()
             }
             val status = connection.responseCode
