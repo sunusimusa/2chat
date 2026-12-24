@@ -1,6 +1,8 @@
 package com.sunusimusa.twochat.nativeapp
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +33,7 @@ internal fun NativeExploreScreen(
     onOpenPage: (String) -> Unit, onClosePage: () -> Unit, onOpenShort: (JSONObject) -> Unit, onBack: () -> Unit
 ) {
     state.selectedPage?.let { page ->
-        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextButton(onClick = onClosePage) { Text("Back to Explore") }
             Text(page.optString("name"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("@" + page.optString("username") + " • " + page.optString("category"))
