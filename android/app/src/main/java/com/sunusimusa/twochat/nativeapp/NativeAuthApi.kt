@@ -653,6 +653,22 @@ internal object NativeAuthApi {
         } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to search people.", false, -1) }
     }
 
+    fun searchShorts(keyword: String, token: String): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(keyword.trim(), "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/shorts/search/$safe", "GET", token)
+            val array = response?.optJSONArray("videos")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Shorts found." else "Unable to search Shorts." },
+                ok, status
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Unable to search Shorts.", false, -1)
+        }
+    }
+
     fun discoverPages(keyword: String, token: String): NativeStatusFeedResult {
         return try {
             val query = buildString {
