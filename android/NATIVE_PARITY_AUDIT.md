@@ -313,3 +313,13 @@ Security/compatibility notes:
 - The legacy web client remains active. Its text/photo/video publishing and view tracking were updated to authenticate requests; regression-test these flows against the deployed backend before release.
 
 Status: **in progress — not parity-complete**. Android compile and backend tests passed at commit `2a24f40fef1e81962db0730219a99eb3f2674057`. Server-side media signature validation and its tests were added afterward; their latest-head CI result is pending. Device/lifecycle and legacy WebView regression validation remain outstanding. Do not merge PR #117 or switch the launcher.
+
+
+### Stories/Status follow-up — sequential viewing and avatar URL handling (2026-12-24)
+
+- Updated the native story viewer to retain the selected user's active status sequence and provide Previous/Next navigation. The feed is sorted newest-first by the existing API, so opening a group starts with its newest status.
+- Each navigation step invokes the existing authenticated view-tracking callback for that status. This preserves the current backend contract; the schema still records viewers by username and is not concurrency-safe.
+- Normalized relative avatar paths against the configured native API base URL while preserving absolute HTTP(S) avatar URLs.
+- Added no new backend endpoint and did not change the legacy web status response shape.
+- The preceding CI run #424 succeeded for commit `524d68e49ade2d351e6409a49ba7a2bd8c34fd32`; it does **not** validate this subsequent UI commit. A fresh latest-head Android compile and backend run is required.
+- Native story viewing remains in progress. Video lifecycle, playback interruption, exact legacy background rendering, accessibility/localization, web regression, process recreation and physical-device validation remain open.
