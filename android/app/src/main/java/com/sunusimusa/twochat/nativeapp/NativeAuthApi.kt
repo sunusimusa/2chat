@@ -655,6 +655,17 @@ internal object NativeAuthApi {
         }
     }
 
+    fun discoverPeoplePage(page: Int, token: String): NativeStatusFeedResult {
+        val safePage = page.coerceAtLeast(1)
+        return try {
+            val (response, status) = shortJsonRequest("/api/users/all?page=$safePage&limit=20", "GET", token)
+            val array = response?.optJSONArray("users")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { "Unable to load people." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load people.", false, -1) }
+    }
+
     fun searchPeople(keyword: String, token: String): NativeStatusFeedResult {
         val safe = URLEncoder.encode(keyword.trim(), "UTF-8")
         return try {
@@ -684,6 +695,20 @@ internal object NativeAuthApi {
         }
     }
 
+    fun discoverPagesPage(page: Int, keyword: String, token: String): NativeStatusFeedResult {
+        val query = buildString {
+            append("?page=").append(page.coerceAtLeast(1)).append("&limit=20")
+            if (keyword.isNotBlank()) append("&q=").append(URLEncoder.encode(keyword.trim().take(80), "UTF-8"))
+        }
+        return try {
+            val (response, status) = shortJsonRequest("/api/pages/discover$query", "GET", token)
+            val array = response?.optJSONArray("pages")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { "Unable to load Pages." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load Pages.", false, -1) }
+    }
+
     fun discoverPages(keyword: String, token: String): NativeStatusFeedResult {
         return try {
             val query = buildString {
@@ -701,6 +726,17 @@ internal object NativeAuthApi {
         } catch (error: Exception) {
             NativeStatusFeedResult(emptyList(), error.message ?: "Unable to discover Pages.", false, -1)
         }
+    }
+
+    fun searchShortsPage(page: Int, keyword: String, token: String): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(keyword.trim(), "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/shorts/search/$safe?page=${page.coerceAtLeast(1)}&limit=20", "GET", token)
+            val array = response?.optJSONArray("videos")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { "Unable to load Shorts." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load Shorts.", false, -1) }
     }
 
     fun getPageByUsername(username: String, token: String): NativeActionResult {
