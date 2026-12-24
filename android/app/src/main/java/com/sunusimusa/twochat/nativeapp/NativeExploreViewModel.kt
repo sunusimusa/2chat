@@ -26,14 +26,14 @@ internal class NativeExploreViewModel : ViewModel() {
 
     fun setQuery(value: String, token: String) {
         val query = value.take(80)
-        mutableState.value = mutableState.value.copy(query = query, error = "", message = "")
+        mutableState.value = mutableState.value.copy(query = query, people = emptyList(), pages = emptyList(), shorts = emptyList(), loading = false, loadingMore = false, hasMore = false, nextPage = 2, error = "", message = "")
         searchJob?.cancel()
         val request = ++generation
         searchJob = viewModelScope.launch { delay(350); search(request, query, mutableState.value.tab, token) }
     }
     fun selectTab(tab: NativeExploreTab, token: String) {
         if (mutableState.value.tab == tab) return
-        mutableState.value = mutableState.value.copy(tab = tab, error = "", message = "")
+        mutableState.value = mutableState.value.copy(tab = tab, people = if (tab == NativeExploreTab.People) mutableState.value.people else mutableState.value.people, pages = if (tab == NativeExploreTab.Pages) mutableState.value.pages else emptyList(), shorts = if (tab == NativeExploreTab.Shorts) mutableState.value.shorts else emptyList(), loading = false, loadingMore = false, hasMore = false, nextPage = 2, error = "", message = "")
         searchJob?.cancel()
         val request = ++generation
         searchJob = viewModelScope.launch { search(request, mutableState.value.query, tab, token) }
