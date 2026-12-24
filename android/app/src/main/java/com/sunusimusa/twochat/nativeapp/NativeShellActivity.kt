@@ -308,7 +308,7 @@ class NativeShellActivity : ComponentActivity() {
 
         val postPhotosPicker = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
             if (nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
-                pendingPostMediaUris = uris.take(5)
+                pendingPostMediaUris = uris
             }
         }
 
@@ -322,6 +322,10 @@ class NativeShellActivity : ComponentActivity() {
             val token = sessionToken ?: return
             val uris = pendingPostMediaUris.toList()
             if (text.isBlank() && uris.isEmpty()) return
+            if (uris.size > 5) {
+                nativeFeedViewModel.reportPublishError("Choose up to 5 photos, or one video.")
+                return
+            }
             executeNetwork {
                 val files = runCatching {
                     var totalBytes = 0L
