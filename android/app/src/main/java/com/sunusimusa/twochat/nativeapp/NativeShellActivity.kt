@@ -872,6 +872,7 @@ class NativeShellActivity : ComponentActivity() {
                             onQueryChange = { query -> nativeExploreViewModel.setQuery(query, sessionToken.orEmpty()) },
                             onSelectTab = { tab -> nativeExploreViewModel.selectTab(tab, sessionToken.orEmpty()) },
                             onRefresh = { nativeExploreViewModel.refresh(sessionToken.orEmpty()) },
+                            onLoadMore = { nativeExploreViewModel.loadMore(sessionToken.orEmpty()) },
                             onFollowPerson = { target -> nativeExploreViewModel.toggleFollowPerson(target, sessionToken.orEmpty()) },
                             onFollowPage = { id, following -> nativeExploreViewModel.toggleFollowPage(id, following, sessionToken.orEmpty()) },
                             onOpenPage = { pageUsername -> nativeExploreViewModel.openPage(pageUsername, sessionToken.orEmpty()) },
