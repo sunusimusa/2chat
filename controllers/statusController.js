@@ -177,32 +177,27 @@ exports.viewStatus = async (req, res) => {
         if (!username) return res.status(401).json({ success: false, message: "Authentication required." });
 
         // Never count a view against an expired status, even if the client retained its ID.
-        const status = await Status.findOne({ _id: id, expiresAt: { $gt: new Date() } });
+        const statusFilter = { _id: id, expiresAt: { $gt: new Date() } };
+        const status = await Status.findOne(statusFilter);
 
         if (!status) {
-
-            return res.json({
-                success: false,
-                message: "Status not found"
-            });
-
+            return res.json({ success: false, message: "Status not found" });
         }
 
-        const viewed = status.views.find(
-            v => String(v.username || "").toLowerCase() === username.toLowerCase()
+        // Use a conditional atomic update: concurrent requests from the same
+        // viewer cannot both append a view record.
+        await Status.updateOne(
+            { ...statusFilter, "views.username": { $ne: username } },
+            { $push: { views: { username, viewedAt: new Date() } } }
         );
 
-        if (!viewed) {
-
-            status.views.push({ username });
-
-            await status.save();
-
-        }
+        // Read the current count after the atomic write rather than returning
+        // the stale document loaded before the update.
+        const latest = await Status.findOne(statusFilter).select("views").lean();
 
         res.json({
             success: true,
-            views: status.views.length
+            views: Array.isArray(latest?.views) ? latest.views.length : 0
         });
 
     } catch (err) {
