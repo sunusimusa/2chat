@@ -68,6 +68,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeShortsViewModel: NativeShortsViewModel by viewModels()
     private val nativeFeedViewModel: NativeFeedViewModel by viewModels()
     private val nativeStatusViewModel: NativeStatusViewModel by viewModels()
+    private val nativeFriendsViewModel: NativeFriendsViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -597,6 +598,7 @@ class NativeShellActivity : ComponentActivity() {
                     val shortsUiState by nativeShortsViewModel.state.collectAsState()
                     val feedUiState by nativeFeedViewModel.state.collectAsState()
                     val statusUiState by nativeStatusViewModel.state.collectAsState()
+                    val friendsUiState by nativeFriendsViewModel.state.collectAsState()
                     LaunchedEffect(feedUiState.actionMessage) {
                         if (feedUiState.actionMessage == "Post published.") pendingPostMediaUris = emptyList()
                     }
@@ -860,6 +862,20 @@ class NativeShellActivity : ComponentActivity() {
                                     nativeNotificationsViewModel.markRead(id, token)
                                 }
                             },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
+                        NativeFriendsScreen(
+                            friends = friendsUiState.friends,
+                            requests = friendsUiState.requests,
+                            loading = friendsUiState.loading,
+                            busy = friendsUiState.busy,
+                            message = friendsUiState.message,
+                            error = friendsUiState.error,
+                            onRefresh = { nativeFriendsViewModel.load(usernameNow, sessionToken.orEmpty()) },
+                            onSendRequest = { target -> nativeFriendsViewModel.send(target, sessionToken.orEmpty(), usernameNow) },
+                            onAccept = { id -> nativeFriendsViewModel.accept(id, sessionToken.orEmpty(), usernameNow) },
+                            onReject = { id -> nativeFriendsViewModel.reject(id, sessionToken.orEmpty(), usernameNow) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Stories) {
@@ -1181,7 +1197,7 @@ class NativeShellActivity : ComponentActivity() {
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null) {
-                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenStories = {
+                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenFriends = {\n                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Friends)\n                            nativeFriendsViewModel.load(usernameNow, sessionToken.orEmpty())\n                        }, onOpenStories = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Stories)
                             loadStatuses()
                         }, onOpenFeed = {
