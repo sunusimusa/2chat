@@ -642,17 +642,7 @@ internal object NativeAuthApi {
     fun createPost(text: String, files: List<NativePostUploadFile>, token: String): NativePostFeedResult {
         var connection: HttpURLConnection? = null
         return try {
-            require(files.size <= 5) { "Choose up to 5 photos, or one video." }
-            require(files.none { it.bytes.isEmpty() }) { "A selected file is empty." }
-            require(files.none { !it.mimeType.startsWith("image/") && !it.mimeType.startsWith("video/") }) {
-                "Only image and video files are allowed."
-            }
-            require(files.count { it.mimeType.startsWith("video/") } == 0 || files.size == 1) {
-                "A video must be uploaded by itself."
-            }
-            require(files.sumOf { it.bytes.size.toLong() } <= 50L * 1024 * 1024) {
-                "Selected post media must total 50 MB or less."
-            }
+            NativePostUploadPolicy.validate(files)?.let { throw IllegalArgumentException(it) }
             val boundary = "2ChatPostUploadBoundary7MA4YWxkTrZu0gW"
             connection = openConnection("${NativeApiConfig.baseUrl}/api/posts/create").apply {
                 requestMethod = "POST"
