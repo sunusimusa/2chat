@@ -35,12 +35,14 @@ internal fun NativeExploreScreen(
                 Text("Explore", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 TextButton(onClick = onBack) { Text("Back") }
             }
-            OutlinedTextField(value = state.query, onValueChange = onQueryChange, modifier = Modifier.fillMaxWidth(), label = { Text("Search people or Pages") }, singleLine = true)
+            OutlinedTextField(value = state.query, onValueChange = onQueryChange, modifier = Modifier.fillMaxWidth(), label = { Text("Search people, Pages or Shorts") }, singleLine = true)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.tab == NativeExploreTab.People) Button(onClick = { onSelectTab(NativeExploreTab.People) }, modifier = Modifier.weight(1f)) { Text("People") }
                 else OutlinedButton(onClick = { onSelectTab(NativeExploreTab.People) }, modifier = Modifier.weight(1f)) { Text("People") }
                 if (state.tab == NativeExploreTab.Pages) Button(onClick = { onSelectTab(NativeExploreTab.Pages) }, modifier = Modifier.weight(1f)) { Text("Pages") }
                 else OutlinedButton(onClick = { onSelectTab(NativeExploreTab.Pages) }, modifier = Modifier.weight(1f)) { Text("Pages") }
+                if (state.tab == NativeExploreTab.Shorts) Button(onClick = { onSelectTab(NativeExploreTab.Shorts) }, modifier = Modifier.weight(1f)) { Text("Shorts") }
+                else OutlinedButton(onClick = { onSelectTab(NativeExploreTab.Shorts) }, modifier = Modifier.weight(1f)) { Text("Shorts") }
             }
             if (state.error.isNotBlank()) Text(state.error, color = MaterialTheme.colorScheme.error)
             if (state.message.isNotBlank()) Text(state.message, color = MaterialTheme.colorScheme.primary)
@@ -54,7 +56,7 @@ internal fun NativeExploreScreen(
                             subtitle = person.optString("bio"), action = if (following) "Following" else "Follow", enabled = state.busyId.isBlank(),
                             onAction = { if (username.isNotBlank()) onFollowPerson(username) })
                     }
-                } else {
+                } else if (state.tab == NativeExploreTab.Pages) {
                     items(state.pages, key = { "page-" + it.optString("id", it.optString("username")) }) { page ->
                         val id = page.optString("id")
                         val username = page.optString("username")
@@ -64,9 +66,21 @@ internal fun NativeExploreScreen(
                             subtitle = subtitle, action = if (following) "Following" else "Follow",
                             enabled = state.busyId.isBlank(), onAction = { if (id.isNotBlank()) onFollowPage(id, following) })
                     }
+                } else {
+                    items(state.shorts, key = { "short-" + it.optString("_id") }) { video ->
+                        val username = video.optString("username")
+                        val caption = video.optString("caption")
+                        val tags = video.optJSONArray("hashtags")?.let { array -> (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.joinToString(" ") { tag -> "#" + tag } }.orEmpty()
+                        ExploreResultRow(title = if (username.isBlank()) "2Chat Short" else "@" + username,
+                            subtitle = listOf(caption, tags).filter(String::isNotBlank).joinToString(" • "), action = "Short", enabled = false, onAction = {}, onOpen = {})
+                    }
                 }
-                val empty = if (state.tab == NativeExploreTab.People) state.people.isEmpty() else state.pages.isEmpty()
-                if (!state.loading && empty) item { Text(if (state.query.isBlank()) "Search for people or discover active Pages." else "No results found. Try another search.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                val empty = when (state.tab) {
+                    NativeExploreTab.People -> state.people.isEmpty()
+                    NativeExploreTab.Pages -> state.pages.isEmpty()
+                    NativeExploreTab.Shorts -> state.shorts.isEmpty()
+                }
+                if (!state.loading && empty) item { Text(if (state.query.isBlank()) "Search for people, discover active Pages or find Shorts by caption and hashtag." else "No results found. Try another search.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth(), enabled = !state.loading) { Text("Refresh") }
         }
