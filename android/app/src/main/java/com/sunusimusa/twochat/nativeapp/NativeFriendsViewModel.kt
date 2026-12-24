@@ -45,6 +45,7 @@ internal class NativeFriendsViewModel : ViewModel() {
     }
 
     fun send(receiver: String, token: String, username: String) = action(token, username) { NativeAuthApi.sendFriendRequest(receiver, token) }
+    fun toggleFollow(target: String, token: String, username: String) = action(token, username) { NativeAuthApi.toggleFollow(target, token) }
     fun accept(id: String, token: String, username: String) = action(token, username) { NativeAuthApi.acceptFriendRequest(id, token) }
     fun reject(id: String, token: String, username: String) = action(token, username) { NativeAuthApi.rejectFriendRequest(id, token) }
 
