@@ -10,7 +10,9 @@ exports.createStatus = async (req, res) => {
         const username = String(req.user?.username || "").trim();
         const avatar = String(req.user?.avatar || "");
 
-        if (!username || (!media && !(mediaType === "text" && String(text || "").trim()))) {
+        if (!username || !["image", "video", "text"].includes(mediaType) ||
+            (mediaType === "text" && (!String(text || "").trim() || String(text).length > 500)) ||
+            (mediaType !== "text" && (!media || typeof media !== "string" || media.length > 14 * 1024 * 1024))) {
             return res.status(400).json({
                 success: false,
                 message: "A valid username and status content are required."
@@ -63,7 +65,7 @@ exports.getStatuses = async (req, res) => {
 
     try {
 
-        const statuses = await Status.find()
+        const statuses = await Status.find({ expiresAt: { $gt: new Date() } })
             .sort({ createdAt: -1 });
 
         const usernames = [...new Set(statuses.map(status => String(status.username || "").trim()).filter(Boolean))];
@@ -119,7 +121,7 @@ exports.getStatusById = async (req, res) => {
 
     try {
 
-        const status = await Status.findById(req.params.id);
+        const status = await Status.findOne({ _id: req.params.id, expiresAt: { $gt: new Date() } });
 
         if (!status) {
 
