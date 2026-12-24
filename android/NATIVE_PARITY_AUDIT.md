@@ -248,3 +248,5 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - Upload preparation runs off the UI thread, closes each content stream, and only clears the selected media after a successful publish so the user can retry a failed upload.
 - The backend multer limit is 100 MB per file; this native client intentionally imposes a lower 50 MB combined limit to bound memory use while using byte-array multipart transfer. A streaming upload refactor and low-memory device testing remain open.
 - The multipart transport and picker integration are newly added and not yet CI/device validated. Feed is still incomplete: owner-only edit/delete, replies, share/saved behavior, video playback, accessibility, and full moderation/privacy parity remain outstanding.
+
+- Extracted pure `NativePostUploadPolicy` validation from the HTTP client and added JVM tests for five-image acceptance, six-file rejection, video/photo mixing, unsupported media and empty files. These tests await the latest CI result.
