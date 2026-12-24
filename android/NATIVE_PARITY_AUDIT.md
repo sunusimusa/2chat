@@ -405,3 +405,16 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Legacy 500MB campaign/claim model files and historical database records are intentionally retained but no longer used by the active welcome-bonus controller. Do not delete historical records without a separate migration/retention decision.
 - Added tests for first credit, duplicate idempotency, ineligible existing accounts, and separation from purchased coins/creator earnings.
 - CI has been updated to run the new welcome-bonus test file and syntax checks. Verify the latest workflow run before considering this change validated.
+
+
+## 2026-12-24 — Native Search / Explore implementation slice
+
+- Added `Explore` as a native top-level destination and a dashboard entry without changing the production WebView launcher.
+- Added native People search using the existing authenticated `GET /api/users/search/:keyword` endpoint. Existing backend search excludes the signed-in user, accounts that either side has blocked, and exposes only its existing safe search response fields.
+- Added active Page discovery using existing `GET /api/pages/discover?page=1&limit=20&q=...`; the endpoint filters to active Pages, ranks by follower count and creation date, and uses optional authentication to return the signed-in user's follow state.
+- Added follow/unfollow Page actions using the existing protected `POST/DELETE /api/pages/:pageId/follow` endpoints. People follow actions reuse the existing protected follow endpoint.
+- Search input is capped at 80 characters and debounced by 350ms. New searches cancel the previous coroutine and use a generation guard so stale results cannot overwrite the current query. Empty People search does not call the backend; empty Page search loads discovery recommendations.
+- Current native Explore UI intentionally supports People and Pages only. Shorts/hashtag search remains in the existing Web Search experience and has not been ported into this native slice.
+- Native result rows currently support follow actions but do not yet open dedicated user/Page detail screens. Do not route another user's profile into the account-owner profile editor; dedicated public profile and Page detail destinations remain separate work.
+- CI path filters include the new Explore files. Latest compile and backend checks are being verified against the latest branch head; no physical-device testing has been performed.
+- Remaining work: add pagination/infinite scroll for Page discovery (current request is first 20), refine People follow/unfollow presentation and state refresh, add safe public profile/Page detail navigation, test Page follow authorization and block filtering, add accessibility/localization/RTL coverage, and run device + web regression tests.
