@@ -430,3 +430,10 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Page discovery continues to return active public Pages only, safely escapes query/category matching, bounds page size to 30, and reports the current user's follow state.
 - Added `tests/user-search.security.test.js` for block filtering, follow-state output, data minimization, and invalid keyword rejection. CI backend job passed for commit `23a722180cea9fbf85d21e3ca0a83b87accd64a0`; Android debug compile was still in progress when this note was written.
 - Remaining gaps: native Page detail navigation is not implemented; native Explore currently covers People and Pages, while Shorts hashtag/caption search remains available on the existing web Search screen and is not yet a native Explore tab. Search pagination/infinite scroll and multi-device search UX tests remain outstanding.
+
+## 2026-12-24 — Search / Explore follow-up
+
+- Added native Shorts search using the existing public `GET /api/shorts/search/:keyword` endpoint. It searches approved Shorts by caption, hashtag, or username; the native Explore UI now has People, Pages, and Shorts tabs.
+- Added a Page-detail API wrapper and ViewModel loading entry point. The Page detail screen still needs to be connected to the Explore result-row click and verified in Android compile; do not count Page detail as complete yet.
+- The latest Android debug compile and backend checks for the follow-up commits are running; no result is claimed until GitHub reports completion.
+- Search / Explore is therefore not yet signed off: Page detail navigation, pagination/infinite scroll, visual/accessibility review, and physical-device testing remain.
