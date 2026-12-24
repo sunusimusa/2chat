@@ -876,6 +876,7 @@ class NativeShellActivity : ComponentActivity() {
                             onFollowPage = { id, following -> nativeExploreViewModel.toggleFollowPage(id, following, sessionToken.orEmpty()) },
                             onOpenPage = { pageUsername -> nativeExploreViewModel.openPage(pageUsername, sessionToken.orEmpty()) },
                             onClosePage = { nativeExploreViewModel.closePage() },
+                            onOpenShort = { video -> nativeShortsViewModel.openFromExplore(video); nativeShellViewModel.navigateTo(NativeTopLevelDestination.Shorts) },
                             followingUsernames = signedInProfile?.optJSONArray("following")?.let { array -> (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.toSet() } ?: emptySet(),
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
