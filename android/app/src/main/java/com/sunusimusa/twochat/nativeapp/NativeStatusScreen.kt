@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
+import android.net.Uri
+import android.widget.VideoView
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -48,6 +53,7 @@ internal fun NativeStatusScreen(
 ) {
     var draft by remember { mutableStateOf("") }
     var selectedBackground by remember { mutableStateOf(0) }
+    var activeStatus by remember { mutableStateOf<JSONObject?>(null) }
     val backgrounds = remember {
         listOf(
             "linear-gradient(135deg,#1877f2,#6546d9)",
@@ -99,7 +105,7 @@ internal fun NativeStatusScreen(
                 val grouped = state.statuses.groupBy { it.optString("username") }
                 items(grouped.entries.toList(), key = { it.key }) { entry ->
                     val latest = entry.value.first()
-                    Card(Modifier.fillMaxWidth().clickable { onOpenStatus(entry.value.last()) }) {
+                    Card(Modifier.fillMaxWidth().clickable { activeStatus = entry.value.last(); onOpenStatus(entry.value.last()) }) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             AsyncImage(
                                 model = latest.optString("avatar").takeIf { it.isNotBlank() && it != "null" } ?: "/images/default.png",
