@@ -56,7 +56,8 @@ test("status creation ignores client-supplied username and avatar", async () => 
 
 test("status view tracking records authenticated identity, not request body identity", async () => {
   const status = { views: [], save: async () => {} };
-  await withStubs([[Status, { findById: async () => status }]], async () => {
+  let query;
+  await withStubs([[Status, { findOne: async value => { query = value; return status; } }]], async () => {
     const res = response();
     await controller.viewStatus({
       params: { id: "status-id" },
@@ -66,6 +67,7 @@ test("status view tracking records authenticated identity, not request body iden
     assert.equal(res.statusCode, 200);
     assert.equal(status.views.length, 1);
     assert.equal(status.views[0].username, "verified-viewer");
+    assert.ok(query.expiresAt.$gt instanceof Date, "view lookup must exclude expired statuses");
   });
 });
 
