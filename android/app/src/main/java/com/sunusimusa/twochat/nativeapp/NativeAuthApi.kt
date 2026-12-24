@@ -66,6 +66,13 @@ internal data class NativePostUploadFile(
     val fileName: String
 )
 
+internal data class NativeStatusFeedResult(
+    val statuses: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal data class NativePostFeedResult(
     val posts: List<JSONObject>,
     val message: String,
@@ -602,6 +609,49 @@ internal object NativeAuthApi {
         }
     }
 
+
+
+    fun getStatuses(token: String): NativeStatusFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/status/all", "GET", token)
+            val array = response?.optJSONArray("statuses")
+            val success = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (success) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                if (success) "Statuses loaded." else response?.optString("message").orEmpty().ifBlank { "Unable to load statuses." },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Could not load statuses.", false, -1)
+        }
+    }
+
+    fun createStatus(media: String, mediaType: String, text: String, background: String, token: String): NativeActionResult {
+        val payload = JSONObject()
+            .put("media", media)
+            .put("mediaType", mediaType)
+            .put("text", text.trim())
+            .put("background", background)
+        return statusAction("/api/status/create", "POST", token, payload)
+    }
+
+    fun markStatusViewed(statusId: String, token: String): NativeActionResult =
+        statusAction("/api/status/view/${URLEncoder.encode(statusId, "UTF-8")}", "PUT", token)
+
+    private fun statusAction(path: String, method: String, token: String, payload: JSONObject? = null): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val success = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (success) "Done." else "Unable to complete status action." },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not connect to 2Chat.", false, -1)
+        }
+    }
 
     fun getPosts(token: String): NativePostFeedResult {
         return try {
