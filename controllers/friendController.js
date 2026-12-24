@@ -26,6 +26,19 @@ exports.sendRequest = async (req, res) => {
         });
         if (exists) return res.status(409).json({ success: false, message: "Friend request already sent." });
 
+        const incoming = await FriendRequest.findOne({
+            sender: target.username,
+            receiver: sender,
+            status: "pending"
+        });
+        if (incoming) {
+            return res.status(409).json({
+                success: false,
+                code: "INCOMING_REQUEST_EXISTS",
+                message: "This user has already sent you a friend request. Accept or reject it from your requests."
+            });
+        }
+
         const request = await FriendRequest.create({ sender, receiver: target.username });
         return res.status(201).json({ success: true, request });
     } catch (err) {
