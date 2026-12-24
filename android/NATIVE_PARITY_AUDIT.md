@@ -323,3 +323,12 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Added no new backend endpoint and did not change the legacy web status response shape.
 - The preceding CI run #424 succeeded for commit `524d68e49ade2d351e6409a49ba7a2bd8c34fd32`; it does **not** validate this subsequent UI commit. A fresh latest-head Android compile and backend run is required.
 - Native story viewing remains in progress. Video lifecycle, playback interruption, exact legacy background rendering, accessibility/localization, web regression, process recreation and physical-device validation remain open.
+
+
+### Stories/Status hardening — atomic view tracking (2026-12-24)
+
+- Replaced read-then-save view insertion with a conditional MongoDB update that only pushes the authenticated viewer when that username is not already present. This closes the duplicate-view race between concurrent requests for the same status/viewer.
+- The controller then reads the current view list to return the updated count. This adds a second database read; the existing schema remains username-based and is not migrated to user-ID references in this slice.
+- Added a security test asserting the authenticated username is used in the atomic filter and pushed view record, rather than any client-supplied username.
+- The first test attempt failed because its mocked findOne was declared async, returning a Promise instead of the Mongoose-style chainable query object required by select/lean. The mock was corrected; no production security check was weakened.
+- CI run #427 failed one backend test (43 passed, 1 failed); Android debug compilation succeeded. The corrected latest-head run #428 passed backend checks. Android compilation was still running at the last recorded poll and must be confirmed before this commit is considered fully CI-green.
