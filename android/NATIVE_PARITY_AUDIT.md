@@ -362,3 +362,12 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Run `51571375491` backend job passed; Android compile was still running at last poll.
 - CI success is not a substitute for emulator/physical-device, accessibility, lifecycle, privacy and full web regression testing.
 - PR #117 remains Draft and unmerged. Production launcher remains the legacy WebView. No release APK/AAB has been built.
+
+
+### Friends / Follow — follow action slice
+
+- Confirmed the existing backend toggle contract is `PUT /api/users/follow` with `targetUsername`; the controller already prevents self-follow and enforces bilateral block protection.
+- Added native API and ViewModel wiring for the existing follow/unfollow toggle, and exposed it in the Friends screen alongside friend requests.
+- Hardened friend-request creation against a reverse pending request: if the target has already sent the current user a request, the API returns `409 INCOMING_REQUEST_EXISTS` rather than creating a duplicate opposite-direction request.
+- Added a regression test proving the reverse pending request is not duplicated.
+- Remaining Friends parity: native people search/discovery, followers/following lists, blocked-user list/unblock controls, and clear current follow-state labels. The current follow button invokes the existing toggle, so the UI does not yet label its next action as Follow versus Unfollow.
