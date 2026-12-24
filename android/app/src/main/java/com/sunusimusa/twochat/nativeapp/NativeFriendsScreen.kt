@@ -13,7 +13,7 @@ import org.json.JSONObject
 internal fun NativeFriendsScreen(
     friends: List<JSONObject>, requests: List<JSONObject>, loading: Boolean, busy: Boolean,
     message: String, error: String, onRefresh: () -> Unit, onSendRequest: (String) -> Unit,
-    onAccept: (String) -> Unit, onReject: (String) -> Unit, onBack: () -> Unit
+    onAccept: (String) -> Unit, onReject: (String) -> Unit, onToggleFollow: (String) -> Unit, onBack: () -> Unit
 ) {
     var target by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -26,6 +26,8 @@ internal fun NativeFriendsScreen(
             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Username to add") }, enabled = !busy)
         Button(onClick = { onSendRequest(target.trim()) }, enabled = target.isNotBlank() && !busy,
             modifier = Modifier.fillMaxWidth()) { Text("Send friend request") }
+        OutlinedButton(onClick = { onToggleFollow(target.trim()) }, enabled = target.isNotBlank() && !busy,
+            modifier = Modifier.fillMaxWidth()) { Text("Follow / Unfollow") }
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
