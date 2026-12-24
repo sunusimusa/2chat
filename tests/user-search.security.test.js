@@ -10,10 +10,12 @@ function loadController({ me, blockedMe, users }) {
   const User = {
     findById() { return { select() { return Promise.resolve(me); } }; },
     async distinct() { return blockedMe; },
+    async countDocuments() { return users.length; },
     find(filter) {
       capturedFilter = filter;
       return {
         sort() { return this; },
+        skip() { return this; },
         limit() { return this; },
         lean: async () => users
       };
