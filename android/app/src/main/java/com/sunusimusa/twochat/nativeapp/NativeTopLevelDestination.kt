@@ -5,6 +5,7 @@ enum class NativeTopLevelDestination {
     Home,
     Feed,
     Stories,
+    Friends,
     ChatList,
     GroupList,
     Shorts,
@@ -16,6 +17,7 @@ enum class NativeTopLevelDestination {
             Home -> "home"
             Feed -> "feed"
             Stories -> "stories"
+            Friends -> "friends"
             ChatList -> "chats"
             GroupList -> "groups"
             Shorts -> "shorts"
@@ -27,6 +29,7 @@ enum class NativeTopLevelDestination {
         fun fromRoute(route: String?): NativeTopLevelDestination = when (route) {
             "feed" -> Feed
             "stories" -> Stories
+            "friends" -> Friends
             "chats" -> ChatList
             "groups" -> GroupList
             "shorts" -> Shorts
