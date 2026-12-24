@@ -515,7 +515,6 @@ exports.searchUsers = async (req, res) => {
         const page = Math.max(1, Math.min(10000, parseInt(req.query.page, 10) || 1));
         const limit = Math.min(30, Math.max(1, parseInt(req.query.limit, 10) || 20));
         const filter = {
-            {
                 _id: { $nin: excludedIds },
 
                 username: {
