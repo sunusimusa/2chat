@@ -6,14 +6,9 @@ exports.createStatus = async (req, res) => {
 
     try {
 
-        const {
-            username,
-            avatar,
-            media,
-            mediaType,
-            text,
-            background
-        } = req.body;
+        const { media, mediaType, text, background } = req.body;
+        const username = String(req.user?.username || "").trim();
+        const avatar = String(req.user?.avatar || "");
 
         if (!username || (!media && !(mediaType === "text" && String(text || "").trim()))) {
             return res.status(400).json({
@@ -158,7 +153,7 @@ exports.viewStatus = async (req, res) => {
     try {
 
         const { id } = req.params;
-        const { username } = req.body;
+        const username = String(req.user?.username || "").trim();
 
         const status = await Status.findById(id);
 
@@ -171,15 +166,15 @@ exports.viewStatus = async (req, res) => {
 
         }
 
+        if (!username) return res.status(401).json({ success: false, message: "Authentication required." });
+
         const viewed = status.views.find(
-            v => v.username === username
+            v => String(v.username || "").toLowerCase() === username.toLowerCase()
         );
 
         if (!viewed) {
 
-            status.views.push({
-                username
-            });
+            status.views.push({ username });
 
             await status.save();
 
