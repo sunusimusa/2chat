@@ -64,7 +64,7 @@ test("status view tracking uses authenticated identity and an atomic duplicate g
     lean: async () => latest
   };
   await withStubs([[Status, {
-    findOne: async value => {
+    findOne: value => {
       if (!readQuery) { readQuery = value; return { views: [] }; }
       return query;
     },
