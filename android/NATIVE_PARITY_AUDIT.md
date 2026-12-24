@@ -250,3 +250,43 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - The multipart transport and picker integration are newly added and not yet CI/device validated. Feed is still incomplete: owner-only edit/delete, replies, share/saved behavior, video playback, accessibility, and full moderation/privacy parity remain outstanding.
 
 - Extracted pure `NativePostUploadPolicy` validation from the HTTP client and added JVM tests for five-image acceptance, six-file rejection, video/photo mixing, unsupported media and empty files. These tests await the latest CI result.
+
+## Execution queue reset — 2026-12-24
+
+This section supersedes any earlier broad list that mixed already-started native work with untouched work. "Already started" does not mean feature parity is complete; it means the module has an existing native implementation and must not be repeatedly restarted or have working behavior rewritten without a demonstrated defect.
+
+### Existing native work — preserve and do not restart
+
+- **Feed/Posts:** native destination, feed loading, like/comment, text composer, photo/video picker and multipart upload are implemented as a partial foundation. Remaining parity items stay within the Feed completion pass; do not repeat the already implemented composer/upload work.
+- **Shorts:** native feed and upload/like/comment/view/save/share/follow foundations exist, with ViewModel/repository extraction.
+- **Chat/Groups and sharing:** private chat, group list/conversation, text/reply/reaction/delete, image and voice message foundations exist. Validate missing capabilities as targeted gaps; do not rebuild these flows.
+- **Profile:** native profile view/edit and avatar/cover upload foundations exist.
+- **Notifications/security foundation:** native notifications/read-state, FCM registration/token cleanup foundation and WebView bridge security work exist. This is not full account/privacy/security parity.
+- **Authentication/Home:** native login/registration, encrypted session restoration and dashboard foundations exist.
+
+These modules are removed from the untouched-work queue. Their partial parity gaps remain recorded in their respective sections and are addressed only as targeted completion or regression fixes.
+
+### Untouched native feature work — next queue
+
+1. **Stories/Status — START HERE.** No native Stories/Status screen or flow exists yet. First audit the current status API contract and authorization/privacy behavior, then implement native status list/view/create and viewer tracking without changing existing web behavior.
+2. **Friends/Follow.** Native people/friend requests/followers/following management is not implemented.
+3. **Search/Explore.** Native global search and discovery flows are not implemented.
+4. **Pages.** Native Pages discovery, creation/management, follow and insights flows are not implemented.
+5. **Calls — voice/video.** Native call UI, WebRTC lifecycle and audio routing are not implemented.
+6. **Wallet/Earn Points.** Native wallet, ledger, earn tasks and payment-state flows are not implemented.
+7. **Gifts/Monetization.** Native gifts, creator monetization and related purchase flows are not implemented.
+8. **Goals/Intent Network.** Native goals, milestones, intent cards and matching flows are not implemented.
+9. **Verification/Privacy/Settings.** Native verification applications, privacy controls, account settings, blocking/reporting and deletion flows are not implemented as a complete native area.
+
+### Stories/Status first-pass security finding
+
+The existing `routes/statusRoutes.js` currently declares create, list, get-by-ID and view routes without attaching the existing `middleware/auth.js` `protect` middleware. The existing `statusController.js` accepts `username` from request bodies for create/view operations. Therefore the native migration must not simply wire these endpoints and trust client-supplied identity. Before enabling native create/view actions, establish authenticated identity from `req.user`, confirm compatibility with the existing web client, and add authorization/privacy tests. Do not silently change the public web experience or status audience rules.
+
+### Work discipline
+
+- One module at a time, in the queue above.
+- Do not reopen a module already implemented merely to repeat refactoring.
+- Every module gets a scoped gap list; close only evidenced gaps.
+- Preserve existing backend contracts and user-visible behavior unless a security defect requires a carefully tested correction.
+- Mark a module as parity-complete only after API, UI, lifecycle, accessibility/localization and device validation; CI alone is insufficient.
+- Keep PR #117 Draft/unmerged and the legacy launcher active. No release APK/AAB or publication without explicit approval.
