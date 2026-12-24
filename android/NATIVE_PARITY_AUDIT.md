@@ -392,3 +392,16 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - People Search results are now displayed inside the bounded scroll area, capped to ten visible results to avoid unbounded vertical growth.
 - Latest CI runs for commits `4cde3220fdbe804fa0058d741b87de83ffab7cfd`, `97b6fd6d5388dafaecaa2eb93b1fd30976525ca9`, `a6b8730f9ed27a05bf788407a0a680dbc670b043`, and `be184132f6697c5960cac468a2588b660129f704` were queued or in progress at the time of this audit update. Verify the run for the latest branch head before calling the slice build-verified.
 - Outstanding: robust debounce/cancellation for search, paging for large result sets, follower/following privacy policy confirmation, block/follow race handling, accessibility/localization, web regression, and real-device lifecycle testing.
+
+
+## 2026-12-24 — Welcome Bonus changed from 500MB to 1,000 Wallet Coins
+
+- Replaced the old first-50-users 500MB launch-promotion controller with a one-time 1,000 Wallet Coin welcome bonus.
+- New registrations are explicitly marked `welcomeBonusEligible: true`; existing accounts default to false and cannot claim the new-user promotion.
+- Added a dedicated `WelcomeCoinBonusClaim` record with a unique user ID and a MongoDB transaction that atomically creates the claim, increments only `Wallet.coins` by 1,000, and clears the user's eligibility marker.
+- The credit does not increment `Wallet.totalPurchased`, `Wallet.totalEarned`, creator cash balance, or withdrawal balances.
+- Registration attempts automatic credit after wallet creation. If the transaction is temporarily unavailable, the eligibility marker remains true so the authenticated welcome-bonus claim endpoint can safely retry; the unique claim and transaction prevent double credit.
+- Removed network selection, reseller/data-delivery wording, and first-50 capacity UI from `public/welcome-bonus.html`. It now shows 1,000 coins and offers retry only when the signed-in account is eligible.
+- Legacy 500MB campaign/claim model files and historical database records are intentionally retained but no longer used by the active welcome-bonus controller. Do not delete historical records without a separate migration/retention decision.
+- Added tests for first credit, duplicate idempotency, ineligible existing accounts, and separation from purchased coins/creator earnings.
+- CI has been updated to run the new welcome-bonus test file and syntax checks. Verify the latest workflow run before considering this change validated.
