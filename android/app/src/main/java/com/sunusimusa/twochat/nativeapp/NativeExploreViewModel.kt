@@ -12,10 +12,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-internal enum class NativeExploreTab { People, Pages }
+internal enum class NativeExploreTab { People, Pages, Shorts }
 internal data class NativeExploreUiState(
     val query: String = "", val tab: NativeExploreTab = NativeExploreTab.People,
-    val people: List<JSONObject> = emptyList(), val pages: List<JSONObject> = emptyList(),
+    val people: List<JSONObject> = emptyList(), val pages: List<JSONObject> = emptyList(), val shorts: List<JSONObject> = emptyList(),
     val loading: Boolean = false, val busyId: String = "", val error: String = "", val message: String = ""
 )
 internal class NativeExploreViewModel : ViewModel() {
@@ -51,7 +51,7 @@ internal class NativeExploreViewModel : ViewModel() {
             return
         }
         if (query.isNotBlank() && query.trim().length < 2) {
-            if (request == generation) mutableState.value = mutableState.value.copy(people = emptyList(), pages = emptyList(), loading = false)
+            if (request == generation) mutableState.value = mutableState.value.copy(people = emptyList(), pages = emptyList(), shorts = emptyList(), loading = false)
             return
         }
         mutableState.value = mutableState.value.copy(loading = true, error = "")
@@ -60,12 +60,14 @@ internal class NativeExploreViewModel : ViewModel() {
                 when (tab) {
                     NativeExploreTab.People -> if (query.isBlank()) NativeAuthApi.discoverPeople(token) else NativeAuthApi.searchPeople(query.trim(), token)
                     NativeExploreTab.Pages -> NativeAuthApi.discoverPages(query.trim(), token)
+                    NativeExploreTab.Shorts -> if (query.trim().length >= 2) NativeAuthApi.searchShorts(query.trim(), token) else NativeStatusFeedResult(emptyList(), "Enter at least 2 characters to search Shorts.", true, 200)
                 }
             }
             if (request != generation) return
             mutableState.value = mutableState.value.copy(
                 people = if (tab == NativeExploreTab.People && result.success) result.statuses else if (tab == NativeExploreTab.People) emptyList() else mutableState.value.people,
                 pages = if (tab == NativeExploreTab.Pages && result.success) result.statuses else if (tab == NativeExploreTab.Pages) emptyList() else mutableState.value.pages,
+                shorts = if (tab == NativeExploreTab.Shorts && result.success) result.statuses else if (tab == NativeExploreTab.Shorts) emptyList() else mutableState.value.shorts,
                 loading = false, error = if (result.success) "" else result.message
             )
         } catch (cancelled: CancellationException) { throw cancelled }
