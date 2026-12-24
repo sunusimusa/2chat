@@ -268,7 +268,7 @@ These modules are removed from the untouched-work queue. Their partial parity ga
 
 ### Untouched native feature work — next queue
 
-1. **Stories/Status — START HERE.** No native Stories/Status screen or flow exists yet. First audit the current status API contract and authorization/privacy behavior, then implement native status list/view/create and viewer tracking without changing existing web behavior.
+1. **Stories/Status — implementation and validation in progress.** Native list, text/photo/video publish, viewer and authenticated view tracking now exist. Complete API/security, lifecycle, accessibility/localization, WebView regression and Android device validation before moving to Friends/Follow.
 2. **Friends/Follow.** Native people/friend requests/followers/following management is not implemented.
 3. **Search/Explore.** Native global search and discovery flows are not implemented.
 4. **Pages.** Native Pages discovery, creation/management, follow and insights flows are not implemented.
@@ -308,8 +308,8 @@ Security/compatibility notes:
 - Status list and single-status retrieval remain public, matching the current web behavior. The current Status model does not implement audience/privacy controls; do not claim friend-only or custom-audience support.
 - View tracking is authenticated but remains a username-based view list in the existing schema. A later hardening pass should consider user-ID references and concurrency-safe atomic updates.
 - Existing status media is stored as a data URI in the current backend contract. The native implementation preserves that contract rather than changing storage providers.
-- No server-side media signature validation or dedicated upload middleware exists for Status yet; the 10 MiB native cap is client-side and backend string-length validation is only a coarse bound. Add robust media decoding/signature validation before production parity.
+- Server-side data-URI validation now checks allowed MIME types, base64 structure, decoded size (10 MiB) and file signatures for JPEG, PNG, GIF, WebP, MP4 and WebM. Dedicated streaming upload/storage is still absent; the existing JSON/data-URI contract duplicates media in memory.
 - Native viewer is a first pass. Validate video lifecycle, playback interruption, process recreation, screen reader behavior, localization, and actual Android device performance.
 - The legacy web client remains active. Its text/photo/video publishing and view tracking were updated to authenticate requests; regression-test these flows against the deployed backend before release.
 
-Status: **in progress — not parity-complete**. CI and device validation are pending. Do not merge PR #117 or switch the launcher.
+Status: **in progress — not parity-complete**. Android compile and backend tests passed at commit `2a24f40fef1e81962db0730219a99eb3f2674057`. Server-side media signature validation and its tests were added afterward; their latest-head CI result is pending. Device/lifecycle and legacy WebView regression validation remain outstanding. Do not merge PR #117 or switch the launcher.
