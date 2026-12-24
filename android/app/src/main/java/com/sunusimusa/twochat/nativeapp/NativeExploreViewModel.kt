@@ -1,0 +1,88 @@
+package com.sunusimusa.twochat.nativeapp
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+internal enum class NativeExploreTab { People, Pages }
+internal data class NativeExploreUiState(
+    val query: String = "", val tab: NativeExploreTab = NativeExploreTab.People,
+    val people: List<JSONObject> = emptyList(), val pages: List<JSONObject> = emptyList(),
+    val loading: Boolean = false, val busyId: String = "", val error: String = "", val message: String = ""
+)
+internal class NativeExploreViewModel : ViewModel() {
+    private val mutableState = MutableStateFlow(NativeExploreUiState())
+    val state = mutableState.asStateFlow()
+    private var searchJob: Job? = null
+    private var generation = 0L
+
+    fun setQuery(value: String, token: String) {
+        val query = value.take(80)
+        mutableState.value = mutableState.value.copy(query = query, error = "", message = "")
+        searchJob?.cancel()
+        val request = ++generation
+        searchJob = viewModelScope.launch { delay(350); search(request, query, mutableState.value.tab, token) }
+    }
+    fun selectTab(tab: NativeExploreTab, token: String) {
+        if (mutableState.value.tab == tab) return
+        mutableState.value = mutableState.value.copy(tab = tab, error = "", message = "")
+        searchJob?.cancel()
+        val request = ++generation
+        searchJob = viewModelScope.launch { search(request, mutableState.value.query, tab, token) }
+    }
+    fun refresh(token: String) {
+        searchJob?.cancel()
+        val request = ++generation
+        val snapshot = mutableState.value
+        searchJob = viewModelScope.launch { search(request, snapshot.query, snapshot.tab, token) }
+    }
+    private suspend fun search(request: Long, query: String, tab: NativeExploreTab, token: String) {
+        if (token.isBlank()) return
+        if (query.isNotBlank() && query.trim().length < 2) {
+            if (request == generation) mutableState.value = mutableState.value.copy(people = emptyList(), pages = emptyList(), loading = false)
+            return
+        }
+        mutableState.value = mutableState.value.copy(loading = true, error = "")
+        try {
+            val result = withContext(Dispatchers.IO) {
+                when (tab) {
+                    NativeExploreTab.People -> NativeAuthApi.searchPeople(query.trim(), token)
+                    NativeExploreTab.Pages -> NativeAuthApi.discoverPages(query.trim(), token)
+                }
+            }
+            if (request != generation) return
+            mutableState.value = mutableState.value.copy(
+                people = if (tab == NativeExploreTab.People && result.success) result.statuses else if (tab == NativeExploreTab.People) emptyList() else mutableState.value.people,
+                pages = if (tab == NativeExploreTab.Pages && result.success) result.statuses else if (tab == NativeExploreTab.Pages) emptyList() else mutableState.value.pages,
+                loading = false, error = if (result.success) "" else result.message
+            )
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (error: Exception) {
+            if (request == generation) mutableState.value = mutableState.value.copy(loading = false, error = error.message ?: "Explore search failed.")
+        }
+    }
+    fun toggleFollowPerson(username: String, token: String) = performAction("person:$username", token) { NativeAuthApi.toggleFollow(username, token) }
+    fun toggleFollowPage(pageId: String, following: Boolean, token: String) = performAction("page:$pageId", token) {
+        if (following) NativeAuthApi.unfollowPage(pageId, token) else NativeAuthApi.followPage(pageId, token)
+    }
+    private fun performAction(id: String, token: String, action: suspend () -> NativeActionResult) {
+        if (mutableState.value.busyId.isNotBlank() || token.isBlank()) return
+        mutableState.value = mutableState.value.copy(busyId = id, error = "", message = "")
+        viewModelScope.launch {
+            val result = try { withContext(Dispatchers.IO) { action() } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { NativeActionResult(error.message ?: "Action failed.", false, -1) }
+            mutableState.value = mutableState.value.copy(busyId = "", message = if (result.success) result.message else "", error = if (result.success) "" else result.message)
+            if (result.success) refresh(token)
+        }
+    }
+    fun clear() { generation++; searchJob?.cancel(); mutableState.value = NativeExploreUiState() }
+}
