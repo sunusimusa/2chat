@@ -58,7 +58,7 @@ internal class NativeExploreViewModel : ViewModel() {
         try {
             val result = withContext(Dispatchers.IO) {
                 when (tab) {
-                    NativeExploreTab.People -> NativeAuthApi.searchPeople(query.trim(), token)
+                    NativeExploreTab.People -> if (query.isBlank()) NativeAuthApi.discoverPeople(token) else NativeAuthApi.searchPeople(query.trim(), token)
                     NativeExploreTab.Pages -> NativeAuthApi.discoverPages(query.trim(), token)
                 }
             }
