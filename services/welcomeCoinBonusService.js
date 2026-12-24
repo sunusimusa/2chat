@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Wallet = require("../models/Wallet");
+const User = require("../models/User");
 const WelcomeCoinBonusClaim = require("../models/WelcomeCoinBonusClaim");
 
 const WELCOME_COINS = 1000;
@@ -11,10 +12,18 @@ async function awardWelcomeCoins(userId) {
   try {
     let result;
     await session.withTransaction(async () => {
+      const user = await User.findById(userId).select("+welcomeBonusEligible").session(session);
+      if (!user) throw new Error("User account was not found.");
+
       const existing = await WelcomeCoinBonusClaim.findOne({ userId }).session(session).lean();
       if (existing) {
         const wallet = await Wallet.findOne({ userId }).session(session).lean();
-        result = { awarded: false, alreadyAwarded: true, coinsAwarded: existing.coins, walletCoins: Number(wallet?.coins || 0) };
+        result = { awarded: false, alreadyAwarded: true, eligible: false, coinsAwarded: existing.coins, walletCoins: Number(wallet?.coins || 0) };
+        return;
+      }
+
+      if (user.welcomeBonusEligible !== true) {
+        result = { awarded: false, alreadyAwarded: false, eligible: false, coinsAwarded: 0, walletCoins: 0 };
         return;
       }
 
@@ -33,7 +42,10 @@ async function awardWelcomeCoins(userId) {
         { new: true, upsert: true, session, setDefaultsOnInsert: true }
       );
 
-      result = { awarded: true, alreadyAwarded: false, coinsAwarded: WELCOME_COINS, walletCoins: Number(wallet.coins || 0) };
+      user.welcomeBonusEligible = false;
+      await user.save({ session });
+
+      result = { awarded: true, alreadyAwarded: false, eligible: true, coinsAwarded: WELCOME_COINS, walletCoins: Number(wallet.coins || 0) };
     });
     return result;
   } finally {
