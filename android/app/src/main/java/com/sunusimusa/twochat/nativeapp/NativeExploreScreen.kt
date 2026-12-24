@@ -28,7 +28,7 @@ import org.json.JSONObject
 @Composable
 internal fun NativeExploreScreen(
     state: NativeExploreUiState, onQueryChange: (String) -> Unit,
-    onSelectTab: (NativeExploreTab) -> Unit, onRefresh: () -> Unit,
+    onSelectTab: (NativeExploreTab) -> Unit, onRefresh: () -> Unit, onLoadMore: () -> Unit,
     followingUsernames: Set<String>, onFollowPerson: (String) -> Unit, onFollowPage: (String, Boolean) -> Unit,
     onOpenPage: (String) -> Unit, onClosePage: () -> Unit, onOpenShort: (JSONObject) -> Unit, onBack: () -> Unit
 ) {
@@ -100,6 +100,11 @@ internal fun NativeExploreScreen(
                     NativeExploreTab.Shorts -> state.shorts.isEmpty()
                 }
                 if (!state.loading && empty) item { Text(if (state.query.isBlank()) "Search for people, discover active Pages or find Shorts by caption and hashtag." else "No results found. Try another search.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            if (state.hasMore) {
+                OutlinedButton(onClick = onLoadMore, modifier = Modifier.fillMaxWidth(), enabled = !state.loading && !state.loadingMore) {
+                    if (state.loadingMore) CircularProgressIndicator() else Text("Load more")
+                }
             }
             OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth(), enabled = !state.loading) { Text("Refresh") }
         }
