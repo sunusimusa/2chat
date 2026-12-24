@@ -1244,16 +1244,16 @@ $and: [
         moderationStatus: "approved"
     }
 ]
-})
-        
-        .select("-__v")
-        .sort({ createdAt: -1 })
-        .limit(30)
-        .lean();
+};
+        const [videos, total] = await Promise.all([
+            ShortVideo.find(filter).select("-__v").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+            ShortVideo.countDocuments(filter)
+        ]);
 
         return res.json({
             success: true,
-            videos: await addPlaybackUrls(videos)
+            videos: await addPlaybackUrls(videos),
+            pagination: { page, limit, total, hasMore: page * limit < total }
         });
 
     } catch (err) {
