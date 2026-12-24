@@ -65,14 +65,15 @@ internal class NativeStatusViewModel : ViewModel() {
             }
             mutableState.value = mutableState.value.copy(
                 publishing = false,
-                message = if (result.success) "Status published." else result.message
+                message = if (result.success) "Status published." else "",
+                error = if (result.success) "" else result.message
             )
             if (result.success) load(token)
         }
     }
 
     fun reportError(message: String) {
-        mutableState.value = mutableState.value.copy(publishing = false, message = message)
+        mutableState.value = mutableState.value.copy(publishing = false, error = message, message = "")
     }
 
     fun markViewed(statusId: String, token: String) {
