@@ -1,5 +1,6 @@
 const Status = require("../models/Status");
 const User = require("../models/User");
+const { validateStatusMedia } = require("../utils/statusMediaValidation");
 
 // ================= CREATE STATUS =================
 exports.createStatus = async (req, res) => {
@@ -11,12 +12,18 @@ exports.createStatus = async (req, res) => {
         const avatar = String(req.user?.avatar || "");
 
         if (!username || !["image", "video", "text"].includes(mediaType) ||
-            (mediaType === "text" && (!String(text || "").trim() || String(text).length > 500)) ||
-            (mediaType !== "text" && (!media || typeof media !== "string" || media.length > 14 * 1024 * 1024))) {
+            (mediaType === "text" && (!String(text || "").trim() || String(text).length > 500))) {
             return res.status(400).json({
                 success: false,
                 message: "A valid username and status content are required."
             });
+        }
+
+        if (mediaType !== "text") {
+            const validation = validateStatusMedia(media, mediaType);
+            if (!validation.valid) {
+                return res.status(400).json({ success: false, message: validation.error });
+            }
         }
 
         // Keep the limit per account within the active 24-hour status window.
