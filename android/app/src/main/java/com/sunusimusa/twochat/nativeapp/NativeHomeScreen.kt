@@ -33,6 +33,7 @@ internal fun NativeHomeScreen(
     username: String,
     profile: JSONObject?,
     onOpenFeed: () -> Unit,
+    onOpenExplore: () -> Unit,
     onOpenStories: () -> Unit,
     onOpenFriends: () -> Unit,
     onOpenChats: () -> Unit,
@@ -177,6 +178,13 @@ internal fun NativeHomeScreen(
                 )
             }
 
+            DashboardAction(
+                title = "Explore",
+                subtitle = "Discover people and Pages across 2Chat",
+                symbol = "⌕",
+                onClick = onOpenExplore,
+                primary = true
+            )
             DashboardAction(
                 title = "Feed",
                 subtitle = "See posts from the 2Chat community",
