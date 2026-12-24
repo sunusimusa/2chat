@@ -318,6 +318,7 @@ exports.register = async (req, res) => {
       password: hashedPassword,
       referralCode: ownReferralCode,
       referredBy: referringUser ? referringUser._id : null,
+      welcomeBonusEligible: true,
       emailVerified: false
     });
 
@@ -338,6 +339,15 @@ exports.register = async (req, res) => {
 
     // Create the user's wallet and sign them in immediately.
     await createWalletIfMissing(user._id);
+
+    // Credit the one-time welcome bonus. The eligibility marker allows a safe
+    // retry from the authenticated welcome-bonus endpoint if the DB is briefly unavailable.
+    let welcomeBonus = null;
+    try {
+      welcomeBonus = await require("../services/welcomeCoinBonusService").awardWelcomeCoins(user._id);
+    } catch (bonusError) {
+      console.error("WELCOME COIN BONUS CREDIT ERROR:", bonusError);
+    }
 
     user.online = true;
     user.lastSeen = new Date();
@@ -368,6 +378,7 @@ exports.register = async (req, res) => {
     return res.status(201).json({
       success: true,
       requiresEmailVerification: false,
+      welcomeBonus: welcomeBonus ? { awarded: welcomeBonus.awarded, coins: welcomeBonus.coinsAwarded } : { awarded: false, pending: true, coins: 1000 },
       message: "Account created successfully.",
       token,
       user: safeUser
