@@ -874,11 +874,7 @@ class NativeShellActivity : ComponentActivity() {
                             onRefresh = { nativeExploreViewModel.refresh(sessionToken.orEmpty()) },
                             onFollowPerson = { target -> nativeExploreViewModel.toggleFollowPerson(target, sessionToken.orEmpty()) },
                             onFollowPage = { id, following -> nativeExploreViewModel.toggleFollowPage(id, following, sessionToken.orEmpty()) },
-                            onOpenProfile = { target ->
-                                nativeShellViewModel.navigateTo(NativeTopLevelDestination.Profile)
-                                nativeProfileViewModel.load(target, sessionToken.orEmpty())
-                            },
-                            onOpenPage = { /* Page detail route is a separate native parity slice. */ },
+                            followingUsernames = signedInProfile?.optJSONArray("following")?.let { array -> (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.toSet() } ?: emptySet(),
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
