@@ -290,3 +290,26 @@ The existing `routes/statusRoutes.js` currently declares create, list, get-by-ID
 - Preserve existing backend contracts and user-visible behavior unless a security defect requires a carefully tested correction.
 - Mark a module as parity-complete only after API, UI, lifecycle, accessibility/localization and device validation; CI alone is insufficient.
 - Keep PR #117 Draft/unmerged and the legacy launcher active. No release APK/AAB or publication without explicit approval.
+
+## Stories/Status implementation slice — 2026-12-24
+
+Implemented in the native migration branch:
+
+- Added a native Stories/Status destination and dashboard entry.
+- Added native status listing grouped by username, text-status publishing, image/video picker upload, status viewer for text/image/video, and authenticated view tracking.
+- Native status media upload currently accepts JPEG, PNG, WebP, GIF, MP4 and WebM, capped client-side at 10 MiB per item. It uses the existing JSON/data-URI status contract; this duplicates media in memory and is not yet optimized for low-memory devices.
+- Status text is limited to 500 characters in the native composer.
+- Existing web status publishing and view tracking now send the bearer token; client-supplied username/avatar are no longer trusted for create/view operations.
+- `POST /api/status/create` and `PUT /api/status/view/:id` now use the existing `protect` middleware. Controller identity is derived from `req.user`.
+- Backend status creation validates mediaType, text length and media payload length. Status list and single-status retrieval omit expired records.
+
+Security/compatibility notes:
+
+- Status list and single-status retrieval remain public, matching the current web behavior. The current Status model does not implement audience/privacy controls; do not claim friend-only or custom-audience support.
+- View tracking is authenticated but remains a username-based view list in the existing schema. A later hardening pass should consider user-ID references and concurrency-safe atomic updates.
+- Existing status media is stored as a data URI in the current backend contract. The native implementation preserves that contract rather than changing storage providers.
+- No server-side media signature validation or dedicated upload middleware exists for Status yet; the 10 MiB native cap is client-side and backend string-length validation is only a coarse bound. Add robust media decoding/signature validation before production parity.
+- Native viewer is a first pass. Validate video lifecycle, playback interruption, process recreation, screen reader behavior, localization, and actual Android device performance.
+- The legacy web client remains active. Its text/photo/video publishing and view tracking were updated to authenticate requests; regression-test these flows against the deployed backend before release.
+
+Status: **in progress — not parity-complete**. CI and device validation are pending. Do not merge PR #117 or switch the launcher.
