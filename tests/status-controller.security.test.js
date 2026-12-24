@@ -95,3 +95,26 @@ test("status creation and view routes require authentication middleware", () => 
     assert.ok(route.route.stack.length >= 2, `${method.toUpperCase()} ${path} must include protect middleware`);
   }
 });
+
+test("status retrieval rejects malformed IDs without querying the database", async () => {
+  let queried = false;
+  await withStubs([[Status, { findOne: async () => { queried = true; return null; } }]], async () => {
+    const res = response();
+    await controller.getStatusById({ params: { id: "not-an-object-id" } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(queried, false);
+  });
+});
+
+test("status view rejects malformed IDs without querying the database", async () => {
+  let queried = false;
+  await withStubs([[Status, { findOne: async () => { queried = true; return null; } }]], async () => {
+    const res = response();
+    await controller.viewStatus({
+      params: { id: "not-an-object-id" },
+      user: { username: "viewer" }
+    }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(queried, false);
+  });
+});
