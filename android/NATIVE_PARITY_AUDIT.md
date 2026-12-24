@@ -454,3 +454,14 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Existing native Shorts playback remains subject to the same trusted HTTPS media-host allowlist and Android VideoView lifecycle behavior; actual device playback still needs testing.
 - CI for the current follow-up commits is running. Do not mark these changes compile-verified until the workflow for the latest branch SHA completes successfully.
 - Remaining Search / Explore gaps: pagination for People search and Shorts search (existing search endpoints are bounded); a true paginated load-more interaction; preserve selected Short if the Shorts feed reload races with navigation; verify Page detail response field allowlist against current backend schema; accessibility/localization and physical-device testing.
+
+
+## 2026-12-24 — Explore pagination implementation slice
+
+- Added bounded page/limit parameters to native Explore API calls for People discovery/search, Pages discovery, and Shorts search.
+- Added backend pagination to authenticated People Search (20 default, max 30), preserving self/block exclusions, minimized public response fields, follow state and contact-based message eligibility. Response now includes page totals and next/previous metadata.
+- Added backend pagination to Shorts search (20 default, max 30) with `skip`, `countDocuments`, and `hasMore` metadata. Search remains restricted to approved Shorts and retains escaped caption/username matching and hashtag matching.
+- Added native ViewModel page state, deduplicated append behavior, and an explicit Load more control for Explore.
+- Updated People Search security test mocks for the pagination query/count calls.
+- CI for the pagination commits is pending; compile/test success is not yet claimed. Review backend query syntax and endpoint pagination contract against CI before treating this slice as complete.
+- Current UI uses a manual Load more action, not automatic infinite scroll. Further tests are required for exact-last-page behavior, changing queries while load-more is in flight, duplicate records, and device accessibility.
