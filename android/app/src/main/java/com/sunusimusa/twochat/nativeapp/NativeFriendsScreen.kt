@@ -13,7 +13,8 @@ import org.json.JSONObject
 internal fun NativeFriendsScreen(
     friends: List<JSONObject>, requests: List<JSONObject>, searchResults: List<JSONObject>, blocked: List<JSONObject>, loading: Boolean, busy: Boolean,
     message: String, error: String, onRefresh: () -> Unit, onSendRequest: (String) -> Unit,
-    onAccept: (String) -> Unit, onReject: (String) -> Unit, onToggleFollow: (String) -> Unit,\n    onSearch: (String) -> Unit, onLoadBlocked: () -> Unit, onUnblock: (String) -> Unit, onBack: () -> Unit
+    onAccept: (String) -> Unit, onReject: (String) -> Unit, onToggleFollow: (String) -> Unit,
+    onSearch: (String) -> Unit, onLoadBlocked: () -> Unit, onUnblock: (String) -> Unit, onBack: () -> Unit
 ) {
     var target by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -30,7 +31,16 @@ internal fun NativeFriendsScreen(
             modifier = Modifier.fillMaxWidth()) { Text("Follow / Unfollow") }
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())\n        Text("People search", style = MaterialTheme.typography.titleMedium)\n        OutlinedButton(onClick = { onSearch(target.trim()) }, enabled = target.trim().length >= 2 && !busy, modifier = Modifier.fillMaxWidth()) { Text("Search people") }\n        itemsPlaceholder@ for (person in searchResults) {\n            val username = person.optString("username")\n            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {\n                Text("@" + username, modifier = Modifier.weight(1f))\n                TextButton(enabled = !busy, onClick = { onToggleFollow(username) }) { Text("Follow") }\n            }\n        }
+        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        Text("People search", style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = { onSearch(target.trim()) }, enabled = target.trim().length >= 2 && !busy, modifier = Modifier.fillMaxWidth()) { Text("Search people") }
+        for (person in searchResults) {
+            val username = person.optString("username")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("@" + username, modifier = Modifier.weight(1f))
+                TextButton(enabled = !busy, onClick = { onToggleFollow(username) }) { Text("Follow") }
+            }
+        }
         Text("Pending requests (" + requests.size + ")", style = MaterialTheme.typography.titleMedium)
         if (requests.isEmpty() && !loading) Text("No pending requests.")
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -45,7 +55,19 @@ internal fun NativeFriendsScreen(
             }
             item { Text("Your friends (" + friends.size + ")", style = MaterialTheme.typography.titleMedium) }
             if (friends.isEmpty()) item { Text("Your friends list is empty.") }
-            item {\n                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {\n                    Text("Blocked users (" + blocked.size + ")", style = MaterialTheme.typography.titleMedium)\n                    TextButton(onClick = onLoadBlocked) { Text("Refresh") }\n                }\n            }\n            items(blocked, key = { it.optString("_id") }) { person ->\n                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {\n                    Text("@" + person.optString("username"), modifier = Modifier.weight(1f))\n                    TextButton(enabled = !busy, onClick = { onUnblock(person.optString("_id")) }) { Text("Unblock") }\n                }\n            }\n            items(friends) { friend ->
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Blocked users (" + blocked.size + ")", style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = onLoadBlocked) { Text("Refresh") }
+                }
+            }
+            items(blocked, key = { it.optString("_id") }) { person ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("@" + person.optString("username"), modifier = Modifier.weight(1f))
+                    TextButton(enabled = !busy, onClick = { onUnblock(person.optString("_id")) }) { Text("Unblock") }
+                }
+            }
+            items(friends) { friend ->
                 val name = friend.optString("username").ifBlank { friend.optString("name") }
                 Card(Modifier.fillMaxWidth()) { Text("@" + name, Modifier.padding(14.dp)) }
             }
