@@ -653,6 +653,31 @@ internal object NativeAuthApi {
         } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to search people.", false, -1) }
     }
 
+    fun discoverPages(keyword: String, token: String): NativeStatusFeedResult {
+        return try {
+            val query = buildString {
+                append("?page=1&limit=20")
+                if (keyword.isNotBlank()) append("&q=").append(URLEncoder.encode(keyword.trim().take(80), "UTF-8"))
+            }
+            val (response, status) = shortJsonRequest("/api/pages/discover$query", "GET", token)
+            val array = response?.optJSONArray("pages")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Pages loaded." else "Unable to discover Pages." },
+                ok, status
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Unable to discover Pages.", false, -1)
+        }
+    }
+
+    fun followPage(pageId: String, token: String): NativeActionResult =
+        friendAction("/api/pages/$pageId/follow", "POST", token, JSONObject())
+
+    fun unfollowPage(pageId: String, token: String): NativeActionResult =
+        friendAction("/api/pages/$pageId/follow", "DELETE", token, JSONObject())
+
     fun getBlockedPeople(token: String): NativeStatusFeedResult {
         return try {
             val (response, status) = shortJsonRequest("/api/users/blocked", "GET", token)
