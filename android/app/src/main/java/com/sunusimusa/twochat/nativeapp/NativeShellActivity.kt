@@ -867,7 +867,9 @@ class NativeShellActivity : ComponentActivity() {
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
                         NativeFriendsScreen(
                             friends = friendsUiState.friends,
-                            requests = friendsUiState.requests,\n                            searchResults = friendsUiState.searchResults,\n                            blocked = friendsUiState.blocked,
+                            requests = friendsUiState.requests,
+                            searchResults = friendsUiState.searchResults,
+                            blocked = friendsUiState.blocked,
                             loading = friendsUiState.loading,
                             busy = friendsUiState.busy,
                             message = friendsUiState.message,
@@ -876,7 +878,10 @@ class NativeShellActivity : ComponentActivity() {
                             onSendRequest = { target -> nativeFriendsViewModel.send(target, sessionToken.orEmpty(), usernameNow) },
                             onAccept = { id -> nativeFriendsViewModel.accept(id, sessionToken.orEmpty(), usernameNow) },
                             onReject = { id -> nativeFriendsViewModel.reject(id, sessionToken.orEmpty(), usernameNow) },
-                            onToggleFollow = { target -> nativeFriendsViewModel.toggleFollow(target, sessionToken.orEmpty(), usernameNow) },\n                            onSearch = { keyword -> nativeFriendsViewModel.search(keyword, sessionToken.orEmpty()) },\n                            onLoadBlocked = { nativeFriendsViewModel.loadBlocked(sessionToken.orEmpty()) },\n                            onUnblock = { id -> nativeFriendsViewModel.unblock(id, sessionToken.orEmpty()) },
+                            onToggleFollow = { target -> nativeFriendsViewModel.toggleFollow(target, sessionToken.orEmpty(), usernameNow) },
+                            onSearch = { keyword -> nativeFriendsViewModel.search(keyword, sessionToken.orEmpty()) },
+                            onLoadBlocked = { nativeFriendsViewModel.loadBlocked(sessionToken.orEmpty()) },
+                            onUnblock = { id -> nativeFriendsViewModel.unblock(id, sessionToken.orEmpty()) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Stories) {
