@@ -4,6 +4,7 @@ package com.sunusimusa.twochat.nativeapp
 enum class NativeTopLevelDestination {
     Home,
     Feed,
+    Explore,
     Stories,
     Friends,
     ChatList,
@@ -16,6 +17,7 @@ enum class NativeTopLevelDestination {
         get() = when (this) {
             Home -> "home"
             Feed -> "feed"
+            Explore -> "explore"
             Stories -> "stories"
             Friends -> "friends"
             ChatList -> "chats"
@@ -28,6 +30,7 @@ enum class NativeTopLevelDestination {
     companion object {
         fun fromRoute(route: String?): NativeTopLevelDestination = when (route) {
             "feed" -> Feed
+            "explore" -> Explore
             "stories" -> Stories
             "friends" -> Friends
             "chats" -> ChatList
