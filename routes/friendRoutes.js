@@ -1,43 +1,19 @@
 const router = require("express").Router();
+const protect = require("../middleware/auth");
 
 const {
-
-sendRequest,
-acceptRequest,
-rejectRequest,
-getRequests,
-getFriends
-
+    sendRequest,
+    acceptRequest,
+    rejectRequest,
+    getRequests,
+    getFriends
 } = require("../controllers/friendController");
 
-// Send Friend Request
-router.post(
-"/send",
-sendRequest
-);
-
-// Accept Friend Request
-router.post(
-"/accept",
-acceptRequest
-);
-
-// Reject Friend Request
-router.post(
-"/reject",
-rejectRequest
-);
-
-// Get Pending Requests
-router.get(
-"/requests/:username",
-getRequests
-);
-
-// Get Friends List
-router.get(
-"/list/:username",
-getFriends
-);
+// Every friend operation is tied to the authenticated account.
+router.post("/send", protect, sendRequest);
+router.post("/accept", protect, acceptRequest);
+router.post("/reject", protect, rejectRequest);
+router.get("/requests/:username", protect, getRequests);
+router.get("/list/:username", protect, getFriends);
 
 module.exports = router;
