@@ -185,28 +185,18 @@ exports.uploadVideo = async (req, res) => {
 
 exports.getVideos = async (req, res) => {
     try {
-        const page = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
-        const limit = Math.max(1, Math.min(30, Number.parseInt(req.query.limit, 10) || 20));
-        const filter = {
-            moderationStatus: "approved"
-        })
-        .sort({ createdAt: -1, _id: -1 });
+        const videos = await ShortVideo.find({ moderationStatus: "approved" })
+            .select("-__v")
+            .sort({ createdAt: -1, _id: -1 })
+            .lean();
 
-        return res.json({
-            success: true,
-            videos: await addPlaybackUrls(videos)
-        });
-
+        return res.json({ success: true, videos: await addPlaybackUrls(videos) });
     } catch (err) {
         console.error("GET SHORTS ERROR:", err);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to load videos."
-        });
+        return res.status(500).json({ success: false, message: "Unable to load videos." });
     }
 };
-        
+
 // Like Video
 
 exports.likeVideo = async (req, res) => {
