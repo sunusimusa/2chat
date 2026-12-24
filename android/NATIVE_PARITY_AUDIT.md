@@ -418,3 +418,15 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Native result rows currently support follow actions but do not yet open dedicated user/Page detail screens. Do not route another user's profile into the account-owner profile editor; dedicated public profile and Page detail destinations remain separate work.
 - CI path filters include the new Explore files. Latest compile and backend checks are being verified against the latest branch head; no physical-device testing has been performed.
 - Remaining work: add pagination/infinite scroll for Page discovery (current request is first 20), refine People follow/unfollow presentation and state refresh, add safe public profile/Page detail navigation, test Page follow authorization and block filtering, add accessibility/localization/RTL coverage, and run device + web regression tests.
+
+
+## 2026-12-24 — Search / Explore hardening
+
+- Native Explore is wired as a dedicated top-level destination and supports People and public Pages discovery, debounced search, refresh, follow/unfollow, and opening a person profile through the existing profile screen.
+- Fixed the empty-query People Explore path: it now loads the existing protected, paginated `/api/users/all?page=1&limit=20` endpoint instead of sending an invalid empty keyword to `/api/users/search`.
+- People search remains authenticated, escapes regular-expression metacharacters, caps results at 30, excludes the signed-in user and accounts blocked in either direction, and returns only the limited public fields needed by Explore plus message eligibility.
+- Added authoritative `isFollowing` to people search results so Follow/Following labels can be refreshed from the server after an action.
+- Added a per-process authenticated people-search rate limit of 30 requests per minute.
+- Page discovery continues to return active public Pages only, safely escapes query/category matching, bounds page size to 30, and reports the current user's follow state.
+- Added `tests/user-search.security.test.js` for block filtering, follow-state output, data minimization, and invalid keyword rejection. CI backend job passed for commit `23a722180cea9fbf85d21e3ca0a83b87accd64a0`; Android debug compile was still in progress when this note was written.
+- Remaining gaps: native Page detail navigation is not implemented; native Explore currently covers People and Pages, while Shorts hashtag/caption search remains available on the existing web Search screen and is not yet a native Explore tab. Search pagination/infinite scroll and multi-device search UX tests remain outstanding.
