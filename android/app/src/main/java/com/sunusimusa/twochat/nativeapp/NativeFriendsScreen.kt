@@ -28,7 +28,7 @@ internal fun NativeFriendsScreen(
         Button(onClick = { onSendRequest(target.trim()) }, enabled = target.isNotBlank() && !busy,
             modifier = Modifier.fillMaxWidth()) { Text("Send friend request") }
         OutlinedButton(onClick = { onToggleFollow(target.trim()) }, enabled = target.isNotBlank() && !busy,
-            modifier = Modifier.fillMaxWidth()) { Text("Follow / Unfollow") }
+            modifier = Modifier.fillMaxWidth()) { Text(if (following.any { it.equals(target.trim(), ignoreCase = true) }) "Unfollow" else "Follow") }
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -43,7 +43,7 @@ internal fun NativeFriendsScreen(
                     val username = person.optString("username")
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("@" + username, modifier = Modifier.weight(1f))
-                        TextButton(enabled = !busy, onClick = { onToggleFollow(username) }) { Text("Follow") }
+                        TextButton(enabled = !busy, onClick = { onToggleFollow(username) }) { Text(if (following.any { it.equals(username, ignoreCase = true) }) "Unfollow" else "Follow") }
                     }
                 }
             }
