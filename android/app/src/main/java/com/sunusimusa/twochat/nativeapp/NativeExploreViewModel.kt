@@ -15,7 +15,7 @@ import org.json.JSONObject
 internal enum class NativeExploreTab { People, Pages, Shorts }
 internal data class NativeExploreUiState(
     val query: String = "", val tab: NativeExploreTab = NativeExploreTab.People,
-    val people: List<JSONObject> = emptyList(), val pages: List<JSONObject> = emptyList(), val shorts: List<JSONObject> = emptyList(),
+    val people: List<JSONObject> = emptyList(), val pages: List<JSONObject> = emptyList(), val shorts: List<JSONObject> = emptyList(), val selectedPage: JSONObject? = null,
     val loading: Boolean = false, val busyId: String = "", val error: String = "", val message: String = ""
 )
 internal class NativeExploreViewModel : ViewModel() {
@@ -75,6 +75,20 @@ internal class NativeExploreViewModel : ViewModel() {
             if (request == generation) mutableState.value = mutableState.value.copy(loading = false, error = error.message ?: "Explore search failed.")
         }
     }
+    fun openPage(username: String, token: String) {
+        if (username.isBlank() || token.isBlank()) return
+        mutableState.value = mutableState.value.copy(loading = true, error = "", selectedPage = null)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { NativeAuthApi.getPageByUsername(username, token) }
+            mutableState.value = mutableState.value.copy(
+                loading = false,
+                selectedPage = if (result.success) runCatching { JSONObject(result.message) }.getOrNull() else null,
+                error = if (result.success) "" else result.message
+            )
+        }
+    }
+
+    fun closePage() { mutableState.value = mutableState.value.copy(selectedPage = null, error = "") }
     fun toggleFollowPerson(username: String, token: String) = performAction("person:$username", token) { NativeAuthApi.toggleFollow(username, token) }
     fun toggleFollowPage(pageId: String, following: Boolean, token: String) = performAction("page:$pageId", token) {
         if (following) NativeAuthApi.unfollowPage(pageId, token) else NativeAuthApi.followPage(pageId, token)
