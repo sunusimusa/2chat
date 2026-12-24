@@ -46,6 +46,10 @@ internal class NativeExploreViewModel : ViewModel() {
     }
     private suspend fun search(request: Long, query: String, tab: NativeExploreTab, token: String) {
         if (token.isBlank()) return
+        if (query.isBlank() && tab == NativeExploreTab.People) {
+            if (request == generation) mutableState.value = mutableState.value.copy(people = emptyList(), loading = false, error = "")
+            return
+        }
         if (query.isNotBlank() && query.trim().length < 2) {
             if (request == generation) mutableState.value = mutableState.value.copy(people = emptyList(), pages = emptyList(), loading = false)
             return
