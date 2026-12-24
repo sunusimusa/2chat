@@ -28,7 +28,7 @@ internal fun NativeExploreScreen(
     state: NativeExploreUiState, onQueryChange: (String) -> Unit,
     onSelectTab: (NativeExploreTab) -> Unit, onRefresh: () -> Unit,
     followingUsernames: Set<String>, onFollowPerson: (String) -> Unit, onFollowPage: (String, Boolean) -> Unit,
-    onOpenPage: (String) -> Unit, onClosePage: () -> Unit, onBack: () -> Unit
+    onOpenPage: (String) -> Unit, onClosePage: () -> Unit, onOpenShort: (JSONObject) -> Unit, onBack: () -> Unit
 ) {
     state.selectedPage?.let { page ->
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -89,7 +89,7 @@ internal fun NativeExploreScreen(
                         val caption = video.optString("caption")
                         val tags = video.optJSONArray("hashtags")?.let { array -> (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.joinToString(" ") { tag -> "#" + tag } }.orEmpty()
                         ExploreResultRow(title = if (username.isBlank()) "2Chat Short" else "@" + username,
-                            subtitle = listOf(caption, tags).filter(String::isNotBlank).joinToString(" • "), action = "Short", enabled = false, onAction = {})
+                            subtitle = listOf(caption, tags).filter(String::isNotBlank).joinToString(" • "), action = "Watch", enabled = true, onOpen = { onOpenShort(video) }, onAction = { onOpenShort(video) })
                     }
                 }
                 val empty = when (state.tab) {
