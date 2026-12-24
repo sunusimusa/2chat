@@ -876,6 +876,7 @@ class NativeShellActivity : ComponentActivity() {
                             onSendRequest = { target -> nativeFriendsViewModel.send(target, sessionToken.orEmpty(), usernameNow) },
                             onAccept = { id -> nativeFriendsViewModel.accept(id, sessionToken.orEmpty(), usernameNow) },
                             onReject = { id -> nativeFriendsViewModel.reject(id, sessionToken.orEmpty(), usernameNow) },
+                            onToggleFollow = { target -> nativeFriendsViewModel.toggleFollow(target, sessionToken.orEmpty(), usernameNow) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Stories) {
