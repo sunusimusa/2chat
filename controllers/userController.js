@@ -512,7 +512,9 @@ exports.searchUsers = async (req, res) => {
             ...blockedMe
         ];
 
-        const users = await User.find(
+        const page = Math.max(1, Math.min(10000, parseInt(req.query.page, 10) || 1));
+        const limit = Math.min(30, Math.max(1, parseInt(req.query.limit, 10) || 20));
+        const filter = {
             {
                 _id: { $nin: excludedIds },
 
@@ -520,12 +522,12 @@ exports.searchUsers = async (req, res) => {
                     $regex: safeKeyword,
                     $options: "i"
                 }
-            },
-            "username avatar bio following phoneNumber phoneNumberVerified"
-        )
-        .sort({ username: 1 })
-        .limit(30)
-        .lean();
+            };
+        const [users, totalUsers] = await Promise.all([
+            User.find(filter, "username avatar bio following phoneNumber phoneNumberVerified")
+                .sort({ username: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+            User.countDocuments(filter)
+        ]);
 
         const searchableUsers = users.map(foundUser => ({
             _id: foundUser._id,
@@ -545,7 +547,8 @@ exports.searchUsers = async (req, res) => {
 
         return res.json({
             success: true,
-            users: searchableUsers
+            users: searchableUsers,
+            pagination: { currentPage: page, totalPages: Math.ceil(totalUsers / limit), totalUsers, hasNextPage: page * limit < totalUsers, hasPreviousPage: page > 1 }
         });
 
     } catch (err) {
