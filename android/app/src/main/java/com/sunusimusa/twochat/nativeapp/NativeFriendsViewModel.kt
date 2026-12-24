@@ -12,7 +12,8 @@ import org.json.JSONObject
 
 internal data class NativeFriendsUiState(
     val friends: List<JSONObject> = emptyList(), val requests: List<JSONObject> = emptyList(),
-    val loading: Boolean = false, val busy: Boolean = false, val message: String = "", val error: String = ""
+    val loading: Boolean = false, val busy: Boolean = false, val message: String = "", val error: String = "",
+    val searchResults: List<JSONObject> = emptyList(), val blocked: List<JSONObject> = emptyList(), val searching: Boolean = false
 )
 
 internal class NativeFriendsViewModel : ViewModel() {
@@ -41,6 +42,43 @@ internal class NativeFriendsViewModel : ViewModel() {
             catch (error: Exception) {
                 if (request == generation) mutableState.value = mutableState.value.copy(loading = false, error = error.message ?: "Unable to load friends.")
             }
+        }
+    }
+
+    fun search(keyword: String, token: String) {
+        if (keyword.trim().length < 2) { mutableState.value = mutableState.value.copy(searchResults = emptyList()); return }
+        mutableState.value = mutableState.value.copy(searching = true, error = "")
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { NativeAuthApi.searchPeople(keyword, token) }
+            mutableState.value = mutableState.value.copy(
+                searching = false,
+                searchResults = if (result.success) result.statuses else emptyList(),
+                error = if (result.success) "" else result.message
+            )
+        }
+    }
+
+    fun loadBlocked(token: String) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { NativeAuthApi.getBlockedPeople(token) }
+            mutableState.value = mutableState.value.copy(
+                blocked = if (result.success) result.statuses else mutableState.value.blocked,
+                error = if (result.success) "" else result.message
+            )
+        }
+    }
+
+    fun unblock(userId: String, token: String) {
+        if (mutableState.value.busy) return
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { NativeAuthApi.unblockPerson(userId, token) }
+            mutableState.value = mutableState.value.copy(
+                busy = false,
+                message = if (result.success) result.message else "",
+                error = if (result.success) "" else result.message
+            )
+            if (result.success) loadBlocked(token)
         }
     }
 
