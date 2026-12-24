@@ -54,10 +54,26 @@ test("status creation ignores client-supplied username and avatar", async () => 
   });
 });
 
-test("status view tracking records authenticated identity, not request body identity", async () => {
-  const status = { views: [], save: async () => {} };
-  let query;
-  await withStubs([[Status, { findOne: async value => { query = value; return status; } }]], async () => {
+test("status view tracking uses authenticated identity and an atomic duplicate guard", async () => {
+  let updateFilter;
+  let updateOperation;
+  let readQuery;
+  const latest = { views: [{ username: "verified-viewer" }] };
+  const query = {
+    select(fields) { assert.equal(fields, "views"); return this; },
+    lean: async () => latest
+  };
+  await withStubs([[Status, {
+    findOne: async value => {
+      if (!readQuery) { readQuery = value; return { views: [] }; }
+      return query;
+    },
+    updateOne: async (filter, operation) => {
+      updateFilter = filter;
+      updateOperation = operation;
+      return { matchedCount: 1, modifiedCount: 1 };
+    }
+  }]], async () => {
     const res = response();
     await controller.viewStatus({
       params: { id: "507f1f77bcf86cd799439011" },
@@ -65,9 +81,10 @@ test("status view tracking records authenticated identity, not request body iden
       body: { username: "spoofed-viewer" }
     }, res);
     assert.equal(res.statusCode, 200);
-    assert.equal(status.views.length, 1);
-    assert.equal(status.views[0].username, "verified-viewer");
-    assert.ok(query.expiresAt.$gt instanceof Date, "view lookup must exclude expired statuses");
+    assert.equal(res.body.views, 1);
+    assert.ok(readQuery.expiresAt.$gt instanceof Date);
+    assert.deepEqual(updateFilter["views.username"], { $ne: "verified-viewer" });
+    assert.equal(updateOperation.$push.views.username, "verified-viewer");
   });
 });
 
