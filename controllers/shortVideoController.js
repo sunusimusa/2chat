@@ -1193,71 +1193,33 @@ exports.getCreatorBadge = async (req, res) => {
 exports.searchShorts = async (req, res) => {
     try {
         const keyword = String(req.params.keyword || "").trim();
-
         if (!keyword || keyword.length < 2 || keyword.length > 50) {
-            return res.status(400).json({
-                success: false,
-                message: "Search keyword must be between 2 and 50 characters."
-            });
+            return res.status(400).json({ success: false, message: "Search keyword must be between 2 and 50 characters." });
         }
-
-        // Escape regex special characters
-        const safeKeyword = keyword.replace(
-            /[.*+?^${}()|[\]\\]/g,
-            "\\$&"
-        );
-
-        
-const videos = await ShortVideo.find({
-    
-$and: [
-    {
-        $or: [
-            {
-                caption: {
-                    $regex: safeKeyword,
-                    $options: "i"
-                }
-            },
-            {
-                hashtags: {
-                    $in: [keyword.toLowerCase()]
-                }
-            },
-            {
-                username: {
-                    $regex: safeKeyword,
-                    $options: "i"
-                }
-            }
-        ]
-    },
-    {
-        moderationStatus: "approved"
-    }
-]
-};
+        const safeKeyword = keyword.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+        const page = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
+        const limit = Math.max(1, Math.min(30, Number.parseInt(req.query.limit, 10) || 20));
+        const filter = {
+            $and: [
+                { $or: [
+                    { caption: { $regex: safeKeyword, $options: "i" } },
+                    { hashtags: { $in: [keyword.toLowerCase()] } },
+                    { username: { $regex: safeKeyword, $options: "i" } }
+                ] },
+                { moderationStatus: "approved" }
+            ]
+        };
         const [videos, total] = await Promise.all([
-            ShortVideo.find(filter).select("-__v").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+            ShortVideo.find(filter).select("-__v").sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
             ShortVideo.countDocuments(filter)
         ]);
-
-        return res.json({
-            success: true,
-            videos: await addPlaybackUrls(videos),
-            pagination: { page, limit, total, hasMore: page * limit < total }
-        });
-
+        return res.json({ success: true, videos: await addPlaybackUrls(videos), pagination: { page, limit, total, hasMore: page * limit < total } });
     } catch (err) {
         console.error("Search Shorts Error:", err);
-
-        return res.status(500).json({
-            success: false,
-            message: "Failed to search videos."
-        });
+        return res.status(500).json({ success: false, message: "Failed to search videos." });
     }
 };
-                
+
 // ================= GET SINGLE SHORT BY ID =================
 
 exports.getShortById = async (req, res) => {
