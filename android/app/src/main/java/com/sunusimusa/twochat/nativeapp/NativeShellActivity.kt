@@ -1197,7 +1197,10 @@ class NativeShellActivity : ComponentActivity() {
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null) {
-                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenFriends = {\n                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Friends)\n                            nativeFriendsViewModel.load(usernameNow, sessionToken.orEmpty())\n                        }, onOpenStories = {
+                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenFriends = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Friends)
+                            nativeFriendsViewModel.load(usernameNow, sessionToken.orEmpty())
+                        }, onOpenStories = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Stories)
                             loadStatuses()
                         }, onOpenFeed = {
