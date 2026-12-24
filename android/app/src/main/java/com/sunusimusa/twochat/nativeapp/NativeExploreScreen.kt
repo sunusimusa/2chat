@@ -72,7 +72,7 @@ internal fun NativeExploreScreen(
                         val caption = video.optString("caption")
                         val tags = video.optJSONArray("hashtags")?.let { array -> (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.joinToString(" ") { tag -> "#" + tag } }.orEmpty()
                         ExploreResultRow(title = if (username.isBlank()) "2Chat Short" else "@" + username,
-                            subtitle = listOf(caption, tags).filter(String::isNotBlank).joinToString(" • "), action = "Short", enabled = false, onAction = {}, onOpen = {})
+                            subtitle = listOf(caption, tags).filter(String::isNotBlank).joinToString(" • "), action = "Short", enabled = false, onAction = {})
                     }
                 }
                 val empty = when (state.tab) {
