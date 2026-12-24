@@ -36,6 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
+import android.net.Uri
+import android.widget.VideoView
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -124,3 +129,45 @@ internal fun NativeStatusScreen(
         }
     }
 }
+    activeStatus?.let { status ->
+        Dialog(onDismissRequest = { activeStatus = null }) {
+            val media = status.optString("media").takeUnless { it == "null" }.orEmpty()
+            val mediaType = status.optString("mediaType")
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("@${status.optString("username")}", style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = { activeStatus = null }) { Text("Close") }
+                    }
+                    when {
+                        mediaType == "text" -> Box(
+                            Modifier.fillMaxWidth().height(280.dp).background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))).padding(18.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text(status.optString("text"), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall) }
+                        mediaType == "video" && media.isNotBlank() -> {
+                            val context = LocalContext.current
+                            AndroidView(
+                                modifier = Modifier.fillMaxWidth().height(320.dp),
+                                factory = {
+                                    VideoView(context).apply {
+                                        setVideoURI(Uri.parse(media))
+                                        setOnPreparedListener { player -> player.isLooping = true; start() }
+                                    }
+                                },
+                                update = { view -> if (!view.isPlaying) view.start() }
+                            )
+                        }
+                        media.isNotBlank() -> AsyncImage(
+                            model = media,
+                            contentDescription = "Status photo by ${status.optString("username")}",
+                            modifier = Modifier.fillMaxWidth().height(320.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                        else -> Text("This status has no media.")
+                    }
+                    Text(status.optString("createdAt"), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+
