@@ -238,3 +238,13 @@ A feature is not considered migrated merely because a screen exists. It must pre
 - The composer intentionally supports text-only posts at this stage. Photo/video selection and multipart upload are not implemented yet; the Feed is not complete.
 - The prior Android CI run `51316656940` failed on the comment-preview loop because `JSONArray` is not a Kotlin collection. That loop was corrected to use explicit integer bounds. No passing CI run for the corrected/newest head has been confirmed yet.
 - Next Feed work: implement safe photo/video upload against the existing multipart contract, then owner-only edit/delete, comment replies, and validated share/saved behavior. Preserve the current backend authorization rules and do not invent endpoints.
+
+
+### Native Feed follow-up — media composer and multipart upload (2026-12-24)
+
+- Added photo selection (up to five) and a separate single-video selection flow to the native Feed composer.
+- Added native multipart upload to the existing protected `POST /api/posts/create` route using the existing repeated `file` form field and `text` field. No backend route, middleware, media signature validation, or authorization behavior was changed.
+- Client-side selection accepts JPEG, PNG, WebP, GIF, MP4 and WebM MIME types, checks non-empty content and caps the combined in-memory payload at 50 MB. The backend continues to perform file-signature validation; MIME declarations alone are not trusted.
+- Upload preparation runs off the UI thread, closes each content stream, and only clears the selected media after a successful publish so the user can retry a failed upload.
+- The backend multer limit is 100 MB per file; this native client intentionally imposes a lower 50 MB combined limit to bound memory use while using byte-array multipart transfer. A streaming upload refactor and low-memory device testing remain open.
+- The multipart transport and picker integration are newly added and not yet CI/device validated. Feed is still incomplete: owner-only edit/delete, replies, share/saved behavior, video playback, accessibility, and full moderation/privacy parity remain outstanding.
