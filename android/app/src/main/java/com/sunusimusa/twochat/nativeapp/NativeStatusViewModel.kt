@@ -71,6 +71,10 @@ internal class NativeStatusViewModel : ViewModel() {
         }
     }
 
+    fun reportError(message: String) {
+        mutableState.value = mutableState.value.copy(publishing = false, message = message)
+    }
+
     fun markViewed(statusId: String, token: String) {
         if (statusId.isBlank() || token.isBlank()) return
         viewModelScope.launch {
