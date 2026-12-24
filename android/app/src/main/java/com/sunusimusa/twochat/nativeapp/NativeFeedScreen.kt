@@ -40,6 +40,10 @@ internal fun NativeFeedScreen(
     busyPostIds: Set<String>,
     isPublishing: Boolean,
     onPublishTextPost: (String) -> Unit,
+    onPickPhotos: () -> Unit,
+    onPickVideo: () -> Unit,
+    selectedMediaCount: Int,
+    onClearSelectedMedia: () -> Unit,
     onRefresh: () -> Unit,
     onLike: (String) -> Unit,
     onComment: (String, String) -> Unit,
@@ -72,10 +76,22 @@ internal fun NativeFeedScreen(
         )
         Button(
             onClick = { onPublishTextPost(postDraft) },
-            enabled = postDraft.isNotBlank() && !isPublishing,
+            enabled = (postDraft.isNotBlank() || selectedMediaCount > 0) && !isPublishing,
             modifier = Modifier.fillMaxWidth()
         ) {
             if (isPublishing) CircularProgressIndicator() else Text("Publish post")
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TextButton(onClick = onPickPhotos, enabled = !isPublishing) { Text("Add photos") }
+            TextButton(onClick = onPickVideo, enabled = !isPublishing) { Text("Add video") }
+            if (selectedMediaCount > 0) {
+                TextButton(onClick = onClearSelectedMedia, enabled = !isPublishing) {
+                    Text("Clear media ($selectedMediaCount)")
+                }
+            }
         }
         if (isLoading && posts.isEmpty()) {
             Spacer(Modifier.weight(1f))
