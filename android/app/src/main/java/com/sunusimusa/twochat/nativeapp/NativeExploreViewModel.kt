@@ -16,7 +16,7 @@ internal enum class NativeExploreTab { People, Pages, Shorts }
 internal data class NativeExploreUiState(
     val query: String = "", val tab: NativeExploreTab = NativeExploreTab.People,
     val people: List<JSONObject> = emptyList(), val pages: List<JSONObject> = emptyList(), val shorts: List<JSONObject> = emptyList(), val selectedPage: JSONObject? = null,
-    val loading: Boolean = false, val busyId: String = "", val error: String = "", val message: String = ""
+    val loading: Boolean = false, val loadingMore: Boolean = false, val hasMore: Boolean = false, val nextPage: Int = 2, val busyId: String = "", val error: String = "", val message: String = ""
 )
 internal class NativeExploreViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(NativeExploreUiState())
@@ -44,32 +44,41 @@ internal class NativeExploreViewModel : ViewModel() {
         val snapshot = mutableState.value
         searchJob = viewModelScope.launch { search(request, snapshot.query, snapshot.tab, token) }
     }
-    private suspend fun search(request: Long, query: String, tab: NativeExploreTab, token: String) {
+    private suspend fun search(request: Long, query: String, tab: NativeExploreTab, token: String, page: Int = 1, append: Boolean = false) {
         if (token.isBlank()) return
         if (query.isNotBlank() && query.trim().length < 2) {
             if (request == generation) mutableState.value = mutableState.value.copy(people = emptyList(), pages = emptyList(), shorts = emptyList(), loading = false)
             return
         }
-        mutableState.value = mutableState.value.copy(loading = true, error = "")
+        mutableState.value = mutableState.value.copy(loading = !append, loadingMore = append, error = "")
         try {
             val result = withContext(Dispatchers.IO) {
                 when (tab) {
-                    NativeExploreTab.People -> if (query.isBlank()) NativeAuthApi.discoverPeople(token) else NativeAuthApi.searchPeople(query.trim(), token)
-                    NativeExploreTab.Pages -> NativeAuthApi.discoverPages(query.trim(), token)
-                    NativeExploreTab.Shorts -> if (query.trim().length >= 2) NativeAuthApi.searchShorts(query.trim(), token) else NativeStatusFeedResult(emptyList(), "Enter at least 2 characters to search Shorts.", true, 200)
+                    NativeExploreTab.People -> if (query.isBlank()) NativeAuthApi.discoverPeople(token, page) else NativeAuthApi.searchPeople(query.trim(), token, page)
+                    NativeExploreTab.Pages -> NativeAuthApi.discoverPages(query.trim(), token, page)
+                    NativeExploreTab.Shorts -> if (query.trim().length >= 2) NativeAuthApi.searchShorts(query.trim(), token, page) else NativeStatusFeedResult(emptyList(), "Enter at least 2 characters to search Shorts.", true, 200)
                 }
             }
             if (request != generation) return
+            val existing = when (tab) { NativeExploreTab.People -> mutableState.value.people; NativeExploreTab.Pages -> mutableState.value.pages; NativeExploreTab.Shorts -> mutableState.value.shorts }
+            val merged = if (append) (existing + result.statuses).distinctBy { it.optString("_id").ifBlank { it.optString("id", it.optString("username")) } } else result.statuses
             mutableState.value = mutableState.value.copy(
-                people = if (tab == NativeExploreTab.People && result.success) result.statuses else if (tab == NativeExploreTab.People) emptyList() else mutableState.value.people,
-                pages = if (tab == NativeExploreTab.Pages && result.success) result.statuses else if (tab == NativeExploreTab.Pages) emptyList() else mutableState.value.pages,
-                shorts = if (tab == NativeExploreTab.Shorts && result.success) result.statuses else if (tab == NativeExploreTab.Shorts) emptyList() else mutableState.value.shorts,
-                loading = false, error = if (result.success) "" else result.message
+                people = if (tab == NativeExploreTab.People && result.success) merged else if (tab == NativeExploreTab.People && !append) emptyList() else mutableState.value.people,
+                pages = if (tab == NativeExploreTab.Pages && result.success) merged else if (tab == NativeExploreTab.Pages && !append) emptyList() else mutableState.value.pages,
+                shorts = if (tab == NativeExploreTab.Shorts && result.success) merged else if (tab == NativeExploreTab.Shorts && !append) emptyList() else mutableState.value.shorts,
+                loading = false, loadingMore = false, hasMore = result.success && result.statuses.size >= 20, nextPage = page + 1,
+                error = if (result.success) "" else result.message
             )
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) {
-            if (request == generation) mutableState.value = mutableState.value.copy(loading = false, error = error.message ?: "Explore search failed.")
+            if (request == generation) mutableState.value = mutableState.value.copy(loading = false, loadingMore = false, error = error.message ?: "Explore search failed.")
         }
+    }
+    fun loadMore(token: String) {
+        val snapshot = mutableState.value
+        if (snapshot.loading || snapshot.loadingMore || !snapshot.hasMore || token.isBlank()) return
+        val request = generation
+        viewModelScope.launch { search(request, snapshot.query, snapshot.tab, token, snapshot.nextPage, append = true) }
     }
     fun openPage(username: String, token: String) {
         if (username.isBlank() || token.isBlank()) return
