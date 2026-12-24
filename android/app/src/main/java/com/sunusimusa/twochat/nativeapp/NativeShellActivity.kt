@@ -69,6 +69,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeFeedViewModel: NativeFeedViewModel by viewModels()
     private val nativeStatusViewModel: NativeStatusViewModel by viewModels()
     private val nativeFriendsViewModel: NativeFriendsViewModel by viewModels()
+    private val nativeExploreViewModel: NativeExploreViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -599,6 +600,7 @@ class NativeShellActivity : ComponentActivity() {
                     val feedUiState by nativeFeedViewModel.state.collectAsState()
                     val statusUiState by nativeStatusViewModel.state.collectAsState()
                     val friendsUiState by nativeFriendsViewModel.state.collectAsState()
+                    val exploreUiState by nativeExploreViewModel.state.collectAsState()
                     LaunchedEffect(feedUiState.actionMessage) {
                         if (feedUiState.actionMessage == "Post published.") pendingPostMediaUris = emptyList()
                     }
@@ -862,6 +864,21 @@ class NativeShellActivity : ComponentActivity() {
                                     nativeNotificationsViewModel.markRead(id, token)
                                 }
                             },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Explore) {
+                        NativeExploreScreen(
+                            state = exploreUiState,
+                            onQueryChange = { query -> nativeExploreViewModel.setQuery(query, sessionToken.orEmpty()) },
+                            onSelectTab = { tab -> nativeExploreViewModel.selectTab(tab, sessionToken.orEmpty()) },
+                            onRefresh = { nativeExploreViewModel.refresh(sessionToken.orEmpty()) },
+                            onFollowPerson = { target -> nativeExploreViewModel.toggleFollowPerson(target, sessionToken.orEmpty()) },
+                            onFollowPage = { id, following -> nativeExploreViewModel.toggleFollowPage(id, following, sessionToken.orEmpty()) },
+                            onOpenProfile = { target ->
+                                nativeShellViewModel.navigateTo(NativeTopLevelDestination.Profile)
+                                nativeProfileViewModel.load(target, sessionToken.orEmpty())
+                            },
+                            onOpenPage = { /* Page detail route is a separate native parity slice. */ },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
@@ -1205,7 +1222,10 @@ class NativeShellActivity : ComponentActivity() {
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null) {
-                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenFriends = {
+                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenExplore = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Explore)
+                            nativeExploreViewModel.refresh(sessionToken.orEmpty())
+                        }, onOpenFriends = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Friends)
                             nativeFriendsViewModel.load(usernameNow, sessionToken.orEmpty())
                         }, onOpenStories = {
