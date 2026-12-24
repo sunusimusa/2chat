@@ -52,18 +52,20 @@ internal class NativeFeedViewModel(
         }
     }
 
-    fun createTextPost(text: String, token: String) {
+    fun createTextPost(text: String, token: String) = createPost(text, emptyList(), token)
+
+    fun createPost(text: String, files: List<NativePostUploadFile>, token: String) {
         val cleanText = text.trim()
-        if (cleanText.isBlank() || token.isBlank() || mutableState.value.publishing) return
+        if ((cleanText.isBlank() && files.isEmpty()) || token.isBlank() || mutableState.value.publishing) return
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(publishing = true, actionMessage = "", error = "")
         viewModelScope.launch {
             val result = try {
-                withContext(Dispatchers.IO) { repository.createTextPost(cleanText, token) }
+                withContext(Dispatchers.IO) { repository.createPost(cleanText, files, token) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                NativePostFeedResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+            } catch (error: Exception) {
+                NativePostFeedResult(emptyList(), error.message ?: "Could not publish this post.", false, -1)
             }
             if (session != sessionGeneration) return@launch
             mutableState.value = mutableState.value.copy(
@@ -114,7 +116,7 @@ internal class NativeFeedViewModel(
 
 internal class NativeFeedRepository {
     fun load(token: String) = NativeAuthApi.getPosts(token)
-    fun createTextPost(text: String, token: String) = NativeAuthApi.createTextPost(text, token)
+    fun createPost(text: String, files: List<NativePostUploadFile>, token: String) = NativeAuthApi.createPost(text, files, token)
     fun like(postId: String, token: String) = NativeAuthApi.likePost(postId, token)
     fun comment(postId: String, text: String, token: String) = NativeAuthApi.commentPost(postId, text, token)
 }
