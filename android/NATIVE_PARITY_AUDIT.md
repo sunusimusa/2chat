@@ -381,3 +381,14 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Fixed the search controller's internal user projection to include `phoneNumberVerified`, which is required for its existing contact-based `canMessage` decision. The response continues to return only the intentionally mapped public fields and does not expose phone numbers.
 - These are initial UI/API slices. Native followers/following lists, explicit follow-state labels, rate limiting for search, device lifecycle/accessibility/localization testing and broader privacy review remain outstanding.
 - CI is running for the newest native Friends screen and API changes; do not treat them as passed until the run for the latest branch commit completes successfully.
+
+
+### 2026-12-24 — Friends / Follow relationship visibility
+
+- Verified the native shell Kotlin syntax repair at commit `7a68919a77ae522337ffe8329f1ec140fde476c4`: Android debug compile and backend checks both passed in run `51641045707`.
+- Native Friends ViewModel now loads the authenticated user's profile using the existing protected profile endpoint and extracts the existing `followers` and `following` username arrays.
+- Added Followers and Following lists to the Friends screen; no new backend endpoint or database schema change was needed.
+- Follow controls now label the action as Follow or Unfollow based on the latest loaded following list; a successful toggle refreshes the lists through the existing ViewModel action flow.
+- People Search results are now displayed inside the bounded scroll area, capped to ten visible results to avoid unbounded vertical growth.
+- Latest CI runs for commits `4cde3220fdbe804fa0058d741b87de83ffab7cfd`, `97b6fd6d5388dafaecaa2eb93b1fd30976525ca9`, `a6b8730f9ed27a05bf788407a0a680dbc670b043`, and `be184132f6697c5960cac468a2588b660129f704` were queued or in progress at the time of this audit update. Verify the run for the latest branch head before calling the slice build-verified.
+- Outstanding: robust debounce/cancellation for search, paging for large result sets, follower/following privacy policy confirmation, block/follow race handling, accessibility/localization, web regression, and real-device lifecycle testing.
