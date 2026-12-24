@@ -371,3 +371,13 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Hardened friend-request creation against a reverse pending request: if the target has already sent the current user a request, the API returns `409 INCOMING_REQUEST_EXISTS` rather than creating a duplicate opposite-direction request.
 - Added a regression test proving the reverse pending request is not duplicated.
 - Remaining Friends parity: native people search/discovery, followers/following lists, blocked-user list/unblock controls, and clear current follow-state labels. The current follow button invokes the existing toggle, so the UI does not yet label its next action as Follow versus Unfollow.
+
+
+### Friends / Follow — People Search and Blocked Users slice
+
+- Added native authenticated People Search API integration using the existing `GET /api/users/search/:keyword` endpoint.
+- Added native blocked-user list and unblock API integration using existing `GET /api/users/blocked` and `DELETE /api/users/block/:userId` endpoints.
+- Added People Search results and blocked-user list/unblock controls to the native Friends screen; no new backend endpoints were introduced.
+- Fixed the search controller's internal user projection to include `phoneNumberVerified`, which is required for its existing contact-based `canMessage` decision. The response continues to return only the intentionally mapped public fields and does not expose phone numbers.
+- These are initial UI/API slices. Native followers/following lists, explicit follow-state labels, rate limiting for search, device lifecycle/accessibility/localization testing and broader privacy review remain outstanding.
+- CI is running for the newest native Friends screen and API changes; do not treat them as passed until the run for the latest branch commit completes successfully.
