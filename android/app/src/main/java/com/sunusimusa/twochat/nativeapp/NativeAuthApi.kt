@@ -60,6 +60,12 @@ internal data class NativeShortUploadResult(
     val httpStatus: Int
 )
 
+internal data class NativePostUploadFile(
+    val bytes: ByteArray,
+    val mimeType: String,
+    val fileName: String
+)
+
 internal data class NativePostFeedResult(
     val posts: List<JSONObject>,
     val message: String,
@@ -630,6 +636,63 @@ internal object NativeAuthApi {
             )
         } catch (_: Exception) {
             NativePostFeedResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        }
+    }
+
+    fun createPost(text: String, files: List<NativePostUploadFile>, token: String): NativePostFeedResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(files.size <= 5) { "Choose up to 5 photos, or one video." }
+            require(files.none { it.bytes.isEmpty() }) { "A selected file is empty." }
+            require(files.none { !it.mimeType.startsWith("image/") && !it.mimeType.startsWith("video/") }) {
+                "Only image and video files are allowed."
+            }
+            require(files.count { it.mimeType.startsWith("video/") } == 0 || files.size == 1) {
+                "A video must be uploaded by itself."
+            }
+            require(files.sumOf { it.bytes.size.toLong() } <= 50L * 1024 * 1024) {
+                "Selected post media must total 50 MB or less."
+            }
+            val boundary = "2ChatPostUploadBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/posts/create").apply {
+                requestMethod = "POST"
+                connectTimeout = 20000
+                readTimeout = 180000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\\"text\\"\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write(text.trim().toByteArray(Charsets.UTF_8))
+                output.write("\\r\\n".toByteArray(Charsets.UTF_8))
+                files.forEach { file ->
+                    output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\\"file\\"; filename=\\"${NativeMultipartFileName.sanitize(file.fileName)}\\"\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Type: ${file.mimeType}\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write(file.bytes)
+                    output.write("\\r\\n".toByteArray(Charsets.UTF_8))
+                }
+                output.write("--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val post = response?.optJSONObject("post")
+            val success = status in 200..299 && response?.optBoolean("success") == true && post != null
+            NativePostFeedResult(
+                if (success) listOf(post!!) else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (success) "Post published." else "Unable to publish post." },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativePostFeedResult(emptyList(), error.message ?: "Could not publish this post.", false, -1)
+        } finally {
+            releaseConnection(connection)
         }
     }
 
