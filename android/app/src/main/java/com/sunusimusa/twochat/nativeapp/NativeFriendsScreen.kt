@@ -11,7 +11,7 @@ import org.json.JSONObject
 
 @Composable
 internal fun NativeFriendsScreen(
-    friends: List<JSONObject>, requests: List<JSONObject>, searchResults: List<JSONObject>, blocked: List<JSONObject>, loading: Boolean, busy: Boolean,
+    friends: List<JSONObject>, requests: List<JSONObject>, searchResults: List<JSONObject>, blocked: List<JSONObject>, followers: List<String>, following: List<String>, loading: Boolean, busy: Boolean,
     message: String, error: String, onRefresh: () -> Unit, onSendRequest: (String) -> Unit,
     onAccept: (String) -> Unit, onReject: (String) -> Unit, onToggleFollow: (String) -> Unit,
     onSearch: (String) -> Unit, onLoadBlocked: () -> Unit, onUnblock: (String) -> Unit, onBack: () -> Unit
@@ -53,6 +53,10 @@ internal fun NativeFriendsScreen(
                     }
                 }
             }
+            item { Text("Followers (" + followers.size + ")", style = MaterialTheme.typography.titleMedium) }
+            items(followers) { username -> Text("@" + username, Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
+            item { Text("Following (" + following.size + ")", style = MaterialTheme.typography.titleMedium) }
+            items(following) { username -> Text("@" + username, Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
             item { Text("Your friends (" + friends.size + ")", style = MaterialTheme.typography.titleMedium) }
             if (friends.isEmpty()) item { Text("Your friends list is empty.") }
             item {
