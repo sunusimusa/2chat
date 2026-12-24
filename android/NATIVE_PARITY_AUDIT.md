@@ -444,3 +444,13 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Follow-up fix in commit `6190839c9b4b49d3a655242338d51b1a5e396aa1` keeps suggested People results available when the user clears the search field, by allowing the blank-query discovery request to run. CI for this commit is pending at the time of this note.
 - Native Page detail API and ViewModel loading function exist, but the Explore screen click-through is not yet wired. Shorts search results currently display metadata only and do not yet open the Shorts viewer. These are known incomplete interactions, not completed features.
 - Remaining Search / Explore work: wire Page detail screen and Shorts viewer navigation, add pagination/infinite scroll, verify empty/error/loading states and accessibility, then run web regression and physical-device tests. Do not sign off until all are complete.
+
+
+## 2026-12-24 — Search / Explore navigation completion slice
+
+- Verified the earlier Explore navigation callback wiring: selecting a Page result now opens the native Page detail state loaded through the existing public username endpoint. The detail view includes the Page's public identity, category, verification indicator, description, follower count and available public contact/location fields.
+- Made the Page detail content vertically scrollable to avoid clipping on smaller Android screens.
+- Shorts result rows now have an explicit Watch action and open the existing native Shorts destination. The selected search result is prepended to the in-memory Shorts feed before navigation so it is available at the top of the viewer.
+- Existing native Shorts playback remains subject to the same trusted HTTPS media-host allowlist and Android VideoView lifecycle behavior; actual device playback still needs testing.
+- CI for the current follow-up commits is running. Do not mark these changes compile-verified until the workflow for the latest branch SHA completes successfully.
+- Remaining Search / Explore gaps: pagination for People search and Shorts search (existing search endpoints are bounded); a true paginated load-more interaction; preserve selected Short if the Shorts feed reload races with navigation; verify Page detail response field allowlist against current backend schema; accessibility/localization and physical-device testing.
