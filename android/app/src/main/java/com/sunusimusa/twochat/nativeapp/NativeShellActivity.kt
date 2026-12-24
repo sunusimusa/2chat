@@ -110,6 +110,7 @@ class NativeShellActivity : ComponentActivity() {
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
         var pendingShortVideoUri by mutableStateOf<Uri?>(null)
+        var pendingPostMediaUris by mutableStateOf<List<Uri>>(emptyList())
         var isUploadingShort by mutableStateOf(false)
         var shortRequestId = 0L
         var selectedGroup by mutableStateOf<JSONObject?>(null)
@@ -302,6 +303,70 @@ class NativeShellActivity : ComponentActivity() {
         val shortVideoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) {
                 pendingShortVideoUri = uri
+            }
+        }
+
+        val postPhotosPicker = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+            if (nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
+                pendingPostMediaUris = uris.take(5)
+            }
+        }
+
+        val postVideoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null && nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
+                pendingPostMediaUris = listOf(uri)
+            }
+        }
+
+        fun publishFeedPost(text: String) {
+            val token = sessionToken ?: return
+            val uris = pendingPostMediaUris.toList()
+            if (text.isBlank() && uris.isEmpty()) return
+            pendingPostMediaUris = emptyList()
+            executeNetwork {
+                val files = runCatching {
+                    var totalBytes = 0L
+                    uris.mapIndexed { index, uri ->
+                        val mime = contentResolver.getType(uri)?.lowercase()
+                            ?: throw IllegalArgumentException("Could not identify selected media.")
+                        require(mime.startsWith("image/") || (mime.startsWith("video/") && uris.size == 1)) {
+                            "Choose up to 5 photos, or one video."
+                        }
+                        val extension = when (mime) {
+                            "image/jpeg" -> "jpg"
+                            "image/png" -> "png"
+                            "image/webp" -> "webp"
+                            "image/gif" -> "gif"
+                            "video/mp4" -> "mp4"
+                            "video/webm" -> "webm"
+                            else -> throw IllegalArgumentException("Choose JPEG, PNG, WebP, GIF, MP4 or WebM media.")
+                        }
+                        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                totalBytes += count
+                                require(totalBytes <= 50L * 1024 * 1024) { "Selected post media must total 50 MB or less." }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        } ?: throw IllegalStateException("Could not read selected media.")
+                        require(bytes.isNotEmpty()) { "A selected file is empty." }
+                        NativePostUploadFile(bytes, mime, "2chat-post-${index + 1}.$extension")
+                    }
+                }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed || sessionToken != token ||
+                        nativeShellViewModel.destination != NativeTopLevelDestination.Feed
+                    ) return@post
+                    files.onSuccess { prepared ->
+                        nativeFeedViewModel.createPost(text, prepared, token)
+                    }.onFailure { error ->
+                        nativeFeedViewModel.reportPublishError(error.message ?: "Could not prepare post media.")
+                    }
+                }
             }
         }
 
@@ -753,7 +818,11 @@ class NativeShellActivity : ComponentActivity() {
                             actionMessage = feedUiState.actionMessage,
                             busyPostIds = feedUiState.busyPostIds,
                             isPublishing = feedUiState.publishing,
-                            onPublishTextPost = { text -> nativeFeedViewModel.createTextPost(text, sessionToken.orEmpty()) },
+                            onPublishTextPost = { text -> publishFeedPost(text) },
+                            onPickPhotos = { postPhotosPicker.launch("image/*") },
+                            onPickVideo = { postVideoPicker.launch("video/*") },
+                            selectedMediaCount = pendingPostMediaUris.size,
+                            onClearSelectedMedia = { pendingPostMediaUris = emptyList() },
                             onRefresh = { nativeFeedViewModel.load(sessionToken.orEmpty()) },
                             onLike = { postId -> nativeFeedViewModel.like(postId, sessionToken.orEmpty()) },
                             onComment = { postId, text -> nativeFeedViewModel.comment(postId, text, sessionToken.orEmpty()) },
