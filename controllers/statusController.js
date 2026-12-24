@@ -157,7 +157,10 @@ exports.viewStatus = async (req, res) => {
         const { id } = req.params;
         const username = String(req.user?.username || "").trim();
 
-        const status = await Status.findById(id);
+        if (!username) return res.status(401).json({ success: false, message: "Authentication required." });
+
+        // Never count a view against an expired status, even if the client retained its ID.
+        const status = await Status.findOne({ _id: id, expiresAt: { $gt: new Date() } });
 
         if (!status) {
 
@@ -167,8 +170,6 @@ exports.viewStatus = async (req, res) => {
             });
 
         }
-
-        if (!username) return res.status(401).json({ success: false, message: "Authentication required." });
 
         const viewed = status.views.find(
             v => String(v.username || "").toLowerCase() === username.toLowerCase()
