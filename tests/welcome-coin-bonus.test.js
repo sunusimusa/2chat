@@ -38,7 +38,7 @@ function loadService({ eligible = true, existingClaim = null } = {}) {
     }
   };
   const Wallet = {
-    async findOne() { return null; },
+    findOne() { return { session() { return { lean: async () => null }; } }; },
     async findOneAndUpdate(filter, update) {
       state.walletCoins += update.$inc.coins;
       state.walletCredits++;
