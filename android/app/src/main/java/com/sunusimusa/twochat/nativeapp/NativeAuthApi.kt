@@ -703,6 +703,21 @@ internal object NativeAuthApi {
         }
     }
 
+    fun getPageByUsername(username: String, token: String): NativeActionResult {
+        return try {
+            val safe = URLEncoder.encode(username.trim().take(30), "UTF-8")
+            val (response, status) = shortJsonRequest("/api/pages/username/$safe", "GET", token)
+            val page = response?.optJSONObject("page")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && page != null
+            NativeActionResult(
+                if (ok) page!!.toString() else response?.optString("message").orEmpty().ifBlank { "Unable to load Page." },
+                ok, status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to load Page.", false, -1)
+        }
+    }
+
     fun followPage(pageId: String, token: String): NativeActionResult =
         friendAction("/api/pages/$pageId/follow", "POST", token, JSONObject())
 
