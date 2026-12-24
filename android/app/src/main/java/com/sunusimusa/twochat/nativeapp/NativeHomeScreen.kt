@@ -33,6 +33,7 @@ internal fun NativeHomeScreen(
     username: String,
     profile: JSONObject?,
     onOpenFeed: () -> Unit,
+    onOpenStories: () -> Unit,
     onOpenChats: () -> Unit,
     onOpenGroups: () -> Unit,
     onOpenShorts: () -> Unit,
@@ -180,6 +181,13 @@ internal fun NativeHomeScreen(
                 subtitle = "See posts from the 2Chat community",
                 symbol = "▤",
                 onClick = onOpenFeed,
+                primary = true
+            )
+            DashboardAction(
+                title = "Stories / Status",
+                subtitle = "Share photos, videos and text for 24 hours",
+                symbol = "◉",
+                onClick = onOpenStories,
                 primary = true
             )
             DashboardAction(
