@@ -2,6 +2,8 @@ const Status = require("../models/Status");
 const User = require("../models/User");
 const { validateStatusMedia } = require("../utils/statusMediaValidation");
 
+const isValidStatusId = id => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
+
 // ================= CREATE STATUS =================
 exports.createStatus = async (req, res) => {
 
@@ -128,6 +130,10 @@ exports.getStatusById = async (req, res) => {
 
     try {
 
+        if (!isValidStatusId(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid status ID." });
+        }
+
         const status = await Status.findOne({ _id: req.params.id, expiresAt: { $gt: new Date() } });
 
         if (!status) {
@@ -163,6 +169,10 @@ exports.viewStatus = async (req, res) => {
 
         const { id } = req.params;
         const username = String(req.user?.username || "").trim();
+
+        if (!isValidStatusId(id)) {
+            return res.status(400).json({ success: false, message: "Invalid status ID." });
+        }
 
         if (!username) return res.status(401).json({ success: false, message: "Authentication required." });
 
