@@ -1,5 +1,7 @@
 package com.sunusimusa.twochat.nativeapp
 
+import android.net.Uri
+import android.widget.VideoView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,11 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.window.Dialog
-import android.net.Uri
-import android.widget.VideoView
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -28,7 +25,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import org.json.JSONObject
 
@@ -62,6 +61,7 @@ internal fun NativeStatusScreen(
             "linear-gradient(135deg,#29334f,#536d9b)"
         )
     }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("Back") }
@@ -86,7 +86,7 @@ internal fun NativeStatusScreen(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { onPublishText(draft.trim(), backgrounds[selectedBackground]); draft = "" },
+                onClick = { onPublishText(draft.trim(), backgrounds[selectedBackground]) },
                 enabled = draft.isNotBlank() && !state.publishing,
                 modifier = Modifier.weight(1f)
             ) { if (state.publishing) CircularProgressIndicator() else Text("Publish text") }
@@ -105,7 +105,10 @@ internal fun NativeStatusScreen(
                 val grouped = state.statuses.groupBy { it.optString("username") }
                 items(grouped.entries.toList(), key = { it.key }) { entry ->
                     val latest = entry.value.first()
-                    Card(Modifier.fillMaxWidth().clickable { activeStatus = entry.value.last(); onOpenStatus(entry.value.last()) }) {
+                    Card(Modifier.fillMaxWidth().clickable {
+                        activeStatus = entry.value.last()
+                        onOpenStatus(entry.value.last())
+                    }) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             AsyncImage(
                                 model = latest.optString("avatar").takeIf { it.isNotBlank() && it != "null" } ?: "/images/default.png",
@@ -123,7 +126,7 @@ internal fun NativeStatusScreen(
             }
         }
     }
-}
+
     activeStatus?.let { status ->
         Dialog(onDismissRequest = { activeStatus = null }) {
             val media = status.optString("media").takeUnless { it == "null" }.orEmpty()
@@ -136,9 +139,13 @@ internal fun NativeStatusScreen(
                     }
                     when {
                         mediaType == "text" -> Box(
-                            Modifier.fillMaxWidth().height(280.dp).background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))).padding(18.dp),
+                            Modifier.fillMaxWidth().height(280.dp).background(
+                                Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))
+                            ).padding(18.dp),
                             contentAlignment = Alignment.Center
-                        ) { Text(status.optString("text"), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall) }
+                        ) {
+                            Text(status.optString("text"), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall)
+                        }
                         mediaType == "video" && media.isNotBlank() -> {
                             val context = LocalContext.current
                             AndroidView(
@@ -165,4 +172,4 @@ internal fun NativeStatusScreen(
             }
         }
     }
-
+}
