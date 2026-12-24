@@ -34,6 +34,7 @@ internal fun NativeHomeScreen(
     profile: JSONObject?,
     onOpenFeed: () -> Unit,
     onOpenStories: () -> Unit,
+    onOpenFriends: () -> Unit,
     onOpenChats: () -> Unit,
     onOpenGroups: () -> Unit,
     onOpenShorts: () -> Unit,
@@ -181,6 +182,13 @@ internal fun NativeHomeScreen(
                 subtitle = "See posts from the 2Chat community",
                 symbol = "▤",
                 onClick = onOpenFeed,
+                primary = true
+            )
+            DashboardAction(
+                title = "Friends & Follow",
+                subtitle = "Manage friends and friend requests",
+                symbol = "◎",
+                onClick = onOpenFriends,
                 primary = true
             )
             DashboardAction(
