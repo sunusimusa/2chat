@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -134,6 +135,10 @@ internal fun NativeStatusScreen(
         Dialog(onDismissRequest = { activeStatus = null }) {
             val media = status.optString("media").takeUnless { it == "null" }.orEmpty()
             val mediaType = status.optString("mediaType")
+            var activeVideoView by remember(status) { mutableStateOf<VideoView?>(null) }
+            DisposableEffect(status) {
+                onDispose { activeVideoView?.stopPlayback() }
+            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -155,6 +160,7 @@ internal fun NativeStatusScreen(
                                 modifier = Modifier.fillMaxWidth().height(320.dp),
                                 factory = {
                                     VideoView(context).apply {
+                                        activeVideoView = this
                                         setVideoURI(Uri.parse(media))
                                         setOnPreparedListener { player -> player.isLooping = true; start() }
                                     }
