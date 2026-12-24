@@ -13,7 +13,8 @@ import org.json.JSONObject
 internal data class NativeFriendsUiState(
     val friends: List<JSONObject> = emptyList(), val requests: List<JSONObject> = emptyList(),
     val loading: Boolean = false, val busy: Boolean = false, val message: String = "", val error: String = "",
-    val searchResults: List<JSONObject> = emptyList(), val blocked: List<JSONObject> = emptyList(), val searching: Boolean = false
+    val searchResults: List<JSONObject> = emptyList(), val blocked: List<JSONObject> = emptyList(), val searching: Boolean = false,
+    val followers: List<String> = emptyList(), val following: List<String> = emptyList()
 )
 
 internal class NativeFriendsViewModel : ViewModel() {
@@ -28,15 +29,17 @@ internal class NativeFriendsViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val results = withContext(Dispatchers.IO) {
-                    NativeAuthApi.getFriends(username, token) to NativeAuthApi.getFriendRequests(username, token)
+                    Triple(NativeAuthApi.getFriends(username, token), NativeAuthApi.getFriendRequests(username, token), NativeAuthApi.getMyProfile(username, token))
                 }
                 if (request != generation) return@launch
-                val (friends, requests) = results
+                val (friends, requests, profile) = results
                 mutableState.value = mutableState.value.copy(
                     friends = if (friends.success) friends.statuses else mutableState.value.friends,
                     requests = if (requests.success) requests.statuses else mutableState.value.requests,
+                    followers = if (profile.success) profile.user?.optJSONArray("followers")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) } } ?: emptyList() else mutableState.value.followers,
+                    following = if (profile.success) profile.user?.optJSONArray("following")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) } } ?: emptyList() else mutableState.value.following,
                     loading = false,
-                    error = listOf(friends, requests).filterNot { it.success }.joinToString(" ") { it.message }
+                    error = listOf(friends, requests).filterNot { it.success }.joinToString(" ") { it.message } + if (!profile.success) " ${profile.message}" else ""
                 )
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
