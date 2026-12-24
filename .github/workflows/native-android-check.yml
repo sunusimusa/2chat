@@ -12,6 +12,8 @@ on:
       - 'public/js/status.js'
       - 'public/js/status-view.js'
       - 'tests/status-controller.security.test.js'
+      - 'utils/statusMediaValidation.js'
+      - 'tests/status-media-validation.test.js'
       - 'routes/authRoutes.js'
       - 'tests/fcm-token-controller.security.test.js'
       - 'controllers/notificationController.js'
@@ -91,4 +93,4 @@ jobs:
         run: node --check public/js/groups.js && node --check public/js/status.js && node --check public/js/status-view.js && node --check routes/statusRoutes.js && node --check controllers/statusController.js && node --check routes/authRoutes.js && node --check controllers/authController.js
 
       - name: Test native group response, pagination, membership, and upload signatures
-        run: node --test tests/fcm-token-controller.security.test.js tests/user-profile-response.security.test.js tests/native-notification-response.security.test.js tests/notification-controller.security.test.js tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js tests/status-controller.security.test.js
+        run: node --test tests/status-media-validation.test.js tests/fcm-token-controller.security.test.js tests/user-profile-response.security.test.js tests/native-notification-response.security.test.js tests/notification-controller.security.test.js tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js tests/status-controller.security.test.js
