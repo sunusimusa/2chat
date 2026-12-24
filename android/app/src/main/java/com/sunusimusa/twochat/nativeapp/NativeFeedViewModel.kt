@@ -11,6 +11,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+internal object NativePostUploadPolicy {
+    fun validate(files: List<NativePostUploadFile>): String? {
+        if (files.size > 5) return "Choose up to 5 photos, or one video."
+        if (files.any { it.bytes.isEmpty() }) return "A selected file is empty."
+        if (files.any { !it.mimeType.startsWith("image/") && !it.mimeType.startsWith("video/") }) {
+            return "Only image and video files are allowed."
+        }
+        if (files.any { it.mimeType.startsWith("video/") } && files.size != 1) {
+            return "A video must be uploaded by itself."
+        }
+        if (files.sumOf { it.bytes.size.toLong() } > 50L * 1024 * 1024) {
+            return "Selected post media must total 50 MB or less."
+        }
+        return null
+    }
+}
+
 internal data class NativeFeedUiState(
     val posts: List<JSONObject> = emptyList(),
     val loading: Boolean = false,
