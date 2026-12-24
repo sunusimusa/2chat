@@ -56,6 +56,14 @@ internal class NativeShortsViewModel(
         }
     }
 
+    fun openFromExplore(video: JSONObject) {
+        val id = video.optString("_id")
+        if (id.isBlank()) return
+        val current = mutableState.value
+        val withoutSelected = current.videos.filterNot { it.optString("_id") == id }
+        mutableState.value = current.copy(videos = listOf(video) + withoutSelected, error = "")
+    }
+
     fun prepend(video: JSONObject) {
         val id = video.optString("_id")
         val current = mutableState.value
