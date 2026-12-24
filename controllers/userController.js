@@ -532,6 +532,9 @@ exports.searchUsers = async (req, res) => {
             username: foundUser.username,
             avatar: foundUser.avatar,
             bio: foundUser.bio,
+            isFollowing: (me.following || []).some(
+                name => String(name).toLowerCase() === String(foundUser.username).toLowerCase()
+            ),
             canMessage: (foundUser.following || []).some(
                 name => String(name).toLowerCase() === String(req.user.username).toLowerCase()
             ) || (!!foundUser.phoneNumber && foundUser.phoneNumberVerified === true && (me.contactPhoneHashes || []).includes(hashPhone(foundUser.phoneNumber))),
