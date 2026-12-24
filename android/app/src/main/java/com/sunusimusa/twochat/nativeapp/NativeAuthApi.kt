@@ -640,6 +640,21 @@ internal object NativeAuthApi {
         } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load friends.", false, -1) }
     }
 
+    fun discoverPeople(token: String): NativeStatusFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/users/all?page=1&limit=20", "GET", token)
+            val array = response?.optJSONArray("users")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "People loaded." else "Unable to discover people." },
+                ok, status
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Unable to discover people.", false, -1)
+        }
+    }
+
     fun searchPeople(keyword: String, token: String): NativeStatusFeedResult {
         val safe = URLEncoder.encode(keyword.trim(), "UTF-8")
         return try {
