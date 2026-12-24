@@ -332,3 +332,33 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Added a security test asserting the authenticated username is used in the atomic filter and pushed view record, rather than any client-supplied username.
 - The first test attempt failed because its mocked findOne was declared async, returning a Promise instead of the Mongoose-style chainable query object required by select/lean. The mock was corrected; no production security check was weakened.
 - CI run #427 failed one backend test (43 passed, 1 failed); Android debug compilation succeeded. The corrected latest-head run #428 passed backend checks. Android compilation was still running at the last recorded poll and must be confirmed before this commit is considered fully CI-green.
+
+
+## 2026-12-24 implementation update — Stories hardening and Friends slice
+
+### Stories / Status
+
+- Added native Stories destination, Compose list grouped by account, text publishing, image/video picker and viewer with sequential navigation.
+- Added authenticated status creation and view tracking; server derives author/viewer identity from `req.user`.
+- Added strict server-side data-URI MIME/signature/size validation and tests for supported image/video formats, malformed payloads, mismatched signatures and oversize media.
+- Expired statuses are excluded from list and single-status lookup. View tracking uses a conditional atomic update to prevent concurrent duplicate view records for the same username/status.
+- Remaining: current schema still stores viewer usernames rather than stable user IDs; list and single-status reads remain public for web compatibility; no audience/privacy controls; native video data-URI playback and lifecycle require device validation; selected legacy background values are not faithfully rendered; upload still uses Base64 JSON and duplicates media in memory. No physical-device test has been completed.
+
+### Friends / Follow
+
+- Hardened all `/api/friends` routes with authentication.
+- Friend request sender identity now comes from `req.user`; client-supplied sender identity is ignored.
+- Accept/reject operations are scoped to a pending request addressed to the authenticated recipient; request inbox reads are scoped to the authenticated account.
+- Added regression tests for route authentication, spoofed sender identity, cross-account inbox access and unauthorized accept/reject.
+- Added native Friends & Follow destination, dashboard entry, Compose list for friends and pending requests, send/accept/reject actions, and lifecycle ViewModel/API calls.
+- This is an initial friend-request/friends-list slice only. Native follower/following management, follow/unfollow, people search/discovery, blocked-user management, notifications, and full privacy parity remain incomplete. Backend friend request flow still needs broader concurrency, duplicate/reverse-request, block-policy and notification review.
+
+### CI evidence
+
+- Runs `51550508550` and `51550601188` completed successfully for Stories backend checks and Android debug compilation.
+- Runs `51570480298` and `51570547115` completed successfully after friend API authorization changes and security tests.
+- Run `51571224107` completed successfully for the new Friends destination/navigation enum.
+- Run `51571303608` backend job passed; Android compile was still running at last poll.
+- Run `51571375491` backend job passed; Android compile was still running at last poll.
+- CI success is not a substitute for emulator/physical-device, accessibility, lifecycle, privacy and full web regression testing.
+- PR #117 remains Draft and unmerged. Production launcher remains the legacy WebView. No release APK/AAB has been built.
