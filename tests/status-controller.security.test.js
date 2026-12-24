@@ -60,7 +60,7 @@ test("status view tracking records authenticated identity, not request body iden
   await withStubs([[Status, { findOne: async value => { query = value; return status; } }]], async () => {
     const res = response();
     await controller.viewStatus({
-      params: { id: "status-id" },
+      params: { id: "507f1f77bcf86cd799439011" },
       user: { username: "verified-viewer" },
       body: { username: "spoofed-viewer" }
     }, res);
