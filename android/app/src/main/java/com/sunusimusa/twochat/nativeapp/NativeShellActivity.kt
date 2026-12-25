@@ -1366,12 +1366,13 @@ class NativeShellActivity : ComponentActivity() {
                             pendingGroupVoicePermission = false
                             pendingGroupVoiceGroupId = null
                             groupVoiceError = ""
-                            sessionToken?.let(::enqueueFcmTokenCleanup)
+                            val previousAuthToken = sessionToken
                             NativeSessionStore.clear(applicationContext)
                             pendingFcmToken.clear()
                             pendingImageReply = null
                             pendingVoiceReply = null
                             requestSessionId = NativeAuthApi.beginRequestSession()
+                            previousAuthToken?.let(::enqueueFcmTokenCleanup)
                             sessionToken = null
                             signedInUsername = null
                             signedInProfile = null
