@@ -800,6 +800,48 @@ internal object NativeAuthApi {
     fun deletePage(pageId: String, token: String): NativeActionResult =
         pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}", "DELETE", token)
 
+    fun uploadPageImage(pageId: String, field: String, imageBytes: ByteArray, mimeType: String, fileName: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(field == "avatar" || field == "cover") { "Choose a valid Page image type." }
+            require(imageBytes.isNotEmpty()) { "The selected image is empty." }
+            require(imageBytes.size <= 5 * 1024 * 1024) { "Page images must be 5 MB or smaller." }
+            require(mimeType in setOf("image/jpeg", "image/png", "image/webp")) { "Choose a JPEG, PNG or WebP image." }
+            val boundary = "2ChatPageImageBoundary7MA4YWxkTrZu0gW"
+            val safeId = URLEncoder.encode(pageId, "UTF-8")
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/pages/$safeId/media/$field").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\\"image\\"; filename=\\"${NativeMultipartFileName.sanitize(fileName)}\\"\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write(imageBytes)
+                output.write("\\r\\n--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Page image updated." else "Unable to upload Page image." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not upload Page image.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     private fun pageAction(path: String, method: String, token: String, payload: JSONObject? = null): NativeActionResult {
         return try {
             val (response, status) = shortJsonRequest(path, method, token, payload)
