@@ -28,6 +28,8 @@ internal data class NativePagesUiState(
     val blocksPageId: String? = null,
     val blockedUsers: List<JSONObject> = emptyList(),
     val blocksLoading: Boolean = false,
+    val verificationPageId: String? = null,
+    val checkoutUrl: String? = null,
     val busy: Boolean = false,
     val message: String = "",
     val error: String = ""
@@ -354,6 +356,53 @@ internal class NativePagesViewModel(
             )
             if (result.success) load(token)
         }
+    }
+
+    fun submitPageVerification(pageId: String, reason: String, links: List<String>, paid: Boolean, token: String) {
+        if (pageId.isBlank() || token.isBlank() || mutableState.value.busy) return
+        if (reason.trim().length < 20) {
+            mutableState.value = mutableState.value.copy(error = "Reason must be at least 20 characters.", message = "")
+            return
+        }
+        if (links.size > 5) {
+            mutableState.value = mutableState.value.copy(error = "Use no more than five public evidence links.", message = "")
+            return
+        }
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "", checkoutUrl = null)
+        viewModelScope.launch {
+            if (paid) {
+                val result = try {
+                    withContext(Dispatchers.IO) { NativeAuthApi.initializePageVerificationPayment(pageId, reason, links, token) }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (error: Exception) { NativePaymentInitResult(null, error.message ?: "Payment initialization failed.", false, -1) }
+                if (session != sessionGeneration) return@launch
+                val url = result.payment?.optString("authorizationUrl").orEmpty()
+                mutableState.value = mutableState.value.copy(
+                    busy = false,
+                    checkoutUrl = url.takeIf { result.success && NativeVerificationInputPolicy.isTrustedPaystackCheckout(it) },
+                    message = if (result.success) "Opening secure Paystack checkout…" else "",
+                    error = if (result.success) "" else result.message
+                )
+            } else {
+                val result = try {
+                    withContext(Dispatchers.IO) { NativeAuthApi.applyForPageVerification(pageId, reason, links, token) }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (error: Exception) { NativeActionResult(error.message ?: "Application failed.", false, -1) }
+                if (session != sessionGeneration) return@launch
+                mutableState.value = mutableState.value.copy(
+                    busy = false,
+                    verificationPageId = null,
+                    message = if (result.success) result.message.ifBlank { "Page verification application submitted for review." } else "",
+                    error = if (result.success) "" else result.message
+                )
+                if (result.success) load(token)
+            }
+        }
+    }
+
+    fun checkoutLaunched() {
+        mutableState.value = mutableState.value.copy(checkoutUrl = null)
     }
 
     fun reportError(message: String) {
