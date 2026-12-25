@@ -1,5 +1,7 @@
 package com.sunusimusa.twochat.nativeapp
 
+import android.content.Intent
+import com.sunusimusa.twochat.MainActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
@@ -47,6 +50,7 @@ internal fun NativeHomeScreen(
     fun safeString(key: String): String =
         profile?.optString(key).orEmpty().takeUnless { it == "null" }.orEmpty()
 
+    val context = LocalContext.current
     val firstName = safeString("firstName")
     val lastName = safeString("lastName")
     val displayName = listOf(firstName, lastName)
@@ -242,6 +246,15 @@ internal fun NativeHomeScreen(
                 subtitle = "See your latest activity",
                 symbol = "●",
                 onClick = onOpenNotifications
+            )
+
+            DashboardAction(
+                title = "Open full 2Chat",
+                subtitle = "Use the legacy web experience for features not yet available natively",
+                symbol = "↗",
+                onClick = {
+                    context.startActivity(Intent(context, MainActivity::class.java))
+                }
             )
 
             OutlinedButton(
