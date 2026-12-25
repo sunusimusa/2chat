@@ -53,7 +53,7 @@ internal class NativeFeedViewModel(
         }
         val generation = ++requestGeneration
         mutableState.value = mutableState.value.copy(loading = true, error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.load(token) }
             } catch (cancelled: CancellationException) {
@@ -82,7 +82,7 @@ internal class NativeFeedViewModel(
         }
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(publishing = true, actionMessage = "", error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.createPost(cleanText, files, token) }
             } catch (cancelled: CancellationException) {
@@ -117,7 +117,7 @@ internal class NativeFeedViewModel(
             busyPostIds = mutableState.value.busyPostIds + postId,
             actionMessage = ""
         )
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { action() }
             } catch (cancelled: CancellationException) {
