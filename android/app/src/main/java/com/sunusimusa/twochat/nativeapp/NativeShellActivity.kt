@@ -70,6 +70,7 @@ class NativeShellActivity : ComponentActivity() {
     private val nativeStatusViewModel: NativeStatusViewModel by viewModels()
     private val nativeFriendsViewModel: NativeFriendsViewModel by viewModels()
     private val nativeExploreViewModel: NativeExploreViewModel by viewModels()
+    private val nativePagesViewModel: NativePagesViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -601,6 +602,7 @@ class NativeShellActivity : ComponentActivity() {
                     val statusUiState by nativeStatusViewModel.state.collectAsState()
                     val friendsUiState by nativeFriendsViewModel.state.collectAsState()
                     val exploreUiState by nativeExploreViewModel.state.collectAsState()
+                    val pagesUiState by nativePagesViewModel.state.collectAsState()
                     LaunchedEffect(feedUiState.actionMessage) {
                         if (feedUiState.actionMessage == "Post published.") pendingPostMediaUris = emptyList()
                     }
@@ -879,6 +881,19 @@ class NativeShellActivity : ComponentActivity() {
                             onClosePage = { nativeExploreViewModel.closePage() },
                             onOpenShort = { video -> nativeShortsViewModel.openFromExplore(video); nativeShellViewModel.navigateTo(NativeTopLevelDestination.Shorts) },
                             followingUsernames = signedInProfile?.optJSONArray("following")?.let { array -> (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.toSet() } ?: emptySet(),
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Pages) {
+                        NativePagesScreen(
+                            state = pagesUiState,
+                            onRefresh = { nativePagesViewModel.load(sessionToken.orEmpty()) },
+                            onCreate = { name, handle, category, description ->
+                                nativePagesViewModel.create(name, handle, category, description, sessionToken.orEmpty())
+                            },
+                            onUpdate = { id, name, handle, category, description ->
+                                nativePagesViewModel.update(id, name, handle, category, description, sessionToken.orEmpty())
+                            },
+                            onDelete = { id -> nativePagesViewModel.delete(id, sessionToken.orEmpty()) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
@@ -1228,6 +1243,9 @@ class NativeShellActivity : ComponentActivity() {
                         }, onOpenFriends = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Friends)
                             nativeFriendsViewModel.load(usernameNow, sessionToken.orEmpty())
+                        }, onOpenPages = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Pages)
+                            nativePagesViewModel.load(sessionToken.orEmpty())
                         }, onOpenStories = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Stories)
                             loadStatuses()
@@ -1292,6 +1310,10 @@ class NativeShellActivity : ComponentActivity() {
                             nativeGroupConversationViewModel.clear()
                             nativeShortsViewModel.clear()
                             nativeFeedViewModel.clear()
+                            nativePagesViewModel.clear()
+                            nativeFriendsViewModel.clear()
+                            nativeExploreViewModel.clear()
+                            nativeStatusViewModel.clear()
                             selectedGroup = null
                             groupMessageSending = false
                             voiceError = ""
