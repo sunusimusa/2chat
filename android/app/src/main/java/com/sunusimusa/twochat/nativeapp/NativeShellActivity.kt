@@ -650,6 +650,16 @@ class NativeShellActivity : ComponentActivity() {
                     val friendsUiState by nativeFriendsViewModel.state.collectAsState()
                     val exploreUiState by nativeExploreViewModel.state.collectAsState()
                     val pagesUiState by nativePagesViewModel.state.collectAsState()
+                    LaunchedEffect(pagesUiState.checkoutUrl) {
+                        val checkout = pagesUiState.checkoutUrl ?: return@LaunchedEffect
+                        if (sessionToken.isNullOrBlank() || !NativeVerificationInputPolicy.isTrustedPaystackCheckout(checkout)) {
+                            nativePagesViewModel.reportError("Checkout link is no longer valid. Please sign in and try again.")
+                        } else {
+                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout))) }
+                                .onFailure { nativePagesViewModel.reportError("Unable to open Paystack checkout.") }
+                            nativePagesViewModel.checkoutLaunched()
+                        }
+                    }
                     LaunchedEffect(feedUiState.actionMessage) {
                         if (feedUiState.actionMessage == "Post published.") pendingPostMediaUris = emptyList()
                     }
@@ -951,6 +961,9 @@ class NativeShellActivity : ComponentActivity() {
                             onCloseBlocks = { nativePagesViewModel.closeBlocks() },
                             onBlockUser = { pageId, userId -> nativePagesViewModel.blockUser(pageId, userId, sessionToken.orEmpty()) },
                             onUnblockUser = { pageId, userId -> nativePagesViewModel.unblockUser(pageId, userId, sessionToken.orEmpty()) },
+                            onSubmitVerification = { pageId, reason, links, paid ->
+                                nativePagesViewModel.submitPageVerification(pageId, reason, links, paid, sessionToken.orEmpty())
+                            },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
