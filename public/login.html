@@ -209,6 +209,17 @@
 
   <p id="msg"></p>
 
+  <section id="loginOtpSection" style="display:none;margin-top:18px;">
+    <h3>Verify your email</h3>
+    <p>Enter the 6-digit code sent to your email address.</p>
+    <input id="loginEmailOtp" type="text" inputmode="numeric" maxlength="6"
+      autocomplete="one-time-code" placeholder="6-digit verification code"
+      style="width:100%;padding:14px;text-align:center;letter-spacing:6px;">
+    <button id="loginVerifyOtpButton" type="button" onclick="verifyLoginEmailOtp()">Verify Email</button>
+    <button id="loginResendOtpButton" type="button" onclick="resendLoginEmailOtp()">Resend Code</button>
+    <p id="loginOtpMsg"></p>
+  </section>
+
 
   <!-- ==========================
        TERMS & PRIVACY
@@ -264,6 +275,58 @@ function togglePassword() {
   }
 
 
+let pendingLoginOtpEmail = "";
+
+async function verifyLoginEmailOtp() {
+    const otp = document.getElementById("loginEmailOtp").value.trim();
+    const status = document.getElementById("loginOtpMsg");
+    if (!pendingLoginOtpEmail || !/^\\d{6}$/.test(otp)) {
+        status.innerText = "Enter the 6-digit verification code.";
+        return;
+    }
+    const button = document.getElementById("loginVerifyOtpButton");
+    button.disabled = true;
+    try {
+        const response = await fetch("/api/auth/verify-email-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: pendingLoginOtpEmail, otp })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.token || !data.user) {
+            status.innerText = data.message || "Email verification failed.";
+            return;
+        }
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        location.href = "/home.html";
+    } catch (error) {
+        status.innerText = "Network error. Please try again.";
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function resendLoginEmailOtp() {
+    const status = document.getElementById("loginOtpMsg");
+    if (!pendingLoginOtpEmail) return;
+    const button = document.getElementById("loginResendOtpButton");
+    button.disabled = true;
+    try {
+        const response = await fetch("/api/auth/resend-email-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: pendingLoginOtpEmail })
+        });
+        const data = await response.json();
+        status.innerText = data.message || (data.success ? "A new code has been sent." : "Unable to resend code.");
+    } catch (error) {
+        status.innerText = "Network error. Please try again.";
+    } finally {
+        button.disabled = false;
+    }
+}
+
 async function login() {
 
     const loginValue = document
@@ -308,10 +371,13 @@ async function login() {
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-
-            msg.innerText =
-                data.message || "Login failed.";
-
+            if (data.requiresEmailVerification === true && data.email) {
+                pendingLoginOtpEmail = String(data.email).trim().toLowerCase();
+                document.getElementById("loginOtpSection").style.display = "block";
+                document.getElementById("loginOtpMsg").innerText =
+                    "Your account needs email verification. Enter your code or resend it.";
+            }
+            msg.innerText = data.message || "Login failed.";
             return;
         }
 
