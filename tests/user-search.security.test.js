@@ -53,6 +53,7 @@ test("people search excludes self and both directions of blocked users and retur
   assert.deepEqual(getFilter()._id.$nin, ["me", "blocked-by-me", "blocked-me"]);
   assert.equal(res.body.users[0].isFollowing, true);
   assert.equal(res.body.users[1].isFollowing, false);
+  assert.deepEqual(res.body.pagination, { currentPage: 1, totalPages: 1, totalUsers: 2, hasNextPage: false, hasPreviousPage: false });
   assert.equal("phoneNumber" in res.body.users[0], false);
   assert.equal("contactPhoneHashes" in res.body.users[0], false);
 });
