@@ -1407,6 +1407,7 @@ class NativeShellActivity : ComponentActivity() {
                                             var resultForUi = result
                                             if (result.success && result.token != null && result.username != null) {
                                                 requestSessionId = NativeAuthApi.beginRequestSession()
+                                                requestSessionId = NativeAuthApi.beginRequestSession()
                                                 sessionToken = result.token
                                                 syncNativeFcmToken()
                                                 val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
