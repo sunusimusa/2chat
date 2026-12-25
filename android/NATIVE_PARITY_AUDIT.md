@@ -532,3 +532,6 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 
 - Follow-up: added authenticated multipart Page avatar/cover upload through the existing `POST /api/pages/:pageId/media/:field` endpoint. The native client restricts the field to avatar/cover, accepts JPEG/PNG/WebP, caps the in-memory payload at 5 MiB, closes the selected content stream and keeps the existing server-side image validation and Cloudinary processing unchanged.
 - The owner list now displays HTTPS Page avatar/cover URLs and exposes separate Change avatar / Change cover actions. This image-upload follow-up is awaiting a fresh latest-head Android compile and device validation.
+
+- Follow-up: connected the existing owner-authenticated `GET /api/page-social/:pageId/insights` endpoint to the native Pages screen. Owners can expand per-Page totals for followers, follower growth over 30 days, published posts, likes, comments and shares. Request/session generation guards prevent stale insight responses from appearing after switching Pages or signing out.
+- Insights are aggregate metrics only; no new analytics or tracking data was introduced. This follow-up is pending latest-head Android CI and physical-device validation.
