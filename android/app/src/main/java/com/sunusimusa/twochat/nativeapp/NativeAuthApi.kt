@@ -137,8 +137,16 @@ internal object NativeAuthApi {
     private var nextRequestSessionId = 0L
     private var activeRequestSessionId: Long? = null
 
-    fun beginRequestSession(): Long = synchronized(connectionLock) {
-        (++nextRequestSessionId).also { activeRequestSessionId = it }
+    fun beginRequestSession(): Long {
+        val (sessionId, staleConnections) = synchronized(connectionLock) {
+            val stale = activeConnections.keys.toList()
+            activeConnections.clear()
+            (++nextRequestSessionId).also { activeRequestSessionId = it } to stale
+        }
+        // A new authenticated identity must not leave requests from the previous
+        // identity running. Disconnect outside the lock to avoid blocking registration.
+        staleConnections.forEach { connection -> runCatching { connection.disconnect() } }
+        return sessionId
     }
 
     fun <T> withRequestSession(sessionId: Long, block: () -> T): T {
