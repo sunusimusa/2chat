@@ -5,59 +5,80 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class NativeNotificationIntentRouterTest {
+    private val postId = "507f1f77bcf86cd799439011"
+
     @Test
-    fun incomingCallRequiresCallerAndCallId() {
+    fun incomingCallRequiresValidCallerAndCallId() {
         assertEquals(
             NativeNotificationTarget.IncomingCall("alice", "call-123"),
-            NativeNotificationIntentRouter.parse(
+            NativeNotificationIntentRouter.parsePush(
                 mapOf("type" to "incoming_call", "caller" to " alice ", "callId" to " call-123 ")
             )
         )
+        assertNull(NativeNotificationIntentRouter.parsePush(mapOf("type" to "incoming_call", "caller" to "alice")))
         assertNull(
-            NativeNotificationIntentRouter.parse(
-                mapOf("type" to "incoming_call", "caller" to "alice")
+            NativeNotificationIntentRouter.parsePush(
+                mapOf("type" to "incoming_call", "caller" to "alice", "callId" to "bad call id")
             )
         )
     }
 
     @Test
-    fun pagePostRequiresUsernameAndAllowsMissingPostId() {
+    fun pagePostPushRequiresValidUsernameAndRejectsMalformedPostId() {
         assertEquals(
-            NativeNotificationTarget.PagePost("2chat", "post-9"),
-            NativeNotificationIntentRouter.parse(
-                mapOf("type" to "page_post", "pageUsername" to " 2chat ", "pagePostId" to " post-9 ")
+            NativeNotificationTarget.Page("2chat", postId),
+            NativeNotificationIntentRouter.parsePush(
+                mapOf("type" to "page_post", "pageUsername" to " 2chat ", "pagePostId" to postId)
             )
         )
         assertEquals(
-            NativeNotificationTarget.PagePost("2chat", null),
-            NativeNotificationIntentRouter.parse(
-                mapOf("type" to "page_post", "pageUsername" to "2chat", "pagePostId" to " ")
+            NativeNotificationTarget.Page("2chat", null),
+            NativeNotificationIntentRouter.parsePush(
+                mapOf("type" to "page_post", "pageUsername" to "2chat", "pagePostId" to "not-an-id")
             )
         )
-        assertNull(
-            NativeNotificationIntentRouter.parse(
-                mapOf("type" to "page_post", "pagePostId" to "post-9")
+        assertNull(NativeNotificationIntentRouter.parsePush(mapOf("type" to "page_post", "pagePostId" to postId)))
+    }
+
+    @Test
+    fun pageNotificationTypesRouteToPageAndPagePostCanFallbackToSender() {
+        listOf("page_post", "page_follow", "page_like", "page_comment").forEach { type ->
+            assertEquals(
+                NativeNotificationTarget.Page("samplepage", null),
+                NativeNotificationIntentRouter.parseNotification(
+                    mapOf("type" to type, "pageUsername" to "samplepage")
+                )
+            )
+        }
+        assertEquals(
+            NativeNotificationTarget.Page("samplepage", postId),
+            NativeNotificationIntentRouter.parseNotification(
+                mapOf("type" to "page_post", "sender" to "samplepage", "pagePostId" to postId)
             )
         )
     }
 
     @Test
-    fun genericNotificationPayloadKeepsOptionalNotificationId() {
+    fun missedCallRoutesToChatAndPostActivityRoutesToPost() {
         assertEquals(
-            NativeNotificationTarget.NotificationCenter("notification-4"),
-            NativeNotificationIntentRouter.parse(
-                mapOf("type" to "notification", "notificationId" to " notification-4 ")
-            )
+            NativeNotificationTarget.Chat("alice"),
+            NativeNotificationIntentRouter.parseNotification(mapOf("type" to "missed_call", "sender" to "alice"))
         )
+        listOf("like", "comment", "reply").forEach { type ->
+            assertEquals(
+                NativeNotificationTarget.Post(postId),
+                NativeNotificationIntentRouter.parseNotification(mapOf("type" to type, "postId" to postId))
+            )
+        }
+    }
+
+    @Test
+    fun genericNotificationsAndUnknownTypesAreHandledSafely() {
         assertEquals(
             NativeNotificationTarget.NotificationCenter(null),
-            NativeNotificationIntentRouter.parse(mapOf("type" to "message"))
+            NativeNotificationIntentRouter.parseNotification(mapOf("type" to "message"))
         )
-    }
-
-    @Test
-    fun unknownOrMissingTypeIsIgnored() {
-        assertNull(NativeNotificationIntentRouter.parse(emptyMap()))
-        assertNull(NativeNotificationIntentRouter.parse(mapOf("type" to "unknown")))
+        assertNull(NativeNotificationIntentRouter.parseNotification(emptyMap()))
+        assertNull(NativeNotificationIntentRouter.parseNotification(mapOf("type" to "unsupported")))
     }
 }
