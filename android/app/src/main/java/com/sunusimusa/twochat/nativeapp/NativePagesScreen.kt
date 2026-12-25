@@ -42,6 +42,8 @@ internal fun NativePagesScreen(
     onUpdate: (String, String, String, String, String) -> Unit,
     onDelete: (String) -> Unit,
     onPickImage: (String, String) -> Unit,
+    onLoadInsights: (String) -> Unit,
+    onCloseInsights: () -> Unit,
     onBack: () -> Unit
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -123,6 +125,28 @@ internal fun NativePagesScreen(
                             Text("${page.optInt("followersCount")} followers")
                             Text("Status: ${page.optString("pageStatus", "active")}")
                             Text("Verification: ${page.optString("verificationStatus", "not_applied")}")
+                            OutlinedButton(
+                                onClick = {
+                                    if (state.insightsPageId == page.optString("id")) onCloseInsights()
+                                    else onLoadInsights(page.optString("id"))
+                                },
+                                enabled = !state.insightsLoading && !state.busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (state.insightsPageId == page.optString("id")) "Hide Page insights" else "Page insights")
+                            }
+                            if (state.insightsPageId == page.optString("id")) {
+                                if (state.insightsLoading) CircularProgressIndicator()
+                                state.insights?.let { metrics ->
+                                    Text("Followers: ${metrics.optInt("followers")}")
+                                    Text("New followers (30 days): ${metrics.optInt("followersGained30d")}")
+                                    Text("Published posts: ${metrics.optInt("posts")}")
+                                    Text("Posts published (30 days): ${metrics.optInt("postsPublished30d")}")
+                                    Text("Likes: ${metrics.optInt("likes")}")
+                                    Text("Comments: ${metrics.optInt("comments")}")
+                                    Text("Shares: ${metrics.optInt("shares")}")
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { onPickImage(page.optString("id"), "avatar") }, enabled = !state.busy) { Text("Change avatar") }
                                 OutlinedButton(onClick = { onPickImage(page.optString("id"), "cover") }, enabled = !state.busy) { Text("Change cover") }
