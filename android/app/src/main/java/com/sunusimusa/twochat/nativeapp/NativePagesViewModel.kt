@@ -22,6 +22,8 @@ internal data class NativePagesUiState(
     val followersPageId: String? = null,
     val followers: List<JSONObject> = emptyList(),
     val followersTotal: Int = 0,
+    val followersPage: Int = 0,
+    val followersLimit: Int = 25,
     val followersLoading: Boolean = false,
     val blocksPageId: String? = null,
     val blockedUsers: List<JSONObject> = emptyList(),
@@ -106,7 +108,7 @@ internal class NativePagesViewModel(
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(
             followersPageId = pageId, followers = emptyList(), followersTotal = 0,
-            followersLoading = true, error = ""
+            followersPage = 0, followersLimit = 25, followersLoading = true, error = ""
         )
         viewModelScope.launch {
             val result = try {
@@ -118,8 +120,39 @@ internal class NativePagesViewModel(
             }
             if (request != followersGeneration || session != sessionGeneration) return@launch
             mutableState.value = mutableState.value.copy(
-                followers = result.followers, followersTotal = result.total, followersLoading = false,
+                followers = result.followers, followersTotal = result.total,
+                followersPage = if (result.success) result.page else 0,
+                followersLimit = result.limit.coerceAtLeast(1), followersLoading = false,
                 error = if (result.success) "" else result.message
+            )
+        }
+    }
+
+    fun loadMoreFollowers(pageId: String, token: String) {
+        val current = mutableState.value
+        if (pageId.isBlank() || token.isBlank() || current.followersPageId != pageId ||
+            current.followersLoading || current.followers.size >= current.followersTotal) return
+        val nextPage = current.followersPage + 1
+        val request = followersGeneration
+        val session = sessionGeneration
+        mutableState.value = current.copy(followersLoading = true, error = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { NativeAuthApi.getPageFollowers(pageId, nextPage, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativePageFollowersResult(emptyList(), current.followersTotal, nextPage, current.followersLimit,
+                    error.message ?: "Unable to load more Page followers.", false, -1)
+            }
+            if (request != followersGeneration || session != sessionGeneration || mutableState.value.followersPageId != pageId) return@launch
+            val latest = mutableState.value
+            val merged = if (result.success) (latest.followers + result.followers).distinctBy { it.optString("id") } else latest.followers
+            mutableState.value = latest.copy(
+                followers = merged, followersTotal = if (result.success) result.total else latest.followersTotal,
+                followersPage = if (result.success) result.page else latest.followersPage,
+                followersLimit = if (result.success) result.limit.coerceAtLeast(1) else latest.followersLimit,
+                followersLoading = false, error = if (result.success) "" else result.message
             )
         }
     }
@@ -205,7 +238,7 @@ internal class NativePagesViewModel(
     fun closeFollowers() {
         followersGeneration++
         mutableState.value = mutableState.value.copy(
-            followersPageId = null, followers = emptyList(), followersTotal = 0, followersLoading = false
+            followersPageId = null, followers = emptyList(), followersTotal = 0, followersPage = 0, followersLimit = 25, followersLoading = false
         )
     }
 
