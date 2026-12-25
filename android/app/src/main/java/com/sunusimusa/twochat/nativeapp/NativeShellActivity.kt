@@ -1553,7 +1553,14 @@ private fun NativeAuthScreen(
     var pendingOtpEmail by remember { mutableStateOf("") }
     var otpCode by remember { mutableStateOf("") }
     var otpStatus by remember { mutableStateOf("") }
+    var resendCooldownSeconds by remember { mutableStateOf(0) }
 
+    LaunchedEffect(resendCooldownSeconds) {
+        if (resendCooldownSeconds > 0) {
+            kotlinx.coroutines.delay(1000)
+            resendCooldownSeconds -= 1
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -1570,19 +1577,19 @@ private fun NativeAuthScreen(
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = if (isRegisterMode) "Create your account" else "Welcome back",
+            text = if (requiresOtp) "Verify your email" else if (isRegisterMode) "Create your account" else "Welcome back",
             modifier = Modifier.padding(top = 8.dp),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            text = if (isRegisterMode) "Join 2Chat and connect with people." else "Sign in to continue to your account.",
+            text = if (requiresOtp) "Complete email verification to continue." else if (isRegisterMode) "Join 2Chat and connect with people." else "Sign in to continue to your account.",
             modifier = Modifier.padding(top = 6.dp, bottom = 24.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        if (isRegisterMode) {
+        if (!requiresOtp && isRegisterMode) {
             AuthField(firstName, { firstName = it; statusMessage = "" }, "First name", !isLoading)
             AuthField(lastName, { lastName = it; statusMessage = "" }, "Last name", !isLoading)
             AuthField(username, { username = it; statusMessage = "" }, "Username", !isLoading)
@@ -1599,7 +1606,7 @@ private fun NativeAuthScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 enabled = !isLoading
             )
-        } else {
+        } else if (!requiresOtp) {
             AuthField(identifier, { identifier = it; statusMessage = "" }, "Email, username or phone", !isLoading)
             OutlinedTextField(
                 value = password,
@@ -1612,9 +1619,9 @@ private fun NativeAuthScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        if (!requiresOtp) Spacer(modifier = Modifier.height(18.dp))
 
-        Button(
+        if (!requiresOtp) Button(
             onClick = {
                 statusMessage = ""
                 operationSucceeded = false
@@ -1634,6 +1641,8 @@ private fun NativeAuthScreen(
                                 requiresOtp = true
                                 pendingOtpEmail = result.email
                                 otpStatus = result.message
+                                otpCode = ""
+                                resendCooldownSeconds = 60
                             }
                             statusMessage = if (result.success && result.username != null) {
                                 "Account created. Welcome, @${result.username}!"
@@ -1713,10 +1722,13 @@ private fun NativeAuthScreen(
                     onResendEmailOtp(pendingOtpEmail) { result ->
                         isLoading = false
                         otpStatus = result.message
+                        if (result.success) resendCooldownSeconds = 60
                     }
                 },
-                enabled = !isLoading
-            ) { Text("Resend code") }
+                enabled = !isLoading && resendCooldownSeconds == 0
+            ) {
+                Text(if (resendCooldownSeconds > 0) "Resend code in ${resendCooldownSeconds}s" else "Resend code")
+            }
             if (otpStatus.isNotBlank()) Text(otpStatus, color = MaterialTheme.colorScheme.error)
         }
 
@@ -1729,17 +1741,36 @@ private fun NativeAuthScreen(
             )
         }
 
-        TextButton(
-            onClick = {
-                isRegisterMode = !isRegisterMode
-                statusMessage = ""
-                operationSucceeded = false
-                password = ""
-            },
-            enabled = !isLoading,
-            modifier = Modifier.padding(top = 10.dp)
-        ) {
-            Text(if (isRegisterMode) "Already have an account? Sign in" else "New to 2Chat? Create account")
+        if (!requiresOtp) {
+            TextButton(
+                onClick = {
+                    isRegisterMode = !isRegisterMode
+                    statusMessage = ""
+                    operationSucceeded = false
+                    password = ""
+                },
+                enabled = !isLoading,
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text(if (isRegisterMode) "Already have an account? Sign in" else "New to 2Chat? Create account")
+            }
+        } else {
+            TextButton(
+                onClick = {
+                    requiresOtp = false
+                    pendingOtpEmail = ""
+                    otpCode = ""
+                    otpStatus = ""
+                    resendCooldownSeconds = 0
+                    statusMessage = ""
+                    password = ""
+                    isRegisterMode = false
+                },
+                enabled = !isLoading,
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text("Use a different account")
+            }
         }
     }
 }
