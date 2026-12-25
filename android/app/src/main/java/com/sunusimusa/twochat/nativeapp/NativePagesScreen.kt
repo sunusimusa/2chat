@@ -44,6 +44,8 @@ internal fun NativePagesScreen(
     onPickImage: (String, String) -> Unit,
     onLoadInsights: (String) -> Unit,
     onCloseInsights: () -> Unit,
+    onLoadFollowers: (String) -> Unit,
+    onCloseFollowers: () -> Unit,
     onBack: () -> Unit
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -125,6 +127,30 @@ internal fun NativePagesScreen(
                             Text("${page.optInt("followersCount")} followers")
                             Text("Status: ${page.optString("pageStatus", "active")}")
                             Text("Verification: ${page.optString("verificationStatus", "not_applied")}")
+                            OutlinedButton(
+                                onClick = {
+                                    if (state.followersPageId == page.optString("id")) onCloseFollowers()
+                                    else onLoadFollowers(page.optString("id"))
+                                },
+                                enabled = !state.followersLoading && !state.busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (state.followersPageId == page.optString("id")) "Hide followers" else "Manage followers")
+                            }
+                            if (state.followersPageId == page.optString("id")) {
+                                Text("Followers (\${state.followersTotal})", fontWeight = FontWeight.Bold)
+                                if (state.followersLoading) CircularProgressIndicator()
+                                if (!state.followersLoading && state.followers.isEmpty()) Text("No followers to display.")
+                                state.followers.forEach { follower ->
+                                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(follower.optString("name", "2Chat user"), fontWeight = FontWeight.Medium)
+                                            Text("@\${follower.optString("username")}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                                Text("Showing the latest 25 followers.")
+                            }
                             OutlinedButton(
                                 onClick = {
                                     if (state.insightsPageId == page.optString("id")) onCloseInsights()
