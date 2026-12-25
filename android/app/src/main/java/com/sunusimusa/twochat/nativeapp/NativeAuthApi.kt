@@ -811,6 +811,120 @@ internal object NativeAuthApi {
         }
     }
 
+    /**
+     * Submit a free Page verification application for admin review.
+     * Paid verification remains a separate Paystack flow and still requires evidence.
+     */
+    fun applyForPageVerification(
+        pageId: String,
+        reason: String,
+        publicLinks: List<String>,
+        token: String
+    ): NativeActionResult {
+        val cleanReason = reason.trim()
+        val links = publicLinks.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (pageId.isBlank()) return NativeActionResult("Page ID is missing.", false, -1)
+        if (cleanReason.length < 20) return NativeActionResult("Explain why this Page should be verified (at least 20 characters).", false, -1)
+        if (links.size > 5 || links.any { !NativeVerificationInputPolicy.isPublicHttpUrl(it) }) {
+            return NativeActionResult("Use up to 5 valid HTTP or HTTPS evidence links.", false, -1)
+        }
+        return pageAction(
+            "/api/pages/${URLEncoder.encode(pageId, "UTF-8")}/verification/apply",
+            "POST",
+            token,
+            JSONObject().put("reason", cleanReason).put("publicLinks", org.json.JSONArray(links))
+        )
+    }
+
+    /** Initialize the Page's ₦5,000 / 30-day Paystack verification payment. */
+    fun initializePageVerificationPayment(
+        pageId: String,
+        reason: String,
+        publicLinks: List<String>,
+        token: String
+    ): NativePaymentInitResult {
+        val cleanReason = reason.trim()
+        val links = publicLinks.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (pageId.isBlank()) return NativePaymentInitResult(null, "Page ID is missing.", false, -1)
+        if (cleanReason.length < 20 || links.isEmpty() || links.size > 5 ||
+            links.any { !NativeVerificationInputPolicy.isPublicHttpUrl(it) }) {
+            return NativePaymentInitResult(null, "Provide a reason of at least 20 characters and 1–5 valid public HTTP/HTTPS evidence links.", false, -1)
+        }
+        return try {
+            val (response, status) = shortJsonRequest(
+                "/api/pages/${URLEncoder.encode(pageId, "UTF-8")}/verification/payments/initialize",
+                "POST", token,
+                JSONObject().put("reason", cleanReason).put("publicLinks", org.json.JSONArray(links))
+            )
+            val payment = response?.optJSONObject("payment")
+            val authorizationUrl = payment?.optString("authorizationUrl").orEmpty()
+            val valid = status in 200..299 && response?.optBoolean("success") == true &&
+                payment?.optInt("amount") == 5000 &&
+                payment.optString("currency").equals("NGN", true) &&
+                NativeVerificationInputPolicy.isTrustedPaystackCheckout(authorizationUrl)
+            NativePaymentInitResult(
+                if (valid) payment else null,
+                if (valid) "Paystack checkout initialized." else response?.optString("message").orEmpty().ifBlank { "Payment initialization returned invalid checkout details." },
+                valid, status
+            )
+        } catch (error: Exception) {
+            NativePaymentInitResult(null, error.message ?: "Could not initialize Page verification payment.", false, -1)
+        }
+    }
+
+    fun getVerifiedBadgeStatus(token: String): NativeActionResult =
+        try {
+            val (response, status) = shortJsonRequest("/api/verified-badge/status", "GET", token)
+            val ok = status in 200..299 && response?.optBoolean("success") == true && response.optJSONObject("verifiedBadge") != null
+            NativeActionResult(if (ok) response!!.toString() else response?.optString("message").orEmpty().ifBlank { "Unable to load Verified Badge status." }, ok, status)
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to load Verified Badge status.", false, -1)
+        }
+
+    fun applyForVerifiedBadge(
+        fullName: String,
+        reason: String,
+        publicLinks: List<String>,
+        token: String
+    ): NativeActionResult {
+        val cleanName = fullName.trim()
+        val cleanReason = reason.trim()
+        val links = publicLinks.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleanName.length < 3 || cleanReason.length < 20 || links.size > 5 ||
+            links.any { !NativeVerificationInputPolicy.isPublicHttpUrl(it) }) {
+            return NativeActionResult("Enter your full name, a reason of at least 20 characters, and up to 5 valid HTTP/HTTPS links.", false, -1)
+        }
+        return try {
+            val (response, status) = shortJsonRequest(
+                "/api/verified-badge/apply", "POST", token,
+                JSONObject().put("fullName", cleanName).put("reason", cleanReason).put("publicLinks", org.json.JSONArray(links))
+            )
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(response?.optString("message").orEmpty().ifBlank { if (ok) "Verified Badge application submitted." else "Unable to submit Verified Badge application." }, ok, status)
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to submit Verified Badge application.", false, -1)
+        }
+    }
+
+    /** Payment is available only after the personal identity application is approved. */
+    fun initializeVerifiedBadgePayment(token: String): NativePaymentInitResult =
+        try {
+            val (response, status) = shortJsonRequest("/api/verified-badge/payments/initialize", "POST", token, JSONObject())
+            val payment = response?.optJSONObject("payment")
+            val url = payment?.optString("authorizationUrl").orEmpty()
+            val valid = status in 200..299 && response?.optBoolean("success") == true &&
+                payment?.optInt("amount") == 2500 &&
+                payment.optString("currency").equals("NGN", true) &&
+                NativeVerificationInputPolicy.isTrustedPaystackCheckout(url)
+            NativePaymentInitResult(
+                if (valid) payment else null,
+                if (valid) "Paystack checkout initialized." else response?.optString("message").orEmpty().ifBlank { "Payment initialization returned invalid checkout details." },
+                valid, status
+            )
+        } catch (error: Exception) {
+            NativePaymentInitResult(null, error.message ?: "Could not initialize Verified Badge payment.", false, -1)
+        }
+
     fun getPageBlocks(pageId: String, token: String): NativeStatusFeedResult {
         return try {
             val safeId = URLEncoder.encode(pageId, "UTF-8")
@@ -1682,4 +1796,28 @@ internal object NativeAuthApi {
             releaseConnection(connection)
         }
     }
+
+
+internal data class NativePaymentInitResult(
+    val payment: JSONObject?,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal object NativeVerificationInputPolicy {
+    fun isPublicHttpUrl(value: String): Boolean = runCatching {
+        val uri = java.net.URI(value)
+        (uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) &&
+            !uri.host.isNullOrBlank() && uri.userInfo == null && uri.fragment == null
+    }.getOrDefault(false)
+
+    fun isTrustedPaystackCheckout(value: String): Boolean = runCatching {
+        val uri = java.net.URI(value)
+        uri.scheme.equals("https", true) &&
+            uri.host.equals("checkout.paystack.com", true) &&
+            uri.userInfo == null && uri.port in setOf(-1, 443) && uri.fragment == null &&
+            uri.rawPath.orEmpty().length > 1
+    }.getOrDefault(false)
+}
 }
