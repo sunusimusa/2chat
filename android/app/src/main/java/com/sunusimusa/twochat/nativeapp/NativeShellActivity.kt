@@ -945,6 +945,7 @@ class NativeShellActivity : ComponentActivity() {
                             onLoadInsights = { id -> nativePagesViewModel.loadInsights(id, sessionToken.orEmpty()) },
                             onCloseInsights = { nativePagesViewModel.closeInsights() },
                             onLoadFollowers = { id -> nativePagesViewModel.loadFollowers(id, sessionToken.orEmpty()) },
+                            onLoadMoreFollowers = { id -> nativePagesViewModel.loadMoreFollowers(id, sessionToken.orEmpty()) },
                             onCloseFollowers = { nativePagesViewModel.closeFollowers() },
                             onLoadBlocks = { id -> nativePagesViewModel.loadBlocks(id, sessionToken.orEmpty()) },
                             onCloseBlocks = { nativePagesViewModel.closeBlocks() },
