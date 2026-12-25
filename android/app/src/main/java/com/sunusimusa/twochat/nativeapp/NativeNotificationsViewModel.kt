@@ -52,8 +52,16 @@ internal class NativeNotificationsViewModel(
 
     fun markRead(notificationId: String, token: String) {
         if (notificationId.isBlank() || token.isBlank()) return
+        val generation = requestGeneration
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { NativeAuthApi.markNotificationRead(notificationId, token) }
+            val result = try {
+                withContext(Dispatchers.IO) { NativeAuthApi.markNotificationRead(notificationId, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                NativeActionResult("Could not update this notification. Check your connection.", false, -1)
+            }
+            if (generation != requestGeneration) return@launch
             if (result.success) {
                 mutableState.value = mutableState.value.copy(items = mutableState.value.items.map { item ->
                     if (item.optString("_id") == notificationId) JSONObject(item.toString()).put("read", true) else item
