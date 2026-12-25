@@ -33,7 +33,7 @@ internal class NativeStatusViewModel : ViewModel() {
         }
         val request = ++generation
         mutableState.value = mutableState.value.copy(loading = true, error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.getStatuses(token) }
             } catch (cancelled: CancellationException) {
@@ -58,7 +58,7 @@ internal class NativeStatusViewModel : ViewModel() {
         }
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(publishing = true, message = "", error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.createStatus(media, mediaType, text, background, token) }
             } catch (cancelled: CancellationException) {
@@ -82,7 +82,7 @@ internal class NativeStatusViewModel : ViewModel() {
 
     fun markViewed(statusId: String, token: String) {
         if (statusId.isBlank() || token.isBlank()) return
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             withContext(Dispatchers.IO) { NativeAuthApi.markStatusViewed(statusId, token) }
         }
     }
