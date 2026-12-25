@@ -516,3 +516,16 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Confirmed Pages discovery pagination derives `hasMore` from server `pagination.page` and `pagination.pages`; People and Shorts use their own response pagination fields. Query debounce and generation checks remain in place.
 - CI for earlier native OTP API/UI commits passed backend/API, page and language jobs; Android debug compilation was still running at last check. Current follow-up commit `3bd3448ffedb13939fa3ea5c6b01fb0bded3684b` adds the native OTP regression test and is pending CI. No device/emulator runtime test has been performed.
 - Mandatory OTP must remain disabled until current tests pass and a real native registration/login/verify/resend journey is tested on a device. PR #117 remains Draft and unmerged.
+
+
+## 2026-12-25 — Native Pages owner-management first slice
+
+- Added a dedicated native **My Pages** destination and dashboard entry. This is separate from the existing Explore Pages discovery and public Page-detail flow; those existing flows were preserved.
+- Added authenticated API calls for the existing `GET /api/pages/mine`, `POST /api/pages`, `PATCH /api/pages/:pageId` and `DELETE /api/pages/:pageId` contracts. No backend route or ownership rule was changed.
+- Added a Pages ViewModel with loading/error/success state, request-generation protection for list loads, session-generation guards for mutations, and refresh after successful create/update/delete.
+- Added an owner screen showing Page ownership count/limit, current Pages, follower counts, status and verification status. The first form supports create and edit of Page name, username, category and description; delete requires a confirmation dialog.
+- Client-side Page identity validation mirrors the backend's current name/category/handle length, character and reserved-handle rules. The backend remains authoritative and still enforces the five-Page limit, ownership checks, unique handles and validation.
+- Added JVM tests for valid/invalid Page identity inputs. The new destination is included in the existing route round-trip test.
+- This is a partial owner-management slice, not complete Pages parity. Page avatar/cover upload, contact/social/action-button editing, follower and Page-block management, insights/analytics, Page verification/payment, Page notifications and Page-post management remain outstanding. Admin moderation remains on the existing secure admin surface.
+- Android compile/unit tests, backend checks, Page tests and language tests have been queued for the latest implementation commit. Do not call this slice validated until the latest-head Android compile/unit-test job succeeds.
+- PR #117 remains Draft and unmerged. The production WebView launcher remains unchanged. No release APK/AAB has been built.
