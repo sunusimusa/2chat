@@ -10,7 +10,9 @@ internal data class NativeLoginResult(
     val token: String?,
     val username: String?,
     val message: String,
-    val success: Boolean
+    val success: Boolean,
+    val requiresEmailVerification: Boolean = false,
+    val email: String? = null
 )
 
 internal data class NativeProfileResult(
@@ -1419,6 +1421,36 @@ internal object NativeAuthApi {
         return post("/api/auth/login", payload, "Unable to sign in. Please try again.")
     }
 
+    fun verifyEmailOtp(email: String, otp: String): NativeLoginResult {
+        val payload = JSONObject().put("email", email.trim()).put("otp", otp.trim())
+        return post("/api/auth/verify-email-otp", payload, "Unable to verify your email.")
+    }
+
+    fun resendEmailOtp(email: String): NativeActionResult {
+        return postAction("/api/auth/resend-email-otp", JSONObject().put("email", email.trim()))
+    }
+
+    private fun postAction(path: String, payload: JSONObject): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = openConnection("${NativeApiConfig.baseUrl}$path").apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            NativeActionResult(response?.optString("message").orEmpty().ifBlank { "Unable to resend verification code." }, status in 200..299 && response?.optBoolean("success", false) == true, status)
+        } catch (_: Exception) {
+            NativeActionResult("Could not connect to 2Chat. Check your internet connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     fun register(
         username: String,
         firstName: String,
@@ -1460,7 +1492,11 @@ internal object NativeAuthApi {
                 ?: return NativeLoginResult(null, null, "The server returned an unreadable response.", false)
             val succeeded = status in 200..299 && response.optBoolean("success", false)
             if (!succeeded) {
-                NativeLoginResult(null, null, response.optString("message").ifBlank { fallbackMessage }, false)
+                NativeLoginResult(
+                    null, null, response.optString("message").ifBlank { fallbackMessage }, false,
+                    requiresEmailVerification = response.optBoolean("requiresEmailVerification", false),
+                    email = response.optString("email").takeIf { it.isNotBlank() }
+                )
             } else {
                 val user = response.optJSONObject("user")
                 val token = response.optString("token").takeIf { it.isNotBlank() }
