@@ -85,8 +85,15 @@ internal class NativeExploreViewModel : ViewModel() {
     fun loadMore(token: String) {
         val snapshot = mutableState.value
         if (snapshot.loading || snapshot.loadingMore || !snapshot.hasMore || token.isBlank()) return
+
+        // Lock pagination synchronously before launching the coroutine. This
+        // prevents rapid repeated taps from starting duplicate page requests.
+        mutableState.value = snapshot.copy(loadingMore = true, error = "")
         val request = generation
-        viewModelScope.launch { search(request, snapshot.query, snapshot.tab, token, snapshot.nextPage, append = true) }
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            search(request, snapshot.query, snapshot.tab, token, snapshot.nextPage, append = true)
+        }
     }
     fun openPage(username: String, token: String) {
         if (username.isBlank() || token.isBlank()) return
