@@ -54,8 +54,9 @@ import org.json.JSONObject
 import com.google.firebase.messaging.FirebaseMessaging
 
 /**
- * Native authentication foundation for the gradual 2Chat migration.
- * This Activity is not the launcher; the production WebView remains unchanged.
+ * Native Compose production shell for 2Chat.
+ * The legacy MainActivity remains available as a WebView fallback for flows
+ * whose native destinations are not yet implemented or validated.
  */
 class NativeShellActivity : ComponentActivity() {
     private val nativeShellViewModel: NativeShellViewModel by viewModels()
