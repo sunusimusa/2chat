@@ -295,8 +295,8 @@ function addApplicationForm(card,page,options={}){
  for(let i=0;i<5;i++){const input=el("input");input.type="url";input.placeholder="https://…";input.maxLength=2048;input.setAttribute("aria-label","Supporting link "+(i+1));inputs.push(input);linksWrap.append(input);}
  const help=el("small","Provide an official website or public social profile that supports this Page’s identity. Free applications go to Admin review. Paid applications are automatically approved after Paystack confirms payment and proof links are submitted.");
  const freeButton=el("button",options.renewal?"Free review is unavailable for renewals":"Free — Submit for Admin review");freeButton.type="submit";freeButton.disabled=!!options.renewal;
- const paidButton=el("button","Paid — ₦3,000 / 30 days","paid-verification-button");paidButton.type="button";
- const localPrice=el("small","International estimate shown when available; checkout is charged in NGN.","twochat-currency-note");localPrice.dataset.ngnPrice="3000";
+ const paidButton=el("button","Paid — ₦5,000 / 30 days","paid-verification-button");paidButton.type="button";
+ const localPrice=el("small","International estimate shown when available; checkout is charged in NGN.","twochat-currency-note");localPrice.dataset.ngnPrice="5000";
  form.append(reasonLabel,reason,linksLabel,linksWrap,help,freeButton,paidButton,localPrice);
  form.addEventListener("submit",async event=>{
   event.preventDefault();if(options.renewal||!form.reportValidity())return;
@@ -353,7 +353,7 @@ async function load(){
    card.append(badge);
    if(page.verificationStatus==="pending")card.append(el("p","Your request is waiting for the 2Chat review team."));
    if(page.verificationStatus==="approved"&&!expired)card.append(el("p",page.verificationExpiresAt?"This Page is verified until "+new Date(page.verificationExpiresAt).toLocaleDateString()+".":"This Page has been verified."));
-   if(expired)card.append(el("p","Your paid Page verification has expired. Submit proof links and renew for ₦3,000 / 30 days."));
+   if(expired)card.append(el("p","Your paid Page verification has expired. Submit proof links and renew for ₦5,000 / 30 days."));
    if(page.verificationStatus==="rejected"){
     card.append(el("p","Your previous request was not approved."));
     if(page.verificationReviewNote)card.append(el("p","Review note: "+page.verificationReviewNote,"review-note"));
