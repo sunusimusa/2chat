@@ -872,6 +872,28 @@ internal object NativeAuthApi {
         }
     }
 
+    fun verifyPageVerificationPayment(reference: String, token: String): NativeActionResult =
+        verifyVerificationPayment("/api/pages/verification/payments/verify", reference, token)
+
+    fun verifyVerifiedBadgePayment(reference: String, token: String): NativeActionResult =
+        verifyVerificationPayment("/api/verified-badge/payments/verify", reference, token)
+
+    private fun verifyVerificationPayment(path: String, reference: String, token: String): NativeActionResult {
+        val cleanReference = reference.trim()
+        if (cleanReference.isBlank() || cleanReference.length > 160) {
+            return NativeActionResult("Payment reference is invalid.", false, -1)
+        }
+        return try {
+            val (response, status) = shortJsonRequest(path, "POST", token, JSONObject().put("reference", cleanReference))
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(response?.optString("message").orEmpty().ifBlank {
+                if (ok) "Payment verified." else "Unable to verify payment."
+            }, ok, status)
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to verify payment.", false, -1)
+        }
+    }
+
     fun getVerifiedBadgeStatus(token: String): NativeActionResult =
         try {
             val (response, status) = shortJsonRequest("/api/verified-badge/status", "GET", token)
