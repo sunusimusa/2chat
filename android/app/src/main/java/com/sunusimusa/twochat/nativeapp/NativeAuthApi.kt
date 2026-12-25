@@ -189,7 +189,7 @@ internal object NativeAuthApi {
             connectTimeout = 15000
             readTimeout = 30000
         }
-        val sessionId = requestSessionContext.get()
+        val sessionId = requestSessionContext.get() ?: synchronized(connectionLock) { activeRequestSessionId }
         val registered = synchronized(connectionLock) {
             if (sessionId == null || activeRequestSessionId != sessionId) {
                 false
