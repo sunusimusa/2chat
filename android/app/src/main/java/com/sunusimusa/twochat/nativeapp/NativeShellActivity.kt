@@ -969,6 +969,7 @@ class NativeShellActivity : ComponentActivity() {
                                 nativePagesViewModel.submitVerifiedBadgeApplication(fullName, reason, links, sessionToken.orEmpty())
                             },
                             onPayVerifiedBadge = { nativePagesViewModel.initializeVerifiedBadgePayment(sessionToken.orEmpty()) },
+                            onVerifyPayment = { nativePagesViewModel.verifyCheckoutPayment(sessionToken.orEmpty()) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
