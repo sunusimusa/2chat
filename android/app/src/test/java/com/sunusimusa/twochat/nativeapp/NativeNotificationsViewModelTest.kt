@@ -28,4 +28,15 @@ class NativeNotificationsViewModelTest {
     private fun assertEqualsMessage(expected: String, actual: String?) {
         org.junit.Assert.assertEquals(expected, actual)
     }
+    @Test
+    fun clearResetsAccountScopedNotificationState() {
+        val viewModel = NativeNotificationsViewModel()
+
+        viewModel.clear()
+
+        assertTrue(viewModel.state.value.items.isEmpty())
+        assertFalse(viewModel.state.value.loading)
+        assertNull(viewModel.state.value.error)
+    }
+
 }
