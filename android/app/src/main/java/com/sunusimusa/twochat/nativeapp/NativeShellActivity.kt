@@ -1371,6 +1371,7 @@ class NativeShellActivity : ComponentActivity() {
                             pendingFcmToken.clear()
                             pendingImageReply = null
                             pendingVoiceReply = null
+                            requestSessionId = NativeAuthApi.beginRequestSession()
                             sessionToken = null
                             signedInUsername = null
                             signedInProfile = null
@@ -1405,6 +1406,7 @@ class NativeShellActivity : ComponentActivity() {
                                         if (!isFinishing && !isDestroyed) {
                                             var resultForUi = result
                                             if (result.success && result.token != null && result.username != null) {
+                                                requestSessionId = NativeAuthApi.beginRequestSession()
                                                 sessionToken = result.token
                                                 syncNativeFcmToken()
                                                 val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
@@ -1428,6 +1430,7 @@ class NativeShellActivity : ComponentActivity() {
                                     mainHandler.post {
                                         if (!isFinishing && !isDestroyed) {
                                             if (result.success && result.token != null && result.username != null) {
+                                                requestSessionId = NativeAuthApi.beginRequestSession()
                                                 sessionToken = result.token
                                                 syncNativeFcmToken()
                                                 NativeSessionStore.save(applicationContext, result.token, result.username)
