@@ -7,6 +7,7 @@ enum class NativeTopLevelDestination {
     Explore,
     Stories,
     Friends,
+    Pages,
     ChatList,
     GroupList,
     Shorts,
@@ -20,6 +21,7 @@ enum class NativeTopLevelDestination {
             Explore -> "explore"
             Stories -> "stories"
             Friends -> "friends"
+            Pages -> "pages"
             ChatList -> "chats"
             GroupList -> "groups"
             Shorts -> "shorts"
@@ -33,6 +35,7 @@ enum class NativeTopLevelDestination {
             "explore" -> Explore
             "stories" -> Stories
             "friends" -> Friends
+            "pages" -> Pages
             "chats" -> ChatList
             "groups" -> GroupList
             "shorts" -> Shorts
