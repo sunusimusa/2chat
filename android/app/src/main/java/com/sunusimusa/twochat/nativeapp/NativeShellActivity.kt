@@ -1322,6 +1322,30 @@ class NativeShellActivity : ComponentActivity() {
                                     }
                                 }
                             },
+                            onVerifyEmailOtp = { email, otp, onResult ->
+                                executeNetwork {
+                                    val result = NativeAuthApi.verifyEmailOtp(email, otp)
+                                    val profile = if (result.success && result.token != null && result.username != null) NativeAuthApi.getMyProfile(result.username, result.token) else null
+                                    mainHandler.post {
+                                        if (!isFinishing && !isDestroyed) {
+                                            if (result.success && result.token != null && result.username != null) {
+                                                sessionToken = result.token
+                                                syncNativeFcmToken()
+                                                NativeSessionStore.save(applicationContext, result.token, result.username)
+                                                signedInUsername = result.username
+                                                signedInProfile = profile?.user
+                                            }
+                                            onResult(result)
+                                        }
+                                    }
+                                }
+                            },
+                            onResendEmailOtp = { email, onResult ->
+                                executeNetwork {
+                                    val result = NativeAuthApi.resendEmailOtp(email)
+                                    mainHandler.post { if (!isFinishing && !isDestroyed) onResult(result) }
+                                }
+                            },
                             onRegister = { fields, onResult ->
                                 executeNetwork {
                                     val result = NativeAuthApi.register(
@@ -1508,7 +1532,9 @@ class NativeShellActivity : ComponentActivity() {
 @Composable
 private fun NativeAuthScreen(
     onLogin: (String, String, (NativeLoginResult) -> Unit) -> Unit,
-    onRegister: (List<String>, (NativeLoginResult) -> Unit) -> Unit
+    onRegister: (List<String>, (NativeLoginResult) -> Unit) -> Unit,
+    onVerifyEmailOtp: (String, String, (NativeLoginResult) -> Unit) -> Unit,
+    onResendEmailOtp: (String, (NativeActionResult) -> Unit) -> Unit
 ) {
     var isRegisterMode by remember { mutableStateOf(false) }
     var identifier by remember { mutableStateOf("") }
@@ -1523,6 +1549,11 @@ private fun NativeAuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     var operationSucceeded by remember { mutableStateOf(false) }
+    var requiresOtp by remember { mutableStateOf(false) }
+    var pendingOtpEmail by remember { mutableStateOf("") }
+    var otpCode by remember { mutableStateOf("") }
+    var otpStatus by remember { mutableStateOf("") }
+
 
     Column(
         modifier = Modifier
@@ -1612,6 +1643,11 @@ private fun NativeAuthScreen(
                         isLoading = true
                         onLogin(identifier, password) { result ->
                             isLoading = false
+                            if (result.requiresEmailVerification && !result.email.isNullOrBlank()) {
+                                requiresOtp = true
+                                pendingOtpEmail = result.email
+                                otpStatus = result.message
+                            }
                             statusMessage = if (result.success && result.username != null) {
                                 "Signed in as @${result.username}."
                             } else result.message
@@ -1632,6 +1668,51 @@ private fun NativeAuthScreen(
             } else {
                 Text(if (isRegisterMode) "Create account" else "Sign in")
             }
+        }
+
+        if (requiresOtp) {
+            Text("Email verification", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+            Text("Enter the 6-digit code sent to $pendingOtpEmail", style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = otpCode,
+                onValueChange = { otpCode = it.filter(Char::isDigit).take(6); otpStatus = "" },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                label = { Text("6-digit verification code") },
+                singleLine = true,
+                enabled = !isLoading
+            )
+            Button(
+                onClick = {
+                    if (otpCode.length != 6) {
+                        otpStatus = "Enter the 6-digit verification code."
+                    } else {
+                        isLoading = true
+                        onVerifyEmailOtp(pendingOtpEmail, otpCode) { result ->
+                            isLoading = false
+                            if (result.success) {
+                                requiresOtp = false
+                                operationSucceeded = true
+                                statusMessage = "Email verified successfully."
+                            } else {
+                                otpStatus = result.message
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isLoading
+            ) { Text("Verify email") }
+            TextButton(
+                onClick = {
+                    isLoading = true
+                    onResendEmailOtp(pendingOtpEmail) { result ->
+                        isLoading = false
+                        otpStatus = result.message
+                    }
+                },
+                enabled = !isLoading
+            ) { Text("Resend code") }
+            if (otpStatus.isNotBlank()) Text(otpStatus, color = MaterialTheme.colorScheme.error)
         }
 
         if (statusMessage.isNotBlank()) {
