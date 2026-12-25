@@ -37,7 +37,7 @@ internal fun NativeExploreScreen(
             TextButton(onClick = onClosePage) { Text("Back to Explore") }
             Text(page.optString("name"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("@" + page.optString("username") + " • " + page.optString("category"))
-            if (page.optBoolean("verifiedBadgeActive")) Text("Verified Page", color = MaterialTheme.colorScheme.primary)
+            if (page.optBoolean("pageVerified")) Text("Verified Page", color = MaterialTheme.colorScheme.primary)
             Text(page.optString("description"))
             Text(page.optInt("followersCount").toString() + " followers")
             listOf("city", "country", "website", "contactEmail", "phone").forEach { key ->
