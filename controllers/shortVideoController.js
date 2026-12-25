@@ -1196,7 +1196,7 @@ exports.searchShorts = async (req, res) => {
         if (!keyword || keyword.length < 2 || keyword.length > 50) {
             return res.status(400).json({ success: false, message: "Search keyword must be between 2 and 50 characters." });
         }
-        const safeKeyword = keyword.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&");
+        const safeKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const page = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
         const limit = Math.max(1, Math.min(30, Number.parseInt(req.query.limit, 10) || 20));
         const filter = {
