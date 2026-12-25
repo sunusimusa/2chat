@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +19,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import coil.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,8 +96,30 @@ internal fun NativePagesScreen(
                 items(state.pages, key = { it.optString("id") }) { page ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(page.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("@${page.optString("username")} • ${page.optString("category")}")
+                            val coverUrl = safePageImageUrl(page.optString("cover"))
+                            val avatarUrl = safePageImageUrl(page.optString("avatar"))
+                            if (coverUrl != null) {
+                                AsyncImage(
+                                    model = coverUrl,
+                                    contentDescription = "Page cover image",
+                                    modifier = Modifier.fillMaxWidth().height(100.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (avatarUrl != null) {
+                                    AsyncImage(
+                                        model = avatarUrl,
+                                        contentDescription = "Page avatar",
+                                        modifier = Modifier.size(48.dp).clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(page.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("@${page.optString("username")} • ${page.optString("category")}")
+                                }
+                            }
                             Text("${page.optInt("followersCount")} followers")
                             Text("Status: ${page.optString("pageStatus", "active")}")
                             Text("Verification: ${page.optString("verificationStatus", "not_applied")}")
@@ -143,3 +171,6 @@ internal fun NativePagesScreen(
         )
     }
 }
+
+private fun safePageImageUrl(value: String): String? =
+    value.trim().takeIf { it.startsWith("https://", ignoreCase = true) && it.length <= 2048 }
