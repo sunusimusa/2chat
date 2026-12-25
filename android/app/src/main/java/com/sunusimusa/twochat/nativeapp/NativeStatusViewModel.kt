@@ -23,10 +23,12 @@ internal class NativeStatusViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(NativeStatusUiState())
     val state: StateFlow<NativeStatusUiState> = mutableState.asStateFlow()
     private var generation = 0L
+    private var sessionGeneration = 0L
 
     fun load(token: String) {
         if (token.isBlank()) {
-            mutableState.value = mutableState.value.copy(error = "Sign in to view Stories.")
+            generation++
+            mutableState.value = NativeStatusUiState(error = "Sign in to view Stories.")
             return
         }
         val request = ++generation
@@ -54,6 +56,7 @@ internal class NativeStatusViewModel : ViewModel() {
             mutableState.value = mutableState.value.copy(message = "Add text or media first.")
             return
         }
+        val session = sessionGeneration
         mutableState.value = mutableState.value.copy(publishing = true, message = "", error = "")
         viewModelScope.launch {
             val result = try {
@@ -63,6 +66,7 @@ internal class NativeStatusViewModel : ViewModel() {
             } catch (error: Exception) {
                 NativeActionResult(error.message ?: "Could not publish status.", false, -1)
             }
+            if (session != sessionGeneration) return@launch
             mutableState.value = mutableState.value.copy(
                 publishing = false,
                 message = if (result.success) "Status published." else "",
@@ -81,5 +85,11 @@ internal class NativeStatusViewModel : ViewModel() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { NativeAuthApi.markStatusViewed(statusId, token) }
         }
+    }
+
+    fun clear() {
+        generation++
+        sessionGeneration++
+        mutableState.value = NativeStatusUiState()
     }
 }
