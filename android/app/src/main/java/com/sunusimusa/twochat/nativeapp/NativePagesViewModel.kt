@@ -168,6 +168,10 @@ internal class NativePagesViewModel(
         }
     }
 
+    fun reportError(message: String) {
+        mutableState.value = mutableState.value.copy(busy = false, error = message, message = "")
+    }
+
     fun clear() {
         generation++
         sessionGeneration++
