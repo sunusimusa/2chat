@@ -801,6 +801,20 @@ internal object NativeAuthApi {
         }
     }
 
+    private fun pageAction(path: String, method: String, token: String, payload: JSONObject? = null): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Page updated." else "Unable to complete Page action." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not connect to 2Chat.", false, -1)
+        }
+    }
+
     fun createPage(name: String, username: String, category: String, description: String, token: String): NativeActionResult {
         val payload = JSONObject()
             .put("name", name.trim())
