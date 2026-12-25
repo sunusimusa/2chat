@@ -1630,6 +1630,11 @@ private fun NativeAuthScreen(
                         isLoading = true
                         onRegister(fields) { result ->
                             isLoading = false
+                            if (result.requiresEmailVerification && !result.email.isNullOrBlank()) {
+                                requiresOtp = true
+                                pendingOtpEmail = result.email
+                                otpStatus = result.message
+                            }
                             statusMessage = if (result.success && result.username != null) {
                                 "Account created. Welcome, @${result.username}!"
                             } else result.message
