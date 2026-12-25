@@ -504,3 +504,15 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 
 - Extended the future OTP-required path to the web login page: when the API responds with `requiresEmailVerification`, the login UI exposes code verification and resend actions. Added assertions for these controls to `tests/registration-otp-policy.test.js` and included `public/login.html` in CI path filters.
 - Native login OTP UI is not yet implemented; because the policy flag remains disabled by default, current native registration/login behavior is unaffected. Before enabling mandatory OTP globally, native login verification support must also be completed and tested.
+
+
+## 2026-12-25 — Native login OTP UI and Explore API contract review
+
+- Added native API calls for `/api/auth/verify-email-otp` and `/api/auth/resend-email-otp`, including parsing `requiresEmailVerification` and email from the future OTP-required login response.
+- Native authentication screen now exposes a 6-digit email OTP input, verify and resend actions when the backend reports `requiresEmailVerification`. Successful verification stores the native session, loads the profile and syncs FCM. Normal registration/login remains unchanged while the environment flag is disabled.
+- Native registration UI also handles the future OTP-required registration response; the default path still signs in directly.
+- Added a regression assertion for native OTP API/UI wiring in `tests/registration-otp-policy.test.js`.
+- Explore review found and fixed a Page badge contract mismatch: discovery API returns `pageVerified`, while the native Page detail previously checked `verifiedBadgeActive`.
+- Confirmed Pages discovery pagination derives `hasMore` from server `pagination.page` and `pagination.pages`; People and Shorts use their own response pagination fields. Query debounce and generation checks remain in place.
+- CI for earlier native OTP API/UI commits passed backend/API, page and language jobs; Android debug compilation was still running at last check. Current follow-up commit `3bd3448ffedb13939fa3ea5c6b01fb0bded3684b` adds the native OTP regression test and is pending CI. No device/emulator runtime test has been performed.
+- Mandatory OTP must remain disabled until current tests pass and a real native registration/login/verify/resend journey is tested on a device. PR #117 remains Draft and unmerged.
