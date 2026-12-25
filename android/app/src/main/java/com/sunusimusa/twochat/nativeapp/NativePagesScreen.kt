@@ -55,6 +55,7 @@ internal fun NativePagesScreen(
     onLoadVerifiedBadge: () -> Unit,
     onApplyVerifiedBadge: (String, String, List<String>) -> Unit,
     onPayVerifiedBadge: () -> Unit,
+    onVerifyPayment: () -> Unit,
     onBack: () -> Unit
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -118,6 +119,12 @@ internal fun NativePagesScreen(
                         status == "approved" && badge.optBoolean("eligibleForLegacyFree") -> Text("No payment is required for this legacy account.")
                         status == "approved" && badge.optBoolean("paymentRequired") && !badge.optBoolean("badgeActive") ->
                             Button(onClick = onPayVerifiedBadge, enabled = !state.busy) { Text("Pay ₦2,500 / 30 days") }
+                    }
+                }
+                if (!state.checkoutReference.isNullOrBlank()) {
+                    Text("After completing Paystack checkout, return here and confirm the payment.")
+                    Button(onClick = onVerifyPayment, enabled = !state.busy) {
+                        Text(if (state.busy) "Verifying…" else "Confirm payment")
                     }
                 }
             }
