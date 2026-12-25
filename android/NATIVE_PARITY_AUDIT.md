@@ -554,3 +554,14 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - PR #117 remains Draft and unmerged. The legacy WebView launcher remains the production launcher; no launcher switch, release APK/AAB build or publication is included.
 
 - Follow-up hardening: the native Stories media picker now reports the actual media-preparation failure instead of replacing it with a generic empty-status validation message. A JVM regression test covers this state. Latest-head CI for commit `59e649bd07d3f626c386cc930c65bdf2750cfd38` passed Android debug compilation and native API/backend authorization checks; companion workflows for language, dependency security, Goals, Intent Network, Referral, Earn, Pages and Admin Center also passed. This is CI evidence, not physical-device validation.
+
+
+## 2026-12-25 — Notification routing foundation and latest-head CI
+
+- Added an Android-independent notification intent parser for the FCM payloads currently emitted by the Android messaging service and the persisted notification types used by the WebView notification UI.
+- The parser validates caller/Page usernames, call IDs and MongoDB ObjectIds before producing typed targets. It recognizes incoming calls, Page posts, Page follows/likes/comments, missed calls, post likes/comments/replies and generic notification-center fallback.
+- Added JVM tests for the supported payloads, malformed identifiers, missing fields and unknown notification types.
+- Important limitation: this is parser/test coverage only. It is not yet connected to NativeShellActivity or NativeNavigationHost. Native public Page detail, Post detail and incoming-call/WebRTC destinations are not complete, so FCM PendingIntents must continue targeting the existing MainActivity until the corresponding native flows are implemented and validated. Do not redirect notifications to NativeShellActivity yet.
+- Latest PR head at this review: `d86915661d78afefed9d93691139ebfcec852d79`. The pull-request workflow run `51820031214` completed successfully. Its Android job ran `:app:compileDebugKotlin :app:processDebugResources :app:testDebugUnitTest`; the configured native API/backend authorization job also passed. The companion Goals, Earn, Referral, Intent Network, Language, Admin Center, Dependency Security and Pages workflows for this head also completed successfully.
+- This is CI evidence only. No emulator or physical-device runtime validation has been established by these runs.
+- PR #117 remains Draft, open and unmerged. The production launcher remains the legacy `com.sunusimusa.twochat.MainActivity`. No release APK/AAB was built and no Play Store publication was performed.
