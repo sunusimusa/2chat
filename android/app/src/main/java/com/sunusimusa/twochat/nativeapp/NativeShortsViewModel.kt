@@ -36,7 +36,7 @@ internal class NativeShortsViewModel(
         }
         val generation = ++requestGeneration
         mutableState.value = mutableState.value.copy(loading = true, error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.load(token) }
             } catch (cancelled: CancellationException) {
@@ -81,7 +81,7 @@ internal class NativeShortsViewModel(
         onResult: (NativeShortUploadResult) -> Unit
     ) {
         val generation = sessionGeneration
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) {
                     input.use { repository.upload(it, mimeType, fileName, caption, hashtags, token) }
@@ -100,7 +100,7 @@ internal class NativeShortsViewModel(
     fun view(videoId: String, token: String) {
         if (videoId.isBlank() || token.isBlank()) return
         val session = sessionGeneration
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext() + Dispatchers.IO) {
             if (session != sessionGeneration) return@launch
             try {
                 repository.view(videoId, token)
@@ -124,7 +124,7 @@ internal class NativeShortsViewModel(
     fun share(videoId: String, token: String) {
         if (videoId.isBlank() || token.isBlank()) return
         val session = sessionGeneration
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext() + Dispatchers.IO) {
             if (session != sessionGeneration) return@launch
             try {
                 repository.share(videoId, token)
@@ -144,7 +144,7 @@ internal class NativeShortsViewModel(
         onResult: (NativeActionResult) -> Unit
     ) {
         val generation = sessionGeneration
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { action() }
             } catch (cancelled: CancellationException) {
