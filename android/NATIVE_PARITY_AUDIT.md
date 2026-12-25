@@ -465,3 +465,12 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Updated People Search security test mocks for the pagination query/count calls.
 - CI for the pagination commits is pending; compile/test success is not yet claimed. Review backend query syntax and endpoint pagination contract against CI before treating this slice as complete.
 - Current UI uses a manual Load more action, not automatic infinite scroll. Further tests are required for exact-last-page behavior, changing queries while load-more is in flight, duplicate records, and device accessibility.
+
+
+## 2026-12-25 — Explore pagination verification and hardening
+
+- Confirmed CI for commit `2a13637fa8af121fcc5ca50b8c2cef8d118ca2f7`: Android debug compile, backend/page tests and language tests all passed. This commit fixed the Shorts search controller syntax after the earlier pagination edit.
+- Added explicit `hasMore` parsing from server pagination metadata to the native Explore result wrapper for People discovery, People search, Pages discovery and Shorts search. The ViewModel now prefers server metadata over guessing from the number of returned items, avoiding a spurious extra Load more on an exact final page.
+- Reset tab-specific Explore results when switching tabs and added an assertion for People Search pagination metadata.
+- CI for commits after `2a13637` is pending; these additional changes are not yet verified by the successful run above.
+- Remaining: verify the new native pagination metadata wiring with CI; implement automated Shorts pagination/controller tests; test query/tab changes while Load more is running; consider automatic scroll-triggered loading (current UI is explicit Load more); accessibility/localization, web regression and physical-device tests.
