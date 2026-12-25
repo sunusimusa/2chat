@@ -35,6 +35,7 @@ internal fun NativePagesScreen(
     onCreate: (String, String, String, String) -> Unit,
     onUpdate: (String, String, String, String, String) -> Unit,
     onDelete: (String) -> Unit,
+    onPickImage: (String, String) -> Unit,
     onBack: () -> Unit
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -94,6 +95,10 @@ internal fun NativePagesScreen(
                             Text("${page.optInt("followersCount")} followers")
                             Text("Status: ${page.optString("pageStatus", "active")}")
                             Text("Verification: ${page.optString("verificationStatus", "not_applied")}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { onPickImage(page.optString("id"), "avatar") }, enabled = !state.busy) { Text("Change avatar") }
+                                OutlinedButton(onClick = { onPickImage(page.optString("id"), "cover") }, enabled = !state.busy) { Text("Change cover") }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { startEdit(page) }, enabled = !state.busy) { Text("Edit") }
                                 TextButton(onClick = { deleting = page }, enabled = !state.busy) { Text("Delete", color = MaterialTheme.colorScheme.error) }
