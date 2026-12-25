@@ -64,7 +64,13 @@ internal class NativeFriendsViewModel : ViewModel() {
         searchJob?.cancel()
         mutableState.value = mutableState.value.copy(searching = true, error = "")
         searchJob = viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { NativeAuthApi.searchPeople(query, token) }
+            val result = try {
+                withContext(Dispatchers.IO) { NativeAuthApi.searchPeople(query, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeStatusFeedResult(emptyList(), error.message ?: "Unable to search people.", false, -1)
+            }
             if (request != searchGeneration) return@launch
             mutableState.value = mutableState.value.copy(
                 searching = false,
