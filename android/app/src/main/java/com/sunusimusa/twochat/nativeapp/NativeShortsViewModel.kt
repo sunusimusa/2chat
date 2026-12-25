@@ -98,7 +98,10 @@ internal class NativeShortsViewModel(
     }
 
     fun view(videoId: String, token: String) {
+        if (videoId.isBlank() || token.isBlank()) return
+        val session = sessionGeneration
         viewModelScope.launch(Dispatchers.IO) {
+            if (session != sessionGeneration) return@launch
             try {
                 repository.view(videoId, token)
             } catch (cancelled: CancellationException) {
@@ -119,7 +122,10 @@ internal class NativeShortsViewModel(
         performAction({ repository.save(videoId, token) }, onResult)
 
     fun share(videoId: String, token: String) {
+        if (videoId.isBlank() || token.isBlank()) return
+        val session = sessionGeneration
         viewModelScope.launch(Dispatchers.IO) {
+            if (session != sessionGeneration) return@launch
             try {
                 repository.share(videoId, token)
             } catch (cancelled: CancellationException) {
