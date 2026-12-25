@@ -491,3 +491,13 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Captures the selected tab for the debounced request so a tab switch cannot cause the pending query to run against a different tab using stale assumptions.
 - The immediately preceding commit `748c6935e1ba1234a12b422527f344f207b9e74d` passed Android debug compile, backend/API checks, Page tests and language tests. CI for current commit `3f36af0662573badff83130b5265a0d132653859` is currently running; no result claimed yet.
 - Device validation remains outstanding. This does not establish native parity or completion of Search/Explore.
+
+
+## 2026-12-25 — Registration email OTP rollout policy
+
+- Current registration remains OTP-free by default. `EMAIL_OTP_REQUIRED_ON_REGISTER` is only enabled when its value is exactly `true`; unset or any other value leaves registration and login without OTP enforcement.
+- Added the future-required branch: when enabled, registration sends the existing hashed, expiring email OTP and returns `requiresEmailVerification` without issuing a session. The web registration page now displays the OTP entry section for that response.
+- In future required mode, login rejects unverified accounts until they complete OTP. Successful OTP verification creates the wallet and calls the idempotent welcome-coin award service.
+- If OTP delivery fails in required mode, the just-created account is deleted and registration returns a service-unavailable response rather than leaving an inaccessible unverified account.
+- Added `tests/registration-otp-policy.test.js` and wired it into the native/backend CI workflow. These tests and the current Android/backend changes are pending CI.
+- Current intended production setting: leave `EMAIL_OTP_REQUIRED_ON_REGISTER` unset or set it to `false`. When 2Chat is ready to make OTP mandatory later, set it to `true` in the deployment environment; no code change should be needed for the policy switch.
