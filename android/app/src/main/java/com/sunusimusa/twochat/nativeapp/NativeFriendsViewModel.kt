@@ -80,7 +80,7 @@ internal class NativeFriendsViewModel : ViewModel() {
         viewModelScope.launch {
             val result = try { withContext(Dispatchers.IO) { NativeAuthApi.getBlockedPeople(token) } }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { NativeActionResult(error.message ?: "Unable to load blocked users.", false, -1) }
+            catch (error: Exception) { NativeStatusFeedResult(emptyList(), error.message ?: "Unable to load blocked users.", false, -1) }
             if (request != generation) return@launch
             mutableState.value = mutableState.value.copy(
                 blocked = if (result.success) result.statuses else mutableState.value.blocked,
