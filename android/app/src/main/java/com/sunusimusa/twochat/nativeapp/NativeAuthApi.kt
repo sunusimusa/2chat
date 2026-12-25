@@ -70,7 +70,8 @@ internal data class NativeStatusFeedResult(
     val statuses: List<JSONObject>,
     val message: String,
     val success: Boolean,
-    val httpStatus: Int
+    val httpStatus: Int,
+    val hasMore: Boolean? = null
 )
 
 internal data class NativePostFeedResult(
@@ -648,7 +649,7 @@ internal object NativeAuthApi {
             NativeStatusFeedResult(
                 if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
                 response?.optString("message").orEmpty().ifBlank { if (ok) "People loaded." else "Unable to discover people." },
-                ok, status
+                ok, status, response?.optJSONObject("pagination")?.optBoolean("hasNextPage")
             )
         } catch (error: Exception) {
             NativeStatusFeedResult(emptyList(), error.message ?: "Unable to discover people.", false, -1)
@@ -674,7 +675,7 @@ internal object NativeAuthApi {
             val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
             NativeStatusFeedResult(
                 if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
-                response?.optString("message").orEmpty().ifBlank { if (ok) "People found." else "Unable to search people." }, ok, status
+                response?.optString("message").orEmpty().ifBlank { if (ok) "People found." else "Unable to search people." }, ok, status, response?.optJSONObject("pagination")?.optBoolean("hasNextPage")
             )
         } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to search people.", false, -1) }
     }
@@ -688,7 +689,7 @@ internal object NativeAuthApi {
             NativeStatusFeedResult(
                 if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
                 response?.optString("message").orEmpty().ifBlank { if (ok) "Shorts found." else "Unable to search Shorts." },
-                ok, status
+                ok, status, response?.optJSONObject("pagination")?.optBoolean("hasMore")
             )
         } catch (error: Exception) {
             NativeStatusFeedResult(emptyList(), error.message ?: "Unable to search Shorts.", false, -1)
@@ -721,7 +722,7 @@ internal object NativeAuthApi {
             NativeStatusFeedResult(
                 if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
                 response?.optString("message").orEmpty().ifBlank { if (ok) "Pages loaded." else "Unable to discover Pages." },
-                ok, status
+                ok, status, response?.optJSONObject("pagination")?.let { it.optInt("page") < it.optInt("pages") }
             )
         } catch (error: Exception) {
             NativeStatusFeedResult(emptyList(), error.message ?: "Unable to discover Pages.", false, -1)
