@@ -81,4 +81,31 @@ class NativeNotificationIntentRouterTest {
         assertNull(NativeNotificationIntentRouter.parseNotification(emptyMap()))
         assertNull(NativeNotificationIntentRouter.parseNotification(mapOf("type" to "unsupported")))
     }
+    @Test
+    fun malformedPageNotificationFallsBackToNotificationCenter() {
+        listOf("page_post", "page_follow", "page_like", "page_comment").forEach { type ->
+            assertEquals(
+                NativeNotificationTarget.NotificationCenter(null),
+                NativeNotificationIntentRouter.parseNotification(
+                    mapOf("type" to type, "pageUsername" to "bad username")
+                )
+            )
+        }
+    }
+
+    @Test
+    fun pageAndUsernamesRespectBackendMinimumLength() {
+        assertEquals(
+            NativeNotificationTarget.Page("abc", null),
+            NativeNotificationIntentRouter.parseNotification(
+                mapOf("type" to "page_follow", "pageUsername" to "abc")
+            )
+        )
+        assertNull(
+            NativeNotificationIntentRouter.parseNotification(
+                mapOf("type" to "page_follow", "pageUsername" to "ab")
+            )
+        )
+    }
+
 }
