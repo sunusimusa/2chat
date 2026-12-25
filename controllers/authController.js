@@ -507,7 +507,16 @@ exports.login = async (req, res) => {
         }
 
       
-// Email verification is optional; registration and login do not require an OTP.
+// Email verification is optional by default. When the rollout flag is
+        // enabled, unverified accounts must complete OTP before receiving a session.
+        if (EMAIL_OTP_REQUIRED_ON_REGISTER && !user.emailVerified) {
+            return res.status(403).json({
+                success: false,
+                requiresEmailVerification: true,
+                email: user.email,
+                message: "Please verify your email address before logging in."
+            });
+        }
 
         // ACCOUNT SUSPENSION CHECK
         if (user.isSuspended) {
