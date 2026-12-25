@@ -16,6 +16,9 @@ internal data class NativePagesUiState(
     val pagesOwnedCount: Int = 0,
     val maxPages: Int = 5,
     val loading: Boolean = false,
+    val insightsPageId: String? = null,
+    val insights: JSONObject? = null,
+    val insightsLoading: Boolean = false,
     val busy: Boolean = false,
     val message: String = "",
     val error: String = ""
@@ -28,6 +31,7 @@ internal class NativePagesViewModel(
     val state: StateFlow<NativePagesUiState> = mutableState.asStateFlow()
     private var generation = 0L
     private var sessionGeneration = 0L
+    private var insightsGeneration = 0L
 
     fun load(token: String) {
         if (token.isBlank()) {
@@ -57,6 +61,39 @@ internal class NativePagesViewModel(
                 mutableState.value.copy(loading = false, error = result.message)
             }
         }
+    }
+
+    fun loadInsights(pageId: String, token: String) {
+        if (pageId.isBlank() || token.isBlank()) return
+        val request = ++insightsGeneration
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(
+            insightsPageId = pageId,
+            insights = null,
+            insightsLoading = true,
+            error = ""
+        )
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { NativeAuthApi.getPageInsights(pageId, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeActionResult(error.message ?: "Unable to load Page insights.", false, -1)
+            }
+            if (request != insightsGeneration || session != sessionGeneration) return@launch
+            val metrics = if (result.success) runCatching { JSONObject(result.message) }.getOrNull() else null
+            mutableState.value = mutableState.value.copy(
+                insights = metrics,
+                insightsLoading = false,
+                error = if (metrics == null) result.message.ifBlank { "Unable to read Page insights." } else ""
+            )
+        }
+    }
+
+    fun closeInsights() {
+        insightsGeneration++
+        mutableState.value = mutableState.value.copy(insightsPageId = null, insights = null, insightsLoading = false)
     }
 
     fun create(name: String, username: String, category: String, description: String, token: String) {
@@ -175,6 +212,7 @@ internal class NativePagesViewModel(
     fun clear() {
         generation++
         sessionGeneration++
+        insightsGeneration++
         mutableState.value = NativePagesUiState()
     }
 }
