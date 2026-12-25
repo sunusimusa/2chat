@@ -33,7 +33,7 @@ internal class NativeExploreViewModel : ViewModel() {
     }
     fun selectTab(tab: NativeExploreTab, token: String) {
         if (mutableState.value.tab == tab) return
-        mutableState.value = mutableState.value.copy(tab = tab, people = if (tab == NativeExploreTab.People) mutableState.value.people else mutableState.value.people, pages = if (tab == NativeExploreTab.Pages) mutableState.value.pages else emptyList(), shorts = if (tab == NativeExploreTab.Shorts) mutableState.value.shorts else emptyList(), loading = false, loadingMore = false, hasMore = false, nextPage = 2, error = "", message = "")
+        mutableState.value = mutableState.value.copy(tab = tab, people = if (tab == NativeExploreTab.People) mutableState.value.people else mutableState.value.people, pages = if (tab == NativeExploreTab.Pages) emptyList() else mutableState.value.pages, shorts = if (tab == NativeExploreTab.Shorts) emptyList() else mutableState.value.shorts, loading = false, loadingMore = false, hasMore = false, nextPage = 2, error = "", message = "")
         searchJob?.cancel()
         val request = ++generation
         searchJob = viewModelScope.launch { search(request, mutableState.value.query, tab, token) }
@@ -66,7 +66,7 @@ internal class NativeExploreViewModel : ViewModel() {
                 people = if (tab == NativeExploreTab.People && result.success) merged else if (tab == NativeExploreTab.People && !append) emptyList() else mutableState.value.people,
                 pages = if (tab == NativeExploreTab.Pages && result.success) merged else if (tab == NativeExploreTab.Pages && !append) emptyList() else mutableState.value.pages,
                 shorts = if (tab == NativeExploreTab.Shorts && result.success) merged else if (tab == NativeExploreTab.Shorts && !append) emptyList() else mutableState.value.shorts,
-                loading = false, loadingMore = false, hasMore = result.success && result.statuses.size >= 20, nextPage = page + 1,
+                loading = false, loadingMore = false, hasMore = result.success && (result.hasMore ?: (result.statuses.size >= 20)), nextPage = page + 1,
                 error = if (result.success) "" else result.message
             )
         } catch (cancelled: CancellationException) { throw cancelled }
