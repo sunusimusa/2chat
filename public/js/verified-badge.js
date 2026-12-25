@@ -12,7 +12,7 @@ function render(s,note){
  $("vbStatus").className="vb-pill "+(s.badgeActive?"active":status);
  $("vbSummary").textContent=s.badgeActive?"Your Verified Badge is active on your profile.":status==="approved"?(s.paymentRequired?"Your identity is approved. Complete the subscription payment to activate your badge.":"Your identity is approved. Your legacy plan does not require payment."):status==="pending"?"Your application is waiting for the 2Chat review team.":status==="rejected"?"Your application was not approved. Review the note below before applying again.":"Apply for identity verification to begin.";
  $("vbPlan").hidden=false;
- $("vbPlan").textContent=s.plan==="legacy_free_forever"?"Legacy account: Free forever. No subscription payment is required.":"Plan: ₦1,500 every 30 days after identity approval.";
+ $("vbPlan").textContent=s.plan==="legacy_free_forever"?"Legacy account: Free forever. No subscription payment is required.":"Plan: ₦2,500 every 30 days after identity approval.";
  $("vbReviewNote").hidden=!note;$("vbReviewNote").textContent=note||"";
  $("vbApplicationCard").hidden=!(status==="not_applied"||status==="rejected");
  $("vbPaymentCard").hidden=!(status==="approved"&&!s.badgeActive&&s.paymentRequired);
