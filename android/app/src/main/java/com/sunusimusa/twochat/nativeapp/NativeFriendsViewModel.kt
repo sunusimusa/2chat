@@ -75,8 +75,13 @@ internal class NativeFriendsViewModel : ViewModel() {
     }
 
     fun loadBlocked(token: String) {
+        if (token.isBlank()) return
+        val request = generation
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { NativeAuthApi.getBlockedPeople(token) }
+            val result = try { withContext(Dispatchers.IO) { NativeAuthApi.getBlockedPeople(token) } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { NativeActionResult(error.message ?: "Unable to load blocked users.", false, -1) }
+            if (request != generation) return@launch
             mutableState.value = mutableState.value.copy(
                 blocked = if (result.success) result.statuses else mutableState.value.blocked,
                 error = if (result.success) "" else result.message
@@ -85,10 +90,14 @@ internal class NativeFriendsViewModel : ViewModel() {
     }
 
     fun unblock(userId: String, token: String) {
-        if (mutableState.value.busy) return
+        if (userId.isBlank() || token.isBlank() || mutableState.value.busy) return
+        val request = generation
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { NativeAuthApi.unblockPerson(userId, token) }
+            val result = try { withContext(Dispatchers.IO) { NativeAuthApi.unblockPerson(userId, token) } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { NativeActionResult(error.message ?: "Unable to unblock this user.", false, -1) }
+            if (request != generation) return@launch
             mutableState.value = mutableState.value.copy(
                 busy = false,
                 message = if (result.success) result.message else "",
@@ -104,12 +113,14 @@ internal class NativeFriendsViewModel : ViewModel() {
     fun reject(id: String, token: String, username: String) = action(token, username) { NativeAuthApi.rejectFriendRequest(id, token) }
 
     private fun action(token: String, username: String, call: suspend () -> NativeActionResult) {
-        if (mutableState.value.busy) return
+        if (token.isBlank() || username.isBlank() || mutableState.value.busy) return
+        val request = generation
         mutableState.value = mutableState.value.copy(busy = true, message = "", error = "")
         viewModelScope.launch {
             val result = try { withContext(Dispatchers.IO) { call() } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { NativeActionResult(error.message ?: "Friend action failed.", false, -1) }
+            if (request != generation) return@launch
             mutableState.value = mutableState.value.copy(
                 busy = false, message = if (result.success) result.message else "",
                 error = if (result.success) "" else result.message
