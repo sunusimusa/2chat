@@ -28,7 +28,8 @@ internal class NativeChatListViewModel(
 
     fun load(username: String, token: String) {
         if (username.isBlank() || token.isBlank()) {
-            mutableState.value = mutableState.value.copy(loading = false, error = "Sign in to view your chats.")
+            requestGeneration++
+            mutableState.value = NativeChatListUiState(error = "Sign in to view your chats.")
             return
         }
         val generation = ++requestGeneration
