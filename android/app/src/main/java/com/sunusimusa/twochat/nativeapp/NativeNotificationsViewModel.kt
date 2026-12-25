@@ -34,7 +34,7 @@ internal class NativeNotificationsViewModel(
         }
         val generation = ++requestGeneration
         mutableState.value = mutableState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.load(username, token) }
             } catch (cancelled: CancellationException) {
@@ -54,7 +54,7 @@ internal class NativeNotificationsViewModel(
     fun markRead(notificationId: String, token: String) {
         if (notificationId.isBlank() || token.isBlank()) return
         val generation = requestGeneration
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.markNotificationRead(notificationId, token) }
             } catch (cancelled: CancellationException) {
