@@ -445,6 +445,7 @@ internal class NativePagesViewModel(
                     busy = false,
                     checkoutUrl = url.takeIf { result.success && NativeAuthApi.NativeVerificationInputPolicy.isTrustedPaystackCheckout(it) },
                 checkoutReference = result.payment?.optString("reference")?.takeIf { result.success && !it.isNullOrBlank() },
+                    verificationPageId = pageId.takeIf { result.success },
                     message = if (result.success) "Opening secure Paystack checkout…" else "",
                     error = if (result.success) "" else result.message
                 )
