@@ -16,6 +16,7 @@ on:
       - 'tests/shorts-search.pagination.test.js tests/registration-otp-policy.test.js'
       - 'controllers/authController.js'
       - 'public/register.html'
+      - 'public/login.html'
       - 'tests/registration-otp-policy.test.js'
       - 'android/app/src/main/java/com/sunusimusa/twochat/nativeapp/NativeExploreScreen.kt'
       - 'android/app/src/main/java/com/sunusimusa/twochat/nativeapp/NativeExploreViewModel.kt'
