@@ -3,6 +3,7 @@ package com.sunusimusa.twochat.nativeapp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +22,8 @@ internal class NativeFriendsViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(NativeFriendsUiState())
     val state = mutableState.asStateFlow()
     private var generation = 0L
+    private var searchGeneration = 0L
+    private var searchJob: Job? = null
 
     fun load(username: String, token: String) {
         if (username.isBlank() || token.isBlank()) return
@@ -49,10 +52,20 @@ internal class NativeFriendsViewModel : ViewModel() {
     }
 
     fun search(keyword: String, token: String) {
-        if (keyword.trim().length < 2) { mutableState.value = mutableState.value.copy(searchResults = emptyList()); return }
+        val query = keyword.trim()
+        if (query.length < 2 || token.isBlank()) {
+            searchGeneration++
+            searchJob?.cancel()
+            searchJob = null
+            mutableState.value = mutableState.value.copy(searching = false, searchResults = emptyList())
+            return
+        }
+        val request = ++searchGeneration
+        searchJob?.cancel()
         mutableState.value = mutableState.value.copy(searching = true, error = "")
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { NativeAuthApi.searchPeople(keyword, token) }
+        searchJob = viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { NativeAuthApi.searchPeople(query, token) }
+            if (request != searchGeneration) return@launch
             mutableState.value = mutableState.value.copy(
                 searching = false,
                 searchResults = if (result.success) result.statuses else emptyList(),
@@ -105,5 +118,5 @@ internal class NativeFriendsViewModel : ViewModel() {
         }
     }
 
-    fun clear() { generation++; mutableState.value = NativeFriendsUiState() }
+    fun clear() { generation++; searchGeneration++; searchJob?.cancel(); searchJob = null; mutableState.value = NativeFriendsUiState() }
 }
