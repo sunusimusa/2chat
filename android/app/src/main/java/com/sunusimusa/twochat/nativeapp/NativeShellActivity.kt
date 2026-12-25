@@ -402,7 +402,10 @@ class NativeShellActivity : ComponentActivity() {
                         prepared.onSuccess { (encoded, mime, _) ->
                             nativeStatusViewModel.publish("data:$mime;base64,$encoded", if (mime.startsWith("video/")) "video" else "image", "", "", token)
                             pendingStatusMediaUri = null
-                        }.onFailure { error -> pendingStatusMediaUri = null; nativeStatusViewModel.publish("", "text", "", "", token); }
+                        }.onFailure { error ->
+                                pendingStatusMediaUri = null
+                                nativeStatusViewModel.reportError(error.message ?: "Could not prepare status media.")
+                            }
                     }
                 }
             }
