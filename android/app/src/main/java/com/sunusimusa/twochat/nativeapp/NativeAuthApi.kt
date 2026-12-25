@@ -767,6 +767,22 @@ internal object NativeAuthApi {
     }
 
 
+    fun getPageInsights(pageId: String, token: String): NativeActionResult {
+        return try {
+            val safeId = URLEncoder.encode(pageId, "UTF-8")
+            val (response, status) = shortJsonRequest("/api/page-social/$safeId/insights", "GET", token)
+            val metrics = response?.optJSONObject("metrics")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && metrics != null
+            NativeActionResult(
+                if (ok) metrics!!.toString() else response?.optString("message").orEmpty().ifBlank { "Unable to load Page insights." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to load Page insights.", false, -1)
+        }
+    }
+
     fun getMyPages(token: String): NativePageListResult {
         return try {
             val (response, status) = shortJsonRequest("/api/pages/mine", "GET", token)
