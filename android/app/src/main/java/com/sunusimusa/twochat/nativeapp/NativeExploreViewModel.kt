@@ -82,18 +82,34 @@ internal class NativeExploreViewModel : ViewModel() {
     }
     fun openPage(username: String, token: String) {
         if (username.isBlank() || token.isBlank()) return
-        mutableState.value = mutableState.value.copy(loading = true, error = "", selectedPage = null)
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { NativeAuthApi.getPageByUsername(username, token) }
-            mutableState.value = mutableState.value.copy(
-                loading = false,
-                selectedPage = if (result.success) runCatching { JSONObject(result.message) }.getOrNull() else null,
-                error = if (result.success) "" else result.message
-            )
+        searchJob?.cancel()
+        val request = ++generation
+        mutableState.value = mutableState.value.copy(loading = true, loadingMore = false, hasMore = false, error = "", selectedPage = null)
+        searchJob = viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { NativeAuthApi.getPageByUsername(username, token) }
+                if (request != generation) return@launch
+                mutableState.value = mutableState.value.copy(
+                    loading = false,
+                    selectedPage = if (result.success) runCatching { JSONObject(result.message) }.getOrNull() else null,
+                    error = if (result.success) "" else result.message
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (request == generation) mutableState.value = mutableState.value.copy(
+                    loading = false, selectedPage = null,
+                    error = error.message ?: "Unable to open this Page."
+                )
+            }
         }
     }
 
-    fun closePage() { mutableState.value = mutableState.value.copy(selectedPage = null, error = "") }
+    fun closePage() {
+        generation++
+        searchJob?.cancel()
+        mutableState.value = mutableState.value.copy(selectedPage = null, loading = false, loadingMore = false, error = "")
+    }
     fun toggleFollowPerson(username: String, token: String) = performAction("person:$username", token) { NativeAuthApi.toggleFollow(username, token) }
     fun toggleFollowPage(pageId: String, following: Boolean, token: String) = performAction("page:$pageId", token) {
         if (following) NativeAuthApi.unfollowPage(pageId, token) else NativeAuthApi.followPage(pageId, token)
