@@ -48,6 +48,7 @@ internal object NativeNotificationIntentRouter {
                 username = pageUsername,
                 postId = data["pagePostId"]?.trim()?.takeIf(safeObjectId::matches)
             )
+            type in pageTypes -> NativeNotificationTarget.NotificationCenter(cleanId(data["notificationId"]))
             type == "missed_call" && sender != null -> NativeNotificationTarget.Chat(sender)
             type in setOf("like", "comment", "reply") -> {
                 val postId = data["postId"]?.trim()?.takeIf(safeObjectId::matches)
