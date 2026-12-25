@@ -76,6 +76,12 @@ internal class NativeNotificationsViewModel(
         requestGeneration++
         mutableState.value = mutableState.value.copy(loading = false)
     }
+
+    /** Removes account-scoped notification data when the authenticated session ends. */
+    fun clear() {
+        requestGeneration++
+        mutableState.value = NativeNotificationsUiState()
+    }
 }
 
 internal class NativeNotificationsRepository {
