@@ -51,6 +51,7 @@ internal fun NativePagesScreen(
     onCloseBlocks: () -> Unit,
     onBlockUser: (String, String) -> Unit,
     onUnblockUser: (String, String) -> Unit,
+    onSubmitVerification: (String, String, List<String>, Boolean) -> Unit,
     onBack: () -> Unit
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -60,6 +61,9 @@ internal fun NativePagesScreen(
     var username by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
+    var verificationPage by remember { mutableStateOf<JSONObject?>(null) }
+    var verificationReason by rememberSaveable { mutableStateOf("") }
+    var verificationLinks by rememberSaveable { mutableStateOf("") }
 
     fun startCreate() {
         editing = null
@@ -132,6 +136,15 @@ internal fun NativePagesScreen(
                             Text("${page.optInt("followersCount")} followers")
                             Text("Status: ${page.optString("pageStatus", "active")}")
                             Text("Verification: ${page.optString("verificationStatus", "not_applied")}")
+                            OutlinedButton(
+                                onClick = {
+                                    verificationPage = page
+                                    verificationReason = ""
+                                    verificationLinks = ""
+                                },
+                                enabled = !state.busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Apply for Page verification") }
                             OutlinedButton(
                                 onClick = {
                                     if (state.followersPageId == page.optString("id")) onCloseFollowers()
@@ -251,6 +264,51 @@ internal fun NativePagesScreen(
             ) { Text(if (state.busy) "Saving…" else if (editing == null) "Create Page" else "Save changes") }
             OutlinedButton(onClick = { creating = false; editing = null }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
         }
+    }
+
+    verificationPage?.let { page ->
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) verificationPage = null },
+            title = { Text("Verify ${page.optString("name")}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Free: submit for admin review. Paid: ₦5,000 for 30 days. Both options require evidence; payment does not guarantee approval.")
+                    OutlinedTextField(
+                        value = verificationReason,
+                        onValueChange = { verificationReason = it.take(1000) },
+                        label = { Text("Reason (minimum 20 characters)") },
+                        minLines = 3,
+                        enabled = !state.busy
+                    )
+                    OutlinedTextField(
+                        value = verificationLinks,
+                        onValueChange = { verificationLinks = it.take(3000) },
+                        label = { Text("Public evidence links (one per line, maximum 5)") },
+                        minLines = 2,
+                        enabled = !state.busy
+                    )
+                }
+            },
+            confirmButton = {
+                Column {
+                    TextButton(
+                        enabled = !state.busy && verificationReason.trim().length >= 20,
+                        onClick = {
+                            onSubmitVerification(page.optString("id"), verificationReason, verificationLinks.lines().map { it.trim() }.filter { it.isNotEmpty() }, false)
+                            verificationPage = null
+                        }
+                    ) { Text("Submit free review") }
+                    TextButton(
+                        enabled = !state.busy && verificationReason.trim().length >= 20 && verificationLinks.lines().any { it.trim().isNotEmpty() },
+                        onClick = {
+                            onSubmitVerification(page.optString("id"), verificationReason, verificationLinks.lines().map { it.trim() }.filter { it.isNotEmpty() }, true)
+                            verificationPage = null
+                        }
+                    ) { Text(if (state.busy) "Please wait…" else "Pay ₦5,000 / 30 days") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { verificationPage = null }, enabled = !state.busy) { Text("Cancel") } }
+        )
     }
 
     deleting?.let { page ->
