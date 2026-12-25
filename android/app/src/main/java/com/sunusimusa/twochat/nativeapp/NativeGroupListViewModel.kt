@@ -27,7 +27,8 @@ internal class NativeGroupListViewModel(
 
     fun load(token: String) {
         if (token.isBlank()) {
-            mutableState.value = mutableState.value.copy(loading = false, error = "Sign in to view your groups.")
+            requestGeneration++
+            mutableState.value = NativeGroupListUiState(error = "Sign in to view your groups.")
             return
         }
         val generation = ++requestGeneration
