@@ -819,11 +819,11 @@ internal object NativeAuthApi {
                 setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             }
             connection.outputStream.use { output ->
-                output.write("--$boundary\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Disposition: form-data; name=\\"image\\"; filename=\\"${NativeMultipartFileName.sanitize(fileName)}\\"\\r\\n".toByteArray(Charsets.UTF_8))
-                output.write("Content-Type: $mimeType\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"image\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
                 output.write(imageBytes)
-                output.write("\\r\\n--$boundary--\\r\\n".toByteArray(Charsets.UTF_8))
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
                 output.flush()
             }
             val status = connection.responseCode
@@ -839,20 +839,6 @@ internal object NativeAuthApi {
             NativeActionResult(error.message ?: "Could not upload Page image.", false, -1)
         } finally {
             releaseConnection(connection)
-        }
-    }
-
-    private fun pageAction(path: String, method: String, token: String, payload: JSONObject? = null): NativeActionResult {
-        return try {
-            val (response, status) = shortJsonRequest(path, method, token, payload)
-            val ok = status in 200..299 && response?.optBoolean("success") == true
-            NativeActionResult(
-                response?.optString("message").orEmpty().ifBlank { if (ok) "Page updated." else "Unable to complete Page action." },
-                ok,
-                status
-            )
-        } catch (error: Exception) {
-            NativeActionResult(error.message ?: "Could not connect to 2Chat.", false, -1)
         }
     }
 
