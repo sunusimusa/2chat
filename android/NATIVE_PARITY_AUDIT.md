@@ -501,3 +501,6 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - If OTP delivery fails in required mode, the just-created account is deleted and registration returns a service-unavailable response rather than leaving an inaccessible unverified account.
 - Added `tests/registration-otp-policy.test.js` and wired it into the native/backend CI workflow. These tests and the current Android/backend changes are pending CI.
 - Current intended production setting: leave `EMAIL_OTP_REQUIRED_ON_REGISTER` unset or set it to `false`. When 2Chat is ready to make OTP mandatory later, set it to `true` in the deployment environment; no code change should be needed for the policy switch.
+
+- Extended the future OTP-required path to the web login page: when the API responds with `requiresEmailVerification`, the login UI exposes code verification and resend actions. Added assertions for these controls to `tests/registration-otp-policy.test.js` and included `public/login.html` in CI path filters.
+- Native login OTP UI is not yet implemented; because the policy flag remains disabled by default, current native registration/login behavior is unaffected. Before enabling mandatory OTP globally, native login verification support must also be completed and tested.
