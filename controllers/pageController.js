@@ -692,7 +692,7 @@ exports.verifyPageVerificationPayment = async (req, res) => {
                 { _id: claimed.pageId, ownerId: req.user._id, pageStatus: "active", verificationStatus: "payment_pending" },
                 { $set: { verificationStatus: "approved", verificationExpiresAt: endsAt,
                     verificationReviewedBy: null, verificationReviewedAt: now,
-                    verificationReviewNote: "Automatically approved after Paystack confirmed the ₦3,000 payment and required public evidence was submitted." } },
+                    verificationReviewNote: "Automatically approved after Paystack confirmed the ₦5,000 payment and required public evidence was submitted." } },
                 { new: true }
             );
             if (!verifiedPage) throw new Error("The Page is no longer eligible for paid verification.");
