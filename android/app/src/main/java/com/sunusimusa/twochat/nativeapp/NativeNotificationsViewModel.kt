@@ -28,6 +28,7 @@ internal class NativeNotificationsViewModel(
 
     fun load(username: String, token: String) {
         if (username.isBlank() || token.isBlank()) {
+            requestGeneration++
             mutableState.value = NativeNotificationsUiState(error = "Sign in to view notifications.")
             return
         }
