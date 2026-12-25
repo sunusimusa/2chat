@@ -104,6 +104,15 @@ internal data class NativeActionResult(
     val httpStatus: Int
 )
 
+internal data class NativePageListResult(
+    val pages: List<JSONObject>,
+    val pagesOwnedCount: Int,
+    val maxPages: Int,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal object NativeAuthApi {
 
     // Each Activity owns a monotonically increasing request-session ID. A worker
@@ -754,6 +763,54 @@ internal object NativeAuthApi {
             )
         } catch (error: Exception) {
             NativeActionResult(error.message ?: "Unable to load Page.", false, -1)
+        }
+    }
+
+
+    fun getMyPages(token: String): NativePageListResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/pages/mine", "GET", token)
+            val array = response?.optJSONArray("pages")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativePageListResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optInt("pagesOwnedCount") ?: 0,
+                response?.optInt("maxPages") ?: 5,
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Your Pages loaded." else "Unable to load your Pages." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativePageListResult(emptyList(), 0, 5, error.message ?: "Unable to load your Pages.", false, -1)
+        }
+    }
+
+    fun createPage(name: String, username: String, category: String, description: String, token: String): NativeActionResult {
+        val payload = JSONObject()
+            .put("name", name.trim())
+            .put("username", username.trim())
+            .put("category", category.trim())
+            .put("description", description.trim())
+        return pageAction("/api/pages", "POST", token, payload)
+    }
+
+    fun updatePage(pageId: String, payload: JSONObject, token: String): NativeActionResult =
+        pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}", "PATCH", token, payload)
+
+    fun deletePage(pageId: String, token: String): NativeActionResult =
+        pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}", "DELETE", token)
+
+    private fun pageAction(path: String, method: String, token: String, payload: JSONObject? = null): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Page updated." else "Unable to complete Page action." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not connect to 2Chat.", false, -1)
         }
     }
 
