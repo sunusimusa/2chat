@@ -52,6 +52,9 @@ internal fun NativePagesScreen(
     onBlockUser: (String, String) -> Unit,
     onUnblockUser: (String, String) -> Unit,
     onSubmitVerification: (String, String, List<String>, Boolean) -> Unit,
+    onLoadVerifiedBadge: () -> Unit,
+    onApplyVerifiedBadge: (String, String, List<String>) -> Unit,
+    onPayVerifiedBadge: () -> Unit,
     onBack: () -> Unit
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -64,6 +67,10 @@ internal fun NativePagesScreen(
     var verificationPage by remember { mutableStateOf<JSONObject?>(null) }
     var verificationReason by rememberSaveable { mutableStateOf("") }
     var verificationLinks by rememberSaveable { mutableStateOf("") }
+    var badgeDialog by rememberSaveable { mutableStateOf(false) }
+    var badgeName by rememberSaveable { mutableStateOf("") }
+    var badgeReason by rememberSaveable { mutableStateOf("") }
+    var badgeLinks by rememberSaveable { mutableStateOf("") }
 
     fun startCreate() {
         editing = null
@@ -92,6 +99,29 @@ internal fun NativePagesScreen(
             TextButton(onClick = onRefresh, enabled = !state.loading) { Text("Refresh") }
         }
         Text("You own ${state.pagesOwnedCount} of ${state.maxPages} Pages.")
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Personal Verified Badge", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (state.verifiedBadgeLoading) CircularProgressIndicator()
+                val badge = state.verifiedBadge
+                if (badge == null && !state.verifiedBadgeLoading) {
+                    Text("Load your personal identity verification status.")
+                    OutlinedButton(onClick = onLoadVerifiedBadge, enabled = !state.busy) { Text("Load badge status") }
+                } else if (badge != null) {
+                    val status = badge.optString("verificationStatus", "not_applied")
+                    Text("Identity status: $status")
+                    Text(if (badge.optBoolean("badgeActive")) "Badge active" else "Badge not active")
+                    Text(if (badge.optString("plan") == "legacy_free_forever") "Legacy account: free forever." else "₦2,500 / 30 days after identity approval.")
+                    when {
+                        status == "not_applied" || status == "rejected" -> OutlinedButton(onClick = { badgeDialog = true }, enabled = !state.busy) { Text("Apply for personal badge") }
+                        status == "pending" -> Text("Your identity application is awaiting admin review.")
+                        status == "approved" && badge.optBoolean("eligibleForLegacyFree") -> Text("No payment is required for this legacy account.")
+                        status == "approved" && badge.optBoolean("paymentRequired") && !badge.optBoolean("badgeActive") ->
+                            Button(onClick = onPayVerifiedBadge, enabled = !state.busy) { Text("Pay ₦2,500 / 30 days") }
+                    }
+                }
+            }
+        }
         if (state.error.isNotBlank()) Text(state.error, color = MaterialTheme.colorScheme.error)
         if (state.message.isNotBlank()) Text(state.message, color = MaterialTheme.colorScheme.primary)
         if (state.loading) CircularProgressIndicator()
@@ -264,6 +294,31 @@ internal fun NativePagesScreen(
             ) { Text(if (state.busy) "Saving…" else if (editing == null) "Create Page" else "Save changes") }
             OutlinedButton(onClick = { creating = false; editing = null }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
         }
+    }
+
+    if (badgeDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) badgeDialog = false },
+            title = { Text("Personal identity verification") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Submit your identity details for admin review. Payment is only available after approval and does not guarantee approval.")
+                    OutlinedTextField(value = badgeName, onValueChange = { badgeName = it.take(120) }, label = { Text("Full legal name") }, enabled = !state.busy)
+                    OutlinedTextField(value = badgeReason, onValueChange = { badgeReason = it.take(1000) }, label = { Text("Why should this account be verified? (20+ characters)") }, minLines = 3, enabled = !state.busy)
+                    OutlinedTextField(value = badgeLinks, onValueChange = { badgeLinks = it.take(3000) }, label = { Text("Public links (one per line, max 5)") }, minLines = 2, enabled = !state.busy)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.busy && badgeName.trim().length >= 3 && badgeReason.trim().length >= 20,
+                    onClick = {
+                        onApplyVerifiedBadge(badgeName, badgeReason, badgeLinks.lines().map { it.trim() }.filter { it.isNotEmpty() })
+                        badgeDialog = false
+                    }
+                ) { Text("Submit for review") }
+            },
+            dismissButton = { TextButton(onClick = { badgeDialog = false }, enabled = !state.busy) { Text("Cancel") } }
+        )
     }
 
     verificationPage?.let { page ->
