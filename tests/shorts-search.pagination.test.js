@@ -58,7 +58,7 @@ test("Shorts search applies bounded pagination and returns hasMore metadata", as
   assert.deepEqual(res.body.pagination, { page: 2, limit: 20, total: 45, hasMore: true });
   assert.equal(getCaptured().skip, 20);
   assert.equal(getCaptured().limit, 20);
-  assert.equal(getCaptured().filter.moderationStatus, "approved");
+  assert.equal(getCaptured().filter.$and[1].moderationStatus, "approved");
 });
 
 test("Shorts search clamps invalid pagination and escapes regex input", async () => {
