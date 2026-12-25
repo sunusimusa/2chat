@@ -82,8 +82,20 @@ internal class NativeStatusViewModel : ViewModel() {
 
     fun markViewed(statusId: String, token: String) {
         if (statusId.isBlank() || token.isBlank()) return
+        val session = sessionGeneration
         viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
-            withContext(Dispatchers.IO) { NativeAuthApi.markStatusViewed(statusId, token) }
+            try {
+                withContext(Dispatchers.IO) { NativeAuthApi.markStatusViewed(statusId, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // A view receipt is best-effort; a failed receipt must not crash the Stories screen.
+                if (session == sessionGeneration) {
+                    mutableState.value = mutableState.value.copy(
+                        error = error.message ?: "Could not update story view."
+                    )
+                }
+            }
         }
     }
 
