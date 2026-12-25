@@ -131,11 +131,13 @@ internal class NativeExploreViewModel : ViewModel() {
     }
     private fun performAction(id: String, token: String, action: suspend () -> NativeActionResult) {
         if (mutableState.value.busyId.isNotBlank() || token.isBlank()) return
+        val request = generation
         mutableState.value = mutableState.value.copy(busyId = id, error = "", message = "")
         viewModelScope.launch {
             val result = try { withContext(Dispatchers.IO) { action() } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { NativeActionResult(error.message ?: "Action failed.", false, -1) }
+            if (request != generation) return@launch
             mutableState.value = mutableState.value.copy(busyId = "", message = if (result.success) result.message else "", error = if (result.success) "" else result.message)
             if (result.success) refresh(token)
         }
