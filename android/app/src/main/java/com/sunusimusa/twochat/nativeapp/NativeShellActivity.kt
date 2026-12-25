@@ -1313,7 +1313,6 @@ class NativeShellActivity : ComponentActivity() {
                             nativePagesViewModel.clear()
                             nativeFriendsViewModel.clear()
                             nativeExploreViewModel.clear()
-                            nativeStatusViewModel.clear()
                             selectedGroup = null
                             groupMessageSending = false
                             voiceError = ""
