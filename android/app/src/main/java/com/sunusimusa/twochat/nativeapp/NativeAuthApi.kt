@@ -104,6 +104,16 @@ internal data class NativeActionResult(
     val httpStatus: Int
 )
 
+internal data class NativePageFollowersResult(
+    val followers: List<JSONObject>,
+    val total: Int,
+    val page: Int,
+    val limit: Int,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal data class NativePageListResult(
     val pages: List<JSONObject>,
     val pagesOwnedCount: Int,
@@ -798,6 +808,25 @@ internal object NativeAuthApi {
             )
         } catch (error: Exception) {
             NativePageListResult(emptyList(), 0, 5, error.message ?: "Unable to load your Pages.", false, -1)
+        }
+    }
+
+    fun getPageFollowers(pageId: String, page: Int, token: String): NativePageFollowersResult {
+        return try {
+            val safeId = URLEncoder.encode(pageId, "UTF-8")
+            val (response, status) = shortJsonRequest("/api/pages/$safeId/followers?page=${page.coerceAtLeast(1)}&limit=25", "GET", token)
+            val array = response?.optJSONArray("followers")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativePageFollowersResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optInt("total") ?: 0,
+                response?.optInt("page") ?: page,
+                response?.optInt("limit") ?: 25,
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Page followers loaded." else "Unable to load Page followers." },
+                ok, status
+            )
+        } catch (error: Exception) {
+            NativePageFollowersResult(emptyList(), 0, page, 25, error.message ?: "Unable to load Page followers.", false, -1)
         }
     }
 
