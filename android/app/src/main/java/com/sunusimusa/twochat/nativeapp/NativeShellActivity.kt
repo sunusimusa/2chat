@@ -652,7 +652,7 @@ class NativeShellActivity : ComponentActivity() {
                     val pagesUiState by nativePagesViewModel.state.collectAsState()
                     LaunchedEffect(pagesUiState.checkoutUrl) {
                         val checkout = pagesUiState.checkoutUrl ?: return@LaunchedEffect
-                        if (sessionToken.isNullOrBlank() || !NativeVerificationInputPolicy.isTrustedPaystackCheckout(checkout)) {
+                        if (sessionToken.isNullOrBlank() || !NativeAuthApi.NativeVerificationInputPolicy.isTrustedPaystackCheckout(checkout)) {
                             nativePagesViewModel.reportError("Checkout link is no longer valid. Please sign in and try again.")
                         } else {
                             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout))) }
