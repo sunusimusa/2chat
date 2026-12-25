@@ -34,7 +34,7 @@ internal class NativeProfileViewModel(
         if (username.isBlank() || token.isBlank()) return
         val generation = ++loadGeneration
         mutableState.value = mutableState.value.copy(refreshing = true, error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.load(username, token) }
             } catch (cancelled: CancellationException) {
@@ -58,7 +58,7 @@ internal class NativeProfileViewModel(
         }
         val generation = ++saveGeneration
         mutableState.value = mutableState.value.copy(saving = true, saveMessage = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.update(username, bio, token) }
             } catch (cancelled: CancellationException) {
@@ -82,7 +82,7 @@ internal class NativeProfileViewModel(
         }
         val generation = ++uploadGeneration
         mutableState.value = mutableState.value.copy(imageUploading = true, imageMessage = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.uploadImage(isCover, bytes, mimeType, fileName, token) }
             } catch (cancelled: CancellationException) {
