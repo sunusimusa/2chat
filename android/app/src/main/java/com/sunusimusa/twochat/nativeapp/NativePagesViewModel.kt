@@ -30,6 +30,7 @@ internal data class NativePagesUiState(
     val blocksLoading: Boolean = false,
     val verificationPageId: String? = null,
     val checkoutUrl: String? = null,
+    val checkoutReference: String? = null,
     val verifiedBadge: JSONObject? = null,
     val verifiedBadgeLoading: Boolean = false,
     val busy: Boolean = false,
@@ -412,6 +413,7 @@ internal class NativePagesViewModel(
             mutableState.value = mutableState.value.copy(
                 busy = false,
                 checkoutUrl = url.takeIf { result.success && NativeAuthApi.NativeVerificationInputPolicy.isTrustedPaystackCheckout(it) },
+                checkoutReference = result.payment?.optString("reference")?.takeIf { result.success && !it.isNullOrBlank() },
                 message = if (result.success) "Opening secure Paystack checkout…" else "",
                 error = if (result.success) "" else result.message
             )
@@ -441,6 +443,7 @@ internal class NativePagesViewModel(
                 mutableState.value = mutableState.value.copy(
                     busy = false,
                     checkoutUrl = url.takeIf { result.success && NativeAuthApi.NativeVerificationInputPolicy.isTrustedPaystackCheckout(it) },
+                checkoutReference = result.payment?.optString("reference")?.takeIf { result.success && !it.isNullOrBlank() },
                     message = if (result.success) "Opening secure Paystack checkout…" else "",
                     error = if (result.success) "" else result.message
                 )
@@ -457,6 +460,36 @@ internal class NativePagesViewModel(
                     error = if (result.success) "" else result.message
                 )
                 if (result.success) load(token)
+            }
+        }
+    }
+
+    fun verifyCheckoutPayment(token: String) {
+        val reference = mutableState.value.checkoutReference.orEmpty()
+        if (token.isBlank() || reference.isBlank() || mutableState.value.busy) return
+        val session = sessionGeneration
+        val isPagePayment = mutableState.value.verificationPageId != null
+        val pageId = mutableState.value.verificationPageId
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "Verifying payment with Paystack…")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    if (isPagePayment) NativeAuthApi.verifyPageVerificationPayment(reference, token)
+                    else NativeAuthApi.verifyVerifiedBadgePayment(reference, token)
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { NativeActionResult(error.message ?: "Unable to verify payment.", false, -1) }
+            if (session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                busy = false,
+                checkoutReference = if (result.success) null else reference,
+                verificationPageId = if (result.success) null else pageId,
+                message = if (result.success) result.message else "",
+                error = if (result.success) "" else result.message
+            )
+            if (result.success) {
+                load(token)
+                loadVerifiedBadge(token)
             }
         }
     }
