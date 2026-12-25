@@ -1734,7 +1734,7 @@ private fun NativeAuthScreen(
             if (otpStatus.isNotBlank()) Text(otpStatus, color = MaterialTheme.colorScheme.error)
         }
 
-        if (statusMessage.isNotBlank()) {
+        if (!requiresOtp && statusMessage.isNotBlank()) {
             Text(
                 text = statusMessage,
                 modifier = Modifier.padding(top = 16.dp),
