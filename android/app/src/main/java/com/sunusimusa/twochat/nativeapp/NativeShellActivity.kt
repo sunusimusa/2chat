@@ -1569,7 +1569,6 @@ class NativeShellActivity : ComponentActivity() {
     }
 
     private fun registerNativeFcmToken(authToken: String, pushToken: String) {
-        nativeFcmTokensByAuth.getOrPut(authToken) { linkedSetOf() }.add(pushToken)
         fcmSyncInProgress = true
         executeNetwork {
             val result = NativeAuthApi.registerFcmToken(authToken, pushToken)
@@ -1581,6 +1580,17 @@ class NativeShellActivity : ComponentActivity() {
             mainHandler.post {
                 fcmSyncInProgress = false
                 if (isFinishing || isDestroyed) return@post
+
+                if (result.success) {
+                    // Track only tokens the backend actually accepted. If the user
+                    // signed out or switched accounts while the request was running,
+                    // immediately schedule removal under the account that registered it.
+                    nativeFcmTokensByAuth.getOrPut(authToken) { linkedSetOf() }.add(pushToken)
+                    if (sessionToken != authToken) {
+                        enqueueFcmTokenCleanup(authToken)
+                    }
+                }
+
                 if (sessionToken != authToken) {
                     if (!sessionToken.isNullOrBlank()) syncNativeFcmToken()
                 } else if (pendingFcmToken.hasPending()) {
