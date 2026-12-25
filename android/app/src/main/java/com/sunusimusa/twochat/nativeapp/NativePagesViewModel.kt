@@ -56,7 +56,7 @@ internal class NativePagesViewModel(
         }
         val request = ++generation
         mutableState.value = mutableState.value.copy(loading = true, error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.load(token) }
             } catch (cancelled: CancellationException) {
@@ -89,7 +89,7 @@ internal class NativePagesViewModel(
             insightsLoading = true,
             error = ""
         )
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.getPageInsights(pageId, token) }
             } catch (cancelled: CancellationException) {
@@ -115,7 +115,7 @@ internal class NativePagesViewModel(
             followersPageId = pageId, followers = emptyList(), followersTotal = 0,
             followersPage = 0, followersLimit = 25, followersLoading = true, error = ""
         )
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.getPageFollowers(pageId, 1, token) }
             } catch (cancelled: CancellationException) {
@@ -141,7 +141,7 @@ internal class NativePagesViewModel(
         val request = followersGeneration
         val session = sessionGeneration
         mutableState.value = current.copy(followersLoading = true, error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.getPageFollowers(pageId, nextPage, token) }
             } catch (cancelled: CancellationException) {
@@ -169,7 +169,7 @@ internal class NativePagesViewModel(
         mutableState.value = mutableState.value.copy(
             blocksPageId = pageId, blockedUsers = emptyList(), blocksLoading = true, error = ""
         )
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.getPageBlocks(pageId, token) }
             } catch (cancelled: CancellationException) {
@@ -189,7 +189,7 @@ internal class NativePagesViewModel(
         if (pageId.isBlank() || userId.isBlank() || token.isBlank() || mutableState.value.busy) return
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.unblockUserOnPage(pageId, userId, token) }
             } catch (cancelled: CancellationException) {
@@ -211,7 +211,7 @@ internal class NativePagesViewModel(
         if (pageId.isBlank() || userId.isBlank() || token.isBlank() || mutableState.value.busy) return
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.blockUserOnPage(pageId, userId, token) }
             } catch (cancelled: CancellationException) {
@@ -261,7 +261,7 @@ internal class NativePagesViewModel(
         if (token.isBlank() || mutableState.value.busy) return
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.create(name, username, category, description, token) }
             } catch (cancelled: CancellationException) {
@@ -293,7 +293,7 @@ internal class NativePagesViewModel(
             .put("description", description.trim())
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.update(pageId, payload, token) }
             } catch (cancelled: CancellationException) {
@@ -321,7 +321,7 @@ internal class NativePagesViewModel(
         }
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.uploadImage(pageId, field, bytes, mimeType, fileName, token) }
             } catch (cancelled: CancellationException) {
@@ -343,7 +343,7 @@ internal class NativePagesViewModel(
         if (pageId.isBlank() || token.isBlank() || mutableState.value.busy) return
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { repository.delete(pageId, token) }
             } catch (cancelled: CancellationException) {
@@ -365,7 +365,7 @@ internal class NativePagesViewModel(
         if (token.isBlank()) return
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(verifiedBadgeLoading = true)
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.getVerifiedBadgeStatus(token) }
             } catch (cancelled: CancellationException) { throw cancelled }
@@ -384,7 +384,7 @@ internal class NativePagesViewModel(
         if (token.isBlank() || mutableState.value.busy) return
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.applyForVerifiedBadge(fullName, reason, links, token) }
             } catch (cancelled: CancellationException) { throw cancelled }
@@ -403,7 +403,7 @@ internal class NativePagesViewModel(
         if (token.isBlank() || mutableState.value.busy) return
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "", checkoutUrl = null, checkoutReference = null, verificationPageId = null)
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.initializeVerifiedBadgePayment(token) }
             } catch (cancelled: CancellationException) { throw cancelled }
@@ -433,7 +433,7 @@ internal class NativePagesViewModel(
         }
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "", checkoutUrl = null, checkoutReference = null)
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             if (paid) {
                 val result = try {
                     withContext(Dispatchers.IO) { NativeAuthApi.initializePageVerificationPayment(pageId, reason, links, token) }
@@ -473,7 +473,7 @@ internal class NativePagesViewModel(
         val isPagePayment = mutableState.value.verificationPageId != null
         val pageId = mutableState.value.verificationPageId
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "Verifying payment with Paystack…")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) {
                     if (isPagePayment) NativeAuthApi.verifyPageVerificationPayment(reference, token)
