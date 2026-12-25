@@ -138,14 +138,14 @@ internal fun NativePagesScreen(
                                 Text(if (state.followersPageId == page.optString("id")) "Hide followers" else "Manage followers")
                             }
                             if (state.followersPageId == page.optString("id")) {
-                                Text("Followers (\${state.followersTotal})", fontWeight = FontWeight.Bold)
+                                Text("Followers (${state.followersTotal})", fontWeight = FontWeight.Bold)
                                 if (state.followersLoading) CircularProgressIndicator()
                                 if (!state.followersLoading && state.followers.isEmpty()) Text("No followers to display.")
                                 state.followers.forEach { follower ->
                                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                                         Column(Modifier.weight(1f)) {
                                             Text(follower.optString("name", "2Chat user"), fontWeight = FontWeight.Medium)
-                                            Text("@\${follower.optString("username")}", style = MaterialTheme.typography.bodySmall)
+                                            Text("@${follower.optString("username")}", style = MaterialTheme.typography.bodySmall)
                                         }
                                     }
                                 }
