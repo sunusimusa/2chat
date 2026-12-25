@@ -964,6 +964,11 @@ class NativeShellActivity : ComponentActivity() {
                             onSubmitVerification = { pageId, reason, links, paid ->
                                 nativePagesViewModel.submitPageVerification(pageId, reason, links, paid, sessionToken.orEmpty())
                             },
+                            onLoadVerifiedBadge = { nativePagesViewModel.loadVerifiedBadge(sessionToken.orEmpty()) },
+                            onApplyVerifiedBadge = { fullName, reason, links ->
+                                nativePagesViewModel.submitVerifiedBadgeApplication(fullName, reason, links, sessionToken.orEmpty())
+                            },
+                            onPayVerifiedBadge = { nativePagesViewModel.initializeVerifiedBadgePayment(sessionToken.orEmpty()) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
@@ -1316,6 +1321,7 @@ class NativeShellActivity : ComponentActivity() {
                         }, onOpenPages = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Pages)
                             nativePagesViewModel.load(sessionToken.orEmpty())
+                            nativePagesViewModel.loadVerifiedBadge(sessionToken.orEmpty())
                         }, onOpenStories = {
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Stories)
                             loadStatuses()
