@@ -1661,6 +1661,8 @@ private fun NativeAuthScreen(
                                 requiresOtp = true
                                 pendingOtpEmail = result.email
                                 otpStatus = result.message
+                                otpCode = ""
+                                resendCooldownSeconds = 60
                             }
                             statusMessage = if (result.success && result.username != null) {
                                 "Signed in as @${result.username}."
