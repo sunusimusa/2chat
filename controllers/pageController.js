@@ -4,7 +4,7 @@ const PageBlock = require("../models/PageBlock");
 const PageFollow = require("../models/PageFollow");
 const PageReport = require("../models/PageReport");
 const PageVerificationPayment = require("../models/PageVerificationPayment");
-const { initializePaystackTransaction, verifyPaystackTransaction } = require("../services/paystackService");
+const paystackService = require("../services/paystackService");
 const crypto = require("crypto");
 const User = require("../models/User");
 const Notification = require("../models/Notification");
@@ -649,7 +649,7 @@ exports.initializePageVerificationPayment = async (req, res) => {
             currency: "NGN", status: "pending", evidenceReason: reason, evidenceLinks: links
         });
         createdPaymentId = payment._id;
-        const checkout = await initializePaystackTransaction({
+        const checkout = await paystackService.initializePaystackTransaction({
             email: account.email, amount: PAGE_VERIFICATION_PRICE, currency: "NGN", reference, callbackUrl,
             metadata: { purpose: "page_verification", userId: String(req.user._id), pageId: String(page._id), paymentId: String(payment._id) }
         });
@@ -669,47 +669,118 @@ exports.verifyPageVerificationPayment = async (req, res) => {
     try {
         const reference = cleanText(req.body.reference, 160);
         if (!reference) return res.status(400).json({ success: false, message: "Payment reference is required." });
+
         const payment = await PageVerificationPayment.findOne({ reference, userId: req.user._id });
         if (!payment) return res.status(404).json({ success: false, message: "Page verification payment not found." });
-        if (payment.status === "paid") return res.json({ success: true, message: "Page verification is already active.", expiresAt: payment.periodEndsAt });
-        const transaction = await verifyPaystackTransaction(reference);
+        if (payment.status === "paid") {
+            return res.json({ success: true, message: "Page verification is already active.", expiresAt: payment.periodEndsAt });
+        }
+
+        const transaction = await paystackService.verifyPaystackTransaction(reference);
         if (!transaction || transaction.status !== "success" || Number(transaction.amount) !== PAGE_VERIFICATION_PRICE * 100 ||
             String(transaction.currency).toUpperCase() !== "NGN" || String(transaction.reference) !== reference) {
             return res.status(400).json({ success: false, message: "Paystack could not confirm the exact ₦5,000 payment." });
         }
-        const claimed = await PageVerificationPayment.findOneAndUpdate(
-            { _id: payment._id, status: "pending" }, { $set: { status: "processing" } }, { new: true }
-        );
-        if (!claimed) {
-            const latest = await PageVerificationPayment.findById(payment._id).lean();
-            if (latest && latest.status === "paid") return res.json({ success: true, message: "Page verification is already active.", expiresAt: latest.periodEndsAt });
-            return res.status(409).json({ success: false, message: "This payment is already being processed. Please check again shortly." });
-        }
-        const now = new Date();
-        const endsAt = new Date(now.getTime() + PAGE_VERIFICATION_DURATION_MS);
-        try {
-            const verifiedPage = await Page.findOneAndUpdate(
-                { _id: claimed.pageId, ownerId: req.user._id, pageStatus: "active", verificationStatus: "payment_pending" },
-                { $set: { verificationStatus: "approved", verificationExpiresAt: endsAt,
-                    verificationReviewedBy: null, verificationReviewedAt: now,
-                    verificationReviewNote: "Automatically approved after Paystack confirmed the ₦5,000 payment and required public evidence was submitted." } },
+
+        // A processing payment is deliberately retryable. Never convert it to "failed"
+        // after Paystack has confirmed payment: Page activation and payment persistence
+        // are separate writes and either may need safe reconciliation on a later request.
+        let claimed = payment;
+        if (payment.status === "pending") {
+            const now = new Date();
+            const endsAt = new Date(now.getTime() + PAGE_VERIFICATION_DURATION_MS);
+            claimed = await PageVerificationPayment.findOneAndUpdate(
+                { _id: payment._id, status: "pending" },
+                { $set: {
+                    status: "processing",
+                    transactionId: String(transaction.id || ""),
+                    paidAt: transaction.paid_at ? new Date(transaction.paid_at) : now,
+                    periodStartsAt: now,
+                    periodEndsAt: endsAt
+                } },
                 { new: true }
             );
-            if (!verifiedPage) throw new Error("The Page is no longer eligible for paid verification.");
-            claimed.status = "paid";
-            claimed.transactionId = String(transaction.id || "");
-            claimed.paidAt = transaction.paid_at ? new Date(transaction.paid_at) : now;
-            claimed.periodStartsAt = now;
-            claimed.periodEndsAt = endsAt;
-            await claimed.save();
-        } catch (activationError) {
-            await PageVerificationPayment.updateOne({ _id: claimed._id, status: "processing" }, { $set: { status: "failed" } });
-            throw activationError;
+            if (!claimed) {
+                const latest = await PageVerificationPayment.findById(payment._id).lean();
+                if (latest && latest.status === "paid") {
+                    return res.json({ success: true, message: "Page verification is already active.", expiresAt: latest.periodEndsAt });
+                }
+                if (!latest || latest.status !== "processing") {
+                    return res.status(409).json({ success: false, message: "This payment cannot be processed in its current state." });
+                }
+                claimed = latest;
+            }
+        } else if (payment.status !== "processing") {
+            return res.status(409).json({ success: false, message: "This payment cannot be processed in its current state." });
         }
-        return res.json({ success: true, message: "Payment confirmed. Page verification is active for 30 days.", expiresAt: endsAt });
+
+        // Recover legacy/incomplete processing records without changing the period
+        // once it has been established. Concurrent retries converge on the stored dates.
+        if (!claimed.periodStartsAt || !claimed.periodEndsAt) {
+            const now = new Date();
+            const endsAt = new Date(now.getTime() + PAGE_VERIFICATION_DURATION_MS);
+            claimed = await PageVerificationPayment.findOneAndUpdate(
+                { _id: claimed._id, status: "processing", periodStartsAt: null, periodEndsAt: null },
+                { $set: {
+                    transactionId: String(transaction.id || ""),
+                    paidAt: transaction.paid_at ? new Date(transaction.paid_at) : now,
+                    periodStartsAt: now,
+                    periodEndsAt: endsAt
+                } },
+                { new: true }
+            );
+            if (!claimed) claimed = await PageVerificationPayment.findById(payment._id).lean();
+        }
+
+        if (!claimed || !claimed.periodStartsAt || !claimed.periodEndsAt) {
+            return res.status(409).json({ success: false, message: "Payment is confirmed and awaiting safe recovery. Please retry shortly." });
+        }
+
+        const verifiedPage = await Page.findOneAndUpdate(
+            {
+                _id: claimed.pageId,
+                ownerId: req.user._id,
+                pageStatus: "active",
+                $or: [
+                    { verificationStatus: "payment_pending" },
+                    { verificationStatus: "approved", verificationExpiresAt: claimed.periodEndsAt }
+                ]
+            },
+            { $set: {
+                verificationStatus: "approved",
+                verificationExpiresAt: claimed.periodEndsAt,
+                verificationReviewedBy: null,
+                verificationReviewedAt: claimed.periodStartsAt,
+                verificationReviewNote: "Automatically approved after Paystack confirmed the ₦5,000 payment and required public evidence was submitted."
+            } },
+            { new: true }
+        );
+
+        if (!verifiedPage) {
+            // Keep "processing" so a transient database/Page-state issue can be retried.
+            return res.status(409).json({ success: false, message: "Payment is confirmed, but the Page could not yet be activated. Retry verification or contact 2Chat support." });
+        }
+
+        const paid = await PageVerificationPayment.findOneAndUpdate(
+            { _id: claimed._id, status: "processing" },
+            { $set: { status: "paid" } },
+            { new: true }
+        );
+        if (!paid) {
+            const latest = await PageVerificationPayment.findById(claimed._id).lean();
+            if (!latest || latest.status !== "paid") {
+                return res.status(503).json({ success: false, message: "Page is active; payment confirmation is being reconciled. Please retry shortly." });
+            }
+        }
+
+        return res.json({
+            success: true,
+            message: "Payment confirmed. Page verification is active for 30 days.",
+            expiresAt: claimed.periodEndsAt
+        });
     } catch (error) {
         console.error("PAGE VERIFICATION PAYMENT VERIFY ERROR:", error);
-        return res.status(500).json({ success: false, message: "Could not verify Page verification payment." });
+        return res.status(500).json({ success: false, message: "Could not verify Page verification payment. If Paystack charged you, retry verification before starting another payment." });
     }
 };
 
