@@ -942,6 +942,8 @@ class NativeShellActivity : ComponentActivity() {
                             },
                             onDelete = { id -> nativePagesViewModel.delete(id, sessionToken.orEmpty()) },
                             onPickImage = { id, field -> pendingPageImageTarget = id to field; pageImagePicker.launch("image/*") },
+                            onLoadInsights = { id -> nativePagesViewModel.loadInsights(id, sessionToken.orEmpty()) },
+                            onCloseInsights = { nativePagesViewModel.closeInsights() },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
