@@ -1505,7 +1505,9 @@ internal object NativeAuthApi {
                     token,
                     username,
                     response.optString("message").ifBlank { "Signed in successfully." },
-                    token != null && username != null
+                    token != null && username != null,
+                    requiresEmailVerification = response.optBoolean("requiresEmailVerification", false),
+                    email = response.optString("email").takeIf { it.isNotBlank() }
                 )
             }
         } catch (_: Exception) {
