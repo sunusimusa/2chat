@@ -811,6 +811,28 @@ internal object NativeAuthApi {
         }
     }
 
+    fun getPageBlocks(pageId: String, token: String): NativeStatusFeedResult {
+        return try {
+            val safeId = URLEncoder.encode(pageId, "UTF-8")
+            val (response, status) = shortJsonRequest("/api/pages/$safeId/blocks", "GET", token)
+            val array = response?.optJSONArray("blockedUsers")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Blocked users loaded." else "Unable to load blocked users." },
+                ok, status, false
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Unable to load blocked users.", false, -1, false)
+        }
+    }
+
+    fun blockUserOnPage(pageId: String, userId: String, token: String): NativeActionResult =
+        pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}/block/${URLEncoder.encode(userId, "UTF-8")}", "POST", token, JSONObject())
+
+    fun unblockUserOnPage(pageId: String, userId: String, token: String): NativeActionResult =
+        pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}/block/${URLEncoder.encode(userId, "UTF-8")}", "DELETE", token)
+
     fun getPageFollowers(pageId: String, page: Int, token: String): NativePageFollowersResult {
         return try {
             val safeId = URLEncoder.encode(pageId, "UTF-8")
