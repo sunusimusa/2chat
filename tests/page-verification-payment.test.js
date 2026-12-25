@@ -36,7 +36,7 @@ function setupPaymentFlow(t, options = {}) {
 
     PageVerificationPayment.findOne = async filter =>
         filter.reference === reference && String(filter.userId) === String(ownerId) ? payment : null;
-    PageVerificationPayment.findById = async () => ({ ...payment });
+    PageVerificationPayment.findById = () => ({ lean: async () => ({ ...payment }) });
     PageVerificationPayment.findOneAndUpdate = async (filter, update) => {
         if (String(filter._id) !== String(paymentId) || payment.status !== filter.status) return null;
         if (filter.status === "processing" && update.$set.status === "paid" && failPaymentFinalization > 0) {
