@@ -946,6 +946,10 @@ class NativeShellActivity : ComponentActivity() {
                             onCloseInsights = { nativePagesViewModel.closeInsights() },
                             onLoadFollowers = { id -> nativePagesViewModel.loadFollowers(id, sessionToken.orEmpty()) },
                             onCloseFollowers = { nativePagesViewModel.closeFollowers() },
+                            onLoadBlocks = { id -> nativePagesViewModel.loadBlocks(id, sessionToken.orEmpty()) },
+                            onCloseBlocks = { nativePagesViewModel.closeBlocks() },
+                            onBlockUser = { pageId, userId -> nativePagesViewModel.blockUser(pageId, userId, sessionToken.orEmpty()) },
+                            onUnblockUser = { pageId, userId -> nativePagesViewModel.unblockUser(pageId, userId, sessionToken.orEmpty()) },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
