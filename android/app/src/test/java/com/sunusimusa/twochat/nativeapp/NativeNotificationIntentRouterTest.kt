@@ -101,7 +101,8 @@ class NativeNotificationIntentRouterTest {
                 mapOf("type" to "page_follow", "pageUsername" to "abc")
             )
         )
-        assertNull(
+        assertEquals(
+            NativeNotificationTarget.NotificationCenter(null),
             NativeNotificationIntentRouter.parseNotification(
                 mapOf("type" to "page_follow", "pageUsername" to "ab")
             )
