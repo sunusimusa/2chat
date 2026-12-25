@@ -46,6 +46,10 @@ internal fun NativePagesScreen(
     onCloseInsights: () -> Unit,
     onLoadFollowers: (String) -> Unit,
     onCloseFollowers: () -> Unit,
+    onLoadBlocks: (String) -> Unit,
+    onCloseBlocks: () -> Unit,
+    onBlockUser: (String, String) -> Unit,
+    onUnblockUser: (String, String) -> Unit,
     onBack: () -> Unit
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -149,7 +153,40 @@ internal fun NativePagesScreen(
                                         }
                                     }
                                 }
+                                state.followers.forEach { follower ->
+                                    TextButton(
+                                        onClick = { onBlockUser(page.optString("id"), follower.optString("id")) },
+                                        enabled = !state.busy
+                                    ) { Text("Block ${follower.optString("username")} on this Page", color = MaterialTheme.colorScheme.error) }
+                                }
                                 Text("Showing the latest 25 followers.")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    if (state.blocksPageId == page.optString("id")) onCloseBlocks()
+                                    else onLoadBlocks(page.optString("id"))
+                                },
+                                enabled = !state.blocksLoading && !state.busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (state.blocksPageId == page.optString("id")) "Hide blocked users" else "Manage blocked users")
+                            }
+                            if (state.blocksPageId == page.optString("id")) {
+                                Text("Blocked on this Page", fontWeight = FontWeight.Bold)
+                                if (state.blocksLoading) CircularProgressIndicator()
+                                if (!state.blocksLoading && state.blockedUsers.isEmpty()) Text("No users are blocked on this Page.")
+                                state.blockedUsers.forEach { blocked ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(blocked.optString("name", "2Chat user"))
+                                            Text("@${blocked.optString("username")}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        TextButton(
+                                            onClick = { onUnblockUser(page.optString("id"), blocked.optString("id")) },
+                                            enabled = !state.busy
+                                        ) { Text("Unblock") }
+                                    }
+                                }
                             }
                             OutlinedButton(
                                 onClick = {
