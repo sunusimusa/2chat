@@ -541,3 +541,14 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 
 
 - Follow-up: native Page owner management now includes Page-specific blocked-user listing and block/unblock actions through the existing owner-authenticated routes. Blocking is scoped to the Page (not the user's whole 2Chat account); the existing backend removes that user's Page follow when a block is applied. The native UI exposes block actions beside listed followers and an explicit blocked-users section with unblock controls. Backend ownership checks remain authoritative. Latest-head CI and device validation are still required.
+
+## 2026-12-25 — Native Stories/Status and Friends lifecycle review
+
+- Reviewed the current native Stories/Status and Friends implementations against their existing API routes and controller contracts.
+- Stories currently supports loading active statuses, publishing text status, selecting photo/video media, opening a grouped status viewer, previous/next navigation, and sending authenticated view receipts. This is still partial: audience/privacy controls, replies/reactions, complete upload lifecycle and media validation parity, expiry UX, and full viewer interactions are not established.
+- Hardened the native status-view receipt coroutine so unexpected transport exceptions are handled without crashing the Stories screen; coroutine cancellation is still rethrown and stale account-session errors cannot update a cleared screen.
+- Friends currently supports friends and request lists, send/accept/reject, follow/unfollow, people search, follower/following lists, and blocked-user listing/unblock. Search is manually initiated in the current screen; pagination, richer profile/navigation actions, complete privacy behavior and broader request/block concurrency validation remain outstanding.
+- Verified current API wiring for status retrieval, protected view receipts, friend list, people search and blocked-user endpoints. The existing backend protects status view receipts and derives the viewer identity from the authenticated user.
+- Latest-head CI for commit `7e9265b2637d92913e28d3f98dc38be0599a10d2` passed Android debug Kotlin/resource compilation, native API/backend authorization checks, language validation, dependency security audit, Goals, Intent Network, Referral, Earn, Pages and Admin Center tests.
+- CI is compile/configured-test evidence only. Stories/Friends still require physical-device and emulator testing, including media picker cancellation, upload failures, offline transitions, account switching, accessibility and localization.
+- PR #117 remains Draft and unmerged. The legacy WebView launcher remains the production launcher; no launcher switch, release APK/AAB build or publication is included.
