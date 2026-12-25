@@ -1,0 +1,140 @@
+package com.sunusimusa.twochat.nativeapp
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+
+@Composable
+internal fun NativePagesScreen(
+    state: NativePagesUiState,
+    onRefresh: () -> Unit,
+    onCreate: (String, String, String, String) -> Unit,
+    onUpdate: (String, String, String, String, String) -> Unit,
+    onDelete: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<JSONObject?>(null) }
+    var deleting by remember { mutableStateOf<JSONObject?>(null) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+
+    fun startCreate() {
+        editing = null
+        name = ""
+        username = ""
+        category = ""
+        description = ""
+        creating = true
+    }
+    fun startEdit(page: JSONObject) {
+        editing = page
+        name = page.optString("name")
+        username = page.optString("username")
+        category = page.optString("category")
+        description = page.optString("description")
+        creating = true
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = onBack) { Text("Back") }
+            Text("Manage Pages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onRefresh, enabled = !state.loading) { Text("Refresh") }
+        }
+        Text("You own ${state.pagesOwnedCount} of ${state.maxPages} Pages.")
+        if (state.error.isNotBlank()) Text(state.error, color = MaterialTheme.colorScheme.error)
+        if (state.message.isNotBlank()) Text(state.message, color = MaterialTheme.colorScheme.primary)
+        if (state.loading) CircularProgressIndicator()
+        if (!creating) {
+            Button(
+                onClick = ::startCreate,
+                enabled = !state.busy && state.pagesOwnedCount < state.maxPages,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Create a Page") }
+            if (state.pagesOwnedCount >= state.maxPages) {
+                Text("You have reached the current Page ownership limit. Delete a Page before creating another.")
+            }
+            if (!state.loading && state.pages.isEmpty()) Text("You have not created a Page yet.")
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(state.pages, key = { it.optString("id") }) { page ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(page.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("@${page.optString("username")} • ${page.optString("category")}")
+                            Text("${page.optInt("followersCount")} followers")
+                            Text("Status: ${page.optString("pageStatus", "active")}")
+                            Text("Verification: ${page.optString("verificationStatus", "not_applied")}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { startEdit(page) }, enabled = !state.busy) { Text("Edit") }
+                                TextButton(onClick = { deleting = page }, enabled = !state.busy) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Text(if (editing == null) "Create Page" else "Edit Page", style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(value = name, onValueChange = { name = it.take(80) }, label = { Text("Page name") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
+            OutlinedTextField(value = username, onValueChange = { username = it.lowercase().filter { c -> c.isLetterOrDigit() || c in "._-" }.take(30) }, label = { Text("Page username") }, prefix = { Text("@") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
+            OutlinedTextField(value = category, onValueChange = { category = it.take(60) }, label = { Text("Category") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
+            OutlinedTextField(value = description, onValueChange = { description = it.take(2000) }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth(), minLines = 3, enabled = !state.busy)
+            Text("Page username must be unique. You can edit these details later.")
+            Button(
+                onClick = {
+                    val current = editing
+                    if (current == null) onCreate(name, username, category, description)
+                    else onUpdate(current.optString("id"), name, username, category, description)
+                    creating = false
+                    editing = null
+                },
+                enabled = !state.busy && name.trim().length >= 2 && username.trim().length >= 3 && category.trim().length >= 2,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (state.busy) "Saving…" else if (editing == null) "Create Page" else "Save changes") }
+            OutlinedButton(onClick = { creating = false; editing = null }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+        }
+    }
+
+    deleting?.let { page ->
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) deleting = null },
+            title = { Text("Delete Page?") },
+            text = { Text("This will delete ${page.optString("name")} and remove its followers. This action cannot be undone from this screen.") },
+            confirmButton = {
+                TextButton(onClick = { onDelete(page.optString("id")); deleting = null }, enabled = !state.busy) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }, enabled = !state.busy) { Text("Cancel") } }
+        )
+    }
+}
