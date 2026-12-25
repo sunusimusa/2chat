@@ -1376,7 +1376,7 @@ class NativeShellActivity : ComponentActivity() {
                             signedInProfile = null
                             nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home)
                             nativeProfileViewModel.cancelPendingWork()
-                            nativeNotificationsViewModel.cancelPendingLoad()
+                            nativeNotificationsViewModel.clear()
                             shortRequestId++
                             pendingShortVideoUri = null
                             isUploadingShort = false
