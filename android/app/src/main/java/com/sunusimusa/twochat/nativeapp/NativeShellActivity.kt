@@ -116,6 +116,7 @@ class NativeShellActivity : ComponentActivity() {
         var pendingShortVideoUri by mutableStateOf<Uri?>(null)
         var pendingPostMediaUris by mutableStateOf<List<Uri>>(emptyList())
         var pendingStatusMediaUri by mutableStateOf<Uri?>(null)
+        var pendingPageImageTarget by mutableStateOf<Pair<String, String>?>(null)
         var isUploadingShort by mutableStateOf(false)
         var shortRequestId = 0L
         var selectedGroup by mutableStateOf<JSONObject?>(null)
@@ -254,6 +255,52 @@ class NativeShellActivity : ComponentActivity() {
 
         val coverPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             uploadProfilePhoto(uri, true)
+        }
+
+        val pageImagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            val target = pendingPageImageTarget
+            pendingPageImageTarget = null
+            val token = sessionToken
+            if (uri == null || target == null || token.isNullOrBlank()) return@registerForActivityResult
+            val pageId = target.first
+            val field = target.second
+            executeNetwork {
+                val prepared = runCatching {
+                    val mimeType = contentResolver.getType(uri)?.lowercase()
+                        ?: throw IllegalStateException("Could not identify this image format.")
+                    val extension = when (mimeType) {
+                        "image/jpeg" -> "jpg"
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        else -> throw IllegalArgumentException("Choose a JPEG, PNG or WebP image.")
+                    }
+                    val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 5 * 1024 * 1024) { "Page images must be 5 MB or smaller." }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    } ?: throw IllegalStateException("Could not read the selected image.")
+                    require(bytes.isNotEmpty()) { "The selected image is empty." }
+                    Triple(bytes, mimeType, "2chat-page-$field.$extension")
+                }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed || sessionToken != token ||
+                        nativeShellViewModel.destination != NativeTopLevelDestination.Pages
+                    ) return@post
+                    prepared.onSuccess { (bytes, mimeType, fileName) ->
+                        nativePagesViewModel.uploadImage(pageId, field, bytes, mimeType, fileName, token)
+                    }.onFailure { error ->
+                        nativePagesViewModel.reportError(error.message ?: "Page image upload failed.")
+                    }
+                }
+            }
         }
 
         val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -894,6 +941,7 @@ class NativeShellActivity : ComponentActivity() {
                                 nativePagesViewModel.update(id, name, handle, category, description, sessionToken.orEmpty())
                             },
                             onDelete = { id -> nativePagesViewModel.delete(id, sessionToken.orEmpty()) },
+                            onPickImage = { id, field -> pendingPageImageTarget = id to field; pageImagePicker.launch("image/*") },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
