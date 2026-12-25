@@ -5,6 +5,9 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.asContextElement
 
 internal data class NativeLoginResult(
     val token: String?,
@@ -130,7 +133,7 @@ internal object NativeAuthApi {
     // Activity can never join a newer Activity's session.
     private val connectionLock = Any()
     private val activeConnections = LinkedHashMap<HttpURLConnection, Long>()
-    private val requestSessionContext = ThreadLocal<Long?>()
+    private val requestSessionThreadLocal = ThreadLocal<Long?>()
     private var nextRequestSessionId = 0L
     private var activeRequestSessionId: Long? = null
 
@@ -139,14 +142,25 @@ internal object NativeAuthApi {
     }
 
     fun <T> withRequestSession(sessionId: Long, block: () -> T): T {
-        val previous = requestSessionContext.get()
-        requestSessionContext.set(sessionId)
+        val previous = requestSessionThreadLocal.get()
+        requestSessionThreadLocal.set(sessionId)
         return try {
             block()
         } finally {
-            if (previous == null) requestSessionContext.remove()
-            else requestSessionContext.set(previous)
+            if (previous == null) requestSessionThreadLocal.remove()
+            else requestSessionThreadLocal.set(previous)
         }
+    }
+
+    /**
+     * Captures the active session when a coroutine is launched and carries it
+     * across dispatcher changes. A stale coroutine cannot adopt a newer session.
+     */
+    fun requestSessionContext(): CoroutineContext {
+        val sessionId = requestSessionThreadLocal.get()
+            ?: synchronized(connectionLock) { activeRequestSessionId }
+            ?: return EmptyCoroutineContext
+        return requestSessionThreadLocal.asContextElement(sessionId)
     }
 
     fun cancelActiveRequests(sessionId: Long) {
@@ -189,7 +203,7 @@ internal object NativeAuthApi {
             connectTimeout = 15000
             readTimeout = 30000
         }
-        val sessionId = requestSessionContext.get() ?: synchronized(connectionLock) { activeRequestSessionId }
+        val sessionId = requestSessionThreadLocal.get()
         val registered = synchronized(connectionLock) {
             if (sessionId == null || activeRequestSessionId != sessionId) {
                 false
