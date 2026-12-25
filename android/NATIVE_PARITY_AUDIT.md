@@ -529,3 +529,6 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - This is a partial owner-management slice, not complete Pages parity. Page avatar/cover upload, contact/social/action-button editing, follower and Page-block management, insights/analytics, Page verification/payment, Page notifications and Page-post management remain outstanding. Admin moderation remains on the existing secure admin surface.
 - Android compile/unit tests, backend checks, Page tests and language tests have been queued for the latest implementation commit. Do not call this slice validated until the latest-head Android compile/unit-test job succeeds.
 - PR #117 remains Draft and unmerged. The production WebView launcher remains unchanged. No release APK/AAB has been built.
+
+- Follow-up: added authenticated multipart Page avatar/cover upload through the existing `POST /api/pages/:pageId/media/:field` endpoint. The native client restricts the field to avatar/cover, accepts JPEG/PNG/WebP, caps the in-memory payload at 5 MiB, closes the selected content stream and keeps the existing server-side image validation and Cloudinary processing unchanged.
+- The owner list now displays HTTPS Page avatar/cover URLs and exposes separate Change avatar / Change cover actions. This image-upload follow-up is awaiting a fresh latest-head Android compile and device validation.
