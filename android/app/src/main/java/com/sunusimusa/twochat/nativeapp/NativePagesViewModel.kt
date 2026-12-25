@@ -23,6 +23,9 @@ internal data class NativePagesUiState(
     val followers: List<JSONObject> = emptyList(),
     val followersTotal: Int = 0,
     val followersLoading: Boolean = false,
+    val blocksPageId: String? = null,
+    val blockedUsers: List<JSONObject> = emptyList(),
+    val blocksLoading: Boolean = false,
     val busy: Boolean = false,
     val message: String = "",
     val error: String = ""
@@ -37,6 +40,7 @@ internal class NativePagesViewModel(
     private var sessionGeneration = 0L
     private var insightsGeneration = 0L
     private var followersGeneration = 0L
+    private var blocksGeneration = 0L
 
     fun load(token: String) {
         if (token.isBlank()) {
@@ -118,6 +122,84 @@ internal class NativePagesViewModel(
                 error = if (result.success) "" else result.message
             )
         }
+    }
+
+    fun loadBlocks(pageId: String, token: String) {
+        if (pageId.isBlank() || token.isBlank()) return
+        val request = ++blocksGeneration
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(
+            blocksPageId = pageId, blockedUsers = emptyList(), blocksLoading = true, error = ""
+        )
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { NativeAuthApi.getPageBlocks(pageId, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeStatusFeedResult(emptyList(), error.message ?: "Unable to load blocked users.", false, -1)
+            }
+            if (request != blocksGeneration || session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                blockedUsers = result.statuses, blocksLoading = false,
+                error = if (result.success) "" else result.message
+            )
+        }
+    }
+
+    fun unblockUser(pageId: String, userId: String, token: String) {
+        if (pageId.isBlank() || userId.isBlank() || token.isBlank() || mutableState.value.busy) return
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { NativeAuthApi.unblockUserOnPage(pageId, userId, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeActionResult(error.message ?: "Unable to unblock user.", false, -1)
+            }
+            if (session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                busy = false,
+                message = if (result.success) "User unblocked from this Page." else "",
+                error = if (result.success) "" else result.message
+            )
+            if (result.success) loadBlocks(pageId, token)
+        }
+    }
+
+    fun blockUser(pageId: String, userId: String, token: String) {
+        if (pageId.isBlank() || userId.isBlank() || token.isBlank() || mutableState.value.busy) return
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { NativeAuthApi.blockUserOnPage(pageId, userId, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeActionResult(error.message ?: "Unable to block user on Page.", false, -1)
+            }
+            if (session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                busy = false,
+                message = if (result.success) "User blocked on this Page only." else "",
+                error = if (result.success) "" else result.message
+            )
+            if (result.success) {
+                loadFollowers(pageId, token)
+                loadBlocks(pageId, token)
+                load(token)
+            }
+        }
+    }
+
+    fun closeBlocks() {
+        blocksGeneration++
+        mutableState.value = mutableState.value.copy(
+            blocksPageId = null, blockedUsers = emptyList(), blocksLoading = false
+        )
     }
 
     fun closeFollowers() {
@@ -250,6 +332,7 @@ internal class NativePagesViewModel(
         sessionGeneration++
         insightsGeneration++
         followersGeneration++
+        blocksGeneration++
         mutableState.value = NativePagesUiState()
     }
 }
