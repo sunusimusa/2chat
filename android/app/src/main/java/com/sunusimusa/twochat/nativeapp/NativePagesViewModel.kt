@@ -118,6 +118,34 @@ internal class NativePagesViewModel(
         }
     }
 
+    fun uploadImage(pageId: String, field: String, bytes: ByteArray, mimeType: String, fileName: String, token: String) {
+        if (pageId.isBlank() || token.isBlank() || mutableState.value.busy) return
+        if (field !in setOf("avatar", "cover") || bytes.isEmpty() || bytes.size > 5 * 1024 * 1024 ||
+            mimeType !in setOf("image/jpeg", "image/png", "image/webp")
+        ) {
+            mutableState.value = mutableState.value.copy(error = "Choose a JPEG, PNG or WebP image up to 5 MB.", message = "")
+            return
+        }
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { repository.uploadImage(pageId, field, bytes, mimeType, fileName, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeActionResult(error.message ?: "Could not upload Page image.", false, -1)
+            }
+            if (session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                busy = false,
+                message = if (result.success) result.message else "",
+                error = if (result.success) "" else result.message
+            )
+            if (result.success) load(token)
+        }
+    }
+
     fun delete(pageId: String, token: String) {
         if (pageId.isBlank() || token.isBlank() || mutableState.value.busy) return
         val session = sessionGeneration
@@ -168,4 +196,6 @@ internal class NativePagesRepository {
         NativeAuthApi.createPage(name, username, category, description, token)
     fun update(pageId: String, payload: JSONObject, token: String) = NativeAuthApi.updatePage(pageId, payload, token)
     fun delete(pageId: String, token: String) = NativeAuthApi.deletePage(pageId, token)
+    fun uploadImage(pageId: String, field: String, bytes: ByteArray, mimeType: String, fileName: String, token: String) =
+        NativeAuthApi.uploadPageImage(pageId, field, bytes, mimeType, fileName, token)
 }
