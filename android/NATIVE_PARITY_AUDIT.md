@@ -483,3 +483,11 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Latest previously verified branch commit `d133255ba334652fdab3702694aa778d7aefa20b` passed Android debug compile, configured backend security/API checks, Page tests and language tests.
 - CI for the new Shorts regression tests and subsequent workflow update is queued; do not claim this test suite passed until the run completes.
 - Explore remains incomplete pending end-to-end validation of Page and Short navigation, search query race conditions, pagination, accessibility/localization, and physical-device testing.
+
+
+## 2026-12-25 — Explore query debounce loading-state fix
+
+- Updated `NativeExploreViewModel.setQuery` to cancel the previous debounce/search job and advance the request generation before resetting results. The screen now enters a loading state immediately for valid search input while the debounce runs, instead of briefly showing an empty-results message before the request starts.
+- Captures the selected tab for the debounced request so a tab switch cannot cause the pending query to run against a different tab using stale assumptions.
+- The immediately preceding commit `748c6935e1ba1234a12b422527f344f207b9e74d` passed Android debug compile, backend/API checks, Page tests and language tests. CI for current commit `3f36af0662573badff83130b5265a0d132653859` is currently running; no result claimed yet.
+- Device validation remains outstanding. This does not establish native parity or completion of Search/Explore.
