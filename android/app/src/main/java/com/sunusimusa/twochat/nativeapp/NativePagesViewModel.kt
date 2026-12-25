@@ -19,6 +19,10 @@ internal data class NativePagesUiState(
     val insightsPageId: String? = null,
     val insights: JSONObject? = null,
     val insightsLoading: Boolean = false,
+    val followersPageId: String? = null,
+    val followers: List<JSONObject> = emptyList(),
+    val followersTotal: Int = 0,
+    val followersLoading: Boolean = false,
     val busy: Boolean = false,
     val message: String = "",
     val error: String = ""
@@ -32,6 +36,7 @@ internal class NativePagesViewModel(
     private var generation = 0L
     private var sessionGeneration = 0L
     private var insightsGeneration = 0L
+    private var followersGeneration = 0L
 
     fun load(token: String) {
         if (token.isBlank()) {
@@ -89,6 +94,37 @@ internal class NativePagesViewModel(
                 error = if (metrics == null) result.message.ifBlank { "Unable to read Page insights." } else ""
             )
         }
+    }
+
+    fun loadFollowers(pageId: String, token: String) {
+        if (pageId.isBlank() || token.isBlank()) return
+        val request = ++followersGeneration
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(
+            followersPageId = pageId, followers = emptyList(), followersTotal = 0,
+            followersLoading = true, error = ""
+        )
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { NativeAuthApi.getPageFollowers(pageId, 1, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativePageFollowersResult(emptyList(), 0, 1, 25, error.message ?: "Unable to load Page followers.", false, -1)
+            }
+            if (request != followersGeneration || session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                followers = result.followers, followersTotal = result.total, followersLoading = false,
+                error = if (result.success) "" else result.message
+            )
+        }
+    }
+
+    fun closeFollowers() {
+        followersGeneration++
+        mutableState.value = mutableState.value.copy(
+            followersPageId = null, followers = emptyList(), followersTotal = 0, followersLoading = false
+        )
     }
 
     fun closeInsights() {
@@ -213,6 +249,7 @@ internal class NativePagesViewModel(
         generation++
         sessionGeneration++
         insightsGeneration++
+        followersGeneration++
         mutableState.value = NativePagesUiState()
     }
 }
