@@ -29,7 +29,7 @@ internal class NativeFriendsViewModel : ViewModel() {
         if (username.isBlank() || token.isBlank()) return
         val request = ++generation
         mutableState.value = mutableState.value.copy(loading = true, error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             try {
                 val results = withContext(Dispatchers.IO) {
                     Triple(NativeAuthApi.getFriends(username, token), NativeAuthApi.getFriendRequests(username, token), NativeAuthApi.getMyProfile(username, token))
@@ -63,7 +63,7 @@ internal class NativeFriendsViewModel : ViewModel() {
         val request = ++searchGeneration
         searchJob?.cancel()
         mutableState.value = mutableState.value.copy(searching = true, error = "")
-        searchJob = viewModelScope.launch {
+        searchJob = viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.searchPeople(query, token) }
             } catch (cancelled: CancellationException) {
@@ -83,7 +83,7 @@ internal class NativeFriendsViewModel : ViewModel() {
     fun loadBlocked(token: String) {
         if (token.isBlank()) return
         val request = generation
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try { withContext(Dispatchers.IO) { NativeAuthApi.getBlockedPeople(token) } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { NativeStatusFeedResult(emptyList(), error.message ?: "Unable to load blocked users.", false, -1) }
@@ -99,7 +99,7 @@ internal class NativeFriendsViewModel : ViewModel() {
         if (userId.isBlank() || token.isBlank() || mutableState.value.busy) return
         val request = generation
         mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try { withContext(Dispatchers.IO) { NativeAuthApi.unblockPerson(userId, token) } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { NativeActionResult(error.message ?: "Unable to unblock this user.", false, -1) }
@@ -122,7 +122,7 @@ internal class NativeFriendsViewModel : ViewModel() {
         if (token.isBlank() || username.isBlank() || mutableState.value.busy) return
         val request = generation
         mutableState.value = mutableState.value.copy(busy = true, message = "", error = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try { withContext(Dispatchers.IO) { call() } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { NativeActionResult(error.message ?: "Friend action failed.", false, -1) }
