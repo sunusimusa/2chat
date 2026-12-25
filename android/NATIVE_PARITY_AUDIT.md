@@ -538,3 +538,6 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 
 
 - Follow-up: added native owner-only Page follower management using the existing `GET /api/pages/:pageId/followers` contract. The owner screen can load and inspect the latest 25 followers and total follower count for each owned Page. Requests are session/generation guarded and the backend remains authoritative for ownership. This is read-only follower inspection; Page-specific block/unblock controls and pagination UI remain outstanding. Latest-head CI must pass before this is considered compile-validated; device validation is still required.
+
+
+- Follow-up: native Page owner management now includes Page-specific blocked-user listing and block/unblock actions through the existing owner-authenticated routes. Blocking is scoped to the Page (not the user's whole 2Chat account); the existing backend removes that user's Page follow when a block is applied. The native UI exposes block actions beside listed followers and an explicit blocked-users section with unblock controls. Backend ownership checks remain authoritative. Latest-head CI and device validation are still required.
