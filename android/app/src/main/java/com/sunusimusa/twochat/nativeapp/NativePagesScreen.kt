@@ -45,6 +45,7 @@ internal fun NativePagesScreen(
     onLoadInsights: (String) -> Unit,
     onCloseInsights: () -> Unit,
     onLoadFollowers: (String) -> Unit,
+    onLoadMoreFollowers: (String) -> Unit,
     onCloseFollowers: () -> Unit,
     onLoadBlocks: (String) -> Unit,
     onCloseBlocks: () -> Unit,
@@ -159,7 +160,15 @@ internal fun NativePagesScreen(
                                         enabled = !state.busy
                                     ) { Text("Block ${follower.optString("username")} on this Page", color = MaterialTheme.colorScheme.error) }
                                 }
-                                Text("Showing the latest 25 followers.")
+                                if (state.followers.size < state.followersTotal) {
+                                    OutlinedButton(
+                                        onClick = { onLoadMoreFollowers(page.optString("id")) },
+                                        enabled = !state.followersLoading && !state.busy,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(if (state.followersLoading) "Loading…" else "Load more followers (${state.followers.size}/${state.followersTotal})") }
+                                } else if (state.followersTotal > 0) {
+                                    Text("All ${state.followersTotal} followers loaded.", style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                             OutlinedButton(
                                 onClick = {
