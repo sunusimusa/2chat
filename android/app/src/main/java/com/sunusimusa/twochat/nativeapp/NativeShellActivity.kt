@@ -1388,6 +1388,7 @@ class NativeShellActivity : ComponentActivity() {
                             nativeShortsViewModel.clear()
                             nativeFeedViewModel.clear()
                             nativePagesViewModel.clear()
+                            nativeStatusViewModel.clear()
                             nativeFriendsViewModel.clear()
                             nativeExploreViewModel.clear()
                             selectedGroup = null
