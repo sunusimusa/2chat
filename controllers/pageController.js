@@ -597,7 +597,7 @@ exports.applyForPageVerification = async (req, res) => {
     }
 };
 
-const PAGE_VERIFICATION_PRICE = 3000;
+const PAGE_VERIFICATION_PRICE = 5000;
 const PAGE_VERIFICATION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 
 exports.initializePageVerificationPayment = async (req, res) => {
@@ -675,7 +675,7 @@ exports.verifyPageVerificationPayment = async (req, res) => {
         const transaction = await verifyPaystackTransaction(reference);
         if (!transaction || transaction.status !== "success" || Number(transaction.amount) !== PAGE_VERIFICATION_PRICE * 100 ||
             String(transaction.currency).toUpperCase() !== "NGN" || String(transaction.reference) !== reference) {
-            return res.status(400).json({ success: false, message: "Paystack could not confirm the exact ₦3,000 payment." });
+            return res.status(400).json({ success: false, message: "Paystack could not confirm the exact ₦5,000 payment." });
         }
         const claimed = await PageVerificationPayment.findOneAndUpdate(
             { _id: payment._id, status: "pending" }, { $set: { status: "processing" } }, { new: true }
