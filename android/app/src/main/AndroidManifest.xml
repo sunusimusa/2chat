@@ -32,9 +32,9 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="true">
 
-        <!-- Existing production entry point remains unchanged during migration. -->
+        <!-- Native Compose shell is the production launcher. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".nativeapp.NativeShellActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -42,9 +42,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Native Compose shell; not the launcher until migration is validated. -->
+        <!-- Legacy WebView remains available as an in-app fallback and for
+             notification/call intents whose native destinations are not ready. -->
         <activity
-            android:name=".nativeapp.NativeShellActivity"
+            android:name=".MainActivity"
             android:exported="false" />
 
         <!-- Firebase Push Notification Service -->
