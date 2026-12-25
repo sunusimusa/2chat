@@ -944,6 +944,8 @@ class NativeShellActivity : ComponentActivity() {
                             onPickImage = { id, field -> pendingPageImageTarget = id to field; pageImagePicker.launch("image/*") },
                             onLoadInsights = { id -> nativePagesViewModel.loadInsights(id, sessionToken.orEmpty()) },
                             onCloseInsights = { nativePagesViewModel.closeInsights() },
+                            onLoadFollowers = { id -> nativePagesViewModel.loadFollowers(id, sessionToken.orEmpty()) },
+                            onCloseFollowers = { nativePagesViewModel.closeFollowers() },
                             onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
