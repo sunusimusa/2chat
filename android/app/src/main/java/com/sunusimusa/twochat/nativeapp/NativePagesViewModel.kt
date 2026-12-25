@@ -406,12 +406,12 @@ internal class NativePagesViewModel(
             val result = try {
                 withContext(Dispatchers.IO) { NativeAuthApi.initializeVerifiedBadgePayment(token) }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { NativePaymentInitResult(null, error.message ?: "Payment initialization failed.", false, -1) }
+            catch (error: Exception) { NativeAuthApi.NativePaymentInitResult(null, error.message ?: "Payment initialization failed.", false, -1) }
             if (session != sessionGeneration) return@launch
             val url = result.payment?.optString("authorizationUrl").orEmpty()
             mutableState.value = mutableState.value.copy(
                 busy = false,
-                checkoutUrl = url.takeIf { result.success && NativeVerificationInputPolicy.isTrustedPaystackCheckout(it) },
+                checkoutUrl = url.takeIf { result.success && NativeAuthApi.NativeVerificationInputPolicy.isTrustedPaystackCheckout(it) },
                 message = if (result.success) "Opening secure Paystack checkout…" else "",
                 error = if (result.success) "" else result.message
             )
@@ -435,12 +435,12 @@ internal class NativePagesViewModel(
                 val result = try {
                     withContext(Dispatchers.IO) { NativeAuthApi.initializePageVerificationPayment(pageId, reason, links, token) }
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: Exception) { NativePaymentInitResult(null, error.message ?: "Payment initialization failed.", false, -1) }
+                catch (error: Exception) { NativeAuthApi.NativePaymentInitResult(null, error.message ?: "Payment initialization failed.", false, -1) }
                 if (session != sessionGeneration) return@launch
                 val url = result.payment?.optString("authorizationUrl").orEmpty()
                 mutableState.value = mutableState.value.copy(
                     busy = false,
-                    checkoutUrl = url.takeIf { result.success && NativeVerificationInputPolicy.isTrustedPaystackCheckout(it) },
+                    checkoutUrl = url.takeIf { result.success && NativeAuthApi.NativeVerificationInputPolicy.isTrustedPaystackCheckout(it) },
                     message = if (result.success) "Opening secure Paystack checkout…" else "",
                     error = if (result.success) "" else result.message
                 )
