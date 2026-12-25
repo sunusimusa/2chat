@@ -38,4 +38,15 @@ class NativeStatusViewModelTest {
         assertFalse(viewModel.state.value.loading)
         assertEquals("Sign in to view Stories.", viewModel.state.value.error)
     }
+
+    @Test
+    fun mediaPreparationFailureIsShownWithoutStartingPublish() {
+        val viewModel = NativeStatusViewModel()
+
+        viewModel.reportError("Selected media is too large.")
+
+        assertFalse(viewModel.state.value.publishing)
+        assertEquals("Selected media is too large.", viewModel.state.value.error)
+        assertEquals("", viewModel.state.value.message)
+    }
 }
