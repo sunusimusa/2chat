@@ -474,3 +474,12 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 - Reset tab-specific Explore results when switching tabs and added an assertion for People Search pagination metadata.
 - CI for commits after `2a13637` is pending; these additional changes are not yet verified by the successful run above.
 - Remaining: verify the new native pagination metadata wiring with CI; implement automated Shorts pagination/controller tests; test query/tab changes while Load more is running; consider automatic scroll-triggered loading (current UI is explicit Load more); accessibility/localization, web regression and physical-device tests.
+
+
+## 2026-12-25 — Shorts search regression coverage
+
+- Added `tests/shorts-search.pagination.test.js` to cover Shorts search pagination bounds, skip/limit values, `hasMore` response metadata, approved-only filtering, regex escaping, and invalid keyword lengths.
+- Updated the native Android CI workflow to run the new test and syntax-check `controllers/shortVideoController.js` whenever Shorts search files change.
+- Latest previously verified branch commit `d133255ba334652fdab3702694aa778d7aefa20b` passed Android debug compile, configured backend security/API checks, Page tests and language tests.
+- CI for the new Shorts regression tests and subsequent workflow update is queued; do not claim this test suite passed until the run completes.
+- Explore remains incomplete pending end-to-end validation of Page and Short navigation, search query race conditions, pagination, accessibility/localization, and physical-device testing.
