@@ -34,7 +34,7 @@ internal class NativeExploreViewModel : ViewModel() {
             loading = query.trim().length >= 2 || query.isBlank(), loadingMore = false,
             hasMore = false, nextPage = 2, error = "", message = ""
         )
-        searchJob = viewModelScope.launch {
+        searchJob = viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             delay(350)
             search(request, query, tab, token)
         }
@@ -44,13 +44,13 @@ internal class NativeExploreViewModel : ViewModel() {
         mutableState.value = mutableState.value.copy(tab = tab, people = if (tab == NativeExploreTab.People) mutableState.value.people else mutableState.value.people, pages = if (tab == NativeExploreTab.Pages) emptyList() else mutableState.value.pages, shorts = if (tab == NativeExploreTab.Shorts) emptyList() else mutableState.value.shorts, loading = false, loadingMore = false, hasMore = false, nextPage = 2, error = "", message = "")
         searchJob?.cancel()
         val request = ++generation
-        searchJob = viewModelScope.launch { search(request, mutableState.value.query, tab, token) }
+        searchJob = viewModelScope.launch(NativeAuthApi.requestSessionContext()) { search(request, mutableState.value.query, tab, token) }
     }
     fun refresh(token: String) {
         searchJob?.cancel()
         val request = ++generation
         val snapshot = mutableState.value
-        searchJob = viewModelScope.launch { search(request, snapshot.query, snapshot.tab, token) }
+        searchJob = viewModelScope.launch(NativeAuthApi.requestSessionContext()) { search(request, snapshot.query, snapshot.tab, token) }
     }
     private suspend fun search(request: Long, query: String, tab: NativeExploreTab, token: String, page: Int = 1, append: Boolean = false) {
         if (token.isBlank()) return
@@ -91,7 +91,7 @@ internal class NativeExploreViewModel : ViewModel() {
         mutableState.value = snapshot.copy(loadingMore = true, error = "")
         val request = generation
         searchJob?.cancel()
-        searchJob = viewModelScope.launch {
+        searchJob = viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             search(request, snapshot.query, snapshot.tab, token, snapshot.nextPage, append = true)
         }
     }
@@ -100,7 +100,7 @@ internal class NativeExploreViewModel : ViewModel() {
         searchJob?.cancel()
         val request = ++generation
         mutableState.value = mutableState.value.copy(loading = true, loadingMore = false, hasMore = false, error = "", selectedPage = null)
-        searchJob = viewModelScope.launch {
+        searchJob = viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             try {
                 val result = withContext(Dispatchers.IO) { NativeAuthApi.getPageByUsername(username, token) }
                 if (request != generation) return@launch
@@ -133,7 +133,7 @@ internal class NativeExploreViewModel : ViewModel() {
         if (mutableState.value.busyId.isNotBlank() || token.isBlank()) return
         val request = generation
         mutableState.value = mutableState.value.copy(busyId = id, error = "", message = "")
-        viewModelScope.launch {
+        viewModelScope.launch(NativeAuthApi.requestSessionContext()) {
             val result = try { withContext(Dispatchers.IO) { action() } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { NativeActionResult(error.message ?: "Action failed.", false, -1) }
