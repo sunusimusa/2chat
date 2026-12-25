@@ -535,3 +535,6 @@ Status: **in progress — not parity-complete**. Android compile and backend tes
 
 - Follow-up: connected the existing owner-authenticated `GET /api/page-social/:pageId/insights` endpoint to the native Pages screen. Owners can expand per-Page totals for followers, follower growth over 30 days, published posts, likes, comments and shares. Request/session generation guards prevent stale insight responses from appearing after switching Pages or signing out.
 - Insights are aggregate metrics only; no new analytics or tracking data was introduced. This follow-up is pending latest-head Android CI and physical-device validation.
+
+
+- Follow-up: added native owner-only Page follower management using the existing `GET /api/pages/:pageId/followers` contract. The owner screen can load and inspect the latest 25 followers and total follower count for each owned Page. Requests are session/generation guarded and the backend remains authoritative for ownership. This is read-only follower inspection; Page-specific block/unblock controls and pagination UI remain outstanding. Latest-head CI must pass before this is considered compile-validated; device validation is still required.
