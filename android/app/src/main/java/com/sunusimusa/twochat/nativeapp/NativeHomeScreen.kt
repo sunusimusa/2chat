@@ -36,6 +36,7 @@ internal fun NativeHomeScreen(
     onOpenExplore: () -> Unit,
     onOpenStories: () -> Unit,
     onOpenFriends: () -> Unit,
+    onOpenPages: () -> Unit,
     onOpenChats: () -> Unit,
     onOpenGroups: () -> Unit,
     onOpenShorts: () -> Unit,
@@ -197,6 +198,13 @@ internal fun NativeHomeScreen(
                 subtitle = "Manage friends and friend requests",
                 symbol = "◎",
                 onClick = onOpenFriends,
+                primary = true
+            )
+            DashboardAction(
+                title = "My Pages",
+                subtitle = "Create and manage your 2Chat Pages",
+                symbol = "▣",
+                onClick = onOpenPages,
                 primary = true
             )
             DashboardAction(
