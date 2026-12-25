@@ -1,0 +1,171 @@
+package com.sunusimusa.twochat.nativeapp
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+internal data class NativePagesUiState(
+    val pages: List<JSONObject> = emptyList(),
+    val pagesOwnedCount: Int = 0,
+    val maxPages: Int = 5,
+    val loading: Boolean = false,
+    val busy: Boolean = false,
+    val message: String = "",
+    val error: String = ""
+)
+
+internal class NativePagesViewModel(
+    private val repository: NativePagesRepository = NativePagesRepository()
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(NativePagesUiState())
+    val state: StateFlow<NativePagesUiState> = mutableState.asStateFlow()
+    private var generation = 0L
+    private var sessionGeneration = 0L
+
+    fun load(token: String) {
+        if (token.isBlank()) {
+            mutableState.value = mutableState.value.copy(loading = false, error = "Sign in to manage Pages.")
+            return
+        }
+        val request = ++generation
+        mutableState.value = mutableState.value.copy(loading = true, error = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { repository.load(token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativePageListResult(emptyList(), 0, 5, error.message ?: "Unable to load your Pages.", false, -1)
+            }
+            if (request != generation) return@launch
+            mutableState.value = if (result.success) {
+                mutableState.value.copy(
+                    pages = result.pages,
+                    pagesOwnedCount = result.pagesOwnedCount,
+                    maxPages = result.maxPages.coerceAtLeast(1),
+                    loading = false,
+                    error = ""
+                )
+            } else {
+                mutableState.value.copy(loading = false, error = result.message)
+            }
+        }
+    }
+
+    fun create(name: String, username: String, category: String, description: String, token: String) {
+        val validation = NativePageInputPolicy.validate(name, username, category)
+        if (validation != null) {
+            mutableState.value = mutableState.value.copy(error = validation, message = "")
+            return
+        }
+        if (token.isBlank() || mutableState.value.busy) return
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { repository.create(name, username, category, description, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeActionResult(error.message ?: "Could not create Page.", false, -1)
+            }
+            if (session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                busy = false,
+                message = if (result.success) result.message else "",
+                error = if (result.success) "" else result.message
+            )
+            if (result.success) load(token)
+        }
+    }
+
+    fun update(pageId: String, name: String, username: String, category: String, description: String, token: String) {
+        val validation = NativePageInputPolicy.validate(name, username, category)
+        if (pageId.isBlank() || validation != null) {
+            mutableState.value = mutableState.value.copy(error = validation ?: "Page ID is missing.", message = "")
+            return
+        }
+        if (token.isBlank() || mutableState.value.busy) return
+        val payload = JSONObject()
+            .put("name", name.trim())
+            .put("username", username.trim())
+            .put("category", category.trim())
+            .put("description", description.trim())
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { repository.update(pageId, payload, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeActionResult(error.message ?: "Could not update Page.", false, -1)
+            }
+            if (session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                busy = false,
+                message = if (result.success) result.message else "",
+                error = if (result.success) "" else result.message
+            )
+            if (result.success) load(token)
+        }
+    }
+
+    fun delete(pageId: String, token: String) {
+        if (pageId.isBlank() || token.isBlank() || mutableState.value.busy) return
+        val session = sessionGeneration
+        mutableState.value = mutableState.value.copy(busy = true, error = "", message = "")
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { repository.delete(pageId, token) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                NativeActionResult(error.message ?: "Could not delete Page.", false, -1)
+            }
+            if (session != sessionGeneration) return@launch
+            mutableState.value = mutableState.value.copy(
+                busy = false,
+                message = if (result.success) result.message else "",
+                error = if (result.success) "" else result.message
+            )
+            if (result.success) load(token)
+        }
+    }
+
+    fun clear() {
+        generation++
+        sessionGeneration++
+        mutableState.value = NativePagesUiState()
+    }
+}
+
+internal object NativePageInputPolicy {
+    private val handlePattern = Regex("^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])$")
+    private val reserved = setOf("admin", "api", "support", "help", "settings", "login", "register", "pages", "page", "www", "2chat")
+
+    fun validate(name: String, username: String, category: String): String? {
+        if (name.trim().length !in 2..80) return "Page name must be 2–80 characters."
+        val handle = username.trim().lowercase()
+        if (handle.length !in 3..30 || !handlePattern.matches(handle) || handle in reserved) {
+            return "Choose a valid Page username (3–30 letters, numbers, dots, underscores or hyphens)."
+        }
+        if (category.trim().length !in 2..60) return "Page category must be 2–60 characters."
+        return null
+    }
+}
+
+internal class NativePagesRepository {
+    fun load(token: String) = NativeAuthApi.getMyPages(token)
+    fun create(name: String, username: String, category: String, description: String, token: String) =
+        NativeAuthApi.createPage(name, username, category, description, token)
+    fun update(pageId: String, payload: JSONObject, token: String) = NativeAuthApi.updatePage(pageId, payload, token)
+    fun delete(pageId: String, token: String) = NativeAuthApi.deletePage(pageId, token)
+}
