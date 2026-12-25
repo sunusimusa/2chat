@@ -48,6 +48,7 @@ test("Page discovery returns active public Pages and current follow state", asyn
     assert.equal(res.body.pages.length, 1);
     assert.equal(res.body.pages[0].isFollowing, true);
     assert.equal(res.body.pages[0].followersCount, 14);
+    assert.deepEqual(res.body.pagination, { page: 1, limit: 12, total: 1, pages: 1 });
     assert.equal(capturedFilter.pageStatus, "active");
     assert.ok(capturedFilter.$or);
 });
@@ -55,11 +56,13 @@ test("Page discovery returns active public Pages and current follow state", asyn
 test("Page discovery safely escapes search input and allows public browsing", async (t) => {
     const originals = { find: Page.find, count: Page.countDocuments };
     let capturedFilter;
+    let capturedSkip;
+    let capturedLimit;
     Page.find = filter => {
         capturedFilter = filter;
         return {
             select() { return this; }, sort() { return this; },
-            skip() { return this; }, limit() { return this; },
+            skip(value) { capturedSkip = value; return this; }, limit(value) { capturedLimit = value; return this; },
             lean: async () => []
         };
     };
@@ -72,6 +75,8 @@ test("Page discovery safely escapes search input and allows public browsing", as
     assert.equal(res.body.pages.length, 0);
     assert.equal(res.body.pagination.page, 1);
     assert.equal(res.body.pagination.limit, 30);
+    assert.equal(capturedSkip, 0);
+    assert.equal(capturedLimit, 30);
     assert.equal(capturedFilter.pageStatus, "active");
     assert.equal(capturedFilter.$or[0].name.source, "\\.\\*");
 });

@@ -9,7 +9,7 @@ const {
     verifyPaystackTransaction
 } = require("../services/paystackService");
 
-const MONTHLY_PRICE = 1500;
+const MONTHLY_PRICE = 2500;
 
 function getLegacyCutoff() {
     const raw = process.env.VERIFIED_BADGE_LEGACY_CUTOFF_AT;
@@ -138,12 +138,12 @@ exports.verifyPayment = async (req, res) => {
 
         const transaction = await verifyPaystackTransaction(reference);
         if (!transaction || transaction.status !== "success" ||
-            Number(transaction.amount) !== 150000 ||
+            Number(transaction.amount) !== MONTHLY_PRICE * 100 ||
             String(transaction.currency).toUpperCase() !== "NGN" ||
             String(transaction.reference) !== reference) {
             payment.status = "failed";
             await payment.save();
-            return res.status(400).json({ success: false, message: "Paystack could not confirm the exact ₦1,500 subscription payment." });
+            return res.status(400).json({ success: false, message: "Paystack could not confirm the exact ₦2,500 subscription payment." });
         }
         const user = await User.findById(req.user._id);
         const application = await Application.findOne({ userId: req.user._id });

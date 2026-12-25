@@ -5,12 +5,17 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.asContextElement
 
 internal data class NativeLoginResult(
     val token: String?,
     val username: String?,
     val message: String,
-    val success: Boolean
+    val success: Boolean,
+    val requiresEmailVerification: Boolean = false,
+    val email: String? = null
 )
 
 internal data class NativeProfileResult(
@@ -60,6 +65,27 @@ internal data class NativeShortUploadResult(
     val httpStatus: Int
 )
 
+internal data class NativePostUploadFile(
+    val bytes: ByteArray,
+    val mimeType: String,
+    val fileName: String
+)
+
+internal data class NativeStatusFeedResult(
+    val statuses: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int,
+    val hasMore: Boolean? = null
+)
+
+internal data class NativePostFeedResult(
+    val posts: List<JSONObject>,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal data class NativeShortFeedResult(
     val videos: List<JSONObject>,
     val message: String,
@@ -81,6 +107,25 @@ internal data class NativeActionResult(
     val httpStatus: Int
 )
 
+internal data class NativePageFollowersResult(
+    val followers: List<JSONObject>,
+    val total: Int,
+    val page: Int,
+    val limit: Int,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal data class NativePageListResult(
+    val pages: List<JSONObject>,
+    val pagesOwnedCount: Int,
+    val maxPages: Int,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
 internal object NativeAuthApi {
 
     // Each Activity owns a monotonically increasing request-session ID. A worker
@@ -88,23 +133,42 @@ internal object NativeAuthApi {
     // Activity can never join a newer Activity's session.
     private val connectionLock = Any()
     private val activeConnections = LinkedHashMap<HttpURLConnection, Long>()
-    private val requestSessionContext = ThreadLocal<Long?>()
+    private val requestSessionThreadLocal = ThreadLocal<Long?>()
     private var nextRequestSessionId = 0L
     private var activeRequestSessionId: Long? = null
 
-    fun beginRequestSession(): Long = synchronized(connectionLock) {
-        (++nextRequestSessionId).also { activeRequestSessionId = it }
+    fun beginRequestSession(): Long {
+        val (sessionId, staleConnections) = synchronized(connectionLock) {
+            val stale = activeConnections.keys.toList()
+            activeConnections.clear()
+            (++nextRequestSessionId).also { activeRequestSessionId = it } to stale
+        }
+        // A new authenticated identity must not leave requests from the previous
+        // identity running. Disconnect outside the lock to avoid blocking registration.
+        staleConnections.forEach { connection -> runCatching { connection.disconnect() } }
+        return sessionId
     }
 
     fun <T> withRequestSession(sessionId: Long, block: () -> T): T {
-        val previous = requestSessionContext.get()
-        requestSessionContext.set(sessionId)
+        val previous = requestSessionThreadLocal.get()
+        requestSessionThreadLocal.set(sessionId)
         return try {
             block()
         } finally {
-            if (previous == null) requestSessionContext.remove()
-            else requestSessionContext.set(previous)
+            if (previous == null) requestSessionThreadLocal.remove()
+            else requestSessionThreadLocal.set(previous)
         }
+    }
+
+    /**
+     * Captures the active session when a coroutine is launched and carries it
+     * across dispatcher changes. A stale coroutine cannot adopt a newer session.
+     */
+    fun requestSessionContext(): CoroutineContext {
+        val sessionId = requestSessionThreadLocal.get()
+            ?: synchronized(connectionLock) { activeRequestSessionId }
+            ?: return EmptyCoroutineContext
+        return requestSessionThreadLocal.asContextElement(sessionId)
     }
 
     fun cancelActiveRequests(sessionId: Long) {
@@ -147,7 +211,7 @@ internal object NativeAuthApi {
             connectTimeout = 15000
             readTimeout = 30000
         }
-        val sessionId = requestSessionContext.get()
+        val sessionId = requestSessionThreadLocal.get()
         val registered = synchronized(connectionLock) {
             if (sessionId == null || activeRequestSessionId != sessionId) {
                 false
@@ -589,6 +653,762 @@ internal object NativeAuthApi {
         }
     }
 
+
+
+
+    fun getFriendRequests(username: String, token: String): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(username, "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/friends/requests/$safe", "GET", token)
+            val array = response?.optJSONArray("requests")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Requests loaded." else "Unable to load requests." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load requests.", false, -1) }
+    }
+
+    fun getFriends(username: String, token: String): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(username, "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/friends/list/$safe", "GET", token)
+            val array = response?.optJSONArray("friends")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { value ->
+                val item = array.opt(value)
+                when (item) {
+                    is JSONObject -> item
+                    is String -> JSONObject().put("username", item)
+                    else -> null
+                }
+            } else emptyList(), response?.optString("message").orEmpty().ifBlank { if (ok) "Friends loaded." else "Unable to load friends." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load friends.", false, -1) }
+    }
+
+    fun discoverPeople(token: String, page: Int = 1): NativeStatusFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/users/all?page=${page.coerceAtLeast(1)}&limit=20", "GET", token)
+            val array = response?.optJSONArray("users")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "People loaded." else "Unable to discover people." },
+                ok, status, response?.optJSONObject("pagination")?.optBoolean("hasNextPage")
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Unable to discover people.", false, -1)
+        }
+    }
+
+    fun discoverPeoplePage(page: Int, token: String): NativeStatusFeedResult {
+        val safePage = page.coerceAtLeast(1)
+        return try {
+            val (response, status) = shortJsonRequest("/api/users/all?page=$safePage&limit=20", "GET", token)
+            val array = response?.optJSONArray("users")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { "Unable to load people." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load people.", false, -1) }
+    }
+
+    fun searchPeople(keyword: String, token: String, page: Int = 1): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(keyword.trim(), "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/users/search/$safe?page=${page.coerceAtLeast(1)}&limit=20", "GET", token)
+            val array = response?.optJSONArray("users")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "People found." else "Unable to search people." }, ok, status, response?.optJSONObject("pagination")?.optBoolean("hasNextPage")
+            )
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to search people.", false, -1) }
+    }
+
+    fun searchShorts(keyword: String, token: String, page: Int = 1): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(keyword.trim(), "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/shorts/search/$safe?page=${page.coerceAtLeast(1)}&limit=20", "GET", token)
+            val array = response?.optJSONArray("videos")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Shorts found." else "Unable to search Shorts." },
+                ok, status, response?.optJSONObject("pagination")?.optBoolean("hasMore")
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Unable to search Shorts.", false, -1)
+        }
+    }
+
+    fun discoverPagesPage(page: Int, keyword: String, token: String): NativeStatusFeedResult {
+        val query = buildString {
+            append("?page=").append(page.coerceAtLeast(1)).append("&limit=20")
+            if (keyword.isNotBlank()) append("&q=").append(URLEncoder.encode(keyword.trim().take(80), "UTF-8"))
+        }
+        return try {
+            val (response, status) = shortJsonRequest("/api/pages/discover$query", "GET", token)
+            val array = response?.optJSONArray("pages")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { "Unable to load Pages." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load Pages.", false, -1) }
+    }
+
+    fun discoverPages(keyword: String, token: String, page: Int = 1): NativeStatusFeedResult {
+        return try {
+            val query = buildString {
+                append("?page=").append(page.coerceAtLeast(1)).append("&limit=20")
+                if (keyword.isNotBlank()) append("&q=").append(URLEncoder.encode(keyword.trim().take(80), "UTF-8"))
+            }
+            val (response, status) = shortJsonRequest("/api/pages/discover$query", "GET", token)
+            val array = response?.optJSONArray("pages")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Pages loaded." else "Unable to discover Pages." },
+                ok, status, response?.optJSONObject("pagination")?.let { it.optInt("page") < it.optInt("pages") }
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Unable to discover Pages.", false, -1)
+        }
+    }
+
+    fun searchShortsPage(page: Int, keyword: String, token: String): NativeStatusFeedResult {
+        val safe = URLEncoder.encode(keyword.trim(), "UTF-8")
+        return try {
+            val (response, status) = shortJsonRequest("/api/shorts/search/$safe?page=${page.coerceAtLeast(1)}&limit=20", "GET", token)
+            val array = response?.optJSONArray("videos")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { "Unable to load Shorts." }, ok, status)
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load Shorts.", false, -1) }
+    }
+
+    fun getPageByUsername(username: String, token: String): NativeActionResult {
+        return try {
+            val safe = URLEncoder.encode(username.trim().take(30), "UTF-8")
+            val (response, status) = shortJsonRequest("/api/pages/username/$safe", "GET", token)
+            val page = response?.optJSONObject("page")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && page != null
+            NativeActionResult(
+                if (ok) page!!.toString() else response?.optString("message").orEmpty().ifBlank { "Unable to load Page." },
+                ok, status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to load Page.", false, -1)
+        }
+    }
+
+
+    fun getPageInsights(pageId: String, token: String): NativeActionResult {
+        return try {
+            val safeId = URLEncoder.encode(pageId, "UTF-8")
+            val (response, status) = shortJsonRequest("/api/page-social/$safeId/insights", "GET", token)
+            val metrics = response?.optJSONObject("metrics")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && metrics != null
+            NativeActionResult(
+                if (ok) metrics!!.toString() else response?.optString("message").orEmpty().ifBlank { "Unable to load Page insights." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to load Page insights.", false, -1)
+        }
+    }
+
+    fun getMyPages(token: String): NativePageListResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/pages/mine", "GET", token)
+            val array = response?.optJSONArray("pages")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativePageListResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optInt("pagesOwnedCount") ?: 0,
+                response?.optInt("maxPages") ?: 5,
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Your Pages loaded." else "Unable to load your Pages." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativePageListResult(emptyList(), 0, 5, error.message ?: "Unable to load your Pages.", false, -1)
+        }
+    }
+
+    /**
+     * Submit a free Page verification application for admin review.
+     * Paid verification remains a separate Paystack flow and still requires evidence.
+     */
+    fun applyForPageVerification(
+        pageId: String,
+        reason: String,
+        publicLinks: List<String>,
+        token: String
+    ): NativeActionResult {
+        val cleanReason = reason.trim()
+        val links = publicLinks.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (pageId.isBlank()) return NativeActionResult("Page ID is missing.", false, -1)
+        if (cleanReason.length < 20) return NativeActionResult("Explain why this Page should be verified (at least 20 characters).", false, -1)
+        if (links.size > 5 || links.any { !NativeVerificationInputPolicy.isPublicHttpUrl(it) }) {
+            return NativeActionResult("Use up to 5 valid HTTP or HTTPS evidence links.", false, -1)
+        }
+        return pageAction(
+            "/api/pages/${URLEncoder.encode(pageId, "UTF-8")}/verification/apply",
+            "POST",
+            token,
+            JSONObject().put("reason", cleanReason).put("publicLinks", org.json.JSONArray(links))
+        )
+    }
+
+    /** Initialize the Page's ₦5,000 / 30-day Paystack verification payment. */
+    fun initializePageVerificationPayment(
+        pageId: String,
+        reason: String,
+        publicLinks: List<String>,
+        token: String
+    ): NativePaymentInitResult {
+        val cleanReason = reason.trim()
+        val links = publicLinks.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (pageId.isBlank()) return NativePaymentInitResult(null, "Page ID is missing.", false, -1)
+        if (cleanReason.length < 20 || links.isEmpty() || links.size > 5 ||
+            links.any { !NativeVerificationInputPolicy.isPublicHttpUrl(it) }) {
+            return NativePaymentInitResult(null, "Provide a reason of at least 20 characters and 1–5 valid public HTTP/HTTPS evidence links.", false, -1)
+        }
+        return try {
+            val (response, status) = shortJsonRequest(
+                "/api/pages/${URLEncoder.encode(pageId, "UTF-8")}/verification/payments/initialize",
+                "POST", token,
+                JSONObject().put("reason", cleanReason).put("publicLinks", org.json.JSONArray(links))
+            )
+            val payment = response?.optJSONObject("payment")
+            val authorizationUrl = payment?.optString("authorizationUrl").orEmpty()
+            val valid = status in 200..299 && response?.optBoolean("success") == true &&
+                payment?.optInt("amount") == 5000 &&
+                payment.optString("currency").equals("NGN", true) &&
+                NativeVerificationInputPolicy.isTrustedPaystackCheckout(authorizationUrl)
+            NativePaymentInitResult(
+                if (valid) payment else null,
+                if (valid) "Paystack checkout initialized." else response?.optString("message").orEmpty().ifBlank { "Payment initialization returned invalid checkout details." },
+                valid, status
+            )
+        } catch (error: Exception) {
+            NativePaymentInitResult(null, error.message ?: "Could not initialize Page verification payment.", false, -1)
+        }
+    }
+
+    fun verifyPageVerificationPayment(reference: String, token: String): NativeActionResult =
+        verifyVerificationPayment("/api/pages/verification/payments/verify", reference, token)
+
+    fun verifyVerifiedBadgePayment(reference: String, token: String): NativeActionResult =
+        verifyVerificationPayment("/api/verified-badge/payments/verify", reference, token)
+
+    private fun verifyVerificationPayment(path: String, reference: String, token: String): NativeActionResult {
+        val cleanReference = reference.trim()
+        if (cleanReference.isBlank() || cleanReference.length > 160) {
+            return NativeActionResult("Payment reference is invalid.", false, -1)
+        }
+        return try {
+            val (response, status) = shortJsonRequest(path, "POST", token, JSONObject().put("reference", cleanReference))
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(response?.optString("message").orEmpty().ifBlank {
+                if (ok) "Payment verified." else "Unable to verify payment."
+            }, ok, status)
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to verify payment.", false, -1)
+        }
+    }
+
+    fun getVerifiedBadgeStatus(token: String): NativeActionResult =
+        try {
+            val (response, status) = shortJsonRequest("/api/verified-badge/status", "GET", token)
+            val ok = status in 200..299 && response?.optBoolean("success") == true && response.optJSONObject("verifiedBadge") != null
+            NativeActionResult(if (ok) response!!.toString() else response?.optString("message").orEmpty().ifBlank { "Unable to load Verified Badge status." }, ok, status)
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to load Verified Badge status.", false, -1)
+        }
+
+    fun applyForVerifiedBadge(
+        fullName: String,
+        reason: String,
+        publicLinks: List<String>,
+        token: String
+    ): NativeActionResult {
+        val cleanName = fullName.trim()
+        val cleanReason = reason.trim()
+        val links = publicLinks.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleanName.length < 3 || cleanReason.length < 20 || links.size > 5 ||
+            links.any { !NativeVerificationInputPolicy.isPublicHttpUrl(it) }) {
+            return NativeActionResult("Enter your full name, a reason of at least 20 characters, and up to 5 valid HTTP/HTTPS links.", false, -1)
+        }
+        return try {
+            val (response, status) = shortJsonRequest(
+                "/api/verified-badge/apply", "POST", token,
+                JSONObject().put("fullName", cleanName).put("reason", cleanReason).put("publicLinks", org.json.JSONArray(links))
+            )
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(response?.optString("message").orEmpty().ifBlank { if (ok) "Verified Badge application submitted." else "Unable to submit Verified Badge application." }, ok, status)
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Unable to submit Verified Badge application.", false, -1)
+        }
+    }
+
+    /** Payment is available only after the personal identity application is approved. */
+    fun initializeVerifiedBadgePayment(token: String): NativePaymentInitResult =
+        try {
+            val (response, status) = shortJsonRequest("/api/verified-badge/payments/initialize", "POST", token, JSONObject())
+            val payment = response?.optJSONObject("payment")
+            val url = payment?.optString("authorizationUrl").orEmpty()
+            val valid = status in 200..299 && response?.optBoolean("success") == true &&
+                payment?.optInt("amount") == 2500 &&
+                payment.optString("currency").equals("NGN", true) &&
+                NativeVerificationInputPolicy.isTrustedPaystackCheckout(url)
+            NativePaymentInitResult(
+                if (valid) payment else null,
+                if (valid) "Paystack checkout initialized." else response?.optString("message").orEmpty().ifBlank { "Payment initialization returned invalid checkout details." },
+                valid, status
+            )
+        } catch (error: Exception) {
+            NativePaymentInitResult(null, error.message ?: "Could not initialize Verified Badge payment.", false, -1)
+        }
+
+    fun getPageBlocks(pageId: String, token: String): NativeStatusFeedResult {
+        return try {
+            val safeId = URLEncoder.encode(pageId, "UTF-8")
+            val (response, status) = shortJsonRequest("/api/pages/$safeId/blocks", "GET", token)
+            val array = response?.optJSONArray("blockedUsers")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Blocked users loaded." else "Unable to load blocked users." },
+                ok, status, false
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Unable to load blocked users.", false, -1, false)
+        }
+    }
+
+    fun blockUserOnPage(pageId: String, userId: String, token: String): NativeActionResult =
+        pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}/block/${URLEncoder.encode(userId, "UTF-8")}", "POST", token, JSONObject())
+
+    fun unblockUserOnPage(pageId: String, userId: String, token: String): NativeActionResult =
+        pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}/block/${URLEncoder.encode(userId, "UTF-8")}", "DELETE", token)
+
+    fun getPageFollowers(pageId: String, page: Int, token: String): NativePageFollowersResult {
+        return try {
+            val safeId = URLEncoder.encode(pageId, "UTF-8")
+            val (response, status) = shortJsonRequest("/api/pages/$safeId/followers?page=${page.coerceAtLeast(1)}&limit=25", "GET", token)
+            val array = response?.optJSONArray("followers")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativePageFollowersResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optInt("total") ?: 0,
+                response?.optInt("page") ?: page,
+                response?.optInt("limit") ?: 25,
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Page followers loaded." else "Unable to load Page followers." },
+                ok, status
+            )
+        } catch (error: Exception) {
+            NativePageFollowersResult(emptyList(), 0, page, 25, error.message ?: "Unable to load Page followers.", false, -1)
+        }
+    }
+
+    private fun pageAction(path: String, method: String, token: String, payload: JSONObject? = null): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Page updated." else "Unable to complete Page action." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not connect to 2Chat.", false, -1)
+        }
+    }
+
+    fun createPage(name: String, username: String, category: String, description: String, token: String): NativeActionResult {
+        val payload = JSONObject()
+            .put("name", name.trim())
+            .put("username", username.trim())
+            .put("category", category.trim())
+            .put("description", description.trim())
+        return pageAction("/api/pages", "POST", token, payload)
+    }
+
+    fun updatePage(pageId: String, payload: JSONObject, token: String): NativeActionResult =
+        pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}", "PATCH", token, payload)
+
+    fun deletePage(pageId: String, token: String): NativeActionResult =
+        pageAction("/api/pages/${URLEncoder.encode(pageId, "UTF-8")}", "DELETE", token)
+
+    fun uploadPageImage(pageId: String, field: String, imageBytes: ByteArray, mimeType: String, fileName: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(field == "avatar" || field == "cover") { "Choose a valid Page image type." }
+            require(imageBytes.isNotEmpty()) { "The selected image is empty." }
+            require(imageBytes.size <= 5 * 1024 * 1024) { "Page images must be 5 MB or smaller." }
+            require(mimeType in setOf("image/jpeg", "image/png", "image/webp")) { "Choose a JPEG, PNG or WebP image." }
+            val boundary = "2ChatPageImageBoundary7MA4YWxkTrZu0gW"
+            val safeId = URLEncoder.encode(pageId, "UTF-8")
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/pages/$safeId/media/$field").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"image\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
+                output.write(imageBytes)
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Page image updated." else "Unable to upload Page image." },
+                ok,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not upload Page image.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun followPage(pageId: String, token: String): NativeActionResult =
+        friendAction("/api/pages/$pageId/follow", "POST", token, JSONObject())
+
+    fun unfollowPage(pageId: String, token: String): NativeActionResult =
+        friendAction("/api/pages/$pageId/follow", "DELETE", token, JSONObject())
+
+    fun getBlockedPeople(token: String): NativeStatusFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/users/blocked", "GET", token)
+            val array = response?.optJSONArray("users")
+            val ok = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (ok) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (ok) "Blocked users loaded." else "Unable to load blocked users." }, ok, status
+            )
+        } catch (e: Exception) { NativeStatusFeedResult(emptyList(), e.message ?: "Unable to load blocked users.", false, -1) }
+    }
+
+    fun unblockPerson(userId: String, token: String): NativeActionResult =
+        friendAction("/api/users/block/$userId", "DELETE", token, JSONObject())
+
+    fun toggleFollow(targetUsername: String, token: String): NativeActionResult =
+        friendAction("/api/users/follow", "PUT", token, JSONObject().put("targetUsername", targetUsername))
+
+    fun sendFriendRequest(receiver: String, token: String): NativeActionResult =
+        friendAction("/api/friends/send", "POST", token, JSONObject().put("receiver", receiver))
+
+    fun acceptFriendRequest(requestId: String, token: String): NativeActionResult =
+        friendAction("/api/friends/accept", "POST", token, JSONObject().put("requestId", requestId))
+
+    fun rejectFriendRequest(requestId: String, token: String): NativeActionResult =
+        friendAction("/api/friends/reject", "POST", token, JSONObject().put("requestId", requestId))
+
+    private fun friendAction(path: String, method: String, token: String, payload: JSONObject): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val ok = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(response?.optString("message").orEmpty().ifBlank { if (ok) "Done." else "Unable to complete friend action." }, ok, status)
+        } catch (e: Exception) { NativeActionResult(e.message ?: "Could not connect to 2Chat.", false, -1) }
+    }
+
+    fun getStatuses(token: String): NativeStatusFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/status/all", "GET", token)
+            val array = response?.optJSONArray("statuses")
+            val success = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativeStatusFeedResult(
+                if (success) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                if (success) "Statuses loaded." else response?.optString("message").orEmpty().ifBlank { "Unable to load statuses." },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeStatusFeedResult(emptyList(), error.message ?: "Could not load statuses.", false, -1)
+        }
+    }
+
+    fun createStatus(media: String, mediaType: String, text: String, background: String, token: String): NativeActionResult {
+        val payload = JSONObject()
+            .put("media", media)
+            .put("mediaType", mediaType)
+            .put("text", text.trim())
+            .put("background", background)
+        return statusAction("/api/status/create", "POST", token, payload)
+    }
+
+    fun markStatusViewed(statusId: String, token: String): NativeActionResult =
+        statusAction("/api/status/view/${URLEncoder.encode(statusId, "UTF-8")}", "PUT", token)
+
+    private fun statusAction(path: String, method: String, token: String, payload: JSONObject? = null): NativeActionResult {
+        return try {
+            val (response, status) = shortJsonRequest(path, method, token, payload)
+            val success = status in 200..299 && response?.optBoolean("success") == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank { if (success) "Done." else "Unable to complete status action." },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not connect to 2Chat.", false, -1)
+        }
+    }
+
+    fun getPosts(token: String): NativePostFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest("/api/posts/", "GET", token)
+            val array = response?.optJSONArray("posts")
+            val success = status in 200..299 && response?.optBoolean("success") == true && array != null
+            NativePostFeedResult(
+                if (success) (0 until array!!.length()).mapNotNull { array.optJSONObject(it) } else emptyList(),
+                if (success) "Posts loaded." else response?.optString("message").orEmpty().ifBlank { "Unable to load posts." },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativePostFeedResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        }
+    }
+
+    fun createTextPost(text: String, token: String): NativePostFeedResult {
+        return try {
+            val (response, status) = shortJsonRequest(
+                "/api/posts/create", "POST", token, JSONObject().put("text", text.trim())
+            )
+            val post = response?.optJSONObject("post")
+            val success = status in 200..299 && response?.optBoolean("success") == true && post != null
+            NativePostFeedResult(
+                if (success) listOf(post!!) else emptyList(),
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Post published." else "Unable to publish post."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativePostFeedResult(emptyList(), "Could not connect to 2Chat. Check your connection.", false, -1)
+        }
+    }
+
+    fun createPost(text: String, files: List<NativePostUploadFile>, token: String): NativePostFeedResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            NativePostUploadPolicy.validate(files)?.let { throw IllegalArgumentException(it) }
+            val boundary = "2ChatPostUploadBoundary7MA4YWxkTrZu0gW"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/posts/create").apply {
+                requestMethod = "POST"
+                connectTimeout = 20000
+                readTimeout = 180000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"text\"\r\n\r\n".toByteArray(Charsets.UTF_8))
+                output.write(text.trim().toByteArray(Charsets.UTF_8))
+                output.write("\r\n".toByteArray(Charsets.UTF_8))
+                files.forEach { file ->
+                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Disposition: form-data; name=\"file\"; filename=\"${NativeMultipartFileName.sanitize(file.fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                    output.write("Content-Type: ${file.mimeType}\r\n\r\n".toByteArray(Charsets.UTF_8))
+                    output.write(file.bytes)
+                    output.write("\r\n".toByteArray(Charsets.UTF_8))
+                }
+                output.write("--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val post = response?.optJSONObject("post")
+            val success = status in 200..299 && response?.optBoolean("success") == true && post != null
+            NativePostFeedResult(
+                if (success) listOf(post!!) else emptyList(),
+                response?.optString("message").orEmpty().ifBlank { if (success) "Post published." else "Unable to publish post." },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativePostFeedResult(emptyList(), error.message ?: "Could not publish this post.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun likePost(postId: String, token: String): NativeActionResult =
+        postAction("/api/posts/like", token, JSONObject().put("postId", postId))
+
+    fun commentPost(postId: String, text: String, token: String): NativeActionResult =
+        postAction("/api/posts/comment", token, JSONObject().put("postId", postId).put("text", text))
+
+    private fun postAction(path: String, token: String, payload: JSONObject): NativeActionResult {
+        val (response, status) = shortJsonRequest(path, "PUT", token, payload)
+        val success = status in 200..299 && response?.optBoolean("success") == true
+        return NativeActionResult(
+            response?.optString("message").orEmpty().ifBlank { if (success) "Done." else "Unable to complete this action." },
+            success,
+            status
+        )
+    }
+
+    fun registerFcmToken(token: String, fcmToken: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject().put("token", fcmToken)
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/auth/fcm-token").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 20000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success", false) == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Push token registered." else "Unable to register push token."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not register push token while offline.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+
+    fun unregisterFcmToken(token: String, fcmToken: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject().put("token", fcmToken)
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/auth/fcm-token").apply {
+                requestMethod = "DELETE"
+                connectTimeout = 15000
+                readTimeout = 20000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success", false) == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Push token removed." else "Unable to remove push token."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not remove push token while offline.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun updateMyProfile(username: String, bio: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject()
+                .put("username", username.trim())
+                .put("bio", bio.trim())
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/auth/profile").apply {
+                requestMethod = "PUT"
+                connectTimeout = 15000
+                readTimeout = 25000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success", false) == true
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Profile updated." else "Unable to update profile."
+                },
+                success,
+                status
+            )
+        } catch (_: Exception) {
+            NativeActionResult("Could not update your profile. Check your connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
+    fun uploadProfileImage(isCover: Boolean, imageBytes: ByteArray, mimeType: String, fileName: String, token: String): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            require(imageBytes.isNotEmpty()) { "The selected image is empty." }
+            require(imageBytes.size <= 5 * 1024 * 1024) { "Profile images must be 5 MB or smaller." }
+            require(mimeType in setOf("image/jpeg", "image/png", "image/webp")) {
+                "Choose a genuine JPEG, PNG or WebP image."
+            }
+            val boundary = "2ChatProfileBoundary7MA4YWxkTrZu0gW"
+            val fieldName = if (isCover) "cover" else "avatar"
+            val endpoint = if (isCover) "cover" else "avatar"
+            connection = openConnection("${NativeApiConfig.baseUrl}/api/auth/$endpoint").apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            }
+            connection.outputStream.use { output ->
+                output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Disposition: form-data; name=\"$fieldName\"; filename=\"${NativeMultipartFileName.sanitize(fileName)}\"\r\n".toByteArray(Charsets.UTF_8))
+                output.write("Content-Type: $mimeType\r\n\r\n".toByteArray(Charsets.UTF_8))
+                output.write(imageBytes)
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            val success = status in 200..299 && response?.optBoolean("success", false) == true &&
+                !response.optString(if (isCover) "cover" else "avatar").isNullOrBlank()
+            NativeActionResult(
+                response?.optString("message").orEmpty().ifBlank {
+                    if (success) "Profile image updated." else response?.optString("message").orEmpty().ifBlank { "Unable to upload profile image." }
+                },
+                success,
+                status
+            )
+        } catch (error: Exception) {
+            NativeActionResult(error.message ?: "Could not upload profile image.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     fun getMyProfile(username: String, token: String): NativeProfileResult {
         var connection: HttpURLConnection? = null
         return try {
@@ -925,6 +1745,36 @@ internal object NativeAuthApi {
         return post("/api/auth/login", payload, "Unable to sign in. Please try again.")
     }
 
+    fun verifyEmailOtp(email: String, otp: String): NativeLoginResult {
+        val payload = JSONObject().put("email", email.trim()).put("otp", otp.trim())
+        return post("/api/auth/verify-email-otp", payload, "Unable to verify your email.")
+    }
+
+    fun resendEmailOtp(email: String): NativeActionResult {
+        return postAction("/api/auth/resend-email-otp", JSONObject().put("email", email.trim()))
+    }
+
+    private fun postAction(path: String, payload: JSONObject): NativeActionResult {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = openConnection("${NativeApiConfig.baseUrl}$path").apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = runCatching { JSONObject(readResponseBody(stream)) }.getOrNull()
+            NativeActionResult(response?.optString("message").orEmpty().ifBlank { "Unable to resend verification code." }, status in 200..299 && response?.optBoolean("success", false) == true, status)
+        } catch (_: Exception) {
+            NativeActionResult("Could not connect to 2Chat. Check your internet connection.", false, -1)
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     fun register(
         username: String,
         firstName: String,
@@ -966,7 +1816,11 @@ internal object NativeAuthApi {
                 ?: return NativeLoginResult(null, null, "The server returned an unreadable response.", false)
             val succeeded = status in 200..299 && response.optBoolean("success", false)
             if (!succeeded) {
-                NativeLoginResult(null, null, response.optString("message").ifBlank { fallbackMessage }, false)
+                NativeLoginResult(
+                    null, null, response.optString("message").ifBlank { fallbackMessage }, false,
+                    requiresEmailVerification = response.optBoolean("requiresEmailVerification", false),
+                    email = response.optString("email").takeIf { it.isNotBlank() }
+                )
             } else {
                 val user = response.optJSONObject("user")
                 val token = response.optString("token").takeIf { it.isNotBlank() }
@@ -975,7 +1829,9 @@ internal object NativeAuthApi {
                     token,
                     username,
                     response.optString("message").ifBlank { "Signed in successfully." },
-                    token != null && username != null
+                    token != null && username != null,
+                    requiresEmailVerification = response.optBoolean("requiresEmailVerification", false),
+                    email = response.optString("email").takeIf { it.isNotBlank() }
                 )
             }
         } catch (_: Exception) {
@@ -984,4 +1840,28 @@ internal object NativeAuthApi {
             releaseConnection(connection)
         }
     }
+
+
+internal data class NativePaymentInitResult(
+    val payment: JSONObject?,
+    val message: String,
+    val success: Boolean,
+    val httpStatus: Int
+)
+
+internal object NativeVerificationInputPolicy {
+    fun isPublicHttpUrl(value: String): Boolean = runCatching {
+        val uri = java.net.URI(value)
+        (uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) &&
+            !uri.host.isNullOrBlank() && uri.userInfo == null && uri.fragment == null
+    }.getOrDefault(false)
+
+    fun isTrustedPaystackCheckout(value: String): Boolean = runCatching {
+        val uri = java.net.URI(value)
+        uri.scheme.equals("https", true) &&
+            uri.host.equals("checkout.paystack.com", true) &&
+            uri.userInfo == null && uri.port in setOf(-1, 443) && uri.fragment == null &&
+            uri.rawPath.orEmpty().length > 1
+    }.getOrDefault(false)
+}
 }

@@ -2,13 +2,23 @@ package com.sunusimusa.twochat.nativeapp
 
 import android.os.Bundle
 import android.content.Intent
+import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -41,12 +51,27 @@ import java.util.GregorianCalendar
 import java.util.TimeZone
 import java.util.concurrent.Executors
 import org.json.JSONObject
+import com.google.firebase.messaging.FirebaseMessaging
 
 /**
- * Native authentication foundation for the gradual 2Chat migration.
- * This Activity is not the launcher; the production WebView remains unchanged.
+ * Native Compose production shell for 2Chat.
+ * The legacy MainActivity remains available as a WebView fallback for flows
+ * whose native destinations are not yet implemented or validated.
  */
 class NativeShellActivity : ComponentActivity() {
+    private val nativeShellViewModel: NativeShellViewModel by viewModels()
+    private val nativeNotificationsViewModel: NativeNotificationsViewModel by viewModels()
+    private val nativeProfileViewModel: NativeProfileViewModel by viewModels()
+    private val nativeChatListViewModel: NativeChatListViewModel by viewModels()
+    private val nativeGroupListViewModel: NativeGroupListViewModel by viewModels()
+    private val nativeConversationViewModel: NativeConversationViewModel by viewModels()
+    private val nativeGroupConversationViewModel: NativeGroupConversationViewModel by viewModels()
+    private val nativeShortsViewModel: NativeShortsViewModel by viewModels()
+    private val nativeFeedViewModel: NativeFeedViewModel by viewModels()
+    private val nativeStatusViewModel: NativeStatusViewModel by viewModels()
+    private val nativeFriendsViewModel: NativeFriendsViewModel by viewModels()
+    private val nativeExploreViewModel: NativeExploreViewModel by viewModels()
+    private val nativePagesViewModel: NativePagesViewModel by viewModels()
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private var requestSessionId: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -55,44 +80,48 @@ class NativeShellActivity : ComponentActivity() {
     private var voiceLimitRunnable: Runnable? = null
     private var activeGroupVoiceRecorder: NativeVoiceRecorder? = null
     private var groupVoiceLimitRunnable: Runnable? = null
+    private var fcmSyncInProgress = false
+    private val pendingFcmToken = NativeFcmTokenQueue()
+    private val nativeFcmTokensByAuth = mutableMapOf<String, MutableSet<String>>()
+    private var fcmTokenReceiverRegistered = false
+    private val fcmTokenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == "com.sunusimusa.twochat.FCM_TOKEN_REFRESHED") {
+                syncNativeFcmToken(intent.getStringExtra("fcm_token"))
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestSessionId = NativeAuthApi.beginRequestSession()
+
+        val tokenFilter = IntentFilter("com.sunusimusa.twochat.FCM_TOKEN_REFRESHED")
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(fcmTokenReceiver, tokenFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(fcmTokenReceiver, tokenFilter)
+        }
+        fcmTokenReceiverRegistered = true
+
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4104)
+        }
+
         var signedInUsername by mutableStateOf<String?>(null)
         var signedInProfile by mutableStateOf<JSONObject?>(null)
         var isRestoringSession by mutableStateOf(true)
-        var showingChatList by mutableStateOf(false)
-        var showingGroupList by mutableStateOf(false)
-        var showingShorts by mutableStateOf(false)
-        var showingNotifications by mutableStateOf(false)
-        var showingProfile by mutableStateOf(false)
-        var profileRefreshing by mutableStateOf(false)
-        var profileError by mutableStateOf("")
-        var profileRequestId = 0L
-        var nativeNotifications by mutableStateOf<List<JSONObject>>(emptyList())
-        var notificationsLoading by mutableStateOf(false)
-        var notificationsError by mutableStateOf("")
-        var notificationsRequestId = 0L
-        var shortVideos by mutableStateOf<List<JSONObject>>(emptyList())
-        var shortLoading by mutableStateOf(false)
-        var shortError by mutableStateOf("")
-        var shortSavedVideoIds by mutableStateOf<Set<String>>(emptySet())
         var pendingShortVideoUri by mutableStateOf<Uri?>(null)
+        var pendingPostMediaUris by mutableStateOf<List<Uri>>(emptyList())
+        var pendingStatusMediaUri by mutableStateOf<Uri?>(null)
+        var pendingPageImageTarget by mutableStateOf<Pair<String, String>?>(null)
         var isUploadingShort by mutableStateOf(false)
         var shortRequestId = 0L
-        var groupItems by mutableStateOf<List<JSONObject>>(emptyList())
-        var groupLoading by mutableStateOf(false)
-        var groupError by mutableStateOf("")
-        var groupListRequestId = 0L
         var selectedGroup by mutableStateOf<JSONObject?>(null)
-        var groupMessages by mutableStateOf<List<JSONObject>>(emptyList())
-        var groupConversationLoading by mutableStateOf(false)
-        var groupHasMore by mutableStateOf(false)
-        var groupHistoryCursor by mutableStateOf<String?>(null)
-        var groupOlderLoading by mutableStateOf(false)
         var groupMessageSending by mutableStateOf(false)
-        var groupConversationError by mutableStateOf("")
         var groupPendingImageUri by mutableStateOf<Uri?>(null)
         var groupPendingImageId by mutableStateOf<String?>(null)
         var isRecordingGroupVoice by mutableStateOf(false)
@@ -103,17 +132,7 @@ class NativeShellActivity : ComponentActivity() {
         lateinit var stopGroupVoiceRecording: () -> Unit
         var groupConversationRequestId = 0L
         var selectedChatReceiver by mutableStateOf<String?>(null)
-        var chatItems by mutableStateOf<List<JSONObject>>(emptyList())
-        var chatUnreadPeople by mutableStateOf(0)
-        var chatLoading by mutableStateOf(false)
-        var chatError by mutableStateOf("")
-        var conversationMessages by mutableStateOf<List<JSONObject>>(emptyList())
-        var conversationLoading by mutableStateOf(false)
-        var conversationError by mutableStateOf("")
-        var conversationHasMore by mutableStateOf(false)
-        var conversationCursor by mutableStateOf<String?>(null)
         var conversationRequestId = 0L
-        var chatListRequestId = 0L
         var isRecordingVoice by mutableStateOf(false)
         var voiceError by mutableStateOf("")
         var pendingImageReply by mutableStateOf<JSONObject?>(null)
@@ -143,144 +162,143 @@ class NativeShellActivity : ComponentActivity() {
 
         fun loadMyGroups() {
             val token = sessionToken ?: return
-            groupLoading = true
-            groupError = ""
-            val requestId = ++groupListRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getMyGroups(token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == groupListRequestId) {
-                        groupLoading = false
-                        if (result.success) groupItems = result.groups
-                        else groupError = result.message
-                    }
-                }
-            }
+            nativeGroupListViewModel.load(token)
         }
 
         fun refreshNativeProfile() {
             val token = sessionToken ?: return
             val username = signedInUsername ?: return
-            profileRefreshing = true
-            profileError = ""
-            val requestId = ++profileRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getMyProfile(username, token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == profileRequestId && showingProfile) {
-                        profileRefreshing = false
-                        if (result.success && result.user != null) signedInProfile = result.user
-                        else profileError = result.message
-                    }
-                }
-            }
+            nativeProfileViewModel.load(username, token)
         }
 
         fun loadNativeNotifications() {
             val token = sessionToken ?: return
             val username = signedInUsername ?: return
-            notificationsLoading = true
-            notificationsError = ""
-            val requestId = ++notificationsRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getNotifications(username, token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == notificationsRequestId && showingNotifications) {
-                        notificationsLoading = false
-                        if (result.success) nativeNotifications = result.notifications
-                        else notificationsError = result.message
-                    }
-                }
-            }
+            nativeNotificationsViewModel.load(username, token)
+        }
+
+        fun loadStatuses() {
+            val token = sessionToken ?: return
+            nativeStatusViewModel.load(token)
         }
 
         fun loadShorts() {
             val token = sessionToken ?: return
-            shortLoading = true
-            shortError = ""
-            val requestId = ++shortRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getShorts(token)
-                val savedIds = NativeAuthApi.getSavedShortIds(token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == shortRequestId && showingShorts) {
-                        shortLoading = false
-                        if (result.success) {
-                            shortVideos = result.videos
-                            shortSavedVideoIds = savedIds
-                        } else shortError = result.message
-                    }
-                }
-            }
+            nativeShortsViewModel.load(token)
         }
 
         fun loadGroupConversation(groupId: String) {
             val token = sessionToken ?: return
-            groupConversationLoading = true
-            groupConversationError = ""
-            val requestId = ++groupConversationRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getGroupMessages(groupId, token)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed &&
-                        selectedGroup?.optString("_id") == groupId &&
-                        requestId == groupConversationRequestId
-                    ) {
-                        groupConversationLoading = false
-                        if (result.success) {
-                            groupMessages = result.messages
-                            groupHasMore = result.hasMore
-                            groupHistoryCursor = result.nextCursor
-                        } else groupConversationError = result.message
-                    }
-                }
-            }
+            ++groupConversationRequestId
+            nativeGroupConversationViewModel.load(groupId, token)
         }
 
         fun loadOlderGroupMessages(groupId: String) {
             val token = sessionToken ?: return
-            val cursor = groupHistoryCursor ?: return
-            if (groupOlderLoading || !groupHasMore) return
-            groupOlderLoading = true
-            groupConversationError = ""
-            val requestId = groupConversationRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getGroupMessages(groupId, token, cursor)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed &&
-                        selectedGroup?.optString("_id") == groupId &&
-                        requestId == groupConversationRequestId
-                    ) {
-                        groupOlderLoading = false
-                        if (result.success) {
-                            val existingIds = groupMessages.map { it.optString("_id") }.toSet()
-                            val older = result.messages.filter { it.optString("_id") !in existingIds }
-                            groupMessages = older + groupMessages
-                            groupHasMore = result.hasMore
-                            groupHistoryCursor = result.nextCursor
-                        } else {
-                            groupConversationError = result.message
-                        }
-                    }
-                }
-            }
+            nativeGroupConversationViewModel.loadOlder(groupId, token)
         }
 
         fun loadChatList() {
             val token = sessionToken ?: return
             val username = signedInUsername ?: return
-            chatLoading = true
-            chatError = ""
-            val requestId = ++chatListRequestId
+            nativeChatListViewModel.load(username, token)
+        }
+
+        fun uploadProfilePhoto(uri: Uri?, isCover: Boolean) {
+            if (uri == null) return
+            val token = sessionToken
+            if (token.isNullOrBlank() || nativeShellViewModel.destination != NativeTopLevelDestination.Profile) return
             executeNetwork {
-                val result = NativeAuthApi.getChats(username, token)
+                val prepared = runCatching {
+                    val mimeType = contentResolver.getType(uri)?.lowercase()
+                        ?: throw IllegalStateException("Could not identify this image format.")
+                    val extension = when (mimeType) {
+                        "image/jpeg" -> "jpg"
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        else -> throw IllegalArgumentException("Choose a JPEG, PNG or WebP image.")
+                    }
+                    val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 5 * 1024 * 1024) { "Profile images must be 5 MB or smaller." }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    } ?: throw IllegalStateException("Could not read the selected image.")
+                    require(bytes.isNotEmpty()) { "The selected image is empty." }
+                    Triple(bytes, mimeType, "2chat-profile.$extension")
+                }
                 mainHandler.post {
-                    if (!isFinishing && !isDestroyed && requestId == chatListRequestId) {
-                        chatLoading = false
-                        if (result.success) {
-                            chatItems = result.chats
-                            chatUnreadPeople = result.unreadPeople
-                        } else chatError = result.message
+                    if (isFinishing || isDestroyed || sessionToken != token ||
+                        nativeShellViewModel.destination != NativeTopLevelDestination.Profile
+                    ) return@post
+                    prepared.onSuccess { (bytes, mimeType, fileName) ->
+                        nativeProfileViewModel.uploadImage(isCover, bytes, mimeType, fileName, token) {
+                            refreshNativeProfile()
+                        }
+                    }.onFailure { error ->
+                        // Validation failures are surfaced through the same profile image status.
+                        nativeProfileViewModel.reportImageError(error.message ?: "Profile image upload failed.")
+                    }
+                }
+            }
+        }
+
+        val avatarPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            uploadProfilePhoto(uri, false)
+        }
+
+        val coverPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            uploadProfilePhoto(uri, true)
+        }
+
+        val pageImagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            val target = pendingPageImageTarget
+            pendingPageImageTarget = null
+            val token = sessionToken
+            if (uri == null || target == null || token.isNullOrBlank()) return@registerForActivityResult
+            val pageId = target.first
+            val field = target.second
+            executeNetwork {
+                val prepared = runCatching {
+                    val mimeType = contentResolver.getType(uri)?.lowercase()
+                        ?: throw IllegalStateException("Could not identify this image format.")
+                    val extension = when (mimeType) {
+                        "image/jpeg" -> "jpg"
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        else -> throw IllegalArgumentException("Choose a JPEG, PNG or WebP image.")
+                    }
+                    val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 5 * 1024 * 1024) { "Page images must be 5 MB or smaller." }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    } ?: throw IllegalStateException("Could not read the selected image.")
+                    require(bytes.isNotEmpty()) { "The selected image is empty." }
+                    Triple(bytes, mimeType, "2chat-page-$field.$extension")
+                }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed || sessionToken != token ||
+                        nativeShellViewModel.destination != NativeTopLevelDestination.Pages
+                    ) return@post
+                    prepared.onSuccess { (bytes, mimeType, fileName) ->
+                        nativePagesViewModel.uploadImage(pageId, field, bytes, mimeType, fileName, token)
+                    }.onFailure { error ->
+                        nativePagesViewModel.reportError(error.message ?: "Page image upload failed.")
                     }
                 }
             }
@@ -329,10 +347,10 @@ class NativeShellActivity : ComponentActivity() {
                             conversationRequestId == conversationAtRequest
                         ) {
                             if (uploadResult.success && uploadResult.message != null) {
-                                conversationMessages = conversationMessages + uploadResult.message
+                                nativeConversationViewModel.append(uploadResult.message)
                                 loadChatList()
                             } else {
-                                conversationError = uploadResult.error
+                                nativeConversationViewModel.reportError(uploadResult.error)
                             }
                         }
                     }
@@ -341,16 +359,124 @@ class NativeShellActivity : ComponentActivity() {
         }
 
         val shortVideoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-            if (uri != null && showingShorts) {
+            if (uri != null && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) {
                 pendingShortVideoUri = uri
-                shortError = ""
+            }
+        }
+
+        val postPhotosPicker = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+            if (nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
+                pendingPostMediaUris = uris
+            }
+        }
+
+        val statusMediaPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null && nativeShellViewModel.destination == NativeTopLevelDestination.Stories) {
+                pendingStatusMediaUri = uri
+                val token = sessionToken ?: return@registerForActivityResult
+                executeNetwork {
+                    val prepared = runCatching {
+                        val mime = contentResolver.getType(uri)?.lowercase()
+                            ?: throw IllegalArgumentException("Could not identify this media format.")
+                        require(mime == "image/jpeg" || mime == "image/png" || mime == "image/webp" || mime == "image/gif" || mime == "video/mp4" || mime == "video/webm") {
+                            "Choose JPEG, PNG, WebP, GIF, MP4 or WebM media."
+                        }
+                        val extension = mime.substringAfter("/")
+                        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(32 * 1024)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 10 * 1024 * 1024) { "Status media must be 10 MB or smaller." }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        } ?: throw IllegalStateException("Could not read selected media.")
+                        require(bytes.isNotEmpty()) { "Selected media is empty." }
+                        Triple(android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP), mime, extension)
+                    }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed || sessionToken != token || nativeShellViewModel.destination != NativeTopLevelDestination.Stories) return@post
+                        prepared.onSuccess { (encoded, mime, _) ->
+                            nativeStatusViewModel.publish("data:$mime;base64,$encoded", if (mime.startsWith("video/")) "video" else "image", "", "", token)
+                            pendingStatusMediaUri = null
+                        }.onFailure { error ->
+                                pendingStatusMediaUri = null
+                                nativeStatusViewModel.reportError(error.message ?: "Could not prepare status media.")
+                            }
+                    }
+                }
+            }
+        }
+
+        val postVideoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null && nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
+                pendingPostMediaUris = listOf(uri)
+            }
+        }
+
+        fun publishFeedPost(text: String) {
+            val token = sessionToken ?: return
+            val uris = pendingPostMediaUris.toList()
+            if (text.isBlank() && uris.isEmpty()) return
+            if (uris.size > 5) {
+                nativeFeedViewModel.reportPublishError("Choose up to 5 photos, or one video.")
+                return
+            }
+            executeNetwork {
+                val files = runCatching {
+                    var totalBytes = 0L
+                    uris.mapIndexed { index, uri ->
+                        val mime = contentResolver.getType(uri)?.lowercase()
+                            ?: throw IllegalArgumentException("Could not identify selected media.")
+                        require(mime.startsWith("image/") || (mime.startsWith("video/") && uris.size == 1)) {
+                            "Choose up to 5 photos, or one video."
+                        }
+                        val extension = when (mime) {
+                            "image/jpeg" -> "jpg"
+                            "image/png" -> "png"
+                            "image/webp" -> "webp"
+                            "image/gif" -> "gif"
+                            "video/mp4" -> "mp4"
+                            "video/webm" -> "webm"
+                            else -> throw IllegalArgumentException("Choose JPEG, PNG, WebP, GIF, MP4 or WebM media.")
+                        }
+                        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                totalBytes += count
+                                require(totalBytes <= 50L * 1024 * 1024) { "Selected post media must total 50 MB or less." }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        } ?: throw IllegalStateException("Could not read selected media.")
+                        require(bytes.isNotEmpty()) { "A selected file is empty." }
+                        NativePostUploadFile(bytes, mime, "2chat-post-${index + 1}.$extension")
+                    }
+                }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed || sessionToken != token ||
+                        nativeShellViewModel.destination != NativeTopLevelDestination.Feed
+                    ) return@post
+                    files.onSuccess { prepared ->
+                        nativeFeedViewModel.createPost(text, prepared, token)
+                    }.onFailure { error ->
+                        nativeFeedViewModel.reportPublishError(error.message ?: "Could not prepare post media.")
+                    }
+                }
             }
         }
 
         val groupImagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null && selectedGroup?.optString("_id") == groupPendingImageId) {
                 groupPendingImageUri = uri
-                groupConversationError = ""
+                nativeGroupConversationViewModel.reportError("")
             } else {
                 groupPendingImageUri = null
                 groupPendingImageId = null
@@ -359,44 +485,8 @@ class NativeShellActivity : ComponentActivity() {
 
         fun loadConversation(receiver: String, before: String? = null) {
             val token = sessionToken ?: return
-            conversationLoading = true
-            conversationError = ""
-            val requestId = ++conversationRequestId
-            executeNetwork {
-                val result = NativeAuthApi.getMessages(receiver, token, 30, before)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed &&
-                        selectedChatReceiver == receiver && requestId == conversationRequestId
-                    ) {
-                        conversationLoading = false
-                        if (result.success) {
-                            // The chat endpoint marks incoming messages as seen before it responds.
-                            // Reflect that server-side change immediately in the native message list.
-                            val visibleMessages = result.messages.map { message ->
-                                if (message.optString("sender") == receiver) {
-                                    runCatching { JSONObject(message.toString()).put("seen", true) }.getOrDefault(message)
-                                } else {
-                                    message
-                                }
-                            }
-                            // The backend marks every incoming message in this conversation as seen,
-                            // not only the page returned by this request. Keep already loaded pages in sync.
-                            val previouslyLoaded = conversationMessages.map { message ->
-                                if (message.optString("sender") == receiver) {
-                                    runCatching { JSONObject(message.toString()).put("seen", true) }.getOrDefault(message)
-                                } else {
-                                    message
-                                }
-                            }
-                            val combinedMessages = if (before == null) visibleMessages else visibleMessages + previouslyLoaded
-                            // Cursor pages should not overlap, but de-duplicate defensively by Mongo message ID.
-                            conversationMessages = combinedMessages.distinctBy { it.optString("_id") }
-                            conversationHasMore = result.hasMore
-                            conversationCursor = result.nextCursor
-                        } else conversationError = result.message
-                    }
-                }
-            }
+            ++conversationRequestId
+            nativeConversationViewModel.load(receiver, token, before)
         }
 
         beginVoiceRecording = { replyAtStart ->
@@ -459,7 +549,7 @@ class NativeShellActivity : ComponentActivity() {
                         selectedChatReceiver == receiver && conversationRequestId == requestId
                     ) {
                         if (result.success && result.message != null) {
-                            conversationMessages = conversationMessages + result.message
+                            nativeConversationViewModel.append(result.message)
                             voiceError = ""
                             loadChatList()
                         } else {
@@ -532,9 +622,9 @@ class NativeShellActivity : ComponentActivity() {
                                 ) {
                                     groupMessageSending = false
                                     if (result.success && result.message != null) {
-                                        groupMessages = groupMessages + result.message
+                                        nativeGroupConversationViewModel.append(result.message)
                                         groupVoiceError = ""
-                                        groupConversationError = ""
+                                        nativeGroupConversationViewModel.reportError("")
                                         loadMyGroups()
                                     } else groupVoiceError = result.error
                                 }
@@ -552,6 +642,72 @@ class NativeShellActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val usernameNow = signedInUsername
+                    val notificationUiState by nativeNotificationsViewModel.state.collectAsState()
+                    val profileUiState by nativeProfileViewModel.state.collectAsState()
+                    val chatListUiState by nativeChatListViewModel.state.collectAsState()
+                    val groupListUiState by nativeGroupListViewModel.state.collectAsState()
+                    val conversationUiState by nativeConversationViewModel.state.collectAsState()
+                    val groupConversationUiState by nativeGroupConversationViewModel.state.collectAsState()
+                    val shortsUiState by nativeShortsViewModel.state.collectAsState()
+                    val feedUiState by nativeFeedViewModel.state.collectAsState()
+                    val statusUiState by nativeStatusViewModel.state.collectAsState()
+                    val friendsUiState by nativeFriendsViewModel.state.collectAsState()
+                    val exploreUiState by nativeExploreViewModel.state.collectAsState()
+                    val pagesUiState by nativePagesViewModel.state.collectAsState()
+                    LaunchedEffect(pagesUiState.checkoutUrl) {
+                        val checkout = pagesUiState.checkoutUrl ?: return@LaunchedEffect
+                        if (sessionToken.isNullOrBlank() || !NativeAuthApi.NativeVerificationInputPolicy.isTrustedPaystackCheckout(checkout)) {
+                            nativePagesViewModel.reportError("Checkout link is no longer valid. Please sign in and try again.")
+                        } else {
+                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout))) }
+                                .onFailure { nativePagesViewModel.reportError("Unable to open Paystack checkout.") }
+                            nativePagesViewModel.checkoutLaunched()
+                        }
+                    }
+                    LaunchedEffect(feedUiState.actionMessage) {
+                        if (feedUiState.actionMessage == "Post published.") pendingPostMediaUris = emptyList()
+                    }
+                    NativeNavigationHost(
+                        destination = nativeShellViewModel.destination,
+                        onDestinationChanged = nativeShellViewModel::navigateTo,
+                        nestedBackEnabled = usernameNow != null && (selectedChatReceiver != null || selectedGroup != null),
+                        onNestedBack = {
+                            when {
+                                                        selectedChatReceiver != null -> {
+                                                            voiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                                            voiceLimitRunnable = null
+                                                            activeVoiceRecorder?.cancel()
+                                                            activeVoiceRecorder = null
+                                                            activeVoiceReplyTarget = null
+                                                            pendingVoiceReply = null
+                                                            isRecordingVoice = false
+                                                            voiceError = ""
+                                                            conversationRequestId++
+                                                            selectedChatReceiver = null
+                                                            nativeConversationViewModel.clear()
+                                                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.ChatList)
+                                                            loadChatList()
+                                                        }
+                                                        selectedGroup != null -> {
+                                                            groupConversationRequestId++
+                                                            groupVoiceLimitRunnable?.let(mainHandler::removeCallbacks)
+                                                            groupVoiceLimitRunnable = null
+                                                            activeGroupVoiceRecorder?.cancel()
+                                                            activeGroupVoiceRecorder = null
+                                                            isRecordingGroupVoice = false
+                                                            groupPendingImageUri = null
+                                                            groupPendingImageId = null
+                                                            pendingGroupVoicePermission = false
+                                                            pendingGroupVoiceGroupId = null
+                                                            groupVoiceError = ""
+                                                            groupMessageSending = false
+                                                            selectedGroup = null
+                                                            nativeGroupConversationViewModel.clear()
+                                                            loadMyGroups()
+                                                        }
+                                                    }
+                        }
+                    ) {
                     if (isRestoringSession) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
@@ -565,14 +721,14 @@ class NativeShellActivity : ComponentActivity() {
                     } else if (usernameNow != null && selectedChatReceiver != null) {
                         NativeConversationScreen(
                             receiver = selectedChatReceiver!!,
-                            messages = conversationMessages,
-                            isLoading = conversationLoading,
-                            errorMessage = conversationError,
-                            hasMore = conversationHasMore,
+                            messages = conversationUiState.messages,
+                            isLoading = conversationUiState.loading,
+                            errorMessage = conversationUiState.error,
+                            hasMore = conversationUiState.hasMore,
                             onLoad = { loadConversation(selectedChatReceiver!!) },
                             onLoadOlder = {
                                 val receiver = selectedChatReceiver!!
-                                val cursor = conversationCursor
+                                val cursor = conversationUiState.cursor
                                 if (!cursor.isNullOrBlank()) loadConversation(receiver, cursor)
                             },
                             onPickImage = { reply ->
@@ -605,7 +761,7 @@ class NativeShellActivity : ComponentActivity() {
                                                 conversationRequestId == conversationAtRequest
                                             ) {
                                                 if (result.success && result.message != null) {
-                                                    conversationMessages = conversationMessages + result.message
+                                                    nativeConversationViewModel.append(result.message)
                                                     // Keep the conversation preview and unread summary current
                                                     // when the user returns to the native chat list.
                                                     loadChatList()
@@ -637,12 +793,10 @@ class NativeShellActivity : ComponentActivity() {
                                                 conversationRequestId == conversationAtRequest
                                             ) {
                                                 if (result.success && result.message != null) {
-                                                    conversationMessages = conversationMessages.map { existing ->
-                                                        if (existing.optString("_id") == messageId) result.message else existing
-                                                    }
+                                                    nativeConversationViewModel.update(result.message)
                                                     onResult(true, "", result.message)
                                                 } else {
-                                                    conversationError = result.error
+                                                    nativeConversationViewModel.reportError(result.error)
                                                     onResult(false, result.error, null)
                                                 }
                                             }
@@ -670,8 +824,9 @@ class NativeShellActivity : ComponentActivity() {
                                             ) {
                                                 if (result.success) {
                                                     if (forEveryone) {
-                                                        conversationMessages = conversationMessages.map { existing ->
-                                                            if (existing.optString("_id") == messageId) {
+                                                        val existing = conversationUiState.messages.firstOrNull { it.optString("_id") == messageId }
+                                                        if (existing != null) {
+                                                            nativeConversationViewModel.update(
                                                                 runCatching {
                                                                     JSONObject(existing.toString())
                                                                         .put("deletedForEveryone", true)
@@ -680,17 +835,15 @@ class NativeShellActivity : ComponentActivity() {
                                                                         .put("voice", "")
                                                                         .put("reactions", org.json.JSONArray())
                                                                 }.getOrDefault(existing)
-                                                            } else existing
+                                                            )
                                                         }
                                                     } else {
-                                                        conversationMessages = conversationMessages.filterNot {
-                                                            it.optString("_id") == messageId
-                                                        }
+                                                        nativeConversationViewModel.remove(messageId)
                                                     }
                                                     loadChatList()
                                                     onResult(true, result.message)
                                                 } else {
-                                                    conversationError = result.message
+                                                    nativeConversationViewModel.reportError(result.message)
                                                     onResult(false, result.message)
                                                 }
                                             }
@@ -710,19 +863,19 @@ class NativeShellActivity : ComponentActivity() {
                                 voiceError = ""
                                 conversationRequestId++
                                 selectedChatReceiver = null
-                                conversationMessages = emptyList()
-                                showingChatList = true
+                                nativeConversationViewModel.clear()
+                                nativeShellViewModel.navigateTo(NativeTopLevelDestination.ChatList)
                                 // Opening a conversation marks incoming messages as seen.
                                 // Refresh the list so unread badges reflect the server state.
                                 loadChatList()
                             }
                         )
-                    } else if (usernameNow != null && showingChatList) {
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.ChatList) {
                         NativeChatListScreen(
-                            chats = chatItems,
-                            unreadPeople = chatUnreadPeople,
-                            isLoading = chatLoading,
-                            errorMessage = chatError,
+                            chats = chatListUiState.chats,
+                            unreadPeople = chatListUiState.unreadPeople,
+                            isLoading = chatListUiState.loading,
+                            errorMessage = chatListUiState.error,
                             onRefresh = { loadChatList() },
                             onOpenChat = { receiver ->
                                 pendingImageReply = null
@@ -730,55 +883,157 @@ class NativeShellActivity : ComponentActivity() {
                                 voiceError = ""
                                 conversationRequestId++
                                 selectedChatReceiver = receiver
-                                conversationMessages = emptyList()
-                                conversationHasMore = false
-                                conversationCursor = null
+                                nativeConversationViewModel.clear()
                                 loadConversation(receiver)
                             },
-                            onBack = { showingChatList = false }
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
-                    } else if (usernameNow != null && showingProfile) {
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Profile) {
                         NativeProfileScreen(
                             username = usernameNow,
-                            profile = signedInProfile,
-                            isRefreshing = profileRefreshing,
-                            errorMessage = profileError,
+                            profile = profileUiState.profile,
+                            isRefreshing = profileUiState.refreshing,
+                            isSaving = profileUiState.saving,
+                            errorMessage = profileUiState.error,
+                            saveMessage = profileUiState.saveMessage,
+                            isUploadingImage = profileUiState.imageUploading,
+                            imageMessage = profileUiState.imageMessage,
                             onRefresh = { refreshNativeProfile() },
-                            onBack = { showingProfile = false }
+                            onSave = { editedUsername, editedBio ->
+                                val token = sessionToken
+                                if (token.isNullOrBlank()) {
+                                    nativeProfileViewModel.save(editedUsername, editedBio, "")
+                                } else {
+                                    nativeProfileViewModel.save(editedUsername, editedBio, token) {
+                                        signedInUsername = editedUsername
+                                        refreshNativeProfile()
+                                    }
+                                }
+                            },
+                            onPickAvatar = { avatarPicker.launch("image/*") },
+                            onPickCover = { coverPicker.launch("image/*") },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
-                    } else if (usernameNow != null && showingNotifications) {
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Notifications) {
                         NativeNotificationsScreen(
-                            notifications = nativeNotifications,
-                            isLoading = notificationsLoading,
-                            errorMessage = notificationsError,
+                            notifications = notificationUiState.items,
+                            isLoading = notificationUiState.loading,
+                            errorMessage = notificationUiState.error.orEmpty(),
                             onRefresh = { loadNativeNotifications() },
                             onOpenNotification = { notification ->
                                 val token = sessionToken
                                 val id = notification.optString("_id")
                                 if (!token.isNullOrBlank() && id.isNotBlank()) {
-                                    executeNetwork {
-                                        val result = NativeAuthApi.markNotificationRead(id, token)
-                                        mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && showingNotifications) {
-                                                if (result.success) {
-                                                    nativeNotifications = nativeNotifications.map { item ->
-                                                        if (item.optString("_id") == id) JSONObject(item.toString()).put("read", true) else item
-                                                    }
-                                                } else notificationsError = result.message
-                                            }
-                                        }
-                                    }
+                                    nativeNotificationsViewModel.markRead(id, token)
                                 }
                             },
-                            onBack = { showingNotifications = false }
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
-                    } else if (usernameNow != null && showingShorts) {
-                        NativeShortsScreen(
-                            videos = shortVideos,
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Explore) {
+                        NativeExploreScreen(
+                            state = exploreUiState,
+                            onQueryChange = { query -> nativeExploreViewModel.setQuery(query, sessionToken.orEmpty()) },
+                            onSelectTab = { tab -> nativeExploreViewModel.selectTab(tab, sessionToken.orEmpty()) },
+                            onRefresh = { nativeExploreViewModel.refresh(sessionToken.orEmpty()) },
+                            onLoadMore = { nativeExploreViewModel.loadMore(sessionToken.orEmpty()) },
+                            onFollowPerson = { target -> nativeExploreViewModel.toggleFollowPerson(target, sessionToken.orEmpty()) },
+                            onFollowPage = { id, following -> nativeExploreViewModel.toggleFollowPage(id, following, sessionToken.orEmpty()) },
+                            onOpenPage = { pageUsername -> nativeExploreViewModel.openPage(pageUsername, sessionToken.orEmpty()) },
+                            onClosePage = { nativeExploreViewModel.closePage() },
+                            onOpenShort = { video -> nativeShortsViewModel.openFromExplore(video); nativeShellViewModel.navigateTo(NativeTopLevelDestination.Shorts) },
+                            followingUsernames = signedInProfile?.optJSONArray("following")?.let { array -> (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.toSet() } ?: emptySet(),
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Pages) {
+                        NativePagesScreen(
+                            state = pagesUiState,
+                            onRefresh = { nativePagesViewModel.load(sessionToken.orEmpty()) },
+                            onCreate = { name, handle, category, description ->
+                                nativePagesViewModel.create(name, handle, category, description, sessionToken.orEmpty())
+                            },
+                            onUpdate = { id, name, handle, category, description ->
+                                nativePagesViewModel.update(id, name, handle, category, description, sessionToken.orEmpty())
+                            },
+                            onDelete = { id -> nativePagesViewModel.delete(id, sessionToken.orEmpty()) },
+                            onPickImage = { id, field -> pendingPageImageTarget = id to field; pageImagePicker.launch("image/*") },
+                            onLoadInsights = { id -> nativePagesViewModel.loadInsights(id, sessionToken.orEmpty()) },
+                            onCloseInsights = { nativePagesViewModel.closeInsights() },
+                            onLoadFollowers = { id -> nativePagesViewModel.loadFollowers(id, sessionToken.orEmpty()) },
+                            onLoadMoreFollowers = { id -> nativePagesViewModel.loadMoreFollowers(id, sessionToken.orEmpty()) },
+                            onCloseFollowers = { nativePagesViewModel.closeFollowers() },
+                            onLoadBlocks = { id -> nativePagesViewModel.loadBlocks(id, sessionToken.orEmpty()) },
+                            onCloseBlocks = { nativePagesViewModel.closeBlocks() },
+                            onBlockUser = { pageId, userId -> nativePagesViewModel.blockUser(pageId, userId, sessionToken.orEmpty()) },
+                            onUnblockUser = { pageId, userId -> nativePagesViewModel.unblockUser(pageId, userId, sessionToken.orEmpty()) },
+                            onSubmitVerification = { pageId, reason, links, paid ->
+                                nativePagesViewModel.submitPageVerification(pageId, reason, links, paid, sessionToken.orEmpty())
+                            },
+                            onLoadVerifiedBadge = { nativePagesViewModel.loadVerifiedBadge(sessionToken.orEmpty()) },
+                            onApplyVerifiedBadge = { fullName, reason, links ->
+                                nativePagesViewModel.submitVerifiedBadgeApplication(fullName, reason, links, sessionToken.orEmpty())
+                            },
+                            onPayVerifiedBadge = { nativePagesViewModel.initializeVerifiedBadgePayment(sessionToken.orEmpty()) },
+                            onVerifyPayment = { nativePagesViewModel.verifyCheckoutPayment(sessionToken.orEmpty()) },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Friends) {
+                        NativeFriendsScreen(
+                            friends = friendsUiState.friends,
+                            requests = friendsUiState.requests,
+                            searchResults = friendsUiState.searchResults,
+                            blocked = friendsUiState.blocked,
+                            followers = friendsUiState.followers,
+                            following = friendsUiState.following,
+                            loading = friendsUiState.loading,
+                            busy = friendsUiState.busy,
+                            message = friendsUiState.message,
+                            error = friendsUiState.error,
+                            onRefresh = { nativeFriendsViewModel.load(usernameNow, sessionToken.orEmpty()) },
+                            onSendRequest = { target -> nativeFriendsViewModel.send(target, sessionToken.orEmpty(), usernameNow) },
+                            onAccept = { id -> nativeFriendsViewModel.accept(id, sessionToken.orEmpty(), usernameNow) },
+                            onReject = { id -> nativeFriendsViewModel.reject(id, sessionToken.orEmpty(), usernameNow) },
+                            onToggleFollow = { target -> nativeFriendsViewModel.toggleFollow(target, sessionToken.orEmpty(), usernameNow) },
+                            onSearch = { keyword -> nativeFriendsViewModel.search(keyword, sessionToken.orEmpty()) },
+                            onLoadBlocked = { nativeFriendsViewModel.loadBlocked(sessionToken.orEmpty()) },
+                            onUnblock = { id -> nativeFriendsViewModel.unblock(id, sessionToken.orEmpty()) },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Stories) {
+                        NativeStatusScreen(
+                            state = statusUiState,
                             username = usernameNow,
-                            isLoading = shortLoading,
-                            errorMessage = shortError,
-                            savedVideoIds = shortSavedVideoIds,
+                            onRefresh = { loadStatuses() },
+                            onPublishText = { text, background -> nativeStatusViewModel.publish("", "text", text, background, sessionToken.orEmpty()) },
+                            onPickMedia = { statusMediaPicker.launch("*/*") },
+                            onOpenStatus = { status -> nativeStatusViewModel.markViewed(status.optString("_id"), sessionToken.orEmpty()) },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Feed) {
+                        NativeFeedScreen(
+                            posts = feedUiState.posts,
+                            username = usernameNow,
+                            isLoading = feedUiState.loading,
+                            errorMessage = feedUiState.error,
+                            actionMessage = feedUiState.actionMessage,
+                            busyPostIds = feedUiState.busyPostIds,
+                            isPublishing = feedUiState.publishing,
+                            onPublishTextPost = { text -> publishFeedPost(text) },
+                            onPickPhotos = { postPhotosPicker.launch("image/*") },
+                            onPickVideo = { postVideoPicker.launch("video/*") },
+                            selectedMediaCount = pendingPostMediaUris.size,
+                            onClearSelectedMedia = { pendingPostMediaUris = emptyList() },
+                            onRefresh = { nativeFeedViewModel.load(sessionToken.orEmpty()) },
+                            onLike = { postId -> nativeFeedViewModel.like(postId, sessionToken.orEmpty()) },
+                            onComment = { postId, text -> nativeFeedViewModel.comment(postId, text, sessionToken.orEmpty()) },
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
+                        )
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) {
+                        NativeShortsScreen(
+                            videos = shortsUiState.videos,
+                            username = usernameNow,
+                            isLoading = shortsUiState.loading,
+                            errorMessage = shortsUiState.error,
+                            savedVideoIds = shortsUiState.savedVideoIds,
                             followedCreators = run {
                                 val following = signedInProfile?.optJSONArray("following")
                                 (0 until (following?.length() ?: 0)).mapNotNull { index ->
@@ -801,37 +1056,44 @@ class NativeShellActivity : ComponentActivity() {
                                     onResult(false, "Your session has expired. Sign in again.")
                                 } else if (!isUploadingShort) {
                                     isUploadingShort = true
-                                    executeNetwork {
-                                        val result = runCatching {
-                                            val mimeType = contentResolver.getType(uri)?.lowercase()
-                                                ?: "video/mp4"
-                                            require(mimeType.startsWith("video/")) { "Choose a valid video file." }
-                                            val extension = when (mimeType) {
-                                                "video/quicktime" -> "mov"
-                                                "video/webm" -> "webm"
-                                                "video/3gpp" -> "3gp"
-                                                else -> "mp4"
-                                            }
-                                            val input = contentResolver.openInputStream(uri)
-                                                ?: throw IllegalStateException("Could not read the selected video.")
-                                            input.use {
-                                                NativeAuthApi.uploadShortVideo(
-                                                    it, mimeType, "2chat-short.$extension", caption, hashtags, token
-                                                )
-                                            }
-                                        }.getOrElse { error ->
-                                            NativeShortUploadResult(null, error.message ?: "Short upload failed.", false, -1)
+                                    val mimeType = contentResolver.getType(uri)?.lowercase() ?: "video/mp4"
+                                    if (!mimeType.startsWith("video/")) {
+                                        isUploadingShort = false
+                                        onResult(false, "Choose a valid video file.")
+                                    } else {
+                                        val extension = when (mimeType) {
+                                            "video/quicktime" -> "mov"
+                                            "video/webm" -> "webm"
+                                            "video/3gpp" -> "3gp"
+                                            else -> "mp4"
                                         }
-                                        mainHandler.post {
-                                            if (!isFinishing && !isDestroyed && showingShorts && requestId == shortRequestId) {
-                                                isUploadingShort = false
-                                                if (result.success && result.video != null) {
-                                                    shortVideos = listOf(result.video) + shortVideos
-                                                    shortError = ""
-                                                    onResult(true, result.message)
-                                                    loadShorts()
-                                                } else onResult(false, result.message)
-                                            } else onResult(false, "Shorts screen changed before upload completed.")
+                                        executeNetwork {
+                                            val input = runCatching { contentResolver.openInputStream(uri) }.getOrNull()
+                                            mainHandler.post {
+                                                if (input == null) {
+                                                    isUploadingShort = false
+                                                    onResult(false, "Could not read the selected video.")
+                                                } else if (isFinishing || isDestroyed || requestId != shortRequestId) {
+                                                    input.close()
+                                                    isUploadingShort = false
+                                                    onResult(false, "Shorts screen changed before upload completed.")
+                                                } else {
+                                                    nativeShortsViewModel.upload(
+                                                        input, mimeType, "2chat-short.$extension", caption, hashtags, token
+                                                    ) { result ->
+                                                        if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts && requestId == shortRequestId) {
+                                                            isUploadingShort = false
+                                                            if (result.success && result.video != null) {
+                                                                onResult(true, result.message)
+                                                                loadShorts()
+                                                            } else onResult(false, result.message)
+                                                        } else {
+                                                            isUploadingShort = false
+                                                            onResult(false, "Shorts screen changed before upload completed.")
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -839,30 +1101,27 @@ class NativeShellActivity : ComponentActivity() {
                             onRefresh = { loadShorts() },
                             onView = { videoId ->
                                 val token = sessionToken
-                                if (!token.isNullOrBlank()) executeNetwork { NativeAuthApi.viewShort(videoId, token) }
+                                if (!token.isNullOrBlank()) nativeShortsViewModel.view(videoId, token)
                             },
                             onLike = { videoId, onResult ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
-                                else executeNetwork {
-                                    val result = NativeAuthApi.likeShort(videoId, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                else nativeShortsViewModel.like(videoId, token) { result ->
+                                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message)
                                 }
                             },
                             onComment = { videoId, text, onResult ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
-                                else executeNetwork {
-                                    val result = NativeAuthApi.commentShort(videoId, text, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                else nativeShortsViewModel.comment(videoId, text, token) { result ->
+                                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message)
                                 }
                             },
                             onSave = { videoId, onResult ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
-                                else executeNetwork {
-                                    val result = NativeAuthApi.saveShort(videoId, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                else nativeShortsViewModel.save(videoId, token) { result ->
+                                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message)
                                 }
                             },
                             onShare = { video ->
@@ -878,18 +1137,17 @@ class NativeShellActivity : ComponentActivity() {
                                     ))
                                 }
                                 val token = sessionToken
-                                if (!token.isNullOrBlank()) executeNetwork { NativeAuthApi.shareShort(videoId, token) }
+                                if (!token.isNullOrBlank()) nativeShortsViewModel.share(videoId, token)
                             },
                             onFollow = { creator, onResult ->
                                 val token = sessionToken
                                 if (token.isNullOrBlank()) onResult(false, "Your session has expired. Sign in again.")
-                                else executeNetwork {
-                                    val result = NativeAuthApi.followShortCreator(creator, token)
-                                    mainHandler.post { if (!isFinishing && !isDestroyed && showingShorts) onResult(result.success, result.message) }
+                                else nativeShortsViewModel.followCreator(creator, token) { result ->
+                                    if (!isFinishing && !isDestroyed && nativeShellViewModel.destination == NativeTopLevelDestination.Shorts) onResult(result.success, result.message)
                                 }
                             },
                             onBack = {
-                                showingShorts = false
+                                nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home)
                                 shortRequestId++
                                 pendingShortVideoUri = null
                                 isUploadingShort = false
@@ -898,12 +1156,12 @@ class NativeShellActivity : ComponentActivity() {
                     } else if (usernameNow != null && selectedGroup != null) {
                         NativeGroupConversationScreen(
                             group = selectedGroup!!,
-                            messages = groupMessages,
-                            isLoading = groupConversationLoading,
-                            hasOlderMessages = groupHasMore,
-                            isLoadingOlder = groupOlderLoading,
+                            messages = groupConversationUiState.messages,
+                            isLoading = groupConversationUiState.loading,
+                            hasOlderMessages = groupConversationUiState.hasMore,
+                            isLoadingOlder = groupConversationUiState.loadingOlder,
                             isSending = groupMessageSending,
-                            errorMessage = groupConversationError,
+                            errorMessage = groupConversationUiState.error,
                             pendingImageUri = groupPendingImageUri,
                             isRecordingVoice = isRecordingGroupVoice,
                             voiceError = groupVoiceError,
@@ -963,8 +1221,8 @@ class NativeShellActivity : ComponentActivity() {
                                             ) {
                                                 groupMessageSending = false
                                                 if (result.success && result.message != null) {
-                                                    groupMessages = groupMessages + result.message
-                                                    groupConversationError = ""
+                                                    nativeGroupConversationViewModel.append(result.message)
+                                                    nativeGroupConversationViewModel.reportError("")
                                                     groupVoiceError = ""
                                                     onResult(true, "", result.message)
                                                     loadMyGroups()
@@ -1001,8 +1259,8 @@ class NativeShellActivity : ComponentActivity() {
                                             ) {
                                                 groupMessageSending = false
                                                 if (result.success && result.message != null) {
-                                                    groupMessages = groupMessages + result.message
-                                                    groupConversationError = ""
+                                                    nativeGroupConversationViewModel.append(result.message)
+                                                    nativeGroupConversationViewModel.reportError("")
                                                     onResult(true, "", result.message)
                                                     loadMyGroups()
                                                 } else {
@@ -1028,19 +1286,15 @@ class NativeShellActivity : ComponentActivity() {
                                 // Release the composer lock when leaving while a send is in flight.
                                 groupMessageSending = false
                                 selectedGroup = null
-                                groupMessages = emptyList()
-                                groupHasMore = false
-                                groupHistoryCursor = null
-                                groupOlderLoading = false
-                                groupConversationError = ""
+                                nativeGroupConversationViewModel.clear()
                                 loadMyGroups()
                             }
                         )
-                    } else if (usernameNow != null && showingGroupList) {
+                    } else if (usernameNow != null && nativeShellViewModel.destination == NativeTopLevelDestination.GroupList) {
                         NativeGroupListScreen(
-                            groups = groupItems,
-                            isLoading = groupLoading,
-                            errorMessage = groupError,
+                            groups = groupListUiState.groups,
+                            isLoading = groupListUiState.loading,
+                            errorMessage = groupListUiState.error,
                             onRefresh = { loadMyGroups() },
                             onOpenGroup = { group ->
                                 groupConversationRequestId++
@@ -1057,32 +1311,47 @@ class NativeShellActivity : ComponentActivity() {
                                 // A previous group's stale response must not keep the new composer locked.
                                 groupMessageSending = false
                                 selectedGroup = group
-                                groupMessages = emptyList()
-                                groupConversationError = ""
+                                nativeGroupConversationViewModel.clear()
                                 loadGroupConversation(group.optString("_id"))
                             },
-                            onBack = { showingGroupList = false }
+                            onBack = { nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home) }
                         )
                     } else if (usernameNow != null) {
-                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenChats = {
-                            showingChatList = true
+                        NativeHomeScreen(username = usernameNow, profile = signedInProfile, onOpenExplore = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Explore)
+                            nativeExploreViewModel.refresh(sessionToken.orEmpty())
+                        }, onOpenFriends = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Friends)
+                            nativeFriendsViewModel.load(usernameNow, sessionToken.orEmpty())
+                        }, onOpenPages = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Pages)
+                            nativePagesViewModel.load(sessionToken.orEmpty())
+                            nativePagesViewModel.loadVerifiedBadge(sessionToken.orEmpty())
+                        }, onOpenStories = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Stories)
+                            loadStatuses()
+                        }, onOpenFeed = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Feed)
+                            nativeFeedViewModel.load(sessionToken.orEmpty())
+                        }, onOpenChats = {
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.ChatList)
                             loadChatList()
                         }, onOpenGroups = {
-                            showingGroupList = true
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.GroupList)
                             loadMyGroups()
                         }, onOpenShorts = {
-                            showingShorts = true
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Shorts)
                             loadShorts()
                         }, onOpenNotifications = {
-                            showingNotifications = true
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Notifications)
                             loadNativeNotifications()
                         }, onOpenProfile = {
-                            showingProfile = true
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Profile)
                             refreshNativeProfile()
                         }) {
                             // Invalidate in-flight callbacks and discard all account-scoped UI state.
-                            chatListRequestId++
-                            groupListRequestId++
+                            nativeChatListViewModel.clear()
+                            nativeGroupListViewModel.clear()
                             conversationRequestId++
                             groupConversationRequestId++
                             voiceLimitRunnable?.let(mainHandler::removeCallbacks)
@@ -1101,52 +1370,35 @@ class NativeShellActivity : ComponentActivity() {
                             pendingGroupVoicePermission = false
                             pendingGroupVoiceGroupId = null
                             groupVoiceError = ""
+                            val previousAuthToken = sessionToken
                             NativeSessionStore.clear(applicationContext)
+                            pendingFcmToken.clear()
                             pendingImageReply = null
                             pendingVoiceReply = null
+                            requestSessionId = NativeAuthApi.beginRequestSession()
+                            previousAuthToken?.let(::enqueueFcmTokenCleanup)
                             sessionToken = null
                             signedInUsername = null
                             signedInProfile = null
-                            showingChatList = false
-                            showingGroupList = false
-                            showingShorts = false
-                            showingNotifications = false
-                            showingProfile = false
-                            profileRequestId++
-                            profileRefreshing = false
-                            profileError = ""
-                            notificationsRequestId++
-                            nativeNotifications = emptyList()
-                            notificationsLoading = false
-                            notificationsError = ""
+                            nativeShellViewModel.navigateTo(NativeTopLevelDestination.Home)
+                            nativeProfileViewModel.cancelPendingWork()
+                            nativeNotificationsViewModel.clear()
                             shortRequestId++
-                            shortVideos = emptyList()
-                            shortSavedVideoIds = emptySet()
                             pendingShortVideoUri = null
                             isUploadingShort = false
-                            shortLoading = false
-                            shortError = ""
                             selectedChatReceiver = null
-                            chatItems = emptyList()
-                            chatUnreadPeople = 0
-                            chatLoading = false
-                            chatError = ""
-                            conversationMessages = emptyList()
-                            conversationLoading = false
-                            conversationError = ""
-                            conversationHasMore = false
-                            conversationCursor = null
-                            groupItems = emptyList()
-                            groupLoading = false
-                            groupError = ""
+                            nativeChatListViewModel.clear()
+                            nativeGroupListViewModel.clear()
+                            nativeConversationViewModel.clear()
+                            nativeGroupConversationViewModel.clear()
+                            nativeShortsViewModel.clear()
+                            nativeFeedViewModel.clear()
+                            nativePagesViewModel.clear()
+                            nativeStatusViewModel.clear()
+                            nativeFriendsViewModel.clear()
+                            nativeExploreViewModel.clear()
                             selectedGroup = null
-                            groupMessages = emptyList()
-                            groupConversationLoading = false
-                            groupHasMore = false
-                            groupHistoryCursor = null
-                            groupOlderLoading = false
                             groupMessageSending = false
-                            groupConversationError = ""
                             voiceError = ""
                         }
                     } else {
@@ -1159,7 +1411,9 @@ class NativeShellActivity : ComponentActivity() {
                                         if (!isFinishing && !isDestroyed) {
                                             var resultForUi = result
                                             if (result.success && result.token != null && result.username != null) {
+                                                requestSessionId = NativeAuthApi.beginRequestSession()
                                                 sessionToken = result.token
+                                                syncNativeFcmToken()
                                                 val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
                                                 if (!sessionSaved) {
                                                     resultForUi = result.copy(
@@ -1174,6 +1428,31 @@ class NativeShellActivity : ComponentActivity() {
                                     }
                                 }
                             },
+                            onVerifyEmailOtp = { email, otp, onResult ->
+                                executeNetwork {
+                                    val result = NativeAuthApi.verifyEmailOtp(email, otp)
+                                    val profile = if (result.success && result.token != null && result.username != null) NativeAuthApi.getMyProfile(result.username, result.token) else null
+                                    mainHandler.post {
+                                        if (!isFinishing && !isDestroyed) {
+                                            if (result.success && result.token != null && result.username != null) {
+                                                requestSessionId = NativeAuthApi.beginRequestSession()
+                                                sessionToken = result.token
+                                                syncNativeFcmToken()
+                                                NativeSessionStore.save(applicationContext, result.token, result.username)
+                                                signedInUsername = result.username
+                                                signedInProfile = profile?.user
+                                            }
+                                            onResult(result)
+                                        }
+                                    }
+                                }
+                            },
+                            onResendEmailOtp = { email, onResult ->
+                                executeNetwork {
+                                    val result = NativeAuthApi.resendEmailOtp(email)
+                                    mainHandler.post { if (!isFinishing && !isDestroyed) onResult(result) }
+                                }
+                            },
                             onRegister = { fields, onResult ->
                                 executeNetwork {
                                     val result = NativeAuthApi.register(
@@ -1186,7 +1465,9 @@ class NativeShellActivity : ComponentActivity() {
                                         if (!isFinishing && !isDestroyed) {
                                             var resultForUi = result
                                             if (result.success && result.token != null && result.username != null) {
+                                                requestSessionId = NativeAuthApi.beginRequestSession()
                                                 sessionToken = result.token
+                                                syncNativeFcmToken()
                                                 val sessionSaved = NativeSessionStore.save(applicationContext, result.token, result.username)
                                                 if (!sessionSaved) {
                                                     resultForUi = result.copy(
@@ -1202,6 +1483,7 @@ class NativeShellActivity : ComponentActivity() {
                                 }
                             }
                         )
+                    }
                     }
                 }
             }
@@ -1223,6 +1505,7 @@ class NativeShellActivity : ComponentActivity() {
                     ) {
                         // A temporary network/server failure must not sign the user out.
                         sessionToken = token
+                        syncNativeFcmToken()
                         signedInUsername = username
                         signedInProfile = profile?.user
                     } else {
@@ -1230,6 +1513,106 @@ class NativeShellActivity : ComponentActivity() {
                         NativeSessionStore.clear(applicationContext)
                     }
                     isRestoringSession = false
+                }
+            }
+        }
+    }
+
+    /**
+     * Keep the newest FCM token even when Firebase refreshes it while a previous
+     * token lookup or registration request is still running.
+     *
+     * This method and its completion callbacks run on the main thread. Network
+     * registration itself remains on the Activity-scoped network executor.
+     */
+    private fun syncNativeFcmToken(refreshedToken: String? = null) {
+        val authToken = sessionToken?.takeIf { it.isNotBlank() } ?: return
+        nativeFcmTokensByAuth.keys.filter { it != authToken }.toList().forEach(::enqueueFcmTokenCleanup)
+        refreshedToken?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            pendingFcmToken.offer(it)
+        }
+        if (fcmSyncInProgress) return
+
+        val queuedToken = pendingFcmToken.take()
+        if (queuedToken != null) {
+            registerNativeFcmToken(authToken, queuedToken)
+            return
+        }
+
+        fcmSyncInProgress = true
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (isFinishing || isDestroyed) {
+                fcmSyncInProgress = false
+                return@addOnCompleteListener
+            }
+            if (sessionToken != authToken) {
+                fcmSyncInProgress = false
+                // A sign-out/sign-in may have happened while Firebase was
+                // resolving the previous account's token request.
+                if (!sessionToken.isNullOrBlank()) syncNativeFcmToken()
+                return@addOnCompleteListener
+            }
+
+            if (!task.isSuccessful) {
+                fcmSyncInProgress = false
+                android.util.Log.w("2ChatFCM", "Could not obtain native FCM token.", task.exception)
+                if (pendingFcmToken.hasPending()) syncNativeFcmToken()
+                return@addOnCompleteListener
+            }
+
+            val fetchedToken = task.result?.trim().orEmpty()
+            // A refresh broadcast may have supplied a newer token while this
+            // asynchronous Firebase lookup was in progress. Never overwrite it.
+            if (fetchedToken.isNotBlank()) pendingFcmToken.offerIfEmpty(fetchedToken)
+            fcmSyncInProgress = false
+            if (pendingFcmToken.hasPending()) syncNativeFcmToken()
+        }
+    }
+
+    private fun registerNativeFcmToken(authToken: String, pushToken: String) {
+        fcmSyncInProgress = true
+        executeNetwork {
+            val result = NativeAuthApi.registerFcmToken(authToken, pushToken)
+            if (!result.success) {
+                android.util.Log.w("2ChatFCM", "Native FCM registration failed: ${result.message}")
+            } else {
+                android.util.Log.d("2ChatFCM", "Native FCM token registered.")
+            }
+            mainHandler.post {
+                fcmSyncInProgress = false
+                if (isFinishing || isDestroyed) return@post
+
+                if (result.success) {
+                    // Track only tokens the backend actually accepted. If the user
+                    // signed out or switched accounts while the request was running,
+                    // immediately schedule removal under the account that registered it.
+                    nativeFcmTokensByAuth.getOrPut(authToken) { linkedSetOf() }.add(pushToken)
+                    if (sessionToken != authToken) {
+                        enqueueFcmTokenCleanup(authToken)
+                    }
+                }
+
+                if (sessionToken != authToken) {
+                    if (!sessionToken.isNullOrBlank()) syncNativeFcmToken()
+                } else if (pendingFcmToken.hasPending()) {
+                    syncNativeFcmToken()
+                }
+            }
+        }
+    }
+
+    /**
+     * Remove every FCM token registered by this native Activity for an account.
+     * Requests are queued on the single-thread executor, so a token registration
+     * already in flight is completed before its matching removal request.
+     */
+    private fun enqueueFcmTokenCleanup(authToken: String) {
+        val tokens = nativeFcmTokensByAuth.remove(authToken)?.toList().orEmpty()
+        tokens.forEach { pushToken ->
+            executeNetwork {
+                val result = NativeAuthApi.unregisterFcmToken(authToken, pushToken)
+                if (!result.success) {
+                    android.util.Log.w("2ChatFCM", "Native FCM cleanup failed: ${result.message}")
                 }
             }
         }
@@ -1243,6 +1626,11 @@ class NativeShellActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (fcmTokenReceiverRegistered) {
+            runCatching { unregisterReceiver(fcmTokenReceiver) }
+            fcmTokenReceiverRegistered = false
+        }
+
         voiceLimitRunnable?.let(mainHandler::removeCallbacks)
         voiceLimitRunnable = null
         activeVoiceRecorder?.cancel()
@@ -1254,6 +1642,7 @@ class NativeShellActivity : ComponentActivity() {
         networkExecutor.shutdownNow()
         NativeAuthApi.cancelActiveRequests(requestSessionId)
         sessionToken = null
+        pendingFcmToken.clear()
         super.onDestroy()
     }
 }
@@ -1261,7 +1650,9 @@ class NativeShellActivity : ComponentActivity() {
 @Composable
 private fun NativeAuthScreen(
     onLogin: (String, String, (NativeLoginResult) -> Unit) -> Unit,
-    onRegister: (List<String>, (NativeLoginResult) -> Unit) -> Unit
+    onRegister: (List<String>, (NativeLoginResult) -> Unit) -> Unit,
+    onVerifyEmailOtp: (String, String, (NativeLoginResult) -> Unit) -> Unit,
+    onResendEmailOtp: (String, (NativeActionResult) -> Unit) -> Unit
 ) {
     var isRegisterMode by remember { mutableStateOf(false) }
     var identifier by remember { mutableStateOf("") }
@@ -1276,6 +1667,18 @@ private fun NativeAuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     var operationSucceeded by remember { mutableStateOf(false) }
+    var requiresOtp by remember { mutableStateOf(false) }
+    var pendingOtpEmail by remember { mutableStateOf("") }
+    var otpCode by remember { mutableStateOf("") }
+    var otpStatus by remember { mutableStateOf("") }
+    var resendCooldownSeconds by remember { mutableStateOf(0) }
+
+    LaunchedEffect(resendCooldownSeconds) {
+        if (resendCooldownSeconds > 0) {
+            kotlinx.coroutines.delay(1000)
+            resendCooldownSeconds -= 1
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -1292,19 +1695,19 @@ private fun NativeAuthScreen(
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = if (isRegisterMode) "Create your account" else "Welcome back",
+            text = if (requiresOtp) "Verify your email" else if (isRegisterMode) "Create your account" else "Welcome back",
             modifier = Modifier.padding(top = 8.dp),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            text = if (isRegisterMode) "Join 2Chat and connect with people." else "Sign in to continue to your account.",
+            text = if (requiresOtp) "Complete email verification to continue." else if (isRegisterMode) "Join 2Chat and connect with people." else "Sign in to continue to your account.",
             modifier = Modifier.padding(top = 6.dp, bottom = 24.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        if (isRegisterMode) {
+        if (!requiresOtp && isRegisterMode) {
             AuthField(firstName, { firstName = it; statusMessage = "" }, "First name", !isLoading)
             AuthField(lastName, { lastName = it; statusMessage = "" }, "Last name", !isLoading)
             AuthField(username, { username = it; statusMessage = "" }, "Username", !isLoading)
@@ -1321,7 +1724,7 @@ private fun NativeAuthScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 enabled = !isLoading
             )
-        } else {
+        } else if (!requiresOtp) {
             AuthField(identifier, { identifier = it; statusMessage = "" }, "Email, username or phone", !isLoading)
             OutlinedTextField(
                 value = password,
@@ -1334,9 +1737,9 @@ private fun NativeAuthScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        if (!requiresOtp) Spacer(modifier = Modifier.height(18.dp))
 
-        Button(
+        if (!requiresOtp) Button(
             onClick = {
                 statusMessage = ""
                 operationSucceeded = false
@@ -1352,6 +1755,13 @@ private fun NativeAuthScreen(
                         isLoading = true
                         onRegister(fields) { result ->
                             isLoading = false
+                            if (result.requiresEmailVerification && !result.email.isNullOrBlank()) {
+                                requiresOtp = true
+                                pendingOtpEmail = result.email
+                                otpStatus = result.message
+                                otpCode = ""
+                                resendCooldownSeconds = 60
+                            }
                             statusMessage = if (result.success && result.username != null) {
                                 "Account created. Welcome, @${result.username}!"
                             } else result.message
@@ -1365,6 +1775,13 @@ private fun NativeAuthScreen(
                         isLoading = true
                         onLogin(identifier, password) { result ->
                             isLoading = false
+                            if (result.requiresEmailVerification && !result.email.isNullOrBlank()) {
+                                requiresOtp = true
+                                pendingOtpEmail = result.email
+                                otpStatus = result.message
+                                otpCode = ""
+                                resendCooldownSeconds = 60
+                            }
                             statusMessage = if (result.success && result.username != null) {
                                 "Signed in as @${result.username}."
                             } else result.message
@@ -1387,7 +1804,55 @@ private fun NativeAuthScreen(
             }
         }
 
-        if (statusMessage.isNotBlank()) {
+        if (requiresOtp) {
+            Text("Email verification", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+            Text("Enter the 6-digit code sent to $pendingOtpEmail", style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = otpCode,
+                onValueChange = { otpCode = it.filter(Char::isDigit).take(6); otpStatus = "" },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                label = { Text("6-digit verification code") },
+                singleLine = true,
+                enabled = !isLoading
+            )
+            Button(
+                onClick = {
+                    if (otpCode.length != 6) {
+                        otpStatus = "Enter the 6-digit verification code."
+                    } else {
+                        isLoading = true
+                        onVerifyEmailOtp(pendingOtpEmail, otpCode) { result ->
+                            isLoading = false
+                            if (result.success) {
+                                requiresOtp = false
+                                operationSucceeded = true
+                                statusMessage = "Email verified successfully."
+                            } else {
+                                otpStatus = result.message
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isLoading
+            ) { Text("Verify email") }
+            TextButton(
+                onClick = {
+                    isLoading = true
+                    onResendEmailOtp(pendingOtpEmail) { result ->
+                        isLoading = false
+                        otpStatus = result.message
+                        if (result.success) resendCooldownSeconds = 60
+                    }
+                },
+                enabled = !isLoading && resendCooldownSeconds == 0
+            ) {
+                Text(if (resendCooldownSeconds > 0) "Resend code in ${resendCooldownSeconds}s" else "Resend code")
+            }
+            if (otpStatus.isNotBlank()) Text(otpStatus, color = MaterialTheme.colorScheme.error)
+        }
+
+        if (!requiresOtp && statusMessage.isNotBlank()) {
             Text(
                 text = statusMessage,
                 modifier = Modifier.padding(top = 16.dp),
@@ -1396,17 +1861,36 @@ private fun NativeAuthScreen(
             )
         }
 
-        TextButton(
-            onClick = {
-                isRegisterMode = !isRegisterMode
-                statusMessage = ""
-                operationSucceeded = false
-                password = ""
-            },
-            enabled = !isLoading,
-            modifier = Modifier.padding(top = 10.dp)
-        ) {
-            Text(if (isRegisterMode) "Already have an account? Sign in" else "New to 2Chat? Create account")
+        if (!requiresOtp) {
+            TextButton(
+                onClick = {
+                    isRegisterMode = !isRegisterMode
+                    statusMessage = ""
+                    operationSucceeded = false
+                    password = ""
+                },
+                enabled = !isLoading,
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text(if (isRegisterMode) "Already have an account? Sign in" else "New to 2Chat? Create account")
+            }
+        } else {
+            TextButton(
+                onClick = {
+                    requiresOtp = false
+                    pendingOtpEmail = ""
+                    otpCode = ""
+                    otpStatus = ""
+                    resendCooldownSeconds = 0
+                    statusMessage = ""
+                    password = ""
+                    isRegisterMode = false
+                },
+                enabled = !isLoading,
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text("Use a different account")
+            }
         }
     }
 }

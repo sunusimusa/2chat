@@ -4,7 +4,7 @@ const pageVerificationPaymentSchema = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     pageId: { type: mongoose.Schema.Types.ObjectId, ref: "Page", required: true, index: true },
     reference: { type: String, required: true, unique: true, index: true },
-    amount: { type: Number, required: true, default: 3000 },
+    amount: { type: Number, required: true, default: 5000 },
     currency: { type: String, required: true, default: "NGN" },
     provider: { type: String, enum: ["paystack"], default: "paystack" },
     status: { type: String, enum: ["pending", "processing", "paid", "failed"], default: "pending", index: true },

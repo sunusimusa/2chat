@@ -4,8 +4,45 @@ on:
   pull_request:
     paths:
       - 'android/**'
+      - 'controllers/pageDiscoveryController.js'
+      - 'routes/pageRoutes.js'
+      - 'models/Page.js'
+      - 'models/PageFollow.js'
       - 'controllers/groupController.js'
       - 'controllers/userController.js'
+      - 'routes/userRoutes.js'
+      - 'tests/user-search.security.test.js'
+      - 'controllers/shortVideoController.js'
+      - 'tests/shorts-search.pagination.test.js'
+      - 'controllers/authController.js'
+      - 'public/register.html'
+      - 'public/login.html'
+      - 'tests/registration-otp-policy.test.js'
+      - 'android/app/src/main/java/com/sunusimusa/twochat/nativeapp/NativeExploreScreen.kt'
+      - 'android/app/src/main/java/com/sunusimusa/twochat/nativeapp/NativeExploreViewModel.kt'
+      - 'android/app/src/main/java/com/sunusimusa/twochat/nativeapp/NativeAuthApi.kt'
+      - 'android/app/src/main/java/com/sunusimusa/twochat/nativeapp/NativeHomeScreen.kt'
+      - 'android/app/src/main/java/com/sunusimusa/twochat/nativeapp/NativeTopLevelDestination.kt'
+      - 'android/app/src/main/java/com/sunusimusa/twochat/nativeapp/NativeShellActivity.kt'
+      - 'controllers/welcomeBonusController.js'
+      - 'services/welcomeCoinBonusService.js'
+      - 'models/WelcomeCoinBonusClaim.js'
+      - 'models/User.js'
+      - 'models/Wallet.js'
+      - 'public/welcome-bonus.html'
+      - 'tests/welcome-coin-bonus.test.js'
+      - 'controllers/statusController.js'
+      - 'controllers/friendController.js'
+      - 'routes/friendRoutes.js'
+      - 'tests/friend-controller.security.test.js'
+      - 'routes/statusRoutes.js'
+      - 'public/js/status.js'
+      - 'public/js/status-view.js'
+      - 'tests/status-controller.security.test.js'
+      - 'utils/statusMediaValidation.js'
+      - 'tests/status-media-validation.test.js'
+      - 'routes/authRoutes.js'
+      - 'tests/fcm-token-controller.security.test.js'
       - 'controllers/notificationController.js'
       - 'utils/nativeNotificationResponse.js'
       - 'tests/native-notification-response.security.test.js'
@@ -79,8 +116,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check group discovery JavaScript syntax
-        run: node --check public/js/groups.js
+      - name: Check backend and group discovery JavaScript syntax
+        run: node --check public/js/groups.js && node --check public/js/status.js && node --check public/js/status-view.js && node --check controllers/welcomeBonusController.js && node --check services/welcomeCoinBonusService.js && node --check routes/statusRoutes.js && node --check controllers/statusController.js && node --check routes/friendRoutes.js && node --check controllers/friendController.js && node --check routes/authRoutes.js && node --check controllers/authController.js && node --check controllers/shortVideoController.js
 
       - name: Test native group response, pagination, membership, and upload signatures
-        run: node --test tests/user-profile-response.security.test.js tests/native-notification-response.security.test.js tests/notification-controller.security.test.js tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js
+        run: node --test tests/status-media-validation.test.js tests/fcm-token-controller.security.test.js tests/user-profile-response.security.test.js tests/native-notification-response.security.test.js tests/notification-controller.security.test.js tests/native-group-summary.test.js tests/group-message-pagination.test.js tests/group-membership.test.js tests/group-message-upload-validation.test.js tests/public-group-summary.test.js tests/status-controller.security.test.js tests/friend-controller.security.test.js tests/welcome-coin-bonus.test.js tests/user-search.security.test.js tests/shorts-search.pagination.test.js tests/registration-otp-policy.test.js

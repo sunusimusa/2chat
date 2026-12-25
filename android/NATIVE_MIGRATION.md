@@ -186,3 +186,40 @@ This section records the latest verified branch changes and supersedes earlier v
 - The shared Multer middleware's existing 100 MiB file-size cap and legacy MIME pre-filter were not changed, preserving existing WebView upload size behavior. The MIME pre-filter is only an early filter; the new signature validation is the security check.
 - Added focused tests for valid and disguised private chat image/voice payloads, MIME mismatches, text-only post compatibility, and invalid post media.
 - These tests exercise middleware behavior with representative byte signatures; they do not prove Cloudinary integration, every browser/device codec, or live multipart limits. Test results must be checked for the exact latest commit before merge.
+
+
+## Current implementation correction — 2026-12-23 (native FCM and profile editing)
+
+- Native sign-in, registration, and restored sessions now synchronize the Firebase Cloud Messaging token through the authenticated `POST /api/auth/fcm-token` endpoint. Token refresh is bridged to the native shell using the existing `com.sunusimusa.twochat.FCM_TOKEN_REFRESHED` broadcast action; the receiver is unregistered with the Activity lifecycle.
+- Android 13+ notification permission is requested by the native shell. Permission denial does not block authentication or the rest of the app.
+- Native Profile now supports editing username and bio. Save uses the existing authenticated `PUT /api/auth/profile` contract; bio is limited to 500 characters and server validation remains authoritative. Successful saves refresh the displayed profile state and errors are surfaced in the screen.
+- GitHub Actions run `51269099435` passed both configured jobs for commit `6a050e030e1fa8f43a36ed5e3f19a9d838ff729b`: Android debug Kotlin/resource compilation and the selected backend profile/notification/group privacy and authorization tests.
+- This is CI validation only. FCM delivery, Android notification permission behavior, token refresh across process/device lifecycle, and profile editing still require end-to-end testing on real devices with authenticated test accounts.
+- The existing WebView `MainActivity` remains the production launcher. Incoming-call and Pages notification routing is deliberately not redirected to the incomplete native shell. PR #117 remains Draft and unmerged; do not switch the launcher or create a release AAB until feature parity and all release gates are complete.
+
+
+## Current implementation correction — 2026-12-23 (profile validation)
+
+- Native profile username validation is centralized in `NativeProfileValidation` and mirrors the server's 3–30 character allowlist: alphanumeric first/last characters, with letters, numbers, dots, underscores, and hyphens permitted internally.
+- The Profile screen uses the shared validator to disable invalid saves and display the input rule before the request reaches the API.
+- Added JVM unit tests for valid names, minimum/maximum lengths, invalid boundary characters, disallowed characters, whitespace trimming, and blank input. The workflow triggered for the initial test commit is run `51273987732`; it must be confirmed against the final branch head before this change is considered validated.
+- The prior username-validation-only commit `6cb32e829697f1e7ac1d93556a7ef8e7b05a386c` passed run `51272975028` (Android debug compile and selected backend tests). The new shared validator and unit tests are additional coverage and remain pending final-head CI at the time of this note.
+
+
+## Native profile completion update — 2026-12-23
+
+- Native Profile now supports editing username and bio through the existing authenticated profile endpoint. Username validation matches the backend's 3–30 character rule and permitted character set; bio input is capped at 500 characters.
+- Avatar and cover selection now uploads JPEG, PNG, or WebP images to the existing authenticated `/api/auth/avatar` and `/api/auth/cover` endpoints. The client enforces a 5 MiB read limit; server middleware validates both MIME declaration and file signature.
+- The native Profile screen renders the current avatar and cover using Coil. Remote profile images are loaded only when their URL is HTTPS, has no credentials or fragment, and uses the exact `res.cloudinary.com` host. Missing or rejected image URLs fall back to a generated initial and a neutral cover area.
+- Backend upload response contracts were checked against `controllers/authController.js`: avatar uploads return `success` and `avatar`; cover uploads return `success` and `cover`.
+- Workflow run `51277801738` passed after retrying the Android job: Android debug Kotlin/resource compilation succeeded and the backend privacy, authorization, group response, and upload-signature tests succeeded. The first Android attempt was blocked by Maven Central HTTP 429 while resolving JUnit; retry passed without source changes.
+- This remains CI validation only. Avatar/cover picker behavior, Coil rendering, upload lifecycle, accessibility, and network failure behavior still require emulator and physical-device testing. The WebView launcher remains unchanged and this PR remains draft.
+
+## Verified native profile and FCM CI — 2026-12-23
+
+- Fixed the native Profile Compose compilation failure by importing Material 3 `Surface` in `NativeProfileScreen.kt`.
+- Confirmed the native FCM refresh broadcast action matches the existing `MyFirebaseMessagingService` action constant, and the native receiver is registered as not exported on Android 13+ and unregistered with the Activity lifecycle.
+- Rechecked the backend contracts: `POST /api/auth/fcm-token` is protected by authentication; `PUT /api/auth/profile` enforces the same 3–30 character username rule and 500-character bio limit; avatar and cover routes use authenticated upload middleware and signature validation.
+- Final PR head `2456e1751b7563999b6b6b0e6289284f51580b6f` passed GitHub Actions run `51280342109`: Android debug Kotlin/resource compilation and unit tests passed, and the configured backend privacy/authorization/group/upload-signature tests passed.
+- PR #117 description now records the delivered scope and verified CI result. PR #117 remains Draft and unmerged.
+- Remaining work is end-to-end validation on emulator and physical Android device: sign-in/session restore, FCM delivery/token refresh, notification permission, profile editing, avatar/cover picker and upload, and remote image rendering. Do not change the WebView production launcher, notification PendingIntent destinations, or incoming-call routing until native navigation/deep-link parity is implemented and tested.

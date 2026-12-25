@@ -1,25 +1,31 @@
 const Status = require("../models/Status");
 const User = require("../models/User");
+const { validateStatusMedia } = require("../utils/statusMediaValidation");
+
+const isValidStatusId = id => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 
 // ================= CREATE STATUS =================
 exports.createStatus = async (req, res) => {
 
     try {
 
-        const {
-            username,
-            avatar,
-            media,
-            mediaType,
-            text,
-            background
-        } = req.body;
+        const { media, mediaType, text, background } = req.body;
+        const username = String(req.user?.username || "").trim();
+        const avatar = String(req.user?.avatar || "");
 
-        if (!username || (!media && !(mediaType === "text" && String(text || "").trim()))) {
+        if (!username || !["image", "video", "text"].includes(mediaType) ||
+            (mediaType === "text" && (!String(text || "").trim() || String(text).length > 500))) {
             return res.status(400).json({
                 success: false,
                 message: "A valid username and status content are required."
             });
+        }
+
+        if (mediaType !== "text") {
+            const validation = validateStatusMedia(media, mediaType);
+            if (!validation.valid) {
+                return res.status(400).json({ success: false, message: validation.error });
+            }
         }
 
         // Keep the limit per account within the active 24-hour status window.
@@ -68,7 +74,7 @@ exports.getStatuses = async (req, res) => {
 
     try {
 
-        const statuses = await Status.find()
+        const statuses = await Status.find({ expiresAt: { $gt: new Date() } })
             .sort({ createdAt: -1 });
 
         const usernames = [...new Set(statuses.map(status => String(status.username || "").trim()).filter(Boolean))];
@@ -124,7 +130,11 @@ exports.getStatusById = async (req, res) => {
 
     try {
 
-        const status = await Status.findById(req.params.id);
+        if (!isValidStatusId(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid status ID." });
+        }
+
+        const status = await Status.findOne({ _id: req.params.id, expiresAt: { $gt: new Date() } });
 
         if (!status) {
 
@@ -158,36 +168,36 @@ exports.viewStatus = async (req, res) => {
     try {
 
         const { id } = req.params;
-        const { username } = req.body;
+        const username = String(req.user?.username || "").trim();
 
-        const status = await Status.findById(id);
+        if (!isValidStatusId(id)) {
+            return res.status(400).json({ success: false, message: "Invalid status ID." });
+        }
+
+        if (!username) return res.status(401).json({ success: false, message: "Authentication required." });
+
+        // Never count a view against an expired status, even if the client retained its ID.
+        const statusFilter = { _id: id, expiresAt: { $gt: new Date() } };
+        const status = await Status.findOne(statusFilter);
 
         if (!status) {
-
-            return res.json({
-                success: false,
-                message: "Status not found"
-            });
-
+            return res.json({ success: false, message: "Status not found" });
         }
 
-        const viewed = status.views.find(
-            v => v.username === username
+        // Use a conditional atomic update: concurrent requests from the same
+        // viewer cannot both append a view record.
+        await Status.updateOne(
+            { ...statusFilter, "views.username": { $ne: username } },
+            { $push: { views: { username, viewedAt: new Date() } } }
         );
 
-        if (!viewed) {
-
-            status.views.push({
-                username
-            });
-
-            await status.save();
-
-        }
+        // Read the current count after the atomic write rather than returning
+        // the stale document loaded before the update.
+        const latest = await Status.findOne(statusFilter).select("views").lean();
 
         res.json({
             success: true,
-            views: status.views.length
+            views: Array.isArray(latest?.views) ? latest.views.length : 0
         });
 
     } catch (err) {

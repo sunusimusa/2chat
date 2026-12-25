@@ -43,6 +43,8 @@ const createWalletIfMissing = async (userId) => {
 };
 
 
+const EMAIL_OTP_REQUIRED_ON_REGISTER = process.env.EMAIL_OTP_REQUIRED_ON_REGISTER === "true";
+
 const sendEmailOtp = async (user) => {
 
     // GENERATE 6-DIGIT OTP
@@ -318,9 +320,30 @@ exports.register = async (req, res) => {
       password: hashedPassword,
       referralCode: ownReferralCode,
       referredBy: referringUser ? referringUser._id : null,
+      welcomeBonusEligible: true,
       emailVerified: false
     });
 
+    // OTP is optional during the current rollout. Set
+    // EMAIL_OTP_REQUIRED_ON_REGISTER=true later to require email verification.
+    if (EMAIL_OTP_REQUIRED_ON_REGISTER) {
+      try {
+        await sendEmailOtp(user);
+      } catch (emailError) {
+        await User.deleteOne({ _id: user._id });
+        return res.status(503).json({
+          success: false,
+          message: "We could not send your verification code. Please try registering again."
+        });
+      }
+
+      return res.status(201).json({
+        success: true,
+        requiresEmailVerification: true,
+        message: "Account details saved. Enter the verification code sent to your email to activate your account.",
+        email: user.email
+      });
+    }
     // Record referral attribution once. Rewards remain disabled until a funded
     // campaign and qualification rules are formally enabled.
     if (referringUser) {
@@ -338,6 +361,15 @@ exports.register = async (req, res) => {
 
     // Create the user's wallet and sign them in immediately.
     await createWalletIfMissing(user._id);
+
+    // Credit the one-time welcome bonus. The eligibility marker allows a safe
+    // retry from the authenticated welcome-bonus endpoint if the DB is briefly unavailable.
+    let welcomeBonus = null;
+    try {
+      welcomeBonus = await require("../services/welcomeCoinBonusService").awardWelcomeCoins(user._id);
+    } catch (bonusError) {
+      console.error("WELCOME COIN BONUS CREDIT ERROR:", bonusError);
+    }
 
     user.online = true;
     user.lastSeen = new Date();
@@ -368,6 +400,7 @@ exports.register = async (req, res) => {
     return res.status(201).json({
       success: true,
       requiresEmailVerification: false,
+      welcomeBonus: welcomeBonus ? { awarded: welcomeBonus.awarded, coins: welcomeBonus.coinsAwarded } : { awarded: false, pending: true, coins: 1000 },
       message: "Account created successfully.",
       token,
       user: safeUser
@@ -474,7 +507,16 @@ exports.login = async (req, res) => {
         }
 
       
-// Email verification is optional; registration and login do not require an OTP.
+// Email verification is optional by default. When the rollout flag is
+        // enabled, unverified accounts must complete OTP before receiving a session.
+        if (EMAIL_OTP_REQUIRED_ON_REGISTER && !user.emailVerified) {
+            return res.status(403).json({
+                success: false,
+                requiresEmailVerification: true,
+                email: user.email,
+                message: "Please verify your email address before logging in."
+            });
+        }
 
         // ACCOUNT SUSPENSION CHECK
         if (user.isSuspended) {
@@ -1107,6 +1149,60 @@ console.log("✅ FCM TOKEN SAVED:", {
 };
 
 
+// =====================================================
+// UNREGISTER FCM TOKEN (DEVICE SIGN-OUT)
+// =====================================================
+
+exports.unregisterFcmToken = async (req, res) => {
+  try {
+    const { token } = req.body;
+
+    if (
+      typeof token !== "string" ||
+      !token.trim() ||
+      token.length > 4096
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid FCM token is required"
+      });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $pull: {
+          fcmTokens: token.trim()
+        }
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found while unregistering FCM token."
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "FCM token unregistered successfully"
+    });
+  } catch (err) {
+    console.error("UNREGISTER FCM TOKEN ERROR:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to unregister FCM token"
+    });
+  }
+};
+
+
 exports.verifyEmailOtp = async (req, res) => {
   try {
     const { email, otp } = req.body;
@@ -1220,8 +1316,13 @@ exports.verifyEmailOtp = async (req, res) => {
 
     await user.save();
 
-    // CREATE WALLET AFTER VERIFICATION
+    // Create wallet and apply the idempotent welcome reward after verification.
     await createWalletIfMissing(user._id);
+    try {
+      await require("../services/welcomeCoinBonusService").awardWelcomeCoins(user._id);
+    } catch (bonusError) {
+      console.error("WELCOME COIN BONUS CREDIT ERROR AFTER OTP:", bonusError);
+    }
 
     // GENERATE LOGIN TOKEN
     const token = generateToken(user._id, user.tokenVersion || 0);

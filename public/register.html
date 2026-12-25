@@ -594,6 +594,15 @@ async function register() {
             return;
         }
 
+        if (data.requiresEmailVerification === true) {
+            pendingEmail = String(data.email || email).trim().toLowerCase();
+            otpSection.style.display = "block";
+            registerButton.style.display = "none";
+            msg.innerText = data.message || "Enter the verification code sent to your email.";
+            document.getElementById("emailOtp").focus();
+            return;
+        }
+
         if (!data.token || !data.user) {
             msg.innerText = "Account was created but sign-in details are missing. Please contact support.";
             return;

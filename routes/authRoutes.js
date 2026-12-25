@@ -32,7 +32,8 @@ uploadAvatar,
 uploadCover,
 getUsers,
 getStatus,
-registerFcmToken
+registerFcmToken,
+unregisterFcmToken
 } = require("../controllers/authController");
 
 // Test
@@ -74,6 +75,12 @@ router.post(
   },
   protect,
   registerFcmToken
+);
+
+router.delete(
+  "/fcm-token",
+  protect,
+  unregisterFcmToken
 );
 
 // Update Profile
