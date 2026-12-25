@@ -47,7 +47,8 @@ internal class NativeFeedViewModel(
 
     fun load(token: String) {
         if (token.isBlank()) {
-            mutableState.value = mutableState.value.copy(loading = false, error = "Sign in to view posts.")
+            requestGeneration++
+            mutableState.value = NativeFeedUiState(error = "Sign in to view posts.")
             return
         }
         val generation = ++requestGeneration
@@ -74,6 +75,11 @@ internal class NativeFeedViewModel(
     fun createPost(text: String, files: List<NativePostUploadFile>, token: String) {
         val cleanText = text.trim()
         if ((cleanText.isBlank() && files.isEmpty()) || token.isBlank() || mutableState.value.publishing) return
+        val validationError = NativePostUploadPolicy.validate(files)
+        if (validationError != null) {
+            mutableState.value = mutableState.value.copy(publishing = false, actionMessage = validationError)
+            return
+        }
         val session = sessionGeneration
         mutableState.value = mutableState.value.copy(publishing = true, actionMessage = "", error = "")
         viewModelScope.launch {
