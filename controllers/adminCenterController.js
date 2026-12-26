@@ -161,7 +161,7 @@ exports.getCloudinaryMigrationPreview = async (req, res) => {
                 id: String(document._id),
                 field,
                 matchingValues: values.filter(item =>
-                    typeof item === "string" && /cloudinary\\.com/i.test(item)
+                    typeof item === "string" && /cloudinary\.com/i.test(item)
                 ).length
             };
         });
