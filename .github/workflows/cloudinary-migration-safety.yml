@@ -6,6 +6,8 @@ on:
     paths:
       - "services/cloudinaryB2MigrationSafety.js"
       - "services/cloudinaryB2MigrationState.js"
+      - "services/cloudinaryB2MigrationLedger.js"
+      - "tests/cloudinary-b2-migration-ledger.test.js"
       - "models/CloudinaryB2Migration.js"
       - "tests/cloudinary-b2-migration-state.test.js"
       - "tests/cloudinary-b2-migration-safety.test.js"
@@ -37,4 +39,4 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run migration safety tests
-        run: npm run test:cloudinary-b2-migration-safety && npm run test:cloudinary-b2-migration-state
+        run: npm run test:cloudinary-b2-migration-safety && npm run test:cloudinary-b2-migration-state && npm run test:cloudinary-b2-migration-ledger
