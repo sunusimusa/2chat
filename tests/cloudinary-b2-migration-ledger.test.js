@@ -86,3 +86,22 @@ test("only verified items can complete and failures are retryable", async () => 
     assert.equal(ledger.calls[1].filter.status, "processing");
     assert.equal(ledger.calls[1].update.$set.status, "failed");
 });
+
+
+test("concurrent unique-index upsert race proceeds to the atomic claim", async () => {
+    let claimCalled = false;
+    const ledger = {
+        async updateOne() {
+            const error = new Error("duplicate key");
+            error.code = 11000;
+            throw error;
+        },
+        async findOneAndUpdate() {
+            claimCalled = true;
+            return { status: "processing", stage: "pending" };
+        }
+    };
+    const result = await claimMigration(ledger, identity);
+    assert.equal(claimCalled, true);
+    assert.equal(result.status, "processing");
+});
