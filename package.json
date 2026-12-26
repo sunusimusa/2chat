@@ -19,7 +19,12 @@
     "test:expert-bookings": "node --test tests/expert-booking-model.test.js tests/expert-booking-controller.test.js tests/expert-booking-webhook.test.js",
     "test:dependency-security": "node --test tests/dependency-security.test.js",
     "test:language": "node --test tests/language-i18n.test.js",
-    "test:cloudinary-inventory": "node --test tests/cloudinary-inventory.test.js"
+    "test:cloudinary-inventory": "node --test tests/cloudinary-inventory.test.js",
+    "test:cloudinary-b2-migration-safety": "node --test tests/cloudinary-b2-migration-safety.test.js",
+    "test:cloudinary-b2-migration-state": "node --test tests/cloudinary-b2-migration-state.test.js",
+    "test:cloudinary-b2-migration-ledger": "node --test tests/cloudinary-b2-migration-ledger.test.js",
+    "test:backblaze-migration-verification": "node --test tests/backblaze-migration-verification.test.js",
+    "test:cloudinary-b2-migration-runner": "node --test tests/cloudinary-b2-migration-runner.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

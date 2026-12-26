@@ -77,3 +77,19 @@ test("Cloudinary inventory is exposed only through the protected Admin Center ro
     assert.match(controller, /b2UploadsPerformed:\s*false/);
     assert.match(controller, /cloudinaryAssetsDeleted:\s*false/);
 });
+
+
+test("Cloudinary migration preview is bounded, allowlisted and read-only", () => {
+    const routes = read("routes/adminCenterRoutes.js");
+    const controller = read("controllers/adminCenterController.js");
+    assert.match(routes, /router\.use\(protect,\s*adminAuth\)/);
+    assert.match(routes, /cloudinary-preview.*getCloudinaryMigrationPreview/);
+    assert.match(controller, /exports\.getCloudinaryMigrationPreview\s*=\s*async/);
+    assert.match(controller, /Math\.min\(requestedLimit, 10\)/);
+    assert.match(controller, /maxTimeMS\(5000\)/);
+    assert.match(controller, /mediaUrlsExposed:\s*false/);
+    assert.match(controller, /databaseModified:\s*false/);
+    assert.match(controller, /b2UploadsPerformed:\s*false/);
+    assert.match(controller, /cloudinaryAssetsDeleted:\s*false/);
+    assert.match(controller, /TARGETS\.find/);
+});

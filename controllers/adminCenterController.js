@@ -125,3 +125,68 @@ exports.getCloudinaryMediaInventory = async (req, res) => {
     }
 };
 
+
+
+/**
+ * Read-only, bounded preview of candidate records for a future migration batch.
+ * Media URLs are deliberately omitted from the response.
+ */
+exports.getCloudinaryMigrationPreview = async (req, res) => {
+    try {
+        const { TARGETS } = require("../scripts/audit-cloudinary-media");
+        const modelName = String(req.query.model || "");
+        const field = String(req.query.field || "");
+        const target = TARGETS.find(item => item.model === modelName && item.fields.includes(field));
+        if (!target) {
+            return res.status(400).json({ success: false, message: "Unsupported media collection or field." });
+        }
+
+        const requestedLimit = Number.parseInt(req.query.limit, 10);
+        const limit = Number.isInteger(requestedLimit) && requestedLimit > 0
+            ? Math.min(requestedLimit, 10)
+            : 5;
+        const Model = mongoose.model(target.model);
+        const filter = { [field]: { $regex: "cloudinary\\.com", $options: "i" } };
+        const documents = await Model.find(filter)
+            .select("_id " + field)
+            .sort({ _id: 1 })
+            .limit(limit)
+            .maxTimeMS(5000)
+            .lean();
+
+        const candidates = documents.map(document => {
+            const value = document[field];
+            const values = Array.isArray(value) ? value : [value];
+            return {
+                id: String(document._id),
+                field,
+                matchingValues: values.filter(item =>
+                    typeof item === "string" && /cloudinary\.com/i.test(item)
+                ).length
+            };
+        });
+
+        res.set("Cache-Control", "no-store");
+        return res.json({
+            success: true,
+            mode: "READ_ONLY_MIGRATION_PREVIEW",
+            model: target.model,
+            field,
+            limit,
+            returned: candidates.length,
+            candidates,
+            safety: {
+                databaseModified: false,
+                b2UploadsPerformed: false,
+                cloudinaryAssetsDeleted: false,
+                mediaUrlsExposed: false
+            }
+        });
+    } catch (error) {
+        console.error("ADMIN CLOUDINARY PREVIEW ERROR:", error.message);
+        return res.status(503).json({
+            success: false,
+            message: "Cloudinary migration preview is temporarily unavailable. No media was changed."
+        });
+    }
+};

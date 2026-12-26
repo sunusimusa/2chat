@@ -1,0 +1,55 @@
+name: 2Chat Cloudinary Migration Safety Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "services/cloudinaryB2MigrationSafety.js"
+      - "services/cloudinaryB2MigrationState.js"
+      - "services/cloudinaryB2MigrationLedger.js"
+      - "services/cloudinaryB2MigrationRunner.js"
+      - "config/backblaze.js"
+      - "models/CloudinaryB2Migration.js"
+      - "tests/cloudinary-b2-migration-safety.test.js"
+      - "tests/cloudinary-b2-migration-state.test.js"
+      - "tests/cloudinary-b2-migration-ledger.test.js"
+      - "tests/cloudinary-b2-migration-runner.test.js"
+      - "tests/backblaze-migration-verification.test.js"
+      - "package.json"
+      - ".github/workflows/cloudinary-migration-safety.yml"
+  push:
+    branches: [feature/resumable-cloudinary-b2-migration]
+    paths:
+      - "services/cloudinaryB2MigrationSafety.js"
+      - "services/cloudinaryB2MigrationState.js"
+      - "services/cloudinaryB2MigrationLedger.js"
+      - "services/cloudinaryB2MigrationRunner.js"
+      - "config/backblaze.js"
+      - "models/CloudinaryB2Migration.js"
+      - "tests/cloudinary-b2-migration-safety.test.js"
+      - "tests/cloudinary-b2-migration-state.test.js"
+      - "tests/cloudinary-b2-migration-ledger.test.js"
+      - "tests/cloudinary-b2-migration-runner.test.js"
+      - "tests/backblaze-migration-verification.test.js"
+      - "package.json"
+      - ".github/workflows/cloudinary-migration-safety.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  migration-safety:
+    name: Cloudinary source validation and size-limit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run migration safety tests
+        run: npm run test:cloudinary-b2-migration-safety && npm run test:cloudinary-b2-migration-state && npm run test:cloudinary-b2-migration-ledger && npm run test:backblaze-migration-verification && npm run test:cloudinary-b2-migration-runner
