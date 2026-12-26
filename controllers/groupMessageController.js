@@ -4,8 +4,7 @@ const Notification = require("../models/Notification");
 
 const { sendPushNotification } = require("../services/notificationService");
 
-const cloudinary = require("../config/cloudinary");
-const streamifier = require("streamifier");
+const { uploadBufferToB2, makeB2ObjectKey } = require("../config/backblaze");
 const { parseOptionalMessageLimit, parseOptionalMessageCursor } = require("../utils/groupMessagePagination");
 const { isGroupMember } = require("../utils/groupMembership");
 
@@ -94,50 +93,8 @@ if (!isMember) {
 
         if (imageFile) {
 
-            const uploadResult =
-                await new Promise(
-                    (resolve, reject) => {
-
-                        const stream =
-                            cloudinary.uploader.upload_stream(
-
-                                {
-                                    resource_type:
-                                        "image",
-
-                                    folder:
-                                        "2chat/group-messages"
-                                },
-
-                                (err, result) => {
-
-                                    if (err) {
-
-                                        reject(err);
-
-                                    } else {
-
-                                        resolve(result);
-
-                                    }
-
-                                }
-
-                            );
-
-
-                        streamifier
-                            .createReadStream(
-                                imageFile.buffer
-                            )
-                            .pipe(stream);
-
-                    }
-                );
-
-
-            image =
-                uploadResult.secure_url;
+            const imageKey = makeB2ObjectKey("2chat/group-messages/images", imageFile.originalname);
+            image = await uploadBufferToB2(imageFile.buffer, imageFile.mimetype, imageKey);
 
         }
 
@@ -148,50 +105,8 @@ if (!isMember) {
 
         if (voiceFile) {
 
-            const uploadResult =
-                await new Promise(
-                    (resolve, reject) => {
-
-                        const stream =
-                            cloudinary.uploader.upload_stream(
-
-                                {
-                                    resource_type:
-                                        "video",
-
-                                    folder:
-                                        "2chat/group-voices"
-                                },
-
-                                (err, result) => {
-
-                                    if (err) {
-
-                                        reject(err);
-
-                                    } else {
-
-                                        resolve(result);
-
-                                    }
-
-                                }
-
-                            );
-
-
-                        streamifier
-                            .createReadStream(
-                                voiceFile.buffer
-                            )
-                            .pipe(stream);
-
-                    }
-                );
-
-
-            voice =
-                uploadResult.secure_url;
+            const voiceKey = makeB2ObjectKey("2chat/group-messages/voice", voiceFile.originalname);
+            voice = await uploadBufferToB2(voiceFile.buffer, voiceFile.mimetype, voiceKey);
 
         }
 
