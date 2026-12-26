@@ -1,0 +1,50 @@
+name: Backblaze B2 Media Tests
+
+on:
+  pull_request:
+    paths:
+      - "config/backblaze.js"
+      - "middleware/resolveB2MediaResponse.js"
+      - "controllers/postController.js"
+      - "controllers/messageController.js"
+      - "controllers/groupController.js"
+      - "controllers/groupMessageController.js"
+      - "controllers/pageController.js"
+      - "controllers/pageSocialController.js"
+      - "routes/postRoutes.js"
+      - "routes/messageRoutes.js"
+      - "routes/groupRoutes.js"
+      - "routes/groupMessageRoutes.js"
+      - "routes/pageRoutes.js"
+      - "routes/pageSocialRoutes.js"
+      - "tests/backblaze-media.test.js"
+      - ".github/workflows/backblaze-media-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "config/backblaze.js"
+      - "middleware/resolveB2MediaResponse.js"
+      - "tests/backblaze-media.test.js"
+
+jobs:
+  b2-media:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check changed JavaScript syntax
+        run: |
+          node --check config/backblaze.js
+          node --check middleware/resolveB2MediaResponse.js
+          node --check controllers/postController.js
+          node --check controllers/messageController.js
+          node --check controllers/groupController.js
+          node --check controllers/groupMessageController.js
+          node --check controllers/pageController.js
+          node --check controllers/pageSocialController.js
+          node --check server.js
+      - name: Test B2 media key and URL handling
+        run: node --test tests/backblaze-media.test.js
