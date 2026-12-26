@@ -86,7 +86,7 @@ test("migrates one item only after B2 HEAD verification and exact compare-and-se
         Model, Ledger, ...identity, sourceUrl,
         download: async url => {
             assert.equal(url, sourceUrl);
-            return { filePath: "/tmp/test-media.bin", bytes: bytes.length, contentType: "image/jpeg", sha256: digest, cleanup: async () => calls.push({ cleaned: true }) };
+            return { filePath: "/tmp/test-media.bin", bytes: bytes.length, contentType: "image/jpeg", sha256: digest, cleanup: async () => {} };
         },
         upload: async (filePath, type, key, options) => {
             assert.equal(filePath, "/tmp/test-media.bin");
