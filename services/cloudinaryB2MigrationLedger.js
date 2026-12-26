@@ -63,14 +63,19 @@ async function markUploaded(Ledger, identity, upload) {
         typeof upload.contentType !== "string" || !upload.contentType) {
         throw new Error("Invalid B2 upload receipt.");
     }
-    return transition(Ledger, identity, "processing", {
-        status: "uploaded",
-        stage: "uploaded",
-        b2Key: upload.b2Key,
-        bytes: upload.bytes,
-        sha256: upload.sha256,
-        contentType: upload.contentType
-    });
+    const result = await Ledger.updateOne({
+        ...identityFilter(identity),
+        status: "processing"
+    }, {
+        $set: {
+            stage: "uploaded",
+            b2Key: upload.b2Key,
+            bytes: upload.bytes,
+            sha256: upload.sha256,
+            contentType: upload.contentType
+        }
+    }, { runValidators: true });
+    return result.modifiedCount === 1;
 }
 
 async function markVerified(Ledger, identity, verification) {
@@ -79,15 +84,15 @@ async function markVerified(Ledger, identity, verification) {
         !/^[a-f0-9]{64}$/.test(verification.sha256)) {
         throw new Error("B2 object verification did not pass.");
     }
-    const filter = identityFilter(identity);
     const result = await Ledger.updateOne({
-        ...filter,
-        status: { $in: ["uploaded", "processing"] },
+        ...identityFilter(identity),
+        status: "processing",
+        stage: "uploaded",
         bytes: verification.bytes,
         sha256: verification.sha256,
         contentType: String(verification.contentType || "").toLowerCase()
     }, {
-        $set: { status: "verified", stage: "verified" }
+        $set: { stage: "verified" }
     }, { runValidators: true });
 
     if (result.modifiedCount !== 1) {
@@ -97,7 +102,7 @@ async function markVerified(Ledger, identity, verification) {
 }
 
 async function markUpdated(Ledger, identity) {
-    return transition(Ledger, identity, "verified", {
+    return transition(Ledger, identity, "processing", {
         status: "updated",
         stage: "updated",
         completedAt: new Date()
@@ -105,25 +110,17 @@ async function markUpdated(Ledger, identity) {
 }
 
 async function markStale(Ledger, identity) {
-    return transition(Ledger, identity, "verified", {
+    return transition(Ledger, identity, "processing", {
         status: "stale",
         lastErrorCode: "SOURCE_CHANGED"
     });
 }
 
 async function markFailed(Ledger, identity, errorCode) {
-    const filter = identityFilter(identity);
-    const result = await Ledger.updateOne({
-        ...filter,
-        status: { $in: ["processing", "uploaded", "verified"] }
-    }, {
-        $set: {
-            status: "failed",
-            lastErrorCode: String(errorCode || "MIGRATION_FAILED").slice(0, 80)
-        },
-        $unset: { leaseExpiresAt: 1 }
-    }, { runValidators: true });
-    return result.modifiedCount === 1;
+    return transition(Ledger, identity, "processing", {
+        status: "failed",
+        lastErrorCode: String(errorCode || "MIGRATION_FAILED").slice(0, 80)
+    });
 }
 
 module.exports = {
