@@ -80,12 +80,15 @@ function b2MediaKey(key) {
     return "b2://" + String(key).replace(/^\/+/, "");
 }
 
-async function uploadBufferToB2(buffer, contentType, key) {
+async function uploadBufferToB2(buffer, contentType, key, options = {}) {
     if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
         throw new Error("A non-empty media buffer is required for Backblaze B2.");
     }
     const config = getConfig();
     const payloadHash = sha256(buffer);
+    const metadataHash = typeof options.sha256 === "string" && /^[a-f0-9]{64}$/.test(options.sha256)
+        ? options.sha256
+        : "";
     const now = new Date();
     const amzDate = getAmzDate(now);
     const dateStamp = amzDate.slice(0, 8);
@@ -96,7 +99,8 @@ async function uploadBufferToB2(buffer, contentType, key) {
         "x-amz-content-sha256": payloadHash,
         "x-amz-date": amzDate
     };
-    const signedHeaders = "content-type;host;x-amz-content-sha256;x-amz-date";
+    if (metadataHash) headers["x-amz-meta-sha256"] = metadataHash;
+    const signedHeaders = Object.keys(headers).sort().join(";");
     const canonicalHeaders = Object.keys(headers).sort()
         .map(name => name + ":" + String(headers[name]).trim() + "\n").join("");
     const credentialScope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
@@ -105,15 +109,17 @@ async function uploadBufferToB2(buffer, contentType, key) {
     const signature = hmac(getSigningKey(config.secretAccessKey, dateStamp, config.region), stringToSign, "hex");
     const authorization = ALGORITHM + " Credential=" + config.accessKeyId + "/" + credentialScope +
         ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
+    const requestHeaders = {
+        "Content-Type": headers["content-type"],
+        "Content-Length": String(buffer.length),
+        "x-amz-content-sha256": payloadHash,
+        "x-amz-date": amzDate,
+        Authorization: authorization
+    };
+    if (metadataHash) requestHeaders["x-amz-meta-sha256"] = metadataHash;
     const response = await fetch(config.endpoint + canonicalUri, {
         method: "PUT",
-        headers: {
-            "Content-Type": headers["content-type"],
-            "Content-Length": String(buffer.length),
-            "x-amz-content-sha256": payloadHash,
-            "x-amz-date": amzDate,
-            Authorization: authorization
-        },
+        headers: requestHeaders,
         body: buffer,
         signal: AbortSignal.timeout(9 * 60 * 1000)
     });
@@ -122,6 +128,48 @@ async function uploadBufferToB2(buffer, contentType, key) {
         throw new Error("Backblaze B2 upload failed (" + response.status + "): " + detail.slice(0, 500));
     }
     return b2MediaKey(key);
+}
+
+async function headB2Object(key) {
+    if (typeof key !== "string" || !key || key.startsWith("/") || key.includes("..")) {
+        throw new Error("Invalid Backblaze object key.");
+    }
+    const config = getConfig();
+    const now = new Date();
+    const amzDate = getAmzDate(now);
+    const dateStamp = amzDate.slice(0, 8);
+    const payloadHash = sha256("");
+    const canonicalUri = getCanonicalUri(config.bucket, key);
+    const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+    const canonicalHeaders =
+        "host:" + config.host + "\n" +
+        "x-amz-content-sha256:" + payloadHash + "\n" +
+        "x-amz-date:" + amzDate + "\n";
+    const credentialScope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
+    const canonicalRequest = ["HEAD", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+    const stringToSign = [ALGORITHM, amzDate, credentialScope, sha256(canonicalRequest)].join("\n");
+    const signature = hmac(getSigningKey(config.secretAccessKey, dateStamp, config.region), stringToSign, "hex");
+    const authorization = ALGORITHM + " Credential=" + config.accessKeyId + "/" + credentialScope +
+        ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
+    const response = await fetch(config.endpoint + canonicalUri, {
+        method: "HEAD",
+        headers: {
+            "x-amz-content-sha256": payloadHash,
+            "x-amz-date": amzDate,
+            Authorization: authorization
+        },
+        signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) {
+        throw new Error("Backblaze B2 object verification failed (" + response.status + ").");
+    }
+    const bytes = Number(response.headers.get("content-length"));
+    const contentType = String(response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const checksum = String(response.headers.get("x-amz-meta-sha256") || "").toLowerCase();
+    if (!Number.isSafeInteger(bytes) || bytes <= 0 || !contentType || !/^[a-f0-9]{64}$/.test(checksum)) {
+        throw new Error("Backblaze B2 object verification returned incomplete metadata.");
+    }
+    return { bytes, contentType, sha256: checksum };
 }
 
 async function resolveB2Media(value) {
