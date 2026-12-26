@@ -24,6 +24,10 @@ function mockLedger() {
         calls,
         async updateOne(filter, update, options) {
             calls.push({ type: "updateOne", filter, update, options });
+            if (filter.status === "uploaded" &&
+                (filter.bytes !== 10 || filter.sha256 !== "b".repeat(64))) {
+                return { modifiedCount: 0 };
+            }
             return { modifiedCount: 1 };
         },
         findOneAndUpdate(filter, update, options) {
