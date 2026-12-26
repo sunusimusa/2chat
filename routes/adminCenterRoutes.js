@@ -5,6 +5,7 @@ const controller = require("../controllers/adminCenterController");
 
 router.use(protect, adminAuth);
 router.get("/session", controller.getAdminSession);
+router.get("/media/cloudinary-inventory", controller.getCloudinaryMediaInventory);
 router.get("/audit-logs", controller.listAuditLogs);
 router.get("/users", controller.listUsers);
 router.get("/expert-verification", require("../controllers/expertController").listVerificationRequests);

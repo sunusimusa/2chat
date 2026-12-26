@@ -1,10 +1,10 @@
 /**
- * Read-only inventory of legacy Cloudinary media in the 2Chat collections
- * covered by the Backblaze migration.
+ * Read-only inventory of legacy Cloudinary media in collections covered by
+ * the Backblaze migration. Counts individual URLs, including array entries.
  *
  * Run: node scripts/audit-cloudinary-media.js
  * Requires: MONGO_URI
- * This script never updates or deletes database records or Cloudinary assets.
+ * This script never updates database records or Cloudinary assets.
  */
 require("dotenv").config();
 
@@ -26,13 +26,48 @@ const TARGETS = [
     { model: "PagePost", fields: ["mediaUrl"] }
 ];
 
-async function countCloudinaryValues(Model, field) {
-    const match = { [field]: { $regex: "cloudinary\\.com", $options: "i" } };
-    const [result] = await Model.aggregate([
-        { $match: match },
-        { $count: "documents" }
-    ]);
-    return result?.documents || 0;
+function buildCloudinaryCountPipeline(field) {
+    if (typeof field !== "string" || !/^[a-zA-Z][a-zA-Z0-9]*$/.test(field)) {
+        throw new Error("Invalid media field name.");
+    }
+    return [
+        {
+            $project: {
+                values: {
+                    $cond: [
+                        { $isArray: "$" + field },
+                        "$" + field,
+                        ["$" + field]
+                    ]
+                }
+            }
+        },
+        { $unwind: "$values" },
+        {
+            $match: {
+                values: {
+                    $type: "string",
+                    $regex: "cloudinary\\.com",
+                    $options: "i"
+                }
+            }
+        },
+        { $count: "urls" }
+    ];
+}
+
+function buildCloudinaryInventoryPipeline(fields) {
+    if (!Array.isArray(fields) || fields.length === 0) {
+        throw new Error("At least one media field is required.");
+    }
+    const facets = {};
+    for (const field of fields) {
+        if (typeof field !== "string" || !/^[a-zA-Z][a-zA-Z0-9]*$/.test(field)) {
+            throw new Error("Invalid media field name.");
+        }
+        facets[field] = buildCloudinaryCountPipeline(field);
+    }
+    return [{ $facet: facets }];
 }
 
 async function main() {
@@ -43,23 +78,31 @@ async function main() {
     await mongoose.connect(process.env.MONGO_URI);
 
     const report = [];
-    let total = 0;
+    let totalUrls = 0;
 
     try {
         for (const target of TARGETS) {
             const Model = mongoose.model(target.model);
+            const [facetResult = {}] = await Model.aggregate(
+                buildCloudinaryInventoryPipeline(target.fields)
+            ).option({ maxTimeMS: 8000 });
             for (const field of target.fields) {
-                const documents = await countCloudinaryValues(Model, field);
-                report.push({ collection: Model.collection.name, model: target.model, field, documents });
-                total += documents;
+                const urls = Number(facetResult[field]?.[0]?.urls || 0);
+                report.push({
+                    collection: Model.collection.name,
+                    model: target.model,
+                    field,
+                    urls
+                });
+                totalUrls += urls;
             }
         }
 
         console.log(JSON.stringify({
             mode: "READ_ONLY_INVENTORY",
             generatedAt: new Date().toISOString(),
-            totalDocumentFieldMatches: total,
-            note: "Counts matching documents per field, not individual URLs inside arrays. No database or Cloudinary changes were made.",
+            totalCloudinaryUrls: totalUrls,
+            note: "Counts individual Cloudinary URL values, including entries in arrays. No database records, B2 objects, or Cloudinary assets were changed.",
             results: report
         }, null, 2));
     } finally {
@@ -67,8 +110,10 @@ async function main() {
     }
 }
 
-main().catch(async error => {
+if (require.main === module) main().catch(async error => {
     console.error("Cloudinary media inventory failed:", error.message);
     try { await mongoose.disconnect(); } catch (_) {}
     process.exitCode = 1;
 });
+
+module.exports = { TARGETS, buildCloudinaryCountPipeline, buildCloudinaryInventoryPipeline };

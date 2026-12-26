@@ -3,6 +3,54 @@
   if (!await window.TwoChatAdminAuth.requireAdmin()) return;
   const api = window.TwoChatAdminAuth.adminRequest;
   const notice = document.getElementById("dashboardNotice");
+  const inventoryButton = document.getElementById("cloudinaryInventoryButton");
+  const inventoryStatus = document.getElementById("cloudinaryInventoryStatus");
+  const inventoryResult = document.getElementById("cloudinaryInventoryResult");
+
+  inventoryButton.addEventListener("click", async () => {
+    inventoryButton.disabled = true;
+    inventoryStatus.textContent = "Counting legacy media…";
+    inventoryResult.replaceChildren();
+    try {
+      const report = await api("/api/admin-center/media/cloudinary-inventory");
+      if (!report || report.success !== true || !Array.isArray(report.results)) {
+        throw new Error("The inventory response was incomplete.");
+      }
+      const total = document.createElement("p");
+      total.className = "admin-stat";
+      total.textContent = "Total legacy Cloudinary URLs: " + Number(report.totalCloudinaryUrls || 0).toLocaleString();
+      inventoryResult.appendChild(total);
+
+      const table = document.createElement("table");
+      table.className = "admin-table";
+      const head = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      ["Collection", "Field", "URLs"].forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        headerRow.appendChild(th);
+      });
+      head.appendChild(headerRow);
+      table.appendChild(head);
+      const body = document.createElement("tbody");
+      report.results.forEach(item => {
+        const row = document.createElement("tr");
+        [item.collection, item.field, Number(item.urls || 0).toLocaleString()].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value ?? "");
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      inventoryResult.appendChild(table);
+      inventoryStatus.textContent = "Completed " + new Date(report.generatedAt).toLocaleString();
+    } catch (error) {
+      inventoryStatus.textContent = error.message || "Inventory could not be completed.";
+    } finally {
+      inventoryButton.disabled = false;
+    }
+  });
   try {
     const results = await Promise.allSettled([
       api("/api/reports"),
