@@ -4,7 +4,7 @@ const {
     buildCompareAndSetUpdate
 } = require("./cloudinaryB2MigrationState");
 const {
-    downloadCloudinaryMedia,
+    downloadCloudinaryMediaToTemp,
     verifyB2Copy
 } = require("./cloudinaryB2MigrationSafety");
 const {
@@ -65,8 +65,8 @@ async function migrateOneCloudinaryValue({
     field,
     arrayIndex = -1,
     sourceUrl,
-    download = downloadCloudinaryMedia,
-    upload = require("../config/backblaze").uploadBufferToB2,
+    download = downloadCloudinaryMediaToTemp,
+    upload = require("../config/backblaze").uploadFileToB2,
     head = require("../config/backblaze").headB2Object
 }) {
     if (!Model || !Ledger) throw new Error("Migration models are required.");
@@ -78,6 +78,7 @@ async function migrateOneCloudinaryValue({
     const claim = await claimMigration(Ledger, identity);
     if (!claim) return { status: "not_claimed", identity };
 
+    let downloadedMedia = null;
     try {
         let checkpoint = claim.stage || "pending";
         let receipt = {
@@ -89,8 +90,9 @@ async function migrateOneCloudinaryValue({
 
         if (checkpoint === "pending") {
             const media = await download(sourceUrl);
+            downloadedMedia = media;
             const key = deterministicB2Key(identity, media.contentType);
-            const b2Key = await upload(media.buffer, media.contentType, key, { sha256: media.sha256 });
+            const b2Key = await upload(media.filePath, media.contentType, key, { sha256: media.sha256 });
             receipt = {
                 b2Key,
                 bytes: media.bytes,
@@ -160,6 +162,10 @@ async function migrateOneCloudinaryValue({
     } catch (error) {
         await markFailed(Ledger, identity, errorCode(error)).catch(() => false);
         throw error;
+    } finally {
+        if (downloadedMedia && typeof downloadedMedia.cleanup === "function") {
+            await downloadedMedia.cleanup().catch(() => {});
+        }
     }
 }
 
