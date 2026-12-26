@@ -73,3 +73,54 @@ exports.listUsers = async (req, res) => {
         return res.status(500).json({ success: false, message: "Could not load users." });
     }
 };
+
+/**
+ * Read-only inventory of legacy Cloudinary URLs for the media migration.
+ * The route is protected by both JWT authentication and adminAuth.
+ * Only model/field/count metadata is returned; media URLs are never exposed.
+ */
+exports.getCloudinaryMediaInventory = async (req, res) => {
+    try {
+        const { TARGETS, buildCloudinaryCountPipeline } = require("../scripts/audit-cloudinary-media");
+        const results = [];
+        let totalCloudinaryUrls = 0;
+
+        for (const target of TARGETS) {
+            const Model = mongoose.model(target.model);
+            for (const field of target.fields) {
+                const [count] = await Model.aggregate(buildCloudinaryCountPipeline(field))
+                    .option({ maxTimeMS: 8000 });
+                const urls = Number(count?.urls || 0);
+                results.push({
+                    collection: Model.collection.name,
+                    model: target.model,
+                    field,
+                    urls
+                });
+                totalCloudinaryUrls += urls;
+            }
+        }
+
+        res.set("Cache-Control", "no-store");
+        return res.json({
+            success: true,
+            mode: "READ_ONLY_INVENTORY",
+            generatedAt: new Date().toISOString(),
+            totalCloudinaryUrls,
+            results,
+            safety: {
+                databaseModified: false,
+                b2UploadsPerformed: false,
+                cloudinaryAssetsDeleted: false,
+                mediaUrlsExposed: false
+            }
+        });
+    } catch (error) {
+        console.error("ADMIN CLOUDINARY INVENTORY ERROR:", error.message);
+        return res.status(503).json({
+            success: false,
+            message: "Cloudinary media inventory is temporarily unavailable. No media was changed."
+        });
+    }
+};
+
