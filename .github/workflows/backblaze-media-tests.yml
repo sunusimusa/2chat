@@ -5,6 +5,8 @@ on:
     paths:
       - "config/backblaze.js"
       - "middleware/resolveB2MediaResponse.js"
+      - "middleware/upload.js"
+      - "middleware/shortVideoUpload.js"
       - "controllers/postController.js"
       - "controllers/messageController.js"
       - "controllers/groupController.js"
@@ -39,6 +41,8 @@ jobs:
         run: |
           node --check config/backblaze.js
           node --check middleware/resolveB2MediaResponse.js
+          node --check middleware/upload.js
+          node --check middleware/shortVideoUpload.js
           node --check controllers/postController.js
           node --check controllers/messageController.js
           node --check controllers/groupController.js
