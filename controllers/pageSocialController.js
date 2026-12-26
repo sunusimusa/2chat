@@ -5,7 +5,7 @@ const PageNotificationPreference = require("../models/PageNotificationPreference
 const PageBlock = require("../models/PageBlock");
 const PagePost = require("../models/PagePost");
 const PagePostComment = require("../models/PagePostComment");
-const cloudinary = require("../config/cloudinary");
+const { uploadBufferToB2, makeB2ObjectKey } = require("../config/backblaze");
 const User = require("../models/User");
 const Notification = require("../models/Notification");
 const { sendPushNotification } = require("../services/notificationService");
@@ -246,16 +246,9 @@ exports.createPagePost = async (req, res) => {
             if (!validDetected || detected.mime !== req.file.mimetype) {
                 return res.status(400).json({ success: false, message: "The uploaded file content does not match its media type." });
             }
-            const uploaded = await new Promise((resolve, reject) => {
-                const stream = cloudinary.uploader.upload_stream({
-                    folder: mediaType === "image" ? "2chat-page-posts/images" : "2chat-page-posts/videos",
-                    resource_type: mediaType === "image" ? "image" : "video",
-                    ...(mediaType === "image" ? { transformation: [{ quality: "auto", fetch_format: "auto" }] } : {})
-                }, (error, result) => error ? reject(error) : resolve(result));
-                stream.end(req.file.buffer);
-            });
-            if (!uploaded || !uploaded.secure_url) throw new Error("Media storage did not return a secure URL.");
-            mediaUrl = uploaded.secure_url;
+            const folder = mediaType === "image" ? "2chat/pages/posts/images" : "2chat/pages/posts/videos";
+            const key = makeB2ObjectKey(folder, req.file.originalname);
+            mediaUrl = await uploadBufferToB2(req.file.buffer, req.file.mimetype, key);
         }
         if (!text && !mediaUrl) return res.status(400).json({ success: false, message: "Write something or attach a photo/video." });
         const post = await PagePost.create({ pageId: page._id, authorId: req.user._id, text, mediaUrl, mediaType });
