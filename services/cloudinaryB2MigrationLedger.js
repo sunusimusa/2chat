@@ -82,7 +82,7 @@ async function markVerified(Ledger, identity, verification) {
     const filter = identityFilter(identity);
     const result = await Ledger.updateOne({
         ...filter,
-        status: "uploaded",
+        status: { $in: ["uploaded", "processing"] },
         bytes: verification.bytes,
         sha256: verification.sha256,
         contentType: String(verification.contentType || "").toLowerCase()
