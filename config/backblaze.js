@@ -130,10 +130,12 @@ async function resolveB2Media(value) {
 }
 
 function resolveB2MediaDeep(value) {
+    if (typeof value === "string" && value.startsWith("b2://")) {
+        return createB2SignedDownloadUrl(value.slice(5));
+    }
+    if (!value || typeof value !== "object") return value;
+    if (value instanceof Date || Buffer.isBuffer(value) || typeof value.toHexString === "function") return value;
     if (Array.isArray(value)) return value.map(resolveB2MediaDeep);
-    if (!value || typeof value !== "object") return typeof value === "string" && value.startsWith("b2://")
-        ? createB2SignedDownloadUrl(value.slice(5))
-        : value;
     const source = typeof value.toObject === "function" ? value.toObject() : value;
     return Object.fromEntries(Object.entries(source).map(([key, item]) =>
         [key, resolveB2MediaDeep(item)]
