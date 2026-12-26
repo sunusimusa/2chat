@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         def nativeApiBaseUrl = providers.gradleProperty('TWOCHAT_API_BASE_URL').getOrElse('https://twochat-vg3s.onrender.com').trim()
-        buildConfigField 'String', 'API_BASE_URL', '\"' + nativeApiBaseUrl.replace('\\\\', '\\\\\\\\').replace('\"', '\\\\\"') + '\"'
+        buildConfigField 'String', 'API_BASE_URL', '"' + nativeApiBaseUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
         applicationId 'com.sunusimusa.twochat'
         minSdk 21
         targetSdk 36
