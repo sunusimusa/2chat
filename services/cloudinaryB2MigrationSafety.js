@@ -50,7 +50,8 @@ module.exports = {
     DEFAULT_MAX_BYTES,
     validateCloudinaryDeliveryUrl,
     validateMediaResponse,
-    downloadCloudinaryMedia
+    downloadCloudinaryMedia,
+    verifyB2Copy
 };
 
 
