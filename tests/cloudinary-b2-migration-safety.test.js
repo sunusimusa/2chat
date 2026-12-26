@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const {
     DEFAULT_MAX_BYTES,
     validateCloudinaryDeliveryUrl,
-    validateMediaResponse
+    validateMediaResponse,
+    downloadCloudinaryMedia
 } = require("../services/cloudinaryB2MigrationSafety");
 
 function headers(values) {
@@ -39,4 +40,52 @@ test("enforces media type and declared content length limits", () => {
         "content-type": "image/png",
         "content-length": String(DEFAULT_MAX_BYTES + 1)
     })), /size limit/);
+});
+
+
+test("downloader rejects redirects before following them", async () => {
+    await assert.rejects(
+        downloadCloudinaryMedia("https://res.cloudinary.com/demo/image/upload/a.jpg", {
+            fetchImpl: async () => new Response(null, { status: 302, headers: { location: "https://evil.example/a.jpg" } })
+        }),
+        /redirects are not permitted/
+    );
+});
+
+test("downloader enforces streamed size limits and verifies content length", async () => {
+    const url = "https://res.cloudinary.com/demo/image/upload/a.jpg";
+    const oversized = new Response(new Uint8Array(16), {
+        status: 200,
+        headers: { "content-type": "image/jpeg", "content-length": "16" }
+    });
+    await assert.rejects(
+        downloadCloudinaryMedia(url, { maxBytes: 8, fetchImpl: async () => oversized }),
+        /size limit/
+    );
+
+    const mismatch = new Response(new Uint8Array(4), {
+        status: 200,
+        headers: { "content-type": "image/jpeg", "content-length": "8" }
+    });
+    await assert.rejects(
+        downloadCloudinaryMedia(url, { fetchImpl: async () => mismatch }),
+        /did not match Content-Length/
+    );
+});
+
+test("downloader returns bytes, MIME type and SHA-256 for a valid file", async () => {
+    const bytes = Buffer.from("2chat-safe-media");
+    const result = await downloadCloudinaryMedia(
+        "https://res.cloudinary.com/demo/image/upload/a.jpg",
+        {
+            fetchImpl: async () => new Response(bytes, {
+                status: 200,
+                headers: { "content-type": "image/jpeg", "content-length": String(bytes.length) }
+            })
+        }
+    );
+    assert.equal(result.bytes, bytes.length);
+    assert.equal(result.contentType, "image/jpeg");
+    assert.equal(result.buffer.toString(), bytes.toString());
+    assert.match(result.sha256, /^[a-f0-9]{64}$/);
 });
