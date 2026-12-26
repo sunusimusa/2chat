@@ -49,5 +49,57 @@ function validateMediaResponse(headers, maxBytes = DEFAULT_MAX_BYTES) {
 module.exports = {
     DEFAULT_MAX_BYTES,
     validateCloudinaryDeliveryUrl,
-    validateMediaResponse
+    validateMediaResponse,
+    downloadCloudinaryMedia
 };
+
+
+/**
+ * Download one approved Cloudinary object with redirects disabled and a hard
+ * streamed byte cap. The caller must verify the returned digest before upload.
+ */
+async function downloadCloudinaryMedia(value, options = {}) {
+    const maxBytes = Number.isSafeInteger(options.maxBytes) && options.maxBytes > 0
+        ? Math.min(options.maxBytes, DEFAULT_MAX_BYTES)
+        : DEFAULT_MAX_BYTES;
+    const url = validateCloudinaryDeliveryUrl(value);
+    const fetchImpl = options.fetchImpl || fetch;
+    const response = await fetchImpl(url, {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(30000)
+    });
+    if (response.status >= 300 && response.status < 400) {
+        throw new Error("Cloudinary redirects are not permitted during migration.");
+    }
+    if (!response.ok) {
+        throw new Error("Cloudinary download failed with status " + response.status + ".");
+    }
+    const metadata = validateMediaResponse(response.headers, maxBytes);
+    if (!response.body) throw new Error("Cloudinary returned an empty response body.");
+
+    const chunks = [];
+    let total = 0;
+    const reader = response.body.getReader();
+    try {
+        while (true) {
+            const { done, value: chunk } = await reader.read();
+            if (done) break;
+            total += chunk.byteLength;
+            if (total > maxBytes) {
+                await reader.cancel().catch(() => {});
+                throw new Error("Cloudinary media exceeds the migration size limit.");
+            }
+            chunks.push(Buffer.from(chunk));
+        }
+    } finally {
+        reader.releaseLock();
+    }
+    if (total === 0) throw new Error("Cloudinary returned an empty media file.");
+    if (metadata.contentLength !== null && metadata.contentLength !== total) {
+        throw new Error("Cloudinary media length did not match Content-Length.");
+    }
+    const buffer = Buffer.concat(chunks, total);
+    const digest = require("node:crypto").createHash("sha256").update(buffer).digest("hex");
+    return { buffer, contentType: metadata.contentType, bytes: total, sha256: digest };
+}
