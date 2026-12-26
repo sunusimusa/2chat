@@ -87,7 +87,11 @@ async function markVerified(Ledger, identity, verification) {
     }, {
         $set: { status: "verified" }
     }, { runValidators: true });
-    return result.modifiedCount === 1;
+
+    if (result.modifiedCount !== 1) {
+        throw new Error("B2 object verification did not pass: receipt does not match the uploaded ledger record.");
+    }
+    return true;
 }
 
 async function markUpdated(Ledger, identity) {
