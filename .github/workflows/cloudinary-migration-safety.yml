@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "services/cloudinaryB2MigrationSafety.js"
+      - "services/cloudinaryB2MigrationState.js"
+      - "models/CloudinaryB2Migration.js"
+      - "tests/cloudinary-b2-migration-state.test.js"
       - "tests/cloudinary-b2-migration-safety.test.js"
       - "package.json"
       - ".github/workflows/cloudinary-migration-safety.yml"
@@ -34,4 +37,4 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run migration safety tests
-        run: npm run test:cloudinary-b2-migration-safety
+        run: npm run test:cloudinary-b2-migration-safety && npm run test:cloudinary-b2-migration-state
