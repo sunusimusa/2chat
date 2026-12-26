@@ -393,6 +393,7 @@ async function addPlaybackUrls(items) {
 module.exports = {
     uploadVideoToB2,
     uploadBufferToB2,
+    headB2Object,
     b2MediaKey,
     makeB2ObjectKey,
     resolveB2Media,
