@@ -6,6 +6,7 @@ const cors = require("cors");
 const path = require("path");
 const jwt = require("jsonwebtoken");
 const { getCurrencyPresentation } = require("./services/currencyPresentationService");
+const { resolveB2MediaDeep } = require("./config/backblaze");
 
 require("dotenv").config();
 
@@ -281,6 +282,7 @@ app.get("/post.html", async (req, res) => {
         }
 
         const post = await Post.findById(postId).select("username text image video isRemoved moderationStatus").lean();
+        const resolvedPost = post ? resolveB2MediaDeep(post) : post;
 
         if (!post || post.isRemoved === true || ["rejected", "removed"].includes(post.moderationStatus)) {
             return res.status(404).send("This post is unavailable.");
@@ -290,7 +292,7 @@ app.get("/post.html", async (req, res) => {
         const title = (post.username || "2Chat user") + " shared a post on 2Chat";
         const plainText = String(post.text || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
         const description = (plainText || "View this post, photo or video on 2Chat.").slice(0, 200);
-        const image = getShareImage(post);
+        const image = getShareImage(resolvedPost);
 
         const fs = require("fs");
         const filePath = path.join(__dirname, "public", "post.html");

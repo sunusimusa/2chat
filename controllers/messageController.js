@@ -1,5 +1,5 @@
 const Message = require("../models/Message");
-const cloudinary = require("../config/cloudinary");
+const { uploadBufferToB2, makeB2ObjectKey } = require("../config/backblaze");
 const Notification = require("../models/Notification");
 const User = require("../models/User");
 const Status = require("../models/Status");
@@ -39,7 +39,6 @@ const isBlockedBetweenUsers = async (user1, user2) => {
 
 };
 
-const streamifier = require("streamifier");
 const { sendPushNotification } = require("../services/notificationService");
 
 const isSameUsername = (first, second) =>
@@ -184,13 +183,10 @@ const uploadedFiles = Array.isArray(req.files) ? req.files : (req.file ? [req.fi
 if (uploadedFiles.length > 5) {
     return res.status(400).json({ success: false, message: "Choose no more than 5 photos." });
 }
-const images = await Promise.all(uploadedFiles.map(file => new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-        { resource_type: "image", folder: "2chat-images" },
-        (error, result) => error ? reject(error) : resolve(result.secure_url)
-    );
-    streamifier.createReadStream(file.buffer).pipe(stream);
-})));
+const images = await Promise.all(uploadedFiles.map(file => {
+    const key = makeB2ObjectKey("2chat/chat-images", file.originalname);
+    return uploadBufferToB2(file.buffer, file.mimetype, key);
+}));
 const image = images[0] || "";
 
 if ((!text || text.trim() === "") && images.length === 0) {
@@ -253,176 +249,58 @@ message:err.message
 
 // ================= SEND VOICE =================
 exports.sendVoice = async (req, res) => {
-
-try{
-
-const { receiver, replyTo, replyText, replyImage, replyVoice, replyUser } = req.body;
-
-const sender = req.user.username;
-  
-if(!sender || !receiver){
-
-return res.status(400).json({
-success:false,
-message:"Sender or receiver missing."
-});
-
-}
-
-  const receiverUser = await User.findOne({
-    username: receiver
-});
-
-if (!receiverUser) {
-    return res.status(404).json({
-        success: false,
-        message: "Receiver account not found."
-    });
-} 
-
-// =========================================
-// FOLLOW-BASED PRIVATE CHAT PERMISSION
-// =========================================
-
-const voiceChatAllowed = await canAccessPrivateChat(sender, receiver);
-if (!voiceChatAllowed) {
-    return res.status(403).json({
-        success: false,
-        followRequired: true,
-        message: "You can only message users who follow you."
-    });
-}
-
-// =========================================
-// BLOCK PROTECTION
-// =========================================
-
-const blocked = await isBlockedBetweenUsers(
-    sender,
-    receiver
-);
-
-if (blocked) {
-    return res.status(403).json({
-        success: false,
-        blocked: true,
-        message: "You cannot send voice messages to this user."
-    });
-}    
-
-if(!req.file){
-
-return res.json({
-success:false,
-message:"No voice file uploaded."
-});
-
-}
-
-const uploadStream = cloudinary.uploader.upload_stream(
-
-{
-resource_type:"video",
-folder:"2chat-voice"
-},
-
-async(error, result)=>{
-
-if(error){
-
-return res.status(500).json({
-success:false,
-message:"Voice upload failed."
-});
-
-}
-
-try{
-
-const message = await Message.create({
-
-sender,
-receiver,
-
-text:"",
-image:"",
-voice:result.secure_url,
-type:"voice",
-
-voiceDuration:Number(req.body.duration) || 0,
-
-replyTo:replyTo || null,
-replyText:replyText || "",
-replyImage:replyImage || "",
-replyVoice:replyVoice || "",
-replyUser:replyUser || "",
-
-delivered:true,
-deliveredAt:new Date()
-
-});
-
-if (!isSameUsername(sender, receiver)) {
-
-    await Notification.create({
-        receiver,
-        sender,
-        type: "message",
-        text: `${sender} sent you a voice message 🎤`
-    });
-
-    sendPushNotification({
-        recipientUsername: receiver,
-        title: sender,
-        body: `${sender} sent you a voice message 🎤`,
-        data: { type: "message", sender, receiver }
-    }).catch(err => console.error("Voice push error:", err));
-
-}
-
-return res.json({
-
-success:true,
-message
-
-});
-
-}catch(err){
-
-return res.status(500).json({
-
-success:false,
-message:err.message
-
-});
-
-}
-
-}
-
-);
-
-streamifier
-.createReadStream(req.file.buffer)
-.pipe(uploadStream);
-
-}catch(err){
-
-console.log(err);
-
-res.status(500).json({
-
-success:false,
-message:err.message
-
-});
-
-}
-
+    try {
+        const { receiver, replyTo, replyText, replyImage, replyVoice, replyUser } = req.body;
+        const sender = req.user.username;
+        if (!sender || !receiver) {
+            return res.status(400).json({ success: false, message: "Sender or receiver missing." });
+        }
+        const receiverUser = await User.findOne({ username: receiver });
+        if (!receiverUser) {
+            return res.status(404).json({ success: false, message: "Receiver account not found." });
+        }
+        const voiceChatAllowed = await canAccessPrivateChat(sender, receiver);
+        if (!voiceChatAllowed) {
+            return res.status(403).json({ success: false, followRequired: true, message: "You can only message users who follow you." });
+        }
+        const blocked = await isBlockedBetweenUsers(sender, receiver);
+        if (blocked) {
+            return res.status(403).json({ success: false, blocked: true, message: "You cannot send voice messages to this user." });
+        }
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: "No voice file uploaded." });
+        }
+        const key = makeB2ObjectKey("2chat/chat-voice", req.file.originalname);
+        const voiceUrl = await uploadBufferToB2(req.file.buffer, req.file.mimetype, key);
+        const message = await Message.create({
+            sender, receiver, text: "", image: "", voice: voiceUrl, type: "voice",
+            voiceDuration: Number(req.body.duration) || 0,
+            replyTo: replyTo || null, replyText: replyText || "",
+            replyImage: replyImage || "", replyVoice: replyVoice || "",
+            replyUser: replyUser || "", delivered: true, deliveredAt: new Date()
+        });
+        if (!isSameUsername(sender, receiver)) {
+            await Notification.create({
+                receiver, sender, type: "message",
+                text: `${sender} sent you a voice message 🎤`
+            });
+            sendPushNotification({
+                recipientUsername: receiver, title: sender,
+                body: `${sender} sent you a voice message 🎤`,
+                data: { type: "message", sender, receiver }
+            }).catch(err => console.error("Voice push error:", err));
+        }
+        return res.json({ success: true, message });
+    } catch (err) {
+        console.error("SEND VOICE ERROR:", err);
+        return res.status(500).json({ success: false, message: "Voice upload failed." });
+    }
 };
 
 
 // ================= GET CHAT =================
+
+
 
 exports.getMessages = async (req, res) => {
 

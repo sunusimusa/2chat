@@ -9,8 +9,7 @@ const crypto = require("crypto");
 const User = require("../models/User");
 const Notification = require("../models/Notification");
 const { sendPushNotification } = require("../services/notificationService");
-const cloudinary = require("../config/cloudinary");
-const streamifier = require("streamifier");
+const { uploadBufferToB2, makeB2ObjectKey } = require("../config/backblaze");
 const { writeAdminAuditLog } = require("../utils/adminAudit");
 
 const MAX_OWNED_PAGES = 5;
@@ -80,21 +79,9 @@ exports.uploadPageImage = async (req, res) => {
         }
 
         const isAvatar = field === "avatar";
-        const result = await new Promise((resolve, reject) => {
-            const stream = cloudinary.uploader.upload_stream({
-                folder: isAvatar ? "2chat-pages/avatars" : "2chat-pages/banners",
-                resource_type: "image",
-                transformation: isAvatar
-                    ? [{ width: 512, height: 512, crop: "limit" }, { quality: "auto", fetch_format: "auto" }]
-                    : [{ width: 1600, height: 600, crop: "limit" }, { quality: "auto", fetch_format: "auto" }]
-            }, (error, uploaded) => error ? reject(error) : resolve(uploaded));
-            streamifier.createReadStream(req.file.buffer).pipe(stream);
-        });
-
-        if (!result || !result.secure_url) {
-            return res.status(502).json({ success: false, message: "Image storage did not return a secure URL." });
-        }
-        page[field] = result.secure_url;
+        const folder = isAvatar ? "2chat/pages/avatars" : "2chat/pages/banners";
+        const key = makeB2ObjectKey(folder, req.file.originalname);
+        page[field] = await uploadBufferToB2(req.file.buffer, req.file.mimetype, key);
         await page.save();
         return res.json({
             success: true,

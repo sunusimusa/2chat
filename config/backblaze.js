@@ -70,6 +70,78 @@ async function sha256File(filePath) {
     return hash.digest("hex");
 }
 
+function makeB2ObjectKey(folder, originalName) {
+    const extension = String(originalName || "").match(/\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase() || "";
+    const safeFolder = String(folder || "2chat/media").replace(/^\/+|\/+$/g, "");
+    return safeFolder + "/" + crypto.randomUUID() + extension;
+}
+
+function b2MediaKey(key) {
+    return "b2://" + String(key).replace(/^\/+/, "");
+}
+
+async function uploadBufferToB2(buffer, contentType, key) {
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+        throw new Error("A non-empty media buffer is required for Backblaze B2.");
+    }
+    const config = getConfig();
+    const payloadHash = sha256(buffer);
+    const now = new Date();
+    const amzDate = getAmzDate(now);
+    const dateStamp = amzDate.slice(0, 8);
+    const canonicalUri = getCanonicalUri(config.bucket, key);
+    const headers = {
+        "content-type": contentType || "application/octet-stream",
+        host: config.host,
+        "x-amz-content-sha256": payloadHash,
+        "x-amz-date": amzDate
+    };
+    const signedHeaders = "content-type;host;x-amz-content-sha256;x-amz-date";
+    const canonicalHeaders = Object.keys(headers).sort()
+        .map(name => name + ":" + String(headers[name]).trim() + "\n").join("");
+    const credentialScope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
+    const canonicalRequest = ["PUT", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+    const stringToSign = [ALGORITHM, amzDate, credentialScope, sha256(canonicalRequest)].join("\n");
+    const signature = hmac(getSigningKey(config.secretAccessKey, dateStamp, config.region), stringToSign, "hex");
+    const authorization = ALGORITHM + " Credential=" + config.accessKeyId + "/" + credentialScope +
+        ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
+    const response = await fetch(config.endpoint + canonicalUri, {
+        method: "PUT",
+        headers: {
+            "Content-Type": headers["content-type"],
+            "Content-Length": String(buffer.length),
+            "x-amz-content-sha256": payloadHash,
+            "x-amz-date": amzDate,
+            Authorization: authorization
+        },
+        body: buffer,
+        signal: AbortSignal.timeout(9 * 60 * 1000)
+    });
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error("Backblaze B2 upload failed (" + response.status + "): " + detail.slice(0, 500));
+    }
+    return b2MediaKey(key);
+}
+
+async function resolveB2Media(value) {
+    if (typeof value !== "string" || !value.startsWith("b2://")) return value;
+    return createB2SignedDownloadUrl(value.slice(5));
+}
+
+function resolveB2MediaDeep(value) {
+    if (typeof value === "string" && value.startsWith("b2://")) {
+        return createB2SignedDownloadUrl(value.slice(5));
+    }
+    if (!value || typeof value !== "object") return value;
+    if (value instanceof Date || Buffer.isBuffer(value) || typeof value.toHexString === "function") return value;
+    if (Array.isArray(value)) return value.map(resolveB2MediaDeep);
+    const source = typeof value.toObject === "function" ? value.toObject() : value;
+    return Object.fromEntries(Object.entries(source).map(([key, item]) =>
+        [key, resolveB2MediaDeep(item)]
+    ));
+}
+
 async function uploadVideoToB2(filePath, contentType, key) {
     const config = getConfig();
     const fileStats = await fsp.stat(filePath);
@@ -272,6 +344,11 @@ async function addPlaybackUrls(items) {
 
 module.exports = {
     uploadVideoToB2,
+    uploadBufferToB2,
+    b2MediaKey,
+    makeB2ObjectKey,
+    resolveB2Media,
+    resolveB2MediaDeep,
     createB2SignedDownloadUrl,
     deleteVideoFromB2,
     addPlaybackUrls

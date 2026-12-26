@@ -1,0 +1,40 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+process.env.B2_ENDPOINT = "https://s3.us-east-005.backblazeb2.com";
+process.env.B2_REGION = "us-east-005";
+process.env.B2_BUCKET_NAME = "2chat-media-upload";
+process.env.B2_KEY_ID = "test-key-id";
+process.env.B2_APPLICATION_KEY = "test-application-key";
+
+const {
+    makeB2ObjectKey,
+    resolveB2MediaDeep
+} = require("../config/backblaze");
+
+test("B2 object keys are unique and remain inside the requested media folder", () => {
+    const first = makeB2ObjectKey("2chat/posts/images", "photo.JPG");
+    const second = makeB2ObjectKey("2chat/posts/images", "photo.JPG");
+
+    assert.match(first, /^2chat\/posts\/images\/[0-9a-f-]+\.jpg$/i);
+    assert.notEqual(first, second);
+});
+
+test("API media resolver signs B2 markers recursively and preserves legacy URLs and dates", () => {
+    const createdAt = new Date("2026-12-26T00:00:00.000Z");
+    const payload = {
+        image: "b2://2chat/posts/images/example.jpg",
+        images: ["b2://2chat/chat-images/photo.png", "https://res.cloudinary.com/demo/image/upload/legacy.jpg"],
+        nested: { voice: "b2://2chat/chat-voice/voice.webm" },
+        createdAt
+    };
+
+    const resolved = resolveB2MediaDeep(payload);
+
+    assert.match(resolved.image, /^https:\/\/s3\.us-east-005\.backblazeb2\.com\/2chat-media-upload\//);
+    assert.match(resolved.images[0], /X-Amz-Signature=/);
+    assert.equal(resolved.images[1], payload.images[1]);
+    assert.match(resolved.nested.voice, /X-Amz-Signature=/);
+    assert.equal(resolved.createdAt, createdAt);
+    assert.doesNotMatch(JSON.stringify(resolved), /b2:\/\//);
+});

@@ -10,7 +10,7 @@ function handleShortUploadError(err, req, res, next) {
 
     if (err instanceof multer.MulterError) {
         const messages = {
-            LIMIT_FILE_SIZE: "Video is larger than the 100MB upload limit.",
+            LIMIT_FILE_SIZE: "Video is larger than the 40MB upload limit.",
             LIMIT_FILE_COUNT: "Please upload one video at a time.",
             LIMIT_UNEXPECTED_FILE: "Unexpected upload field. Please select the video again."
         };

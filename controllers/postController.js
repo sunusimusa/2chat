@@ -1,6 +1,6 @@
 const Post = require("../models/Post");
 const User = require("../models/User");
-const cloudinary = require("../config/cloudinary");
+const { uploadBufferToB2, makeB2ObjectKey } = require("../config/backblaze");
 
 const Notification =
 require("../models/Notification");
@@ -35,22 +35,14 @@ exports.createPost = async (req, res) => {
         let video = "";
 
         if (hasVideo) {
-            const result = await new Promise((resolve, reject) => {
-                const stream = cloudinary.uploader.upload_stream(
-                    { resource_type: "video", folder: "2chat-videos" },
-                    (error, uploaded) => error ? reject(error) : resolve(uploaded)
-                );
-                stream.end(files[0].buffer);
-            });
-            video = result.secure_url;
+            const file = files[0];
+            const key = makeB2ObjectKey("2chat/posts/videos/" + String(userId), file.originalname);
+            video = await uploadBufferToB2(file.buffer, file.mimetype, key);
         } else if (files.length) {
-            images = await Promise.all(files.map(file => new Promise((resolve, reject) => {
-                const stream = cloudinary.uploader.upload_stream(
-                    { resource_type: "image", folder: "2chat-images" },
-                    (error, uploaded) => error ? reject(error) : resolve(uploaded.secure_url)
-                );
-                stream.end(file.buffer);
-            })));
+            images = await Promise.all(files.map(async file => {
+                const key = makeB2ObjectKey("2chat/posts/images/" + String(userId), file.originalname);
+                return uploadBufferToB2(file.buffer, file.mimetype, key);
+            }));
             image = images[0] || "";
         }
 

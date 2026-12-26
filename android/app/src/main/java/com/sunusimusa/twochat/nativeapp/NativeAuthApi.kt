@@ -574,7 +574,7 @@ internal object NativeAuthApi {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    require(total <= 100L * 1024 * 1024) { "Video must be 100 MB or smaller." }
+                    require(total <= 40L * 1024 * 1024) { "Video must be 40 MB or smaller." }
                     output.write(buffer, 0, count)
                 }
                 require(total > 0) { "The selected video is empty." }

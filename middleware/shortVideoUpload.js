@@ -3,8 +3,7 @@ const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-// Shorts use disk-backed temporary storage so a 100MB upload does not
-// occupy the Node.js process heap while it is being received.
+// Shorts are streamed to disk-backed temporary storage rather than memory.
 const storage = multer.diskStorage({
     destination: (_req, _file, callback) => {
         callback(null, os.tmpdir());
@@ -21,7 +20,7 @@ const storage = multer.diskStorage({
 module.exports = multer({
     storage,
     limits: {
-        fileSize: 100 * 1024 * 1024,
+        fileSize: 40 * 1024 * 1024,
         files: 1
     },
     fileFilter: (_req, file, callback) => {
