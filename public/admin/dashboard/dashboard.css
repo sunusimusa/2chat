@@ -1,2 +1,8 @@
 /* Dashboard-specific styles; shared admin styles live in /admin/shared/admin-layout.css. */
 .dashboard-actions{display:flex;gap:10px;flex-wrap:wrap}
+.dashboard-actions button{border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer;background:#202938;color:#fff}
+.dashboard-actions button:disabled{opacity:.55;cursor:wait}
+#cloudinaryInventoryResult{margin-top:14px;overflow-x:auto}
+#cloudinaryInventoryResult .admin-stat{display:block;margin:10px 0;font-weight:700}
+#cloudinaryInventoryResult table{width:100%;border-collapse:collapse;font-size:14px}
+#cloudinaryInventoryResult th,#cloudinaryInventoryResult td{text-align:left;padding:9px;border-bottom:1px solid #e5e7eb}
