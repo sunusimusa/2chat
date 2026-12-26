@@ -71,13 +71,13 @@ async function sha256File(filePath) {
 }
 
 function makeB2ObjectKey(folder, originalName) {
-    const extension = String(originalName || "").match(/\\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase() || "";
-    const safeFolder = String(folder || "2chat/media").replace(/^\\/+|\\/+$/g, "");
+    const extension = String(originalName || "").match(/\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase() || "";
+    const safeFolder = String(folder || "2chat/media").replace(/^\/+|\/+$/g, "");
     return safeFolder + "/" + crypto.randomUUID() + extension;
 }
 
 function b2MediaKey(key) {
-    return "b2://" + String(key).replace(/^\\/+/, "");
+    return "b2://" + String(key).replace(/^\/+/, "");
 }
 
 async function uploadBufferToB2(buffer, contentType, key) {
@@ -98,9 +98,9 @@ async function uploadBufferToB2(buffer, contentType, key) {
     };
     const signedHeaders = "content-type;host;x-amz-content-sha256;x-amz-date";
     const canonicalHeaders = Object.keys(headers).sort()
-        .map(name => name + ":" + String(headers[name]).trim() + "\\n").join("");
+        .map(name => name + ":" + String(headers[name]).trim() + "\n").join("");
     const credentialScope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
-    const canonicalRequest = ["PUT", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\\n");
+    const canonicalRequest = ["PUT", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
     const stringToSign = [ALGORITHM, amzDate, credentialScope, sha256(canonicalRequest)].join("\\n");
     const signature = hmac(getSigningKey(config.secretAccessKey, dateStamp, config.region), stringToSign, "hex");
     const authorization = ALGORITHM + " Credential=" + config.accessKeyId + "/" + credentialScope +
