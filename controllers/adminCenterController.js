@@ -81,16 +81,17 @@ exports.listUsers = async (req, res) => {
  */
 exports.getCloudinaryMediaInventory = async (req, res) => {
     try {
-        const { TARGETS, buildCloudinaryCountPipeline } = require("../scripts/audit-cloudinary-media");
+        const { TARGETS, buildCloudinaryInventoryPipeline } = require("../scripts/audit-cloudinary-media");
         const results = [];
         let totalCloudinaryUrls = 0;
 
         for (const target of TARGETS) {
             const Model = mongoose.model(target.model);
+            const [counts = {}] = await Model.aggregate(
+                buildCloudinaryInventoryPipeline(target.fields)
+            ).option({ maxTimeMS: 8000 });
             for (const field of target.fields) {
-                const [count] = await Model.aggregate(buildCloudinaryCountPipeline(field))
-                    .option({ maxTimeMS: 8000 });
-                const urls = Number(count?.urls || 0);
+                const urls = Number(counts[field]?.[0]?.urls || 0);
                 results.push({
                     collection: Model.collection.name,
                     model: target.model,
