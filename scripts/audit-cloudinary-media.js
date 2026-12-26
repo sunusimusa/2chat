@@ -10,6 +10,13 @@ require("dotenv").config();
 
 const mongoose = require("mongoose");
 
+require("../models/Post");
+require("../models/Message");
+require("../models/Group");
+require("../models/GroupMessage");
+require("../models/Page");
+require("../models/PagePost");
+
 const TARGETS = [
     { model: "Post", fields: ["image", "images", "video"] },
     { model: "Message", fields: ["image", "images", "voice", "replyImage", "replyVoice"] },
