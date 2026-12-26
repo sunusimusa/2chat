@@ -32,6 +32,19 @@ function validateCloudinaryDeliveryUrl(value) {
     return url;
 }
 
+function verifyB2Copy(expected, actual) {
+    if (!expected || !actual ||
+        !Number.isSafeInteger(expected.bytes) || expected.bytes <= 0 ||
+        typeof expected.contentType !== "string" || !expected.contentType ||
+        !/^[a-f0-9]{64}$/.test(expected.sha256) ||
+        actual.bytes !== expected.bytes ||
+        String(actual.contentType || "").toLowerCase() !== expected.contentType.toLowerCase() ||
+        String(actual.sha256 || "").toLowerCase() !== expected.sha256) {
+        throw new Error("B2 object verification did not match the uploaded media.");
+    }
+    return true;
+}
+
 function validateMediaResponse(headers, maxBytes = DEFAULT_MAX_BYTES) {
     const rawLength = headers.get("content-length");
     const contentLength = rawLength === null ? null : Number(rawLength);
@@ -45,15 +58,6 @@ function validateMediaResponse(headers, maxBytes = DEFAULT_MAX_BYTES) {
     }
     return { contentLength, contentType };
 }
-
-module.exports = {
-    DEFAULT_MAX_BYTES,
-    validateCloudinaryDeliveryUrl,
-    validateMediaResponse,
-    downloadCloudinaryMedia,
-    verifyB2Copy
-};
-
 
 /**
  * Download one approved Cloudinary object with redirects disabled and a hard
@@ -104,3 +108,12 @@ async function downloadCloudinaryMedia(value, options = {}) {
     const digest = require("node:crypto").createHash("sha256").update(buffer).digest("hex");
     return { buffer, contentType: metadata.contentType, bytes: total, sha256: digest };
 }
+
+
+module.exports = {
+    DEFAULT_MAX_BYTES,
+    validateCloudinaryDeliveryUrl,
+    validateMediaResponse,
+    downloadCloudinaryMedia,
+    verifyB2Copy
+};
