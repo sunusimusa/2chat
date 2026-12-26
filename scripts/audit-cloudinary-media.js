@@ -1,10 +1,10 @@
 /**
- * Read-only inventory of legacy Cloudinary media in the 2Chat collections
- * covered by the Backblaze migration.
+ * Read-only inventory of legacy Cloudinary media in collections covered by
+ * the Backblaze migration. Counts individual URLs, including array entries.
  *
  * Run: node scripts/audit-cloudinary-media.js
  * Requires: MONGO_URI
- * This script never updates or deletes database records or Cloudinary assets.
+ * This script never updates database records or Cloudinary assets.
  */
 require("dotenv").config();
 
@@ -26,13 +26,32 @@ const TARGETS = [
     { model: "PagePost", fields: ["mediaUrl"] }
 ];
 
-async function countCloudinaryValues(Model, field) {
-    const match = { [field]: { $regex: "cloudinary\\.com", $options: "i" } };
+async function countCloudinaryUrls(Model, field) {
     const [result] = await Model.aggregate([
-        { $match: match },
-        { $count: "documents" }
+        {
+            $project: {
+                values: {
+                    $cond: [
+                        { $isArray: "$" + field },
+                        "$" + field,
+                        ["$" + field]
+                    ]
+                }
+            }
+        },
+        { $unwind: "$values" },
+        {
+            $match: {
+                values: {
+                    $type: "string",
+                    $regex: "cloudinary\\.com",
+                    $options: "i"
+                }
+            }
+        },
+        { $count: "urls" }
     ]);
-    return result?.documents || 0;
+    return result?.urls || 0;
 }
 
 async function main() {
@@ -43,23 +62,28 @@ async function main() {
     await mongoose.connect(process.env.MONGO_URI);
 
     const report = [];
-    let total = 0;
+    let totalUrls = 0;
 
     try {
         for (const target of TARGETS) {
             const Model = mongoose.model(target.model);
             for (const field of target.fields) {
-                const documents = await countCloudinaryValues(Model, field);
-                report.push({ collection: Model.collection.name, model: target.model, field, documents });
-                total += documents;
+                const urls = await countCloudinaryUrls(Model, field);
+                report.push({
+                    collection: Model.collection.name,
+                    model: target.model,
+                    field,
+                    urls
+                });
+                totalUrls += urls;
             }
         }
 
         console.log(JSON.stringify({
             mode: "READ_ONLY_INVENTORY",
             generatedAt: new Date().toISOString(),
-            totalDocumentFieldMatches: total,
-            note: "Counts matching documents per field, not individual URLs inside arrays. No database or Cloudinary changes were made.",
+            totalCloudinaryUrls: totalUrls,
+            note: "Counts individual Cloudinary URL values, including entries in arrays. No database records, B2 objects, or Cloudinary assets were changed.",
             results: report
         }, null, 2));
     } finally {
