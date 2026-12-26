@@ -103,4 +103,5 @@ if (require.main === module) main().catch(async error => {
     try { await mongoose.disconnect(); } catch (_) {}
     process.exitCode = 1;
 });
-\nmodule.exports = { TARGETS, buildCloudinaryCountPipeline };\n
+
+module.exports = { TARGETS, buildCloudinaryCountPipeline };
