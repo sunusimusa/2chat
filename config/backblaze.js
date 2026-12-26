@@ -123,14 +123,15 @@ async function resolveB2Media(value) {
     return createB2SignedDownloadUrl(value.slice(5));
 }
 
-async function resolveB2MediaDeep(value) {
-    if (Array.isArray(value)) return Promise.all(value.map(resolveB2MediaDeep));
-    if (!value || typeof value !== "object") return resolveB2Media(value);
+function resolveB2MediaDeep(value) {
+    if (Array.isArray(value)) return value.map(resolveB2MediaDeep);
+    if (!value || typeof value !== "object") return typeof value === "string" && value.startsWith("b2://")
+        ? createB2SignedDownloadUrl(value.slice(5))
+        : value;
     const source = typeof value.toObject === "function" ? value.toObject() : value;
-    const entries = await Promise.all(Object.entries(source).map(async ([key, item]) =>
-        [key, await resolveB2MediaDeep(item)]
+    return Object.fromEntries(Object.entries(source).map(([key, item]) =>
+        [key, resolveB2MediaDeep(item)]
     ));
-    return Object.fromEntries(entries);
 }
 
 async function uploadVideoToB2(filePath, contentType, key) {
