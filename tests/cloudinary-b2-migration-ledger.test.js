@@ -24,8 +24,9 @@ function mockLedger() {
         calls,
         async updateOne(filter, update, options) {
             calls.push({ type: "updateOne", filter, update, options });
-            if (filter.status === "uploaded" &&
-                (filter.bytes !== 10 || filter.sha256 !== "b".repeat(64))) {
+            if (filter.stage === "uploaded" &&
+                (filter.bytes !== 10 || filter.sha256 !== "b".repeat(64) ||
+                 filter.contentType !== "image/jpeg")) {
                 return { modifiedCount: 0 };
             }
             return { modifiedCount: 1 };
@@ -61,21 +62,27 @@ test("upload receipt must include a valid key, byte count and digest", async () 
     });
     assert.equal(ok, true);
     assert.equal(ledger.calls[0].filter.status, "processing");
-    assert.equal(ledger.calls[0].filter.status, "processing");
     assert.equal(ledger.calls[0].update.$set.stage, "uploaded");
 });
 
-test("verification must match uploaded bytes and SHA-256 before verified state", async () => {
+test("verification must match uploaded bytes, MIME type and SHA-256 before verified state", async () => {
     const ledger = mockLedger();
     await assert.rejects(markVerified(ledger, identity, {
         exists: true, bytes: 10, contentType: "image/jpeg", sha256: "c".repeat(64)
+    }), /did not pass/);
+    await assert.rejects(markVerified(ledger, identity, {
+        exists: true, bytes: 11, contentType: "image/jpeg", sha256: "b".repeat(64)
+    }), /did not pass/);
+    await assert.rejects(markVerified(ledger, identity, {
+        exists: true, bytes: 10, contentType: "image/png", sha256: "b".repeat(64)
     }), /did not pass/);
     const ok = await markVerified(ledger, identity, {
         exists: true, bytes: 10, contentType: "image/jpeg", sha256: "b".repeat(64)
     });
     assert.equal(ok, true);
-    assert.equal(ledger.calls[0].filter.status, "processing");
-    assert.equal(ledger.calls[0].update.$set.stage, "verified");
+    assert.equal(ledger.calls[3].filter.status, "processing");
+    assert.equal(ledger.calls[3].filter.stage, "uploaded");
+    assert.equal(ledger.calls[3].update.$set.stage, "verified");
 });
 
 test("only verified items can complete and failures are retryable", async () => {
@@ -86,7 +93,6 @@ test("only verified items can complete and failures are retryable", async () => 
     assert.equal(ledger.calls[1].filter.status, "processing");
     assert.equal(ledger.calls[1].update.$set.status, "failed");
 });
-
 
 test("concurrent unique-index upsert race proceeds to the atomic claim", async () => {
     let claimCalled = false;
