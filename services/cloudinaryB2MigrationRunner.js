@@ -125,6 +125,24 @@ async function migrateOneCloudinaryValue({
         const compareAndSet = buildCompareAndSetUpdate(identity, sourceUrl, receipt.b2Key);
         const result = await Model.updateOne(compareAndSet.filter, compareAndSet.update);
         if (result.modifiedCount !== 1) {
+            // Recover the narrow crash window where MongoDB was updated but the
+            // ledger completion write did not happen. Never overwrite a newer value.
+            if (typeof Model.findById === "function") {
+                const current = await Model.findById(documentId).select(field).lean();
+                const currentValue = current && (arrayIndex >= 0
+                    ? current[field]?.[arrayIndex]
+                    : current[field]);
+                if (currentValue === receipt.b2Key) {
+                    const completed = await markUpdated(Ledger, identity);
+                    if (completed) return {
+                        status: "updated",
+                        identity,
+                        bytes: receipt.bytes,
+                        contentType: receipt.contentType,
+                        recovered: true
+                    };
+                }
+            }
             await markStale(Ledger, identity);
             return { status: "stale", identity };
         }
