@@ -112,10 +112,18 @@ async function markStale(Ledger, identity) {
 }
 
 async function markFailed(Ledger, identity, errorCode) {
-    return transition(Ledger, identity, "processing", {
-        status: "failed",
-        lastErrorCode: String(errorCode || "MIGRATION_FAILED").slice(0, 80)
-    });
+    const filter = identityFilter(identity);
+    const result = await Ledger.updateOne({
+        ...filter,
+        status: { $in: ["processing", "uploaded", "verified"] }
+    }, {
+        $set: {
+            status: "failed",
+            lastErrorCode: String(errorCode || "MIGRATION_FAILED").slice(0, 80)
+        },
+        $unset: { leaseExpiresAt: 1 }
+    }, { runValidators: true });
+    return result.modifiedCount === 1;
 }
 
 module.exports = {
