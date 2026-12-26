@@ -86,10 +86,10 @@ test("migrates one item only after B2 HEAD verification and exact compare-and-se
         Model, Ledger, ...identity, sourceUrl,
         download: async url => {
             assert.equal(url, sourceUrl);
-            return { buffer: bytes, bytes: bytes.length, contentType: "image/jpeg", sha256: digest };
+            return { filePath: "/tmp/test-media.bin", bytes: bytes.length, contentType: "image/jpeg", sha256: digest, cleanup: async () => calls.push({ cleaned: true }) };
         },
-        upload: async (buffer, type, key, options) => {
-            assert.equal(buffer.toString(), bytes.toString());
+        upload: async (filePath, type, key, options) => {
+            assert.equal(filePath, "/tmp/test-media.bin");
             assert.equal(options.sha256, digest);
             return "b2://" + key;
         },
@@ -112,8 +112,8 @@ test("does not overwrite a newer media URL when compare-and-set no longer matche
     const Model = { async updateOne() { return { modifiedCount: 0 }; } };
     const result = await migrateOneCloudinaryValue({
         Model, Ledger, ...identity, sourceUrl,
-        download: async () => ({ buffer: bytes, bytes: bytes.length, contentType: "image/jpeg", sha256: digest }),
-        upload: async (_buffer, _type, key) => "b2://" + key,
+        download: async () => ({ filePath: "/tmp/test-media.bin", bytes: bytes.length, contentType: "image/jpeg", sha256: digest, cleanup: async () => {} }),
+        upload: async (_filePath, _type, key) => "b2://" + key,
         head: async () => ({ bytes: bytes.length, contentType: "image/jpeg", sha256: digest })
     });
     assert.equal(result.status, "stale");
