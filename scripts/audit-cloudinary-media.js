@@ -26,8 +26,11 @@ const TARGETS = [
     { model: "PagePost", fields: ["mediaUrl"] }
 ];
 
-async function countCloudinaryUrls(Model, field) {
-    const [result] = await Model.aggregate([
+function buildCloudinaryCountPipeline(field) {
+    if (typeof field !== "string" || !/^[a-zA-Z][a-zA-Z0-9]*$/.test(field)) {
+        throw new Error("Invalid media field name.");
+    }
+    return [
         {
             $project: {
                 values: {
@@ -50,7 +53,11 @@ async function countCloudinaryUrls(Model, field) {
             }
         },
         { $count: "urls" }
-    ]);
+    ];
+}
+
+async function countCloudinaryUrls(Model, field) {
+    const [result] = await Model.aggregate(buildCloudinaryCountPipeline(field));
     return result?.urls || 0;
 }
 
@@ -91,8 +98,9 @@ async function main() {
     }
 }
 
-main().catch(async error => {
+if (require.main === module) main().catch(async error => {
     console.error("Cloudinary media inventory failed:", error.message);
     try { await mongoose.disconnect(); } catch (_) {}
     process.exitCode = 1;
 });
+\nmodule.exports = { TARGETS, buildCloudinaryCountPipeline };\n
