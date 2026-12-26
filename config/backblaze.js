@@ -101,7 +101,7 @@ async function uploadBufferToB2(buffer, contentType, key) {
         .map(name => name + ":" + String(headers[name]).trim() + "\n").join("");
     const credentialScope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
     const canonicalRequest = ["PUT", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
-    const stringToSign = [ALGORITHM, amzDate, credentialScope, sha256(canonicalRequest)].join("\\n");
+    const stringToSign = [ALGORITHM, amzDate, credentialScope, sha256(canonicalRequest)].join("\n");
     const signature = hmac(getSigningKey(config.secretAccessKey, dateStamp, config.region), stringToSign, "hex");
     const authorization = ALGORITHM + " Credential=" + config.accessKeyId + "/" + credentialScope +
         ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
