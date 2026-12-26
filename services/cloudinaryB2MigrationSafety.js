@@ -1,4 +1,11 @@
 const { URL } = require("node:url");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const fsp = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { Readable, Transform } = require("node:stream");
+const { pipeline } = require("node:stream/promises");
 
 const DEFAULT_MAX_BYTES = 40 * 1024 * 1024;
 const ALLOWED_MEDIA_TYPES = /^(image\/(?:jpeg|png|webp|gif|avif)|audio\/(?:mpeg|mp4|ogg|wav|webm|x-m4a)|video\/(?:mp4|webm|quicktime))$/i;
@@ -110,10 +117,62 @@ async function downloadCloudinaryMedia(value, options = {}) {
 }
 
 
+
+/**
+ * Stream one Cloudinary object to a private temporary file. The returned
+ * cleanup function is idempotent; callers must invoke it in finally.
+ */
+async function downloadCloudinaryMediaToTemp(value, options = {}) {
+    const maxBytes = Number.isSafeInteger(options.maxBytes) && options.maxBytes > 0
+        ? Math.min(options.maxBytes, DEFAULT_MAX_BYTES) : DEFAULT_MAX_BYTES;
+    const url = validateCloudinaryDeliveryUrl(value);
+    const fetchImpl = options.fetchImpl || fetch;
+    const response = await fetchImpl(url, {
+        method: "GET", redirect: "manual", signal: AbortSignal.timeout(30000)
+    });
+    if (response.status >= 300 && response.status < 400) {
+        throw new Error("Cloudinary redirects are not permitted during migration.");
+    }
+    if (!response.ok) throw new Error("Cloudinary download failed with status " + response.status + ".");
+    const metadata = validateMediaResponse(response.headers, maxBytes);
+    if (!response.body) throw new Error("Cloudinary returned an empty response body.");
+
+    const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "2chat-cloudinary-migration-"));
+    const filePath = path.join(tempDir, "media.bin");
+    let cleaned = false;
+    const cleanup = async () => {
+        if (cleaned) return;
+        cleaned = true;
+        await fsp.rm(tempDir, { recursive: true, force: true });
+    };
+    let total = 0;
+    const hash = crypto.createHash("sha256");
+    const meter = new Transform({
+        transform(chunk, encoding, callback) {
+            total += chunk.length;
+            if (total > maxBytes) return callback(new Error("Cloudinary media exceeds the migration size limit."));
+            hash.update(chunk);
+            callback(null, chunk);
+        }
+    });
+    try {
+        await pipeline(Readable.fromWeb(response.body), meter, fs.createWriteStream(filePath, { flags: "wx", mode: 0o600 }));
+        if (total === 0) throw new Error("Cloudinary returned an empty media file.");
+        if (metadata.contentLength !== null && metadata.contentLength !== total) {
+            throw new Error("Cloudinary media length did not match Content-Length.");
+        }
+        return { filePath, tempDir, contentType: metadata.contentType, bytes: total, sha256: hash.digest("hex"), cleanup };
+    } catch (error) {
+        await cleanup().catch(() => {});
+        throw error;
+    }
+}
+
 module.exports = {
     DEFAULT_MAX_BYTES,
     validateCloudinaryDeliveryUrl,
     validateMediaResponse,
     downloadCloudinaryMedia,
+    downloadCloudinaryMediaToTemp,
     verifyB2Copy
 };
