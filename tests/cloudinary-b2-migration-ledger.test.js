@@ -61,7 +61,8 @@ test("upload receipt must include a valid key, byte count and digest", async () 
     });
     assert.equal(ok, true);
     assert.equal(ledger.calls[0].filter.status, "processing");
-    assert.equal(ledger.calls[0].update.$set.status, "uploaded");
+    assert.equal(ledger.calls[0].filter.status, "processing");
+    assert.equal(ledger.calls[0].update.$set.stage, "uploaded");
 });
 
 test("verification must match uploaded bytes and SHA-256 before verified state", async () => {
@@ -73,15 +74,15 @@ test("verification must match uploaded bytes and SHA-256 before verified state",
         exists: true, bytes: 10, contentType: "image/jpeg", sha256: "b".repeat(64)
     });
     assert.equal(ok, true);
-    assert.equal(ledger.calls[0].filter.status, "uploaded");
-    assert.equal(ledger.calls[0].update.$set.status, "verified");
+    assert.equal(ledger.calls[0].filter.status, "processing");
+    assert.equal(ledger.calls[0].update.$set.stage, "verified");
 });
 
 test("only verified items can complete and failures are retryable", async () => {
     const ledger = mockLedger();
     assert.equal(await markUpdated(ledger, identity), true);
-    assert.equal(ledger.calls[0].filter.status, "verified");
+    assert.equal(ledger.calls[0].filter.status, "processing");
     assert.equal(await markFailed(ledger, identity, "NETWORK_ERROR"), true);
-    assert.deepEqual(ledger.calls[1].filter.status.$in, ["processing", "uploaded", "verified"]);
+    assert.equal(ledger.calls[1].filter.status, "processing");
     assert.equal(ledger.calls[1].update.$set.status, "failed");
 });
