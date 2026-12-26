@@ -22,9 +22,15 @@ function identityFilter(identity) {
 
 async function claimMigration(Ledger, identity, now = new Date()) {
     const filter = identityFilter(identity);
-    await Ledger.updateOne(filter, {
-        $setOnInsert: { ...filter, status: "pending", attempts: 0 }
-    }, { upsert: true, setDefaultsOnInsert: true });
+    try {
+        await Ledger.updateOne(filter, {
+            $setOnInsert: { ...filter, status: "pending", stage: "pending", attempts: 0 }
+        }, { upsert: true, setDefaultsOnInsert: true });
+    } catch (error) {
+        // Two workers can race to create the same unique migration identity.
+        // The winner's ledger row is authoritative; continue to the atomic claim.
+        if (!error || error.code !== 11000) throw error;
+    }
 
     return Ledger.findOneAndUpdate({
         ...filter,
