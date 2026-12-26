@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "services/cloudinaryB2MigrationSafety.js"
+      - "services/cloudinaryB2MigrationRunner.js"
+      - "tests/cloudinary-b2-migration-runner.test.js"
+      - "services/cloudinaryB2MigrationLedger.js"
       - "config/backblaze.js"
       - "tests/backblaze-migration-verification.test.js"
       - "services/cloudinaryB2MigrationState.js"
@@ -41,4 +44,4 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run migration safety tests
-        run: npm run test:cloudinary-b2-migration-safety && npm run test:cloudinary-b2-migration-state && npm run test:cloudinary-b2-migration-ledger && npm run test:backblaze-migration-verification
+        run: npm run test:cloudinary-b2-migration-safety && npm run test:cloudinary-b2-migration-state && npm run test:cloudinary-b2-migration-ledger && npm run test:backblaze-migration-verification && npm run test:cloudinary-b2-migration-runner
