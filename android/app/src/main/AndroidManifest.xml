@@ -32,9 +32,9 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="true">
 
-        <!-- Native Compose shell is the production launcher. -->
+        <!-- Restore the established WebView experience as the production launcher. -->
         <activity
-            android:name=".nativeapp.NativeShellActivity"
+            android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -42,10 +42,9 @@
             </intent-filter>
         </activity>
 
-        <!-- Legacy WebView remains available as an in-app fallback and for
-             notification/call intents whose native destinations are not ready. -->
+        <!-- Keep the Native Compose shell available, but do not launch it by default. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".nativeapp.NativeShellActivity"
             android:exported="false" />
 
         <!-- Firebase Push Notification Service -->
