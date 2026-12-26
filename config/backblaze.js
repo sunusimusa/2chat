@@ -86,9 +86,10 @@ async function uploadBufferToB2(buffer, contentType, key, options = {}) {
     }
     const config = getConfig();
     const payloadHash = sha256(buffer);
-    const metadataHash = typeof options.sha256 === "string" && /^[a-f0-9]{64}$/.test(options.sha256)
-        ? options.sha256
-        : "";
+    const metadataHash = typeof options.sha256 === "string" ? options.sha256.toLowerCase() : "";
+    if (metadataHash && (!/^[a-f0-9]{64}$/.test(metadataHash) || metadataHash !== payloadHash)) {
+        throw new Error("Backblaze metadata checksum must match the uploaded buffer.");
+    }
     const now = new Date();
     const amzDate = getAmzDate(now);
     const dateStamp = amzDate.slice(0, 8);
