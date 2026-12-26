@@ -120,9 +120,10 @@ test("does not overwrite a newer media URL when compare-and-set no longer matche
     assert.equal(Ledger.record.status, "stale");
 });
 
-test("resumes from uploaded checkpoint without downloading or uploading again", async () => {
+test("resumes an expired uploaded checkpoint without downloading or uploading again", async () => {
     const Ledger = makeLedger("uploaded");
-    Ledger.record.status = "failed";
+    Ledger.record.status = "processing";
+    Ledger.record.leaseExpiresAt = new Date(Date.now() - 1000);
     const Model = { async updateOne() { return { modifiedCount: 1 }; } };
     let downloads = 0;
     let uploads = 0;
