@@ -65,6 +65,7 @@ async function markUploaded(Ledger, identity, upload) {
     }
     return transition(Ledger, identity, "processing", {
         status: "uploaded",
+        stage: "uploaded",
         b2Key: upload.b2Key,
         bytes: upload.bytes,
         sha256: upload.sha256,
@@ -86,7 +87,7 @@ async function markVerified(Ledger, identity, verification) {
         sha256: verification.sha256,
         contentType: String(verification.contentType || "").toLowerCase()
     }, {
-        $set: { status: "verified" }
+        $set: { status: "verified", stage: "verified" }
     }, { runValidators: true });
 
     if (result.modifiedCount !== 1) {
@@ -98,6 +99,7 @@ async function markVerified(Ledger, identity, verification) {
 async function markUpdated(Ledger, identity) {
     return transition(Ledger, identity, "verified", {
         status: "updated",
+        stage: "updated",
         completedAt: new Date()
     });
 }
