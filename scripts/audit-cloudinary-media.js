@@ -56,9 +56,18 @@ function buildCloudinaryCountPipeline(field) {
     ];
 }
 
-async function countCloudinaryUrls(Model, field) {
-    const [result] = await Model.aggregate(buildCloudinaryCountPipeline(field));
-    return result?.urls || 0;
+function buildCloudinaryInventoryPipeline(fields) {
+    if (!Array.isArray(fields) || fields.length === 0) {
+        throw new Error("At least one media field is required.");
+    }
+    const facets = {};
+    for (const field of fields) {
+        if (typeof field !== "string" || !/^[a-zA-Z][a-zA-Z0-9]*$/.test(field)) {
+            throw new Error("Invalid media field name.");
+        }
+        facets[field] = buildCloudinaryCountPipeline(field);
+    }
+    return [{ $facet: facets }];
 }
 
 async function main() {
@@ -74,8 +83,11 @@ async function main() {
     try {
         for (const target of TARGETS) {
             const Model = mongoose.model(target.model);
+            const [facetResult = {}] = await Model.aggregate(
+                buildCloudinaryInventoryPipeline(target.fields)
+            ).option({ maxTimeMS: 8000 });
             for (const field of target.fields) {
-                const urls = await countCloudinaryUrls(Model, field);
+                const urls = Number(facetResult[field]?.[0]?.urls || 0);
                 report.push({
                     collection: Model.collection.name,
                     model: target.model,
@@ -104,4 +116,4 @@ if (require.main === module) main().catch(async error => {
     process.exitCode = 1;
 });
 
-module.exports = { TARGETS, buildCloudinaryCountPipeline };
+module.exports = { TARGETS, buildCloudinaryCountPipeline, buildCloudinaryInventoryPipeline };
