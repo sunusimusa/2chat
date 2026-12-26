@@ -22,7 +22,8 @@
     "test:cloudinary-inventory": "node --test tests/cloudinary-inventory.test.js",
     "test:cloudinary-b2-migration-safety": "node --test tests/cloudinary-b2-migration-safety.test.js",
     "test:cloudinary-b2-migration-state": "node --test tests/cloudinary-b2-migration-state.test.js",
-    "test:cloudinary-b2-migration-ledger": "node --test tests/cloudinary-b2-migration-ledger.test.js"
+    "test:cloudinary-b2-migration-ledger": "node --test tests/cloudinary-b2-migration-ledger.test.js",
+    "test:backblaze-migration-verification": "node --test tests/backblaze-migration-verification.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
