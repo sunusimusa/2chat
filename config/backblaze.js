@@ -70,6 +70,12 @@ async function sha256File(filePath) {
     return hash.digest("hex");
 }
 
+function makeB2ObjectKey(folder, originalName) {
+    const extension = String(originalName || "").match(/\\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase() || "";
+    const safeFolder = String(folder || "2chat/media").replace(/^\\/+|\\/+$/g, "");
+    return safeFolder + "/" + crypto.randomUUID() + extension;
+}
+
 function b2MediaKey(key) {
     return "b2://" + String(key).replace(/^\\/+/, "");
 }
@@ -338,6 +344,7 @@ module.exports = {
     uploadVideoToB2,
     uploadBufferToB2,
     b2MediaKey,
+    makeB2ObjectKey,
     resolveB2Media,
     resolveB2MediaDeep,
     createB2SignedDownloadUrl,
