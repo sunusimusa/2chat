@@ -83,7 +83,8 @@ async function markVerified(Ledger, identity, verification) {
         ...filter,
         status: "uploaded",
         bytes: verification.bytes,
-        sha256: verification.sha256
+        sha256: verification.sha256,
+        contentType: String(verification.contentType || "").toLowerCase()
     }, {
         $set: { status: "verified" }
     }, { runValidators: true });
@@ -101,7 +102,7 @@ async function markUpdated(Ledger, identity) {
     });
 }
 
-async function markFailed(Ledger, identity, errorCode) {
+async function markStale(Ledger, identity) {\n    return transition(Ledger, identity, "verified", {\n        status: "stale",\n        lastErrorCode: "SOURCE_CHANGED"\n    });\n}\n\nasync function markFailed(Ledger, identity, errorCode) {
     return transition(Ledger, identity, "processing", {
         status: "failed",
         lastErrorCode: String(errorCode || "MIGRATION_FAILED").slice(0, 80)
