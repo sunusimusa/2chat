@@ -246,10 +246,6 @@ app.use(
     cors()
 );
 
-// Resolve durable private Backblaze object keys to signed URLs at the API boundary.
-app.use(require("./middleware/resolveB2MediaResponse"));
-
-
 
 // =====================================================
 // DYNAMIC SOCIAL SHARE PREVIEW
