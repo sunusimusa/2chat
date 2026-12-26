@@ -1,0 +1,138 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const { migrateOneCloudinaryValue, deterministicB2Key } = require("../services/cloudinaryB2MigrationRunner");
+
+const sourceUrl = "https://res.cloudinary.com/demo/image/upload/sample.jpg";
+const documentId = "0123456789abcdef01234567";
+const bytes = Buffer.from("2chat-legacy-image");
+const digest = crypto.createHash("sha256").update(bytes).digest("hex");
+const identity = {
+    model: "Post",
+    documentId,
+    field: "image",
+    arrayIndex: -1,
+    sourceHash: crypto.createHash("sha256").update(sourceUrl).digest("hex")
+};
+
+function makeLedger(stage = "pending") {
+    const record = {
+        ...identity,
+        status: "pending",
+        stage,
+        attempts: 0,
+        b2Key: stage === "pending" ? "" : "b2://legacy-migration/Post/test.jpg",
+        bytes: stage === "pending" ? 0 : bytes.length,
+        contentType: stage === "pending" ? "" : "image/jpeg",
+        sha256: stage === "pending" ? "" : digest
+    };
+    return {
+        record,
+        async updateOne(filter, update, options) {
+            if (options && options.upsert && record.status === "pending" && !record.sourceHash) {
+                Object.assign(record, update.$setOnInsert);
+                return { modifiedCount: 1 };
+            }
+            const matchesIdentity = filter.model === record.model &&
+                filter.documentId === record.documentId &&
+                filter.field === record.field &&
+                filter.arrayIndex === record.arrayIndex &&
+                filter.sourceHash === record.sourceHash;
+            let matchesStatus = filter.status === record.status;
+            if (filter.status && filter.status.$in) matchesStatus = filter.status.$in.includes(record.status);
+            if (!matchesIdentity || !matchesStatus) return { modifiedCount: 0 };
+            if (filter.bytes !== undefined && filter.bytes !== record.bytes) return { modifiedCount: 0 };
+            if (filter.sha256 !== undefined && filter.sha256 !== record.sha256) return { modifiedCount: 0 };
+            if (filter.contentType !== undefined && filter.contentType !== record.contentType) return { modifiedCount: 0 };
+            Object.assign(record, update.$set || {});
+            if (update.$unset) for (const key of Object.keys(update.$unset)) delete record[key];
+            return { modifiedCount: 1 };
+        },
+        async findOneAndUpdate(filter, update) {
+            const matchesIdentity = filter.model === record.model &&
+                filter.documentId === record.documentId &&
+                filter.field === record.field &&
+                filter.arrayIndex === record.arrayIndex &&
+                filter.sourceHash === record.sourceHash;
+            const allowed = filter.$or.some(item =>
+                item.status && item.status.$in && item.status.$in.includes(record.status)
+            ) || (record.status === "processing" && record.leaseExpiresAt <= filter.$or[1].leaseExpiresAt.$lte);
+            if (!matchesIdentity || !allowed || record.attempts >= filter.attempts.$lt) return null;
+            Object.assign(record, update.$set);
+            record.attempts += update.$inc.attempts;
+            return { ...record };
+        }
+    };
+}
+
+test("deterministic key is stable and isolates model, record, field and source", () => {
+    const first = deterministicB2Key(identity, "image/jpeg");
+    const second = deterministicB2Key(identity, "image/jpeg");
+    assert.equal(first, second);
+    assert.match(first, /^legacy-migration\/post\/0123456789abcdef01234567\/image-/);
+    assert.match(first, /\.jpg$/);
+});
+
+test("migrates one item only after B2 HEAD verification and exact compare-and-set", async () => {
+    const Ledger = makeLedger();
+    const calls = [];
+    const Model = {
+        async updateOne(filter, update) {
+            calls.push({ filter, update });
+            return { modifiedCount: 1 };
+        }
+    };
+    const result = await migrateOneCloudinaryValue({
+        Model, Ledger, ...identity, sourceUrl,
+        download: async url => {
+            assert.equal(url, sourceUrl);
+            return { buffer: bytes, bytes: bytes.length, contentType: "image/jpeg", sha256: digest };
+        },
+        upload: async (buffer, type, key, options) => {
+            assert.equal(buffer.toString(), bytes.toString());
+            assert.equal(options.sha256, digest);
+            return "b2://" + key;
+        },
+        head: async key => ({
+            bytes: bytes.length,
+            contentType: "image/jpeg",
+            sha256: digest
+        })
+    });
+    assert.equal(result.status, "updated");
+    assert.equal(Ledger.record.status, "updated");
+    assert.equal(Ledger.record.stage, "updated");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].filter.image, sourceUrl);
+    assert.match(calls[0].update.$set.image, /^b2:\/\//);
+});
+
+test("does not overwrite a newer media URL when compare-and-set no longer matches", async () => {
+    const Ledger = makeLedger();
+    const Model = { async updateOne() { return { modifiedCount: 0 }; } };
+    const result = await migrateOneCloudinaryValue({
+        Model, Ledger, ...identity, sourceUrl,
+        download: async () => ({ buffer: bytes, bytes: bytes.length, contentType: "image/jpeg", sha256: digest }),
+        upload: async (_buffer, _type, key) => "b2://" + key,
+        head: async () => ({ bytes: bytes.length, contentType: "image/jpeg", sha256: digest })
+    });
+    assert.equal(result.status, "stale");
+    assert.equal(Ledger.record.status, "stale");
+});
+
+test("resumes from uploaded checkpoint without downloading or uploading again", async () => {
+    const Ledger = makeLedger("uploaded");
+    Ledger.record.status = "failed";
+    const Model = { async updateOne() { return { modifiedCount: 1 }; } };
+    let downloads = 0;
+    let uploads = 0;
+    const result = await migrateOneCloudinaryValue({
+        Model, Ledger, ...identity, sourceUrl,
+        download: async () => { downloads++; throw new Error("must not download"); },
+        upload: async () => { uploads++; throw new Error("must not upload"); },
+        head: async () => ({ bytes: bytes.length, contentType: "image/jpeg", sha256: digest })
+    });
+    assert.equal(result.status, "updated");
+    assert.equal(downloads, 0);
+    assert.equal(uploads, 0);
+});
