@@ -6,6 +6,7 @@ const cloudinaryB2MigrationSchema = new mongoose.Schema({
     field: { type: String, required: true, maxlength: 40 },
     arrayIndex: { type: Number, default: -1, min: -1 },
     sourceHash: { type: String, required: true, match: /^[a-f0-9]{64}$/ },
+    stage: { type: String, enum: ["pending", "uploaded", "verified", "updated"], default: "pending" },
     status: {
         type: String,
         enum: ["pending", "processing", "uploaded", "verified", "updated", "failed", "stale"],
