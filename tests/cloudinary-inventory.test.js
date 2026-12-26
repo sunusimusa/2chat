@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { TARGETS, buildCloudinaryCountPipeline } = require("../scripts/audit-cloudinary-media");
+const { TARGETS, buildCloudinaryCountPipeline, buildCloudinaryInventoryPipeline } = require("../scripts/audit-cloudinary-media");
 
 test("inventory covers the expected B2-migrated media fields", () => {
     const fields = new Map(TARGETS.map(item => [item.model, item.fields]));
@@ -40,4 +40,16 @@ test("inventory pipeline unwinds arrays and counts individual Cloudinary URL val
 test("inventory pipeline rejects unsafe field expressions", () => {
     assert.throws(() => buildCloudinaryCountPipeline("images.$where"), /Invalid media field/);
     assert.throws(() => buildCloudinaryCountPipeline("$secret"), /Invalid media field/);
+});
+
+test("inventory groups field counts into one bounded facet pipeline per collection", () => {
+    const pipeline = buildCloudinaryInventoryPipeline(["image", "images"]);
+    assert.equal(pipeline.length, 1);
+    assert.deepEqual(Object.keys(pipeline[0].$facet), ["image", "images"]);
+    assert.deepEqual(pipeline[0].$facet.images, buildCloudinaryCountPipeline("images"));
+});
+
+test("inventory facet rejects empty or unsafe field lists", () => {
+    assert.throws(() => buildCloudinaryInventoryPipeline([]), /At least one media field/);
+    assert.throws(() => buildCloudinaryInventoryPipeline(["images.$where"]), /Invalid media field/);
 });
