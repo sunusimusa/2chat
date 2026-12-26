@@ -131,6 +131,60 @@ async function uploadBufferToB2(buffer, contentType, key, options = {}) {
     return b2MediaKey(key);
 }
 
+
+async function uploadFileToB2(filePath, contentType, key, options = {}) {
+    if (typeof key !== "string" || !key || key.startsWith("/") || key.includes("..")) {
+        throw new Error("Invalid Backblaze object key.");
+    }
+    const config = getConfig();
+    const stats = await fsp.stat(filePath);
+    if (!stats.isFile() || stats.size <= 0) throw new Error("A non-empty media file is required for Backblaze B2.");
+    const payloadHash = await sha256File(filePath);
+    const metadataHash = typeof options.sha256 === "string" ? options.sha256.toLowerCase() : payloadHash;
+    if (!/^[a-f0-9]{64}$/.test(metadataHash) || metadataHash !== payloadHash) {
+        throw new Error("Backblaze metadata checksum must match the uploaded file.");
+    }
+    const now = new Date();
+    const amzDate = getAmzDate(now);
+    const dateStamp = amzDate.slice(0, 8);
+    const canonicalUri = getCanonicalUri(config.bucket, key);
+    const headers = {
+        "content-type": contentType || "application/octet-stream",
+        host: config.host,
+        "x-amz-content-sha256": payloadHash,
+        "x-amz-date": amzDate,
+        "x-amz-meta-sha256": metadataHash
+    };
+    const signedHeaders = Object.keys(headers).sort().join(";");
+    const canonicalHeaders = Object.keys(headers).sort()
+        .map(name => name + ":" + String(headers[name]).trim() + "\n").join("");
+    const scope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
+    const canonicalRequest = ["PUT", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+    const stringToSign = [ALGORITHM, amzDate, scope, sha256(canonicalRequest)].join("\n");
+    const signature = hmac(getSigningKey(config.secretAccessKey, dateStamp, config.region), stringToSign, "hex");
+    const authorization = ALGORITHM + " Credential=" + config.accessKeyId + "/" + scope +
+        ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
+    const response = await fetch(config.endpoint + canonicalUri, {
+        method: "PUT",
+        headers: {
+            "Content-Type": headers["content-type"],
+            "Content-Length": String(stats.size),
+            "x-amz-content-sha256": payloadHash,
+            "x-amz-date": amzDate,
+            "x-amz-meta-sha256": metadataHash,
+            Authorization: authorization
+        },
+        body: fs.createReadStream(filePath),
+        duplex: "half",
+        signal: AbortSignal.timeout(9 * 60 * 1000)
+    });
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error("Backblaze B2 upload failed (" + response.status + "): " + detail.slice(0, 500));
+    }
+    return b2MediaKey(key);
+}
+
 async function headB2Object(key) {
     if (typeof key !== "string" || !key || key.startsWith("/") || key.includes("..")) {
         throw new Error("Invalid Backblaze object key.");
@@ -394,6 +448,7 @@ async function addPlaybackUrls(items) {
 module.exports = {
     uploadVideoToB2,
     uploadBufferToB2,
+    uploadFileToB2,
     headB2Object,
     b2MediaKey,
     makeB2ObjectKey,
