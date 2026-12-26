@@ -1,4 +1,6 @@
 const router = require("express").Router();
+const resolveB2MediaResponse = require("../middleware/resolveB2MediaResponse");
+router.use(resolveB2MediaResponse);
 
 const {
     createPost,
