@@ -1,6 +1,6 @@
 const Group = require("../models/Group");
 const User = require("../models/User");
-const cloudinary = require("../config/cloudinary");
+const { uploadBufferToB2, makeB2ObjectKey } = require("../config/backblaze");
 const GroupInvitation =
     require("../models/GroupInvitation");
 
@@ -985,28 +985,8 @@ exports.updateGroupSettings = async (req, res) => {
         ) {
             const file = req.files.avatar[0];
 
-            const result = await new Promise(
-                (resolve, reject) => {
-                    const stream =
-                        cloudinary.uploader.upload_stream(
-                            {
-                                folder: "2chat/groups/avatars",
-                                resource_type: "image"
-                            },
-                            (error, result) => {
-                                if (error) {
-                                    reject(error);
-                                } else {
-                                    resolve(result);
-                                }
-                            }
-                        );
-
-                    stream.end(file.buffer);
-                }
-            );
-
-            group.avatar = result.secure_url;
+            const key = makeB2ObjectKey("2chat/groups/avatars", file.originalname);
+            group.avatar = await uploadBufferToB2(file.buffer, file.mimetype, key);
         }
 
         // Update cover
@@ -1017,28 +997,8 @@ exports.updateGroupSettings = async (req, res) => {
         ) {
             const file = req.files.cover[0];
 
-            const result = await new Promise(
-                (resolve, reject) => {
-                    const stream =
-                        cloudinary.uploader.upload_stream(
-                            {
-                                folder: "2chat/groups/covers",
-                                resource_type: "image"
-                            },
-                            (error, result) => {
-                                if (error) {
-                                    reject(error);
-                                } else {
-                                    resolve(result);
-                                }
-                            }
-                        );
-
-                    stream.end(file.buffer);
-                }
-            );
-
-            group.cover = result.secure_url;
+            const key = makeB2ObjectKey("2chat/groups/covers", file.originalname);
+            group.cover = await uploadBufferToB2(file.buffer, file.mimetype, key);
         }
 
         // Update privacy
