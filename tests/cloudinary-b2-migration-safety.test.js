@@ -4,7 +4,8 @@ const {
     DEFAULT_MAX_BYTES,
     validateCloudinaryDeliveryUrl,
     validateMediaResponse,
-    downloadCloudinaryMedia
+    downloadCloudinaryMedia,
+    verifyB2Copy
 } = require("../services/cloudinaryB2MigrationSafety");
 
 function headers(values) {
@@ -88,4 +89,16 @@ test("downloader returns bytes, MIME type and SHA-256 for a valid file", async (
     assert.equal(result.contentType, "image/jpeg");
     assert.equal(result.buffer.toString(), bytes.toString());
     assert.match(result.sha256, /^[a-f0-9]{64}$/);
+});
+
+test("B2 verification requires matching bytes, MIME type and SHA-256", () => {
+    const expected = {
+        bytes: 17,
+        contentType: "image/jpeg",
+        sha256: "a".repeat(64)
+    };
+    assert.equal(verifyB2Copy(expected, { ...expected }), true);
+    assert.throws(() => verifyB2Copy(expected, { ...expected, bytes: 18 }), /did not match/);
+    assert.throws(() => verifyB2Copy(expected, { ...expected, contentType: "image/png" }), /did not match/);
+    assert.throws(() => verifyB2Copy(expected, { ...expected, sha256: "b".repeat(64) }), /did not match/);
 });
