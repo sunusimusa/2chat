@@ -146,7 +146,7 @@ exports.getCloudinaryMigrationPreview = async (req, res) => {
             ? Math.min(requestedLimit, 10)
             : 5;
         const Model = mongoose.model(target.model);
-        const filter = { [field]: { $regex: "cloudinary\\\\.com", $options: "i" } };
+        const filter = { [field]: { $regex: "cloudinary\\.com", $options: "i" } };
         const documents = await Model.find(filter)
             .select("_id " + field)
             .sort({ _id: 1 })
