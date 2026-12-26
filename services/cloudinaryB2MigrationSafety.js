@@ -1,11 +1,11 @@
 const { URL } = require("node:url");
 
 const DEFAULT_MAX_BYTES = 40 * 1024 * 1024;
-const ALLOWED_MEDIA_TYPES = /^(image\\/(?:jpeg|png|webp|gif|avif)|audio\\/(?:mpeg|mp4|ogg|wav|webm|x-m4a)|video\\/(?:mp4|webm|quicktime))$/i;
+const ALLOWED_MEDIA_TYPES = /^(image\/(?:jpeg|png|webp|gif|avif)|audio\/(?:mpeg|mp4|ogg|wav|webm|x-m4a)|video\/(?:mp4|webm|quicktime))$/i;
 
 /**
  * Accept only HTTPS Cloudinary delivery URLs on the canonical delivery host.
- * Redirects must be rejected by the downloader; never follow arbitrary hosts.
+ * The downloader must use redirect: "manual" and reject every redirect.
  */
 function validateCloudinaryDeliveryUrl(value) {
     if (typeof value !== "string" || value.length > 4096) {
@@ -25,7 +25,7 @@ function validateCloudinaryDeliveryUrl(value) {
         url.password ||
         !url.pathname.startsWith("/") ||
         url.pathname.includes("/../") ||
-        url.pathname.includes("\\\\")
+        url.pathname.includes("\\")
     ) {
         throw new Error("Cloudinary media URL is not an approved delivery URL.");
     }
@@ -33,8 +33,9 @@ function validateCloudinaryDeliveryUrl(value) {
 }
 
 function validateMediaResponse(headers, maxBytes = DEFAULT_MAX_BYTES) {
-    const contentLength = Number(headers.get("content-length"));
-    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    const rawLength = headers.get("content-length");
+    const contentLength = rawLength === null ? null : Number(rawLength);
+    if (contentLength !== null && (!Number.isSafeInteger(contentLength) || contentLength < 0 || contentLength > maxBytes)) {
         throw new Error("Cloudinary media exceeds the migration size limit.");
     }
     const contentType = String(headers.get("content-type") || "")
@@ -42,7 +43,7 @@ function validateMediaResponse(headers, maxBytes = DEFAULT_MAX_BYTES) {
     if (!ALLOWED_MEDIA_TYPES.test(contentType)) {
         throw new Error("Cloudinary returned an unsupported media type.");
     }
-    return { contentLength: Number.isFinite(contentLength) ? contentLength : null, contentType };
+    return { contentLength, contentType };
 }
 
 module.exports = {
