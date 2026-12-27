@@ -235,11 +235,11 @@ exports.runCloudinaryMigrationBatch = async (req, res) => {
             const value = document[field];
             if (Array.isArray(value)) {
                 for (let index = 0; index < value.length && candidates.length < limit; index++) {
-                    if (typeof value[index] === "string" && /cloudinary\\.com/i.test(value[index])) {
+                    if (typeof value[index] === "string" && /cloudinary\.com/i.test(value[index])) {
                         candidates.push({ documentId: String(document._id), arrayIndex: index, sourceUrl: value[index] });
                     }
                 }
-            } else if (typeof value === "string" && /cloudinary\\.com/i.test(value)) {
+            } else if (typeof value === "string" && /cloudinary\.com/i.test(value)) {
                 candidates.push({ documentId: String(document._id), arrayIndex: -1, sourceUrl: value });
             }
             if (candidates.length >= limit) break;
