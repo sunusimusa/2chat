@@ -158,3 +158,47 @@ test("resumes an expired uploaded checkpoint without downloading or uploading ag
     assert.equal(downloads, 0);
     assert.equal(uploads, 0);
 });
+
+
+test("cleans temporary media when B2 upload fails", async () => {
+    const Ledger = makeLedger();
+    let cleaned = false;
+    await assert.rejects(
+        migrateOneCloudinaryValue({
+            Model: { async updateOne() { return { modifiedCount: 1 }; } },
+            Ledger,
+            Lock: makeGlobalLock(),
+            ...identity,
+            sourceUrl,
+            download: async () => ({
+                filePath: "/tmp/test-media.bin",
+                bytes: bytes.length,
+                contentType: "image/jpeg",
+                sha256: digest,
+                cleanup: async () => { cleaned = true; }
+            }),
+            upload: async () => { throw new Error("simulated B2 upload failure"); },
+            head: async () => { throw new Error("must not verify failed upload"); }
+        }),
+        /simulated B2 upload failure/
+    );
+    assert.equal(cleaned, true);
+    assert.equal(Ledger.record.status, "failed");
+});
+
+test("busy global lock prevents all migration media operations", async () => {
+    const Lock = makeGlobalLock();
+    Lock.row.ownerToken = "another-worker";
+    Lock.row.leaseExpiresAt = new Date(Date.now() + 60_000);
+    let downloads = 0;
+    const result = await migrateOneCloudinaryValue({
+        Model: { async updateOne() { throw new Error("must not update"); } },
+        Ledger: makeLedger(),
+        Lock,
+        ...identity,
+        sourceUrl,
+        download: async () => { downloads++; throw new Error("must not download"); }
+    });
+    assert.deepEqual(result, { status: "locked" });
+    assert.equal(downloads, 0);
+});
