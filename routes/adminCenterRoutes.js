@@ -7,6 +7,7 @@ router.use(protect, adminAuth);
 router.get("/session", controller.getAdminSession);
 router.get("/media/cloudinary-inventory", controller.getCloudinaryMediaInventory);
 router.get("/media/cloudinary-preview", controller.getCloudinaryMigrationPreview);
+router.post("/media/cloudinary-migrate-batch", controller.runCloudinaryMigrationBatch);
 router.get("/audit-logs", controller.listAuditLogs);
 router.get("/users", controller.listUsers);
 router.get("/expert-verification", require("../controllers/expertController").listVerificationRequests);

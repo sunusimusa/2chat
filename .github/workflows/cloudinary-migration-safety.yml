@@ -12,6 +12,8 @@ on:
       - "models/CloudinaryB2Migration.js"
       - "models/CloudinaryB2MigrationLock.js"
       - "services/cloudinaryB2MigrationLock.js"
+      - "controllers/adminCenterController.js"
+      - "routes/adminCenterRoutes.js"
       - "tests/cloudinary-b2-migration-lock.test.js"
       - "tests/cloudinary-b2-migration-safety.test.js"
       - "tests/cloudinary-b2-migration-state.test.js"
