@@ -79,6 +79,16 @@ test("Cloudinary inventory is exposed only through the protected Admin Center ro
 });
 
 
+test("Admin dashboard exposes only authenticated read-only Cloudinary candidate previews", () => {
+    const dashboard = read("public/admin/dashboard/dashboard.js");
+    assert.match(dashboard, /TwoChatAdminAuth\.requireAdmin/);
+    assert.match(dashboard, /TwoChatAdminAuth\.adminRequest/);
+    assert.match(dashboard, /cloudinary-preview\?/);
+    assert.match(dashboard, /READ_ONLY_MIGRATION_PREVIEW/);
+    assert.match(dashboard, /limit:\s*"5"/);
+    assert.match(dashboard, /No media was uploaded or changed/);
+});
+
 test("Cloudinary migration preview is bounded, allowlisted and read-only", () => {
     const routes = read("routes/adminCenterRoutes.js");
     const controller = read("controllers/adminCenterController.js");
