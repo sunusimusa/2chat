@@ -142,3 +142,21 @@ test("Cloudinary migration batch endpoint is admin-only, disabled by default and
     assert.ok(controller.includes("cloudinaryAssetsDeleted: false"));
     assert.ok(controller.includes("/cloudinary\\.com/i"));
 });
+
+
+test("Cloudinary migration ledger diagnostics are admin-only, bounded and read-only", () => {
+    const routes = read("routes/adminCenterRoutes.js");
+    const controller = read("controllers/adminCenterController.js");
+    const html = read("public/admin/dashboard/index.html");
+    const dashboard = read("public/admin/dashboard/dashboard.js");
+    assert.ok(routes.includes("router.use(protect, adminAuth)"));
+    assert.ok(routes.includes('cloudinary-ledger-status", controller.getCloudinaryMigrationLedgerStatus'));
+    assert.ok(controller.includes("exports.getCloudinaryMigrationLedgerStatus = async"));
+    assert.ok(controller.includes(".limit(20)"));
+    assert.ok(controller.includes("sourceUrlsExposed: false"));
+    assert.ok(controller.includes("sourceHashesExposed: false"));
+    assert.ok(controller.includes("b2KeysExposed: false"));
+    assert.ok(html.includes('id="cloudinaryLedgerButton"'));
+    assert.ok(dashboard.includes("/api/admin-center/media/cloudinary-ledger-status"));
+    assert.ok(dashboard.includes("READ_ONLY_CLOUDINARY_MIGRATION_LEDGER"));
+});

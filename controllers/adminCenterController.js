@@ -315,3 +315,58 @@ exports.runCloudinaryMigrationBatch = async (req, res) => {
         });
     }
 };
+
+
+/**
+ * Read-only migration ledger diagnostics. Never exposes source URLs, hashes or B2 keys.
+ */
+exports.getCloudinaryMigrationLedgerStatus = async (req, res) => {
+    try {
+        const Ledger = require("../models/CloudinaryB2Migration");
+        const [counts, recent] = await Promise.all([
+            Ledger.aggregate([
+                { $group: { _id: { status: "$status", lastErrorCode: "$lastErrorCode" }, count: { $sum: 1 } } },
+                { $sort: { "_id.status": 1, "_id.lastErrorCode": 1 } }
+            ]).option({ maxTimeMS: 5000 }),
+            Ledger.find({ status: { $in: ["failed", "stale", "processing"] } })
+                .select("model field status stage attempts lastErrorCode updatedAt")
+                .sort({ updatedAt: -1, _id: -1 })
+                .limit(20)
+                .maxTimeMS(5000)
+                .lean()
+        ]);
+        res.set("Cache-Control", "no-store");
+        return res.json({
+            success: true,
+            mode: "READ_ONLY_CLOUDINARY_MIGRATION_LEDGER",
+            counts: counts.map(item => ({
+                status: item._id.status,
+                lastErrorCode: item._id.lastErrorCode || "",
+                count: item.count
+            })),
+            recent: recent.map(item => ({
+                model: item.model,
+                field: item.field,
+                status: item.status,
+                stage: item.stage,
+                attempts: item.attempts,
+                lastErrorCode: item.lastErrorCode || "",
+                updatedAt: item.updatedAt
+            })),
+            safety: {
+                databaseModified: false,
+                b2ObjectsChanged: false,
+                cloudinaryAssetsDeleted: false,
+                sourceUrlsExposed: false,
+                sourceHashesExposed: false,
+                b2KeysExposed: false
+            }
+        });
+    } catch (error) {
+        console.error("ADMIN CLOUDINARY LEDGER STATUS ERROR:", error.message);
+        return res.status(503).json({
+            success: false,
+            message: "Migration ledger status is temporarily unavailable. No media was changed."
+        });
+    }
+};
