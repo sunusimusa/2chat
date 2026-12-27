@@ -227,7 +227,7 @@ exports.runCloudinaryMigrationBatch = async (req, res) => {
             ? Math.min(requestedLimit, 5) : 5;
         const Model = mongoose.model(target.model);
         const documents = await Model.find({
-            [field]: { $regex: "cloudinary\\\\.com", $options: "i" }
+            [field]: { $regex: "cloudinary\\.com", $options: "i" }
         }).select("_id " + field).sort({ _id: 1 }).limit(limit).maxTimeMS(5000).lean();
 
         const candidates = [];
