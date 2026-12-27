@@ -127,6 +127,35 @@ exports.getCloudinaryMediaInventory = async (req, res) => {
 
 
 
+
+/**
+ * Read-only B2 bucket connectivity preflight. No object is uploaded or changed.
+ */
+exports.getB2MigrationPreflight = async (req, res) => {
+    try {
+        const { verifyB2BucketAccess } = require("../config/backblaze");
+        const result = await verifyB2BucketAccess();
+        res.set("Cache-Control", "no-store");
+        return res.json({
+            success: true,
+            mode: "READ_ONLY_B2_PREFLIGHT",
+            reachable: true,
+            bucket: result.bucket,
+            region: result.region,
+            safety: { objectsUploaded: false, objectsDeleted: false, databaseModified: false }
+        });
+    } catch (error) {
+        console.error("ADMIN B2 PREFLIGHT ERROR:", error.message);
+        return res.status(503).json({
+            success: false,
+            mode: "READ_ONLY_B2_PREFLIGHT",
+            reachable: false,
+            message: "Backblaze B2 bucket access could not be verified. No media was changed."
+        });
+    }
+};
+
+
 /**
  * Read-only, bounded preview of candidate records for a future migration batch.
  * Media URLs are deliberately omitted from the response.

@@ -57,7 +57,7 @@ test("HEAD verification signs request and returns B2 object metadata", async () 
             });
             assert.equal(request.options.method, "HEAD");
             assert.match(request.url, /legacy-migration/);
-            assert.match(request.options.headers.Authorization, /^AWS4-HMAC-SHA256 Credential=test-key-id\//);
+            assert.ok(request.options.headers.Authorization.startsWith("AWS4-HMAC-SHA256 Credential=test-key-id/"));
             assert.ok(request.options.headers["x-amz-content-sha256"]);
             assert.ok(request.options.headers["x-amz-date"]);
         } finally {

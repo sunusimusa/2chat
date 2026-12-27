@@ -27,7 +27,7 @@ test("all Admin Center JavaScript files parse", () => {
 
 test("Admin Center API requires authentication and admin authorization", () => {
     const routes = read("routes/adminCenterRoutes.js");
-    assert.match(routes, /router\.use\(protect,\s*adminAuth\)/);
+    assert.ok(routes.includes("router.use(protect, adminAuth);"));
     assert.match(read("middleware/adminAuth.js"), /user\.role\s*!==\s*"admin"/);
     assert.match(read("middleware/adminAuth.js"), /req\.admin\s*=\s*user/);
 });
@@ -73,7 +73,7 @@ test("Cloudinary inventory is exposed only through the protected Admin Center ro
     assert.match(controller, /exports\.getCloudinaryMediaInventory\s*=\s*async/);
     assert.match(controller, /maxTimeMS:\s*8000/);
     assert.match(controller, /mediaUrlsExposed:\s*false/);
-    assert.match(controller, /databaseModified:\s*false/);
+    assert.ok(controller.includes("databaseModified: false"));
     assert.match(controller, /b2UploadsPerformed:\s*false/);
     assert.match(controller, /cloudinaryAssetsDeleted:\s*false/);
 });

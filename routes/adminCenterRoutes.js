@@ -5,6 +5,7 @@ const controller = require("../controllers/adminCenterController");
 
 router.use(protect, adminAuth);
 router.get("/session", controller.getAdminSession);
+router.get("/media/b2-preflight", controller.getB2MigrationPreflight);
 router.get("/media/cloudinary-inventory", controller.getCloudinaryMediaInventory);
 router.get("/media/cloudinary-preview", controller.getCloudinaryMigrationPreview);
 router.post("/media/cloudinary-migrate-batch", controller.runCloudinaryMigrationBatch);

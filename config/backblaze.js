@@ -227,6 +227,45 @@ async function headB2Object(key) {
     return { bytes, contentType, sha256: checksum };
 }
 
+
+/**
+ * Verify that the configured B2 bucket is reachable with the current
+ * credentials. This performs a signed HEAD request only; it creates,
+ * uploads, lists, or deletes no objects.
+ */
+async function verifyB2BucketAccess() {
+    const config = getConfig();
+    const now = new Date();
+    const amzDate = getAmzDate(now);
+    const dateStamp = amzDate.slice(0, 8);
+    const payloadHash = sha256("");
+    const canonicalUri = "/" + encodeRFC3986(config.bucket);
+    const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+    const canonicalHeaders =
+        "host:" + config.host + "\\n" +
+        "x-amz-content-sha256:" + payloadHash + "\\n" +
+        "x-amz-date:" + amzDate + "\\n";
+    const scope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
+    const canonicalRequest = ["HEAD", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\\n");
+    const stringToSign = [ALGORITHM, amzDate, scope, sha256(canonicalRequest)].join("\\n");
+    const signature = hmac(getSigningKey(config.secretAccessKey, dateStamp, config.region), stringToSign, "hex");
+    const authorization = ALGORITHM + " Credential=" + config.accessKeyId + "/" + scope +
+        ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
+    const response = await fetch(config.endpoint + canonicalUri, {
+        method: "HEAD",
+        headers: {
+            "x-amz-content-sha256": payloadHash,
+            "x-amz-date": amzDate,
+            Authorization: authorization
+        },
+        signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) {
+        throw new Error("Backblaze B2 bucket access check failed (" + response.status + ").");
+    }
+    return { reachable: true, bucket: config.bucket, region: config.region };
+}
+
 async function resolveB2Media(value) {
     if (typeof value !== "string" || !value.startsWith("b2://")) return value;
     return createB2SignedDownloadUrl(value.slice(5));
@@ -450,6 +489,7 @@ module.exports = {
     uploadBufferToB2,
     uploadFileToB2,
     headB2Object,
+    verifyB2BucketAccess,
     b2MediaKey,
     makeB2ObjectKey,
     resolveB2Media,
