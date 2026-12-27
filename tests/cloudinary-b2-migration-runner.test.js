@@ -19,6 +19,7 @@ const identity = {
 function makeGlobalLock() {
     const row = { _id: "cloudinary-to-b2", ownerToken: null, leaseExpiresAt: null };
     return {
+        row,
         async updateOne(filter, update) {
             if (filter.ownerToken !== undefined && row.ownerToken !== filter.ownerToken) return { modifiedCount: 0 };
             if (update.$set) Object.assign(row, update.$set);
