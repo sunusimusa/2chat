@@ -133,7 +133,7 @@ async function downloadCloudinaryMediaToTemp(value, options = {}) {
     if (response.status >= 300 && response.status < 400) {
         throw new Error("Cloudinary redirects are not permitted during migration.");
     }
-    if (!response.ok) throw new Error("Cloudinary download failed with status " + response.status + ".");
+    if (!response.ok) { const providerCode = String(response.headers.get("x-cld-error") || "").slice(0, 160); throw new Error("Cloudinary download failed with status " + response.status + (providerCode ? " (" + providerCode + ")" : "") + "."); }
     const metadata = validateMediaResponse(response.headers, maxBytes);
     if (!response.body) throw new Error("Cloudinary returned an empty response body.");
 
