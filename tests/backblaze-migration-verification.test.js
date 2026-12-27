@@ -154,3 +154,14 @@ test("file upload streams bytes and signs the matching SHA-256 metadata", async 
         }
     });
 });
+
+test("B2 preflight uses real newline separators in SigV4 canonical request", async () => {
+    const source = await fs.readFile(require.resolve("../config/backblaze"), "utf8");
+    const start = source.indexOf("async function verifyB2BucketAccess");
+    const end = source.indexOf("async function resolveB2Media", start);
+    assert.ok(start >= 0 && end > start);
+    const preflight = source.slice(start, end);
+    assert.ok(preflight.includes('"host:" + config.host + "\\n" +'));
+    assert.ok(preflight.includes('].join("\\n")'));
+    assert.ok(!preflight.includes('"host:" + config.host + "\\\\n" +'));
+});
