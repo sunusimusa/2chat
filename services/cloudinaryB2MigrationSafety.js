@@ -133,7 +133,20 @@ async function downloadCloudinaryMediaToTemp(value, options = {}) {
     if (response.status >= 300 && response.status < 400) {
         throw new Error("Cloudinary redirects are not permitted during migration.");
     }
-    if (!response.ok) { const providerCode = String(response.headers.get("x-cld-error") || "").slice(0, 160); throw new Error("Cloudinary download failed with status " + response.status + (providerCode ? " (" + providerCode + ")" : "") + "."); }
+    if (!response.ok) {
+        const pathParts = url.pathname.split("/").filter(Boolean);
+        const resourceType = ["image", "video", "raw"].includes(pathParts[1]) ? pathParts[1] : "unknown";
+        const deliveryType = ["upload", "private", "authenticated", "fetch"].includes(pathParts[2]) ? pathParts[2] : "unknown";
+        const providerCode = String(response.headers.get("x-cld-error") || "").replace(/[\r\n]/g, " ").slice(0, 120);
+        const authChallenge = response.headers.has("www-authenticate") ? "present" : "absent";
+        throw new Error(
+            "Cloudinary download failed with status " + response.status +
+            " (resource_type=" + resourceType +
+            ", delivery_type=" + deliveryType +
+            ", x_cld_error=" + (providerCode || "absent") +
+            ", www_authenticate=" + authChallenge + ")."
+        );
+    }
     const metadata = validateMediaResponse(response.headers, maxBytes);
     if (!response.body) throw new Error("Cloudinary returned an empty response body.");
 

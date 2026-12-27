@@ -46,6 +46,18 @@ test("enforces media type and declared content length limits", () => {
 });
 
 
+test("downloader reports safe Cloudinary delivery metadata for 401 responses", async () => {
+    await assert.rejects(
+        downloadCloudinaryMediaToTemp("https://res.cloudinary.com/demo/image/authenticated/v1234567890/folder/voice.mp3", {
+            fetchImpl: async () => new Response(null, {
+                status: 401,
+                headers: { "content-type": "text/plain" }
+            })
+        }),
+        /status 401 .*resource_type=image, delivery_type=authenticated, x_cld_error=absent, www_authenticate=absent/
+    );
+});
+
 test("downloader rejects redirects before following them", async () => {
     await assert.rejects(
         downloadCloudinaryMedia("https://res.cloudinary.com/demo/image/upload/a.jpg", {
