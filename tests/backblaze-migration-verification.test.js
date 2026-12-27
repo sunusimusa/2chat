@@ -1,5 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
 
 const ENV = {
     B2_ENDPOINT: "https://s3.us-east-005.backblazeb2.com",
@@ -112,6 +115,42 @@ test("buffer upload signs optional SHA-256 metadata and preserves existing calle
             );
         } finally {
             global.fetch = originalFetch;
+        }
+    });
+});
+
+
+test("file upload streams bytes and signs the matching SHA-256 metadata", async () => {
+    await withB2Env(async () => {
+        const originalFetch = global.fetch;
+        const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "2chat-b2-upload-test-"));
+        const filePath = path.join(tempDir, "media.bin");
+        const bytes = Buffer.from("2chat-streamed-b2-upload");
+        const digest = require("node:crypto").createHash("sha256").update(bytes).digest("hex");
+        await fs.writeFile(filePath, bytes);
+        try {
+            const { uploadFileToB2 } = require("../config/backblaze");
+            let request;
+            global.fetch = async (url, options) => {
+                const chunks = [];
+                for await (const chunk of options.body) chunks.push(Buffer.from(chunk));
+                request = { url, options, uploaded: Buffer.concat(chunks) };
+                return response(200);
+            };
+            const key = "legacy-migration/Post/streamed.jpg";
+            assert.equal(await uploadFileToB2(filePath, "image/jpeg", key, { sha256: digest }), "b2://" + key);
+            assert.deepEqual(request.uploaded, bytes);
+            assert.equal(request.options.duplex, "half");
+            assert.equal(request.options.headers["Content-Length"], String(bytes.length));
+            assert.equal(request.options.headers["x-amz-meta-sha256"], digest);
+            assert.match(request.options.headers.Authorization, /SignedHeaders=.*x-amz-meta-sha256/);
+            await assert.rejects(
+                uploadFileToB2(filePath, "image/jpeg", key, { sha256: "b".repeat(64) }),
+                /must match the uploaded file/
+            );
+        } finally {
+            global.fetch = originalFetch;
+            await fs.rm(tempDir, { recursive: true, force: true });
         }
     });
 });
