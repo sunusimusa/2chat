@@ -65,6 +65,18 @@ test("moderation and verification routes retain server-side admin guards", () =>
 });
 
 
+test("B2 migration preflight is exposed only through the protected Admin Center router", () => {
+    const routes = read("routes/adminCenterRoutes.js");
+    const controller = read("controllers/adminCenterController.js");
+    assert.match(routes, /router\\.use\\(protect,\\s*adminAuth\\)/);
+    assert.match(routes, /b2-preflight.*getB2MigrationPreflight/);
+    assert.match(controller, /exports\\.getB2MigrationPreflight\\s*=\\s*async/);
+    assert.match(controller, /READ_ONLY_B2_PREFLIGHT/);
+    assert.match(controller, /objectsUploaded:\\s*false/);
+    assert.match(controller, /objectsDeleted:\\s*false/);
+    assert.match(controller, /databaseModified:\\s*false/);
+});
+
 test("Cloudinary inventory is exposed only through the protected Admin Center router", () => {
     const routes = read("routes/adminCenterRoutes.js");
     const controller = read("controllers/adminCenterController.js");
