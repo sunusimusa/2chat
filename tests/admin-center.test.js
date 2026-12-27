@@ -65,6 +65,18 @@ test("moderation and verification routes retain server-side admin guards", () =>
 });
 
 
+test("Admin dashboard canary action is explicitly confirmed and restricted to one Message.voice value", () => {
+    const html = read("public/admin/dashboard/index.html");
+    const dashboard = read("public/admin/dashboard/dashboard.js");
+    assert.ok(html.includes('id="cloudinaryCanaryButton"'));
+    assert.ok(dashboard.includes("window.confirm("));
+    assert.ok(dashboard.includes('confirmation: "MIGRATE_2CHAT_MEDIA_BATCH"'));
+    assert.ok(dashboard.includes('model: "Message"'));
+    assert.ok(dashboard.includes('field: "voice"'));
+    assert.ok(dashboard.includes("limit: 1"));
+    assert.ok(dashboard.includes("Cloudinary originals are retained."));
+});
+
 test("Admin dashboard runs B2 preflight through authenticated Admin Center API helper", () => {
     const html = read("public/admin/dashboard/index.html");
     const dashboard = read("public/admin/dashboard/dashboard.js");
