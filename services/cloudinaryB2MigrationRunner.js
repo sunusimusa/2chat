@@ -57,7 +57,7 @@ function errorCode(error) {
  * Processes exactly one legacy media value. Dependencies are injectable for
  * deterministic tests; production callers must execute one item at a time.
  */
-async function migrateOneCloudinaryValue({
+async function migrateOneCloudinaryValueUnlocked({
     Model,
     Ledger,
     model,
@@ -169,4 +169,16 @@ async function migrateOneCloudinaryValue({
     }
 }
 
+
+async function migrateOneCloudinaryValue(options) {
+    const Lock = options.Lock || require("../models/CloudinaryB2MigrationLock");
+    const { withMigrationLock } = require("./cloudinaryB2MigrationLock");
+    return withMigrationLock(
+        Lock,
+        () => migrateOneCloudinaryValueUnlocked(options),
+        { ownerToken: options.lockOwnerToken }
+    );
+}
+
 module.exports = { deterministicB2Key, migrateOneCloudinaryValue };
+
