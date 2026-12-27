@@ -7,6 +7,40 @@
   const inventoryStatus = document.getElementById("cloudinaryInventoryStatus");
   const inventoryResult = document.getElementById("cloudinaryInventoryResult");
 
+  const b2PreflightButton = document.getElementById("b2PreflightButton");
+  b2PreflightButton.addEventListener("click", async () => {
+    b2PreflightButton.disabled = true;
+    inventoryStatus.textContent = "Checking Backblaze B2 access…";
+    try {
+      const result = await api("/api/admin-center/media/b2-preflight");
+      if (!result || result.success !== true || result.mode !== "READ_ONLY_B2_PREFLIGHT" || result.reachable !== true) {
+        throw new Error(result && result.message ? result.message : "B2 connection could not be verified.");
+      }
+      const panel = document.createElement("section");
+      panel.className = "admin-card";
+      panel.style.marginTop = "12px";
+      panel.dataset.b2Preflight = "true";
+      const heading = document.createElement("h3");
+      heading.textContent = "Backblaze B2 connection verified";
+      panel.appendChild(heading);
+      const details = document.createElement("p");
+      details.className = "admin-muted";
+      details.textContent = "Bucket: " + result.bucket + " · Region: " + result.region;
+      panel.appendChild(details);
+      const safety = document.createElement("p");
+      safety.textContent = "Read-only check completed. No objects uploaded, deleted, or changed; database not modified.";
+      panel.appendChild(safety);
+      inventoryResult.querySelectorAll("[data-b2-preflight]").forEach(node => node.remove());
+      inventoryResult.appendChild(panel);
+      inventoryStatus.textContent = "B2 connection is reachable. No media was changed.";
+    } catch (error) {
+      inventoryStatus.textContent = error.message || "B2 connection check failed.";
+    } finally {
+      b2PreflightButton.disabled = false;
+    }
+  });
+
+
   inventoryButton.addEventListener("click", async () => {
     inventoryButton.disabled = true;
     inventoryStatus.textContent = "Counting legacy media…";
