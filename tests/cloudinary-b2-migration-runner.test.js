@@ -132,7 +132,7 @@ test("does not overwrite a newer media URL when compare-and-set no longer matche
     const Ledger = makeLedger();
     const Model = { async updateOne() { return { modifiedCount: 0 }; } };
     const result = await migrateOneCloudinaryValue({
-        Model, Ledger, ...identity, sourceUrl,
+        Model, Ledger, Lock: makeGlobalLock(), ...identity, sourceUrl,
         download: async () => ({ filePath: "/tmp/test-media.bin", bytes: bytes.length, contentType: "image/jpeg", sha256: digest, cleanup: async () => {} }),
         upload: async (_filePath, _type, key) => "b2://" + key,
         head: async () => ({ bytes: bytes.length, contentType: "image/jpeg", sha256: digest })
