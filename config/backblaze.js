@@ -242,12 +242,12 @@ async function verifyB2BucketAccess() {
     const canonicalUri = "/" + encodeRFC3986(config.bucket);
     const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
     const canonicalHeaders =
-        "host:" + config.host + "\\n" +
-        "x-amz-content-sha256:" + payloadHash + "\\n" +
-        "x-amz-date:" + amzDate + "\\n";
+        "host:" + config.host + "\n" +
+        "x-amz-content-sha256:" + payloadHash + "\n" +
+        "x-amz-date:" + amzDate + "\n";
     const scope = dateStamp + "/" + config.region + "/" + SERVICE + "/aws4_request";
-    const canonicalRequest = ["HEAD", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\\n");
-    const stringToSign = [ALGORITHM, amzDate, scope, sha256(canonicalRequest)].join("\\n");
+    const canonicalRequest = ["HEAD", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+    const stringToSign = [ALGORITHM, amzDate, scope, sha256(canonicalRequest)].join("\n");
     const signature = hmac(getSigningKey(config.secretAccessKey, dateStamp, config.region), stringToSign, "hex");
     const authorization = ALGORITHM + " Credential=" + config.accessKeyId + "/" + scope +
         ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
