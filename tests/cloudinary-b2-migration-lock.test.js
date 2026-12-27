@@ -18,8 +18,7 @@ function makeLock() {
         },
         async findOneAndUpdate(filter, update) {
             const nowLimit = filter.$or.find(item => item.leaseExpiresAt)?.leaseExpiresAt?.$lte;
-            const free = row.leaseExpiresAt === null || (nowLimit && row.leaseExpiresAt <= nowLimit) ||
-                row.ownerToken === update.$set.ownerToken;
+            const free = row.leaseExpiresAt === null || (nowLimit && row.leaseExpiresAt <= nowLimit);
             if (!free) return null;
             Object.assign(row, update.$set);
             return { ...row };
@@ -71,4 +70,14 @@ test("locked invocation does not run its operation", async () => {
     const result = await withMigrationLock(Lock, async () => { ran = true; });
     assert.deepEqual(result, { status: "locked" });
     assert.equal(ran, false);
+});
+
+
+test("same owner token cannot acquire an already-held lease twice", async () => {
+    const Lock = makeLock();
+    const first = await acquireMigrationLock(Lock, { ownerToken: "shared-worker-token" });
+    const second = await acquireMigrationLock(Lock, { ownerToken: "shared-worker-token" });
+    assert.equal(first.ownerToken, "shared-worker-token");
+    assert.equal(second, null);
+    assert.equal(Lock.row.ownerToken, "shared-worker-token");
 });
