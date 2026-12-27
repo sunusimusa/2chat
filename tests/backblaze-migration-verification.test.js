@@ -35,6 +35,41 @@ function response(status, headers = {}) {
     };
 }
 
+test("B2 bucket preflight signs a read-only HEAD request and exposes no credentials", async () => {
+    await withB2Env(async () => {
+        const originalFetch = global.fetch;
+        let request;
+        global.fetch = async (url, options) => {
+            request = { url, options };
+            return response(200);
+        };
+        try {
+            const { verifyB2BucketAccess } = require("../config/backblaze");
+            const result = await verifyB2BucketAccess();
+            assert.deepEqual(result, { reachable: true, bucket: "2chat-media-upload", region: "us-east-005" });
+            assert.equal(request.options.method, "HEAD");
+            assert.match(request.url, /2chat-media-upload/);
+            assert.match(request.options.headers.Authorization, /^AWS4-HMAC-SHA256 Credential=test-key-id\\//);
+            assert.equal(request.options.headers["x-amz-content-sha256"].length, 64);
+        } finally {
+            global.fetch = originalFetch;
+        }
+    });
+});
+
+test("B2 bucket preflight rejects inaccessible bucket responses", async () => {
+    await withB2Env(async () => {
+        const originalFetch = global.fetch;
+        global.fetch = async () => response(403);
+        try {
+            const { verifyB2BucketAccess } = require("../config/backblaze");
+            await assert.rejects(verifyB2BucketAccess(), /bucket access check failed \\(403\\)/);
+        } finally {
+            global.fetch = originalFetch;
+        }
+    });
+});
+
 test("HEAD verification signs request and returns B2 object metadata", async () => {
     await withB2Env(async () => {
         const originalFetch = global.fetch;
