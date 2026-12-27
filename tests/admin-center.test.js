@@ -65,6 +65,16 @@ test("moderation and verification routes retain server-side admin guards", () =>
 });
 
 
+test("Admin dashboard runs B2 preflight through authenticated Admin Center API helper", () => {
+    const html = read("public/admin/dashboard/index.html");
+    const dashboard = read("public/admin/dashboard/dashboard.js");
+    assert.ok(html.includes('id="b2PreflightButton"'));
+    assert.ok(dashboard.includes("TwoChatAdminAuth.adminRequest"));
+    assert.ok(dashboard.includes('api("/api/admin-center/media/b2-preflight")'));
+    assert.ok(dashboard.includes("READ_ONLY_B2_PREFLIGHT"));
+    assert.ok(dashboard.includes("No objects uploaded, deleted, or changed"));
+});
+
 test("Cloudinary inventory is exposed only through the protected Admin Center router", () => {
     const routes = read("routes/adminCenterRoutes.js");
     const controller = read("controllers/adminCenterController.js");
