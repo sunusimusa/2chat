@@ -28,8 +28,7 @@ async function acquireMigrationLock(Lock, options = {}) {
         _id: LOCK_ID,
         $or: [
             { leaseExpiresAt: null },
-            { leaseExpiresAt: { $lte: now } },
-            { ownerToken }
+            { leaseExpiresAt: { $lte: now } }
         ]
     }, {
         $set: {
