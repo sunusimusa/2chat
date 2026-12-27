@@ -103,6 +103,7 @@ test("Cloudinary migration batch endpoint is admin-only, disabled by default and
     assert.ok(controller.includes("exports.runCloudinaryMigrationBatch = async"));
     assert.ok(controller.includes('ENABLE_CLOUDINARY_B2_MIGRATION !== "true"'));
     assert.ok(controller.includes("MIGRATE_2CHAT_MEDIA_BATCH"));
+    assert.ok(controller.includes("/cloudinary\\.com/i"), "Batch candidate matcher must match ordinary Cloudinary hostnames");
     assert.ok(controller.includes("Math.min(requestedLimit, 5)"));
     assert.ok(controller.includes("stoppedOnFirstFailure: true"));
     assert.ok(controller.includes("b2HeadVerificationRequired: true"));
