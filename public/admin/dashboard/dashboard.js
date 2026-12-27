@@ -40,8 +40,57 @@
           cell.textContent = String(value ?? "");
           row.appendChild(cell);
         });
+        const actionCell = document.createElement("td");
+        if (Number(item.urls || 0) > 0 && item.model) {
+          const previewButton = document.createElement("button");
+          previewButton.type = "button";
+          previewButton.textContent = "Preview";
+          previewButton.addEventListener("click", async () => {
+            previewButton.disabled = true;
+            inventoryStatus.textContent = "Loading read-only preview for " + item.collection + "." + item.field + "…";
+            try {
+              const query = new URLSearchParams({ model: item.model, field: item.field, limit: "5" });
+              const preview = await api("/api/admin-center/media/cloudinary-preview?" + query.toString());
+              if (!preview || preview.success !== true || preview.mode !== "READ_ONLY_MIGRATION_PREVIEW" || !Array.isArray(preview.candidates)) {
+                throw new Error("The migration preview response was incomplete.");
+              }
+              const panel = document.createElement("section");
+              panel.className = "admin-card";
+              panel.style.marginTop = "12px";
+              const heading = document.createElement("h3");
+              heading.textContent = "Read-only preview: " + item.collection + "." + item.field;
+              panel.appendChild(heading);
+              const summary = document.createElement("p");
+              summary.className = "admin-muted";
+              summary.textContent = preview.returned + " candidate record(s), maximum 5. No media was uploaded or changed.";
+              panel.appendChild(summary);
+              const list = document.createElement("ul");
+              preview.candidates.forEach(candidate => {
+                const entry = document.createElement("li");
+                entry.textContent = "Record " + candidate.id + " — " + candidate.matchingValues + " matching value(s)";
+                list.appendChild(entry);
+              });
+              panel.appendChild(list);
+              inventoryResult.querySelectorAll("[data-cloudinary-preview]").forEach(node => node.remove());
+              panel.dataset.cloudinaryPreview = "true";
+              inventoryResult.appendChild(panel);
+              inventoryStatus.textContent = "Read-only preview completed. No media was changed.";
+            } catch (error) {
+              inventoryStatus.textContent = error.message || "Preview could not be completed.";
+            } finally {
+              previewButton.disabled = false;
+            }
+          });
+          actionCell.appendChild(previewButton);
+        } else {
+          actionCell.textContent = "—";
+        }
+        row.appendChild(actionCell);
         body.appendChild(row);
       });
+      const actionHeader = document.createElement("th");
+      actionHeader.textContent = "Preview";
+      headerRow.appendChild(actionHeader);
       table.appendChild(body);
       inventoryResult.appendChild(table);
       inventoryStatus.textContent = "Completed " + new Date(report.generatedAt).toLocaleString();
