@@ -10,6 +10,9 @@ on:
       - "services/cloudinaryB2MigrationRunner.js"
       - "config/backblaze.js"
       - "models/CloudinaryB2Migration.js"
+      - "models/CloudinaryB2MigrationLock.js"
+      - "services/cloudinaryB2MigrationLock.js"
+      - "tests/cloudinary-b2-migration-lock.test.js"
       - "tests/cloudinary-b2-migration-safety.test.js"
       - "tests/cloudinary-b2-migration-state.test.js"
       - "tests/cloudinary-b2-migration-ledger.test.js"
@@ -52,4 +55,4 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run migration safety tests
-        run: npm run test:cloudinary-b2-migration-safety && npm run test:cloudinary-b2-migration-state && npm run test:cloudinary-b2-migration-ledger && npm run test:backblaze-migration-verification && npm run test:cloudinary-b2-migration-runner
+        run: npm run test:cloudinary-b2-migration-safety && npm run test:cloudinary-b2-migration-state && npm run test:cloudinary-b2-migration-ledger && npm run test:backblaze-migration-verification && npm run test:cloudinary-b2-migration-runner && npm run test:cloudinary-b2-migration-lock
