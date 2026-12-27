@@ -15,6 +15,27 @@ const identity = {
     sourceHash: crypto.createHash("sha256").update(sourceUrl).digest("hex")
 };
 
+
+function makeGlobalLock() {
+    const row = { _id: "cloudinary-to-b2", ownerToken: null, leaseExpiresAt: null };
+    return {
+        async updateOne(filter, update) {
+            if (filter.ownerToken !== undefined && row.ownerToken !== filter.ownerToken) return { modifiedCount: 0 };
+            if (update.$set) Object.assign(row, update.$set);
+            return { modifiedCount: 1 };
+        },
+        async findOneAndUpdate(filter, update) {
+            const expiry = filter.$or.find(item => item.leaseExpiresAt)?.leaseExpiresAt?.$lte;
+            const available = row.leaseExpiresAt === null ||
+                (expiry && row.leaseExpiresAt <= expiry) ||
+                row.ownerToken === update.$set.ownerToken;
+            if (!available) return null;
+            Object.assign(row, update.$set);
+            return { ...row };
+        }
+    };
+}
+
 function makeLedger(stage = "pending") {
     const record = {
         ...identity,
@@ -83,7 +104,7 @@ test("migrates one item only after B2 HEAD verification and exact compare-and-se
         }
     };
     const result = await migrateOneCloudinaryValue({
-        Model, Ledger, ...identity, sourceUrl,
+        Model, Ledger, Lock: makeGlobalLock(), ...identity, sourceUrl,
         download: async url => {
             assert.equal(url, sourceUrl);
             return { filePath: "/tmp/test-media.bin", bytes: bytes.length, contentType: "image/jpeg", sha256: digest, cleanup: async () => {} };
