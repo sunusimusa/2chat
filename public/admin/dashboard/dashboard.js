@@ -8,6 +8,54 @@
   const inventoryResult = document.getElementById("cloudinaryInventoryResult");
 
   const b2PreflightButton = document.getElementById("b2PreflightButton");
+  const cloudinaryCanaryButton = document.getElementById("cloudinaryCanaryButton");
+
+  cloudinaryCanaryButton.addEventListener("click", async () => {
+    const approved = window.confirm(
+      "This will migrate ONE legacy Message.voice file: download from Cloudinary, upload to Backblaze B2, verify size/content type/SHA-256, then update that one database field. The original Cloudinary file will NOT be deleted. Continue?"
+    );
+    if (!approved) return;
+    cloudinaryCanaryButton.disabled = true;
+    inventoryStatus.textContent = "Running one-file messages.voice canary migration…";
+    try {
+      const result = await api("/api/admin-center/media/cloudinary-migrate-batch", {
+        method: "POST",
+        body: JSON.stringify({
+          confirmation: "MIGRATE_2CHAT_MEDIA_BATCH",
+          model: "Message",
+          field: "voice",
+          limit: 1
+        })
+      });
+      if (!result || result.success !== true || result.mode !== "BOUNDED_CLOUDINARY_B2_BATCH" || !Array.isArray(result.results)) {
+        throw new Error(result && result.message ? result.message : "Canary migration response was incomplete. Check the migration ledger before retrying.");
+      }
+      const statuses = result.results.map(item => String(item.status || "unknown"));
+      const panel = document.createElement("section");
+      panel.className = "admin-card";
+      panel.style.marginTop = "12px";
+      panel.dataset.cloudinaryCanary = "true";
+      const heading = document.createElement("h3");
+      heading.textContent = "One-file migration result";
+      panel.appendChild(heading);
+      const summary = document.createElement("p");
+      summary.textContent = "Processed: " + result.processed + " · Result: " + (statuses.join(", ") || "no candidate processed");
+      panel.appendChild(summary);
+      const safety = document.createElement("p");
+      safety.textContent = "B2 verification is required before database update. Cloudinary originals are retained.";
+      panel.appendChild(safety);
+      inventoryResult.querySelectorAll("[data-cloudinary-canary]").forEach(node => node.remove());
+      inventoryResult.appendChild(panel);
+      inventoryStatus.textContent = statuses.includes("updated")
+        ? "Canary succeeded: one Message.voice URL now points to its verified B2 copy. Original retained."
+        : "Canary did not report a completed update (" + (statuses.join(", ") || "no candidates") + "). Inspect ledger before retrying.";
+    } catch (error) {
+      inventoryStatus.textContent = error.message || "Canary migration failed. Inspect the migration ledger before retrying.";
+    } finally {
+      cloudinaryCanaryButton.disabled = false;
+    }
+  });
+
   b2PreflightButton.addEventListener("click", async () => {
     b2PreflightButton.disabled = true;
     inventoryStatus.textContent = "Checking Backblaze B2 access…";
