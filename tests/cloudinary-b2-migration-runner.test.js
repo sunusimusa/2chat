@@ -149,7 +149,7 @@ test("resumes an expired uploaded checkpoint without downloading or uploading ag
     let downloads = 0;
     let uploads = 0;
     const result = await migrateOneCloudinaryValue({
-        Model, Ledger, ...identity, sourceUrl,
+        Model, Ledger, Lock: makeGlobalLock(), ...identity, sourceUrl,
         download: async () => { downloads++; throw new Error("must not download"); },
         upload: async () => { uploads++; throw new Error("must not upload"); },
         head: async () => ({ bytes: bytes.length, contentType: "image/jpeg", sha256: digest })
