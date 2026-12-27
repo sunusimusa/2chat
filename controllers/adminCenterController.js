@@ -190,3 +190,99 @@ exports.getCloudinaryMigrationPreview = async (req, res) => {
         });
     }
 };
+
+
+/**
+ * Execute one explicitly confirmed, bounded migration batch.
+ * Production execution is disabled unless the deployment owner sets
+ * ENABLE_CLOUDINARY_B2_MIGRATION=true. The endpoint never deletes Cloudinary.
+ */
+exports.runCloudinaryMigrationBatch = async (req, res) => {
+    if (process.env.ENABLE_CLOUDINARY_B2_MIGRATION !== "true") {
+        return res.status(403).json({
+            success: false,
+            message: "Cloudinary migration execution is disabled. No media was changed."
+        });
+    }
+    if (req.body?.confirmation !== "MIGRATE_2CHAT_MEDIA_BATCH") {
+        return res.status(400).json({
+            success: false,
+            message: "Explicit batch confirmation is required. No media was changed."
+        });
+    }
+
+    try {
+        const { TARGETS } = require("../scripts/audit-cloudinary-media");
+        const { migrateOneCloudinaryValue } = require("../services/cloudinaryB2MigrationRunner");
+        const modelName = String(req.body.model || "");
+        const field = String(req.body.field || "");
+        const target = TARGETS.find(item => item.model === modelName && item.fields.includes(field));
+        if (!target) {
+            return res.status(400).json({ success: false, message: "Unsupported media collection or field." });
+        }
+
+        const requestedLimit = Number.parseInt(req.body.limit, 10);
+        const limit = Number.isInteger(requestedLimit) && requestedLimit > 0
+            ? Math.min(requestedLimit, 5) : 5;
+        const Model = mongoose.model(target.model);
+        const Ledger = mongoose.model("CloudinaryB2Migration");
+        const documents = await Model.find({
+            [field]: { $regex: "cloudinary\\\\.com", $options: "i" }
+        }).select("_id " + field).sort({ _id: 1 }).limit(limit).maxTimeMS(5000).lean();
+
+        const candidates = [];
+        for (const document of documents) {
+            const value = document[field];
+            if (Array.isArray(value)) {
+                for (let index = 0; index < value.length && candidates.length < limit; index++) {
+                    if (typeof value[index] === "string" && /cloudinary\\.com/i.test(value[index])) {
+                        candidates.push({ documentId: String(document._id), arrayIndex: index, sourceUrl: value[index] });
+                    }
+                }
+            } else if (typeof value === "string" && /cloudinary\\.com/i.test(value)) {
+                candidates.push({ documentId: String(document._id), arrayIndex: -1, sourceUrl: value });
+            }
+            if (candidates.length >= limit) break;
+        }
+
+        const results = [];
+        for (const candidate of candidates) {
+            try {
+                const result = await migrateOneCloudinaryValue({
+                    Model, Ledger, model: target.model, field, ...candidate
+                });
+                results.push({ status: result.status });
+                if (result.status === "locked") break;
+            } catch (error) {
+                console.error("CLOUDINARY B2 BATCH ITEM FAILED:", error.message);
+                results.push({ status: "failed" });
+                // Fail closed: stop this batch after the first item error.
+                break;
+            }
+        }
+
+        res.set("Cache-Control", "no-store");
+        return res.json({
+            success: true,
+            mode: "BOUNDED_CLOUDINARY_B2_BATCH",
+            model: target.model,
+            field,
+            requested: limit,
+            processed: results.length,
+            results,
+            safety: {
+                maximumItemsPerRequest: 5,
+                stoppedOnFirstFailure: true,
+                compareAndSetProtected: true,
+                b2HeadVerificationRequired: true,
+                cloudinaryAssetsDeleted: false
+            }
+        });
+    } catch (error) {
+        console.error("CLOUDINARY B2 BATCH ERROR:", error.message);
+        return res.status(503).json({
+            success: false,
+            message: "Migration batch could not be completed. Check the migration ledger before retrying."
+        });
+    }
+};
