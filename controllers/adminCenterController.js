@@ -214,6 +214,7 @@ exports.runCloudinaryMigrationBatch = async (req, res) => {
     try {
         const { TARGETS } = require("../scripts/audit-cloudinary-media");
         const { migrateOneCloudinaryValue } = require("../services/cloudinaryB2MigrationRunner");
+        const Ledger = require("../models/CloudinaryB2Migration");
         const modelName = String(req.body.model || "");
         const field = String(req.body.field || "");
         const target = TARGETS.find(item => item.model === modelName && item.fields.includes(field));
@@ -225,7 +226,6 @@ exports.runCloudinaryMigrationBatch = async (req, res) => {
         const limit = Number.isInteger(requestedLimit) && requestedLimit > 0
             ? Math.min(requestedLimit, 5) : 5;
         const Model = mongoose.model(target.model);
-        const Ledger = mongoose.model("CloudinaryB2Migration");
         const documents = await Model.find({
             [field]: { $regex: "cloudinary\\\\.com", $options: "i" }
         }).select("_id " + field).sort({ _id: 1 }).limit(limit).maxTimeMS(5000).lean();
