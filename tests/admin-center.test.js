@@ -93,3 +93,19 @@ test("Cloudinary migration preview is bounded, allowlisted and read-only", () =>
     assert.match(controller, /cloudinaryAssetsDeleted:\s*false/);
     assert.match(controller, /TARGETS\.find/);
 });
+
+
+test("Cloudinary migration batch endpoint is admin-only, disabled by default and hard-capped at five", () => {
+    const routes = read("routes/adminCenterRoutes.js");
+    const controller = read("controllers/adminCenterController.js");
+    assert.match(routes, /router\\.use\\(protect,\\s*adminAuth\\)/);
+    assert.match(routes, /router\\.post\\("\\/media\\/cloudinary-migrate-batch",\\s*controller\\.runCloudinaryMigrationBatch\\)/);
+    assert.match(controller, /exports\\.runCloudinaryMigrationBatch\\s*=\\s*async/);
+    assert.match(controller, /ENABLE_CLOUDINARY_B2_MIGRATION !== "true"/);
+    assert.match(controller, /MIGRATE_2CHAT_MEDIA_BATCH/);
+    assert.match(controller, /Math\\.min\\(requestedLimit, 5\\)/);
+    assert.match(controller, /stoppedOnFirstFailure:\\s*true/);
+    assert.match(controller, /b2HeadVerificationRequired:\\s*true/);
+    assert.match(controller, /cloudinaryAssetsDeleted:\\s*false/);
+    assert.match(controller, /\\/cloudinary\\\\.com\\/i/);
+});
