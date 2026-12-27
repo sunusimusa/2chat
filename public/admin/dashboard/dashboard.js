@@ -10,6 +10,46 @@
   const b2PreflightButton = document.getElementById("b2PreflightButton");
   const cloudinaryCanaryButton = document.getElementById("cloudinaryCanaryButton");
 
+  const cloudinaryLedgerButton = document.getElementById("cloudinaryLedgerButton");
+  cloudinaryLedgerButton.addEventListener("click", async () => {
+    cloudinaryLedgerButton.disabled = true;
+    inventoryStatus.textContent = "Reading migration ledger (read-only)…";
+    try {
+      const report = await api("/api/admin-center/media/cloudinary-ledger-status");
+      if (!report || report.success !== true || report.mode !== "READ_ONLY_CLOUDINARY_MIGRATION_LEDGER" || !Array.isArray(report.recent) || !Array.isArray(report.counts)) {
+        throw new Error("Migration ledger response was incomplete.");
+      }
+      const panel = document.createElement("section");
+      panel.className = "admin-card";
+      panel.style.marginTop = "12px";
+      panel.dataset.cloudinaryLedger = "true";
+      const heading = document.createElement("h3");
+      heading.textContent = "Migration ledger status (read-only)";
+      panel.appendChild(heading);
+      report.counts.forEach(item => {
+        const line = document.createElement("p");
+        line.textContent = item.status + (item.lastErrorCode ? " · " + item.lastErrorCode : "") + ": " + item.count;
+        panel.appendChild(line);
+      });
+      report.recent.forEach(item => {
+        const line = document.createElement("p");
+        line.textContent = item.model + "." + item.field + " · " + item.status + " · stage " + item.stage + " · attempts " + item.attempts + " · " + (item.lastErrorCode || "no error code");
+        panel.appendChild(line);
+      });
+      const safety = document.createElement("p");
+      safety.textContent = "Read-only. No source URLs, hashes, B2 keys, uploads, database updates, or deletions are exposed/performed.";
+      panel.appendChild(safety);
+      inventoryResult.querySelectorAll("[data-cloudinary-ledger]").forEach(node => node.remove());
+      inventoryResult.appendChild(panel);
+      inventoryStatus.textContent = "Migration ledger read successfully. No media was changed.";
+    } catch (error) {
+      inventoryStatus.textContent = error.message || "Migration ledger could not be read.";
+    } finally {
+      cloudinaryLedgerButton.disabled = false;
+    }
+  });
+
+
   cloudinaryCanaryButton.addEventListener("click", async () => {
     const approved = window.confirm(
       "This will migrate ONE legacy Message.voice file: download from Cloudinary, upload to Backblaze B2, verify size/content type/SHA-256, then update that one database field. The original Cloudinary file will NOT be deleted. Continue?"
