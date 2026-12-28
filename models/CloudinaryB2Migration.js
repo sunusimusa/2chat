@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 const cloudinaryB2MigrationSchema = new mongoose.Schema({
-    model: { type: String, required: true, enum: ["Post", "Message", "Group", "GroupMessage", "Page", "PagePost"] },
+    model: { type: String, required: true, enum: ["User", "Post", "Message", "Group", "GroupMessage", "Page", "PagePost", "Status", "ShortVideo"] },
     documentId: { type: mongoose.Schema.Types.ObjectId, required: true },
     field: { type: String, required: true, maxlength: 40 },
     arrayIndex: { type: Number, default: -1, min: -1 },
