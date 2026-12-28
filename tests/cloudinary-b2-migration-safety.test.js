@@ -61,7 +61,7 @@ test("authenticated Cloudinary media retries once using a short-lived SDK-signed
             return new Response(bytes, { status: 200, headers: { "content-type": "video/mp4", "content-length": String(bytes.length) } });
         },
         createAuthenticatedDownloadUrl: source => {
-            assert.match(source, /video\/authenticated\/v1234567890\/voice\/note\\.mp4/);
+            assert.match(source, /video\/authenticated\/v1234567890\/voice\/note\.mp4/);
             return new URL("https://api.cloudinary.com/v1_1/demo/video/download?signature=temporary");
         }
     });
