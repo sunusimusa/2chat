@@ -27,8 +27,10 @@ Module._load = function (request, parent, isMain) {
 };
 
 let removeStoredMedia;
+let removeB2ObjectKey;
+let removeShortMedia;
 try {
-    ({ removeStoredMedia } = require("../workers/accountDeletionWorker"));
+    ({ removeStoredMedia, removeB2ObjectKey, removeShortMedia } = require("../workers/accountDeletionWorker"));
 } finally {
     Module._load = originalLoad;
 }
@@ -47,6 +49,39 @@ test("malformed B2 keys are rejected before any delete request", async () => {
     );
     await assert.rejects(
         removeStoredMedia("b2://", "image"),
+        /Invalid B2 media key/
+    );
+    assert.deepEqual(b2Deletes, []);
+});
+
+test("Backblaze Shorts with raw object keys are deleted from B2", async () => {
+    b2Deletes.length = 0;
+    await removeShortMedia({
+        videoStorage: "backblaze",
+        video: "2chat/shorts/user-1/clip.mp4",
+        videoPublicId: ""
+    });
+    assert.deepEqual(b2Deletes, ["2chat/shorts/user-1/clip.mp4"]);
+});
+
+test("Backblaze Shorts with b2 markers are normalized before deletion", async () => {
+    b2Deletes.length = 0;
+    await removeShortMedia({
+        videoStorage: "backblaze",
+        video: "b2://2chat/shorts/user-1/clip.mp4",
+        videoPublicId: ""
+    });
+    assert.deepEqual(b2Deletes, ["2chat/shorts/user-1/clip.mp4"]);
+});
+
+test("Backblaze deletion rejects keys outside the 2Chat media namespace", async () => {
+    b2Deletes.length = 0;
+    await assert.rejects(
+        removeB2ObjectKey("other-app/private/file.mp4"),
+        /Invalid B2 media key/
+    );
+    await assert.rejects(
+        removeB2ObjectKey("2chat/shorts/../private/file.mp4"),
         /Invalid B2 media key/
     );
     assert.deepEqual(b2Deletes, []);
