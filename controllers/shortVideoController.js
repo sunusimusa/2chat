@@ -1378,7 +1378,8 @@ exports.deleteMyShort = async (req, res) => {
                     message: "Backblaze object key is missing. This Short cannot be safely deleted."
                 });
             }
-            await deleteVideoFromB2(video.video);
+            const objectKey = video.video.startsWith("b2://") ? video.video.slice(5) : video.video;
+            await deleteVideoFromB2(objectKey);
         } else {
             if (!video.videoPublicId) {
                 return res.status(409).json({
