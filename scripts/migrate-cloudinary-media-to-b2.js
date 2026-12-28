@@ -89,9 +89,9 @@ async function main() {
                         const result = await migrateOneCloudinaryValue({
                             Model, Ledger, model: target.model, field, ...candidate
                         });
-                        if (result.status === "migrated") report.migrated++;
-                        else if (result.status === "already_migrated") report.alreadyMigrated++;
-                        else if (result.status === "conflict") report.conflicts++;
+                        if (result.status === "updated") report.migrated++;
+                        else if (result.status === "not_claimed") report.alreadyMigrated++;
+                        else if (result.status === "stale") report.conflicts++;
                         report.results.push({ model: target.model, field, status: result.status });
                         if (result.status === "locked") {
                             stop = true;
