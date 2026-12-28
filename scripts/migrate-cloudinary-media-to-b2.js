@@ -41,7 +41,7 @@ async function main() {
             batchLimit: limit,
             candidates: 0,
             migrated: 0,
-            alreadyMigrated: 0,
+            notClaimed: 0,
             conflicts: 0,
             failed: 0,
             results: []
@@ -90,7 +90,7 @@ async function main() {
                             Model, Ledger, model: target.model, field, ...candidate
                         });
                         if (result.status === "updated") report.migrated++;
-                        else if (result.status === "not_claimed") report.alreadyMigrated++;
+                        else if (result.status === "not_claimed") report.notClaimed++;
                         else if (result.status === "stale") report.conflicts++;
                         report.results.push({ model: target.model, field, status: result.status });
                         if (result.status === "locked") {
