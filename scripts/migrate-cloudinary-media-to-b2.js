@@ -15,7 +15,7 @@
 require("dotenv").config();
 
 const mongoose = require("mongoose");
-const { TARGETS } = require("./audit-cloudinary-media");
+const { TARGETS, buildCloudinaryCountPipeline } = require("./audit-cloudinary-media");
 const { migrateOneCloudinaryValue } = require("../services/cloudinaryB2MigrationRunner");
 const Ledger = require("../models/CloudinaryB2Migration");
 
@@ -25,6 +25,10 @@ function parseLimit(args) {
     const limit = Number.parseInt(value.slice("--limit=".length), 10);
     if (!Number.isInteger(limit) || limit < 1) throw new Error("Batch limit must be between 1 and 25.");
     return Math.min(limit, 25);
+}
+
+function isCloudinaryUrl(value) {
+    return typeof value === "string" && /cloudinary\.com/i.test(value);
 }
 
 async function main() {
@@ -63,7 +67,7 @@ async function main() {
                     const value = document[field];
                     if (Array.isArray(value)) {
                         for (let index = 0; index < value.length && candidates.length < remaining; index++) {
-                            if (typeof value[index] === "string" && /cloudinary\\.com/i.test(value[index])) {
+                            if (isCloudinaryUrl(value[index])) {
                                 candidates.push({
                                     documentId: String(document._id),
                                     arrayIndex: index,
@@ -71,7 +75,7 @@ async function main() {
                                 });
                             }
                         }
-                    } else if (typeof value === "string" && /cloudinary\\.com/i.test(value)) {
+                    } else if (isCloudinaryUrl(value)) {
                         candidates.push({
                             documentId: String(document._id),
                             arrayIndex: -1,
@@ -113,10 +117,10 @@ async function main() {
             for (const target of TARGETS) {
                 const Model = mongoose.model(target.model);
                 for (const field of target.fields) {
-                    const count = await Model.countDocuments({
-                        [field]: { $regex: "cloudinary\\.com", $options: "i" }
-                    }).maxTimeMS(8000);
-                    remainingCloudinaryValues += count;
+                    const [countResult = {}] = await Model.aggregate(
+                        buildCloudinaryCountPipeline(field)
+                    ).option({ maxTimeMS: 8000 });
+                    remainingCloudinaryValues += Number(countResult.urls || 0);
                 }
             }
             report.remainingCloudinaryValues = remainingCloudinaryValues;
@@ -137,4 +141,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { parseLimit };
+module.exports = { parseLimit, isCloudinaryUrl };
