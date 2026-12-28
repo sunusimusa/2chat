@@ -74,6 +74,21 @@ test("Backblaze Shorts with b2 markers are normalized before deletion", async ()
     assert.deepEqual(b2Deletes, ["2chat/shorts/user-1/clip.mp4"]);
 });
 
+test("Short cleanup removes copied legacy avatars and B2 video objects", async () => {
+    b2Deletes.length = 0;
+    cloudinaryDeletes.length = 0;
+    await removeShortMedia({
+        avatar: "https://res.cloudinary.com/demo/image/upload/v1234567890/2chat/avatars/old-user.jpg",
+        videoStorage: "backblaze",
+        video: "2chat/shorts/user-1/clip.mp4"
+    });
+    assert.deepEqual(b2Deletes, ["2chat/shorts/user-1/clip.mp4"]);
+    assert.deepEqual(cloudinaryDeletes, [{
+        publicId: "2chat/avatars/old-user",
+        options: { resource_type: "image", invalidate: true }
+    }]);
+});
+
 test("Backblaze deletion rejects keys outside the 2Chat media namespace", async () => {
     b2Deletes.length = 0;
     await assert.rejects(
