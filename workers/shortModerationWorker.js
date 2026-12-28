@@ -54,6 +54,8 @@ async function scanVideo(video) {
     }
 
     const input = [];
+    const usesBackblaze = video.videoStorage === "backblaze" ||
+        (typeof video.video === "string" && video.video.startsWith("b2://"));
 
     const caption = [
         video.caption || "",
@@ -70,13 +72,22 @@ async function scanVideo(video) {
         });
     }
 
-    for (const seconds of FRAME_TIMES) {
-        input.push({
-            type: "image_url",
-            image_url: {
-                url: buildFrameUrl(video.video, seconds)
-            }
-        });
+    // B2 is an object-storage provider, not a video transformation service.
+    // Until a local frame extractor is provisioned, B2 videos receive text
+    // screening only and remain pending for human review; never auto-approve
+    // a video whose frames were not inspected.
+    if (!usesBackblaze) {
+        for (const seconds of FRAME_TIMES) {
+            input.push({
+                type: "image_url",
+                image_url: {
+                    url: buildFrameUrl(video.video, seconds)
+                }
+            });
+        }
+    }
+    if (input.length === 0) {
+        input.push({ type: "text", text: "No video caption or metadata was supplied. Human review is required." });
     }
 
     const controller = new AbortController();
@@ -117,7 +128,10 @@ async function scanVideo(video) {
             throw new Error("Invalid moderation response.");
         }
 
-        return data.results[0];
+        return {
+            result: data.results[0],
+            frameCount: usesBackblaze ? 0 : FRAME_TIMES.length
+        };
 
     } finally {
         clearTimeout(timeout);
@@ -177,8 +191,9 @@ async function claimJob() {
 /**
  * Save moderation result safely.
  */
-async function saveResult(video, lockUntil, result) {
+async function saveResult(video, lockUntil, result, frameCount = FRAME_TIMES.length) {
     const flagged = result.flagged === true;
+    const framesReviewed = Number.isInteger(frameCount) && frameCount > 0;
 
     const categories = result.categories || {};
     const scores = result.category_scores || {};
@@ -192,14 +207,16 @@ async function saveResult(video, lockUntil, result) {
             moderationScanStatus: "completed",
             moderationReason: flagged
                 ? "AI detected potentially harmful content. Admin review required."
-                : "AI screening passed. Sampled frames and text were not flagged.",
+                : framesReviewed
+                    ? "AI screening passed. Sampled frames and text were not flagged."
+                    : "Text screening completed. Video frames require admin review.",
             moderationCategories: flaggedCategories,
             moderationDetails: {
                 flagged,
                 categories,
                 categoryScores: scores,
-                framesScanned: FRAME_TIMES.length,
-                frameTimes: FRAME_TIMES,
+                framesScanned: framesReviewed ? frameCount : 0,
+                frameTimes: framesReviewed ? FRAME_TIMES : [],
                 model: "omni-moderation-latest"
             },
             moderationProvider: "openai-omni-moderation-latest",
@@ -210,7 +227,7 @@ async function saveResult(video, lockUntil, result) {
 
     // AI may approve only if no category was flagged.
     // Flagged videos remain pending for admin review.
-    if (!flagged) {
+    if (!flagged && framesReviewed) {
         update.$set.moderationStatus = "approved";
     }
 
@@ -298,12 +315,13 @@ async function processNextJob() {
     );
 
     try {
-        const result = await scanVideo(video);
+        const scan = await scanVideo(video);
 
         await saveResult(
             video,
             lockUntil,
-            result
+            scan.result,
+            scan.frameCount
         );
 
     } catch (error) {
@@ -373,7 +391,9 @@ function startShortModerationWorker() {
 
 // Support both destructured and direct imports.
 module.exports = {
-    startShortModerationWorker
+    startShortModerationWorker,
+    scanVideo,
+    saveResult
 };
 
 module.exports.startShortModerationWorker =
