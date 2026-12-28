@@ -371,7 +371,7 @@ test("Expert Verification accepts a genuine PDF upload into private Backblaze B2
       const document = profile.verificationRequest.evidenceDocuments[0];
       assert.equal(document.format, "pdf");
       assert.match(document.storageKey, /^2chat\\/expert-verification\\/member-1\\//);
-      assert.match(document.secureUrl, /^b2:\/\//);
+      assert.ok(document.secureUrl.startsWith("b2://"));
       assert.equal(document.publicId, "");
     });
   } finally {
@@ -391,8 +391,8 @@ test("admin evidence access issues a five-minute signed B2 download URL", async 
     const res = response();
     await controller.getVerificationDocument({ params: { id: profileId, index: "0" } }, res);
     assert.equal(res.statusCode, 200);
-    assert.match(res.body.url, /^https:\/\/s3\\.us-east-005\\.backblazeb2\\.com\\//);
-    assert.match(res.body.url, /X-Amz-Expires=300/);
+    assert.ok(res.body.url.startsWith("https://s3.us-east-005.backblazeb2.com/"));
+    assert.ok(res.body.url.includes("X-Amz-Expires=300"));
     assert.ok(before > 0);
   });
 });
