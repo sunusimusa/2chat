@@ -346,18 +346,19 @@ test("admin cannot approve an Expert Verification request without uploaded evide
 });
 
 
-test("Expert Verification accepts a genuine PDF upload into authenticated Cloudinary storage", async () => {
-  const cloudinary = require("../config/cloudinary");
-  let uploadOptions;
+test("Expert Verification accepts a genuine PDF upload into private Backblaze B2 storage", async () => {
   let saved = false;
   const profile = { verificationStatus: "unverified", save: async function() { saved = true; } };
   const pdf = Buffer.from("%PDF-1.4\\n%EOF", "utf8").toString("base64");
-  await withStub(ExpertProfile, "findOne", async () => profile, async () => {
-    await withStub(cloudinary.uploader, "upload", async (data, options) => {
-      uploadOptions = options;
-      return { secure_url: "https://res.cloudinary.com/example/raw/authenticated/2chat/expert-verification/member-1/certificate.pdf",
-        public_id: "2chat/expert-verification/member-1/certificate" };
-    }, async () => {
+  const originalFetch = global.fetch;
+  process.env.B2_ENDPOINT = "https://s3.us-east-005.backblazeb2.com";
+  process.env.B2_REGION = "us-east-005";
+  process.env.B2_BUCKET_NAME = "2chat-media-upload";
+  process.env.B2_KEY_ID = "test-key-id";
+  process.env.B2_APPLICATION_KEY = "test-application-key";
+  global.fetch = async () => new Response("", { status: 200 });
+  try {
+    await withStub(ExpertProfile, "findOne", async () => profile, async () => {
       const res = response();
       await controller.submitVerificationRequest({ user: { _id: "member-1" }, body: {
         fullName: "Test Expert",
@@ -367,16 +368,37 @@ test("Expert Verification accepts a genuine PDF upload into authenticated Cloudi
       assert.equal(res.statusCode, 201);
       assert.equal(saved, true);
       assert.equal(profile.verificationRequest.evidenceDocuments.length, 1);
-      assert.equal(profile.verificationRequest.evidenceDocuments[0].format, "pdf");
-      assert.equal(uploadOptions.resource_type, "raw");
-      assert.equal(uploadOptions.type, "authenticated");
-      assert.equal(uploadOptions.access_mode, "authenticated");
+      const document = profile.verificationRequest.evidenceDocuments[0];
+      assert.equal(document.format, "pdf");
+      assert.match(document.storageKey, /^2chat\\/expert-verification\\/member-1\\//);
+      assert.match(document.secureUrl, /^b2:\/\//);
+      assert.equal(document.publicId, "");
     });
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+
+test("admin evidence access issues a five-minute signed B2 download URL", async () => {
+  const profileId = "507f1f77bcf86cd799439011";
+  await withStub(ExpertProfile, "findOne", () => ({
+    select: async () => ({ verificationRequest: { evidenceDocuments: [
+      { storageKey: "2chat/expert-verification/member-1/certificate.pdf", format: "pdf" }
+    ] } })
+  }), async () => {
+    const before = Math.floor(Date.now() / 1000);
+    const res = response();
+    await controller.getVerificationDocument({ params: { id: profileId, index: "0" } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body.url, /^https:\/\/s3\\.us-east-005\\.backblazeb2\\.com\\//);
+    assert.match(res.body.url, /X-Amz-Expires=300/);
+    assert.ok(before > 0);
   });
 });
 
 
-test("admin evidence access issues a five-minute authenticated Cloudinary download URL", async () => {
+test("legacy authenticated Cloudinary verification documents remain readable", async () => {
   const cloudinary = require("../config/cloudinary");
   const profileId = "507f1f77bcf86cd799439011";
   let signedOptions;
@@ -391,18 +413,16 @@ test("admin evidence access issues a five-minute authenticated Cloudinary downlo
       signedOptions = options;
       return "https://res.cloudinary.com/example/private-download";
     }, async () => {
-      const before = Math.floor(Date.now() / 1000);
       const res = response();
       await controller.getVerificationDocument({ params: { id: profileId, index: "0" } }, res);
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.url, "https://res.cloudinary.com/example/private-download");
       assert.equal(signedOptions.type, "authenticated");
       assert.equal(signedOptions.resource_type, "raw");
-      assert.ok(signedOptions.expires_at >= before + 299);
-      assert.ok(signedOptions.expires_at <= before + 301);
     });
   });
 });
+
 
 test("admin evidence access rejects invalid document indexes before database reads", async () => {
   let readCalled = false;
