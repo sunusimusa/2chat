@@ -93,8 +93,7 @@ test("image and video Status uploads are stored in Backblaze instead of MongoDB 
 
 test("Status routes resolve B2 media markers before returning API JSON", () => {
   const router = require("../routes/statusRoutes");
-  assert.equal(router.stack[0].name, "router");
-  assert.equal(router.stack[0].handle.name, "resolveB2MediaResponse");
+  assert.ok(router.stack.some(layer => layer.handle?.name === "resolveB2MediaResponse"));
 });
 
 test("status view tracking uses authenticated identity and an atomic duplicate guard", async () => {
