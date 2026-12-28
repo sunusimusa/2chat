@@ -96,15 +96,17 @@ async function deleteAccountData(user) {
     // Remove the user's Shorts from Cloudinary where a stored public ID exists.
     const ownedShorts = await ShortVideo.find({
         $or: [{ userId }, { username }]
-    }).select("videoPublicId").lean();
+    }).select("video videoPublicId videoStorage").lean();
 
     for (const short of ownedShorts) {
-        if (!short.videoPublicId) continue;
         try {
-            await cloudinary.uploader.destroy(short.videoPublicId, {
-                resource_type: "video",
-                invalidate: true
-            });
+            if (typeof short.video === "string" && short.video.startsWith("b2://")) {
+                await removeStoredMedia(short.video, "video");
+            } else if (short.videoPublicId) {
+                await cloudinary.uploader.destroy(short.videoPublicId, { resource_type: "video", invalidate: true });
+            } else {
+                await removeStoredMedia(short.video, "video");
+            }
         } catch (mediaError) {
             console.error("SHORT MEDIA CLEANUP ERROR:", mediaError.message);
             throw mediaError;
