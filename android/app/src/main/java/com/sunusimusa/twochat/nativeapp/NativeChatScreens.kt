@@ -381,9 +381,11 @@ internal fun NativeConversationScreen(
 internal fun isTrustedChatMediaUrl(value: String): Boolean {
     return runCatching {
         val uri = java.net.URI(value)
+        val host = uri.host?.lowercase().orEmpty()
         uri.scheme.equals("https", ignoreCase = true) &&
-            uri.host.equals("res.cloudinary.com", ignoreCase = true) &&
+            (host == "res.cloudinary.com" || host == "backblazeb2.com" || host.endsWith(".backblazeb2.com")) &&
             uri.userInfo == null &&
+            uri.fragment == null &&
             (uri.port == -1 || uri.port == 443)
     }.getOrDefault(false)
 }
