@@ -302,5 +302,6 @@ function startAccountDeletionWorker() {
 
 module.exports = {
     startAccountDeletionWorker,
-    processDueAccountDeletions
+    processDueAccountDeletions,
+    removeStoredMedia
 };
