@@ -28,8 +28,8 @@ const TARGETS = [
     { model: "GroupMessage", fields: ["image", "voice", "replyImage"] },
     { model: "Page", fields: ["avatar", "cover"] },
     { model: "PagePost", fields: ["mediaUrl"] },
-    { model: "Status", fields: ["media"] },
-    { model: "ShortVideo", fields: ["video"] }
+    { model: "Status", fields: ["media", "avatar"] },
+    { model: "ShortVideo", fields: ["video", "avatar"] }
 ];
 
 function buildCloudinaryCountPipeline(field) {
