@@ -57,8 +57,14 @@ test("ShortVideo migration atomically marks the stored video as Backblaze", () =
 });
 
 test("migration targets and B2 keys are strictly allowlisted", () => {
-    assert.throws(() => buildMigrationIdentity({
+    assert.doesNotThrow(() => buildMigrationIdentity({
         model: "User", documentId, field: "avatar", sourceUrl: source
+    }));
+    assert.doesNotThrow(() => buildMigrationIdentity({
+        model: "Status", documentId, field: "media", sourceUrl: source
+    }));
+    assert.throws(() => buildMigrationIdentity({
+        model: "UnknownModel", documentId, field: "media", sourceUrl: source
     }), /Unsupported/);
     const identity = buildMigrationIdentity({
         model: "Post", documentId, field: "image", sourceUrl: source
