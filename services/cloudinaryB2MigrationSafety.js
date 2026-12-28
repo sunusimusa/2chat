@@ -8,7 +8,7 @@ const { Readable, Transform } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
 const DEFAULT_MAX_BYTES = 40 * 1024 * 1024;
-const ALLOWED_MEDIA_TYPES = /^(image\/(?:jpeg|png|webp|gif|avif)|audio\/(?:mpeg|mp4|ogg|wav|webm|x-m4a)|video\/(?:mp4|webm|quicktime))$/i;
+const ALLOWED_MEDIA_TYPES = /^(application\/pdf|image\/(?:jpeg|png|webp|gif|avif)|audio\/(?:mpeg|mp4|ogg|wav|webm|x-m4a)|video\/(?:mp4|webm|quicktime))$/i;
 
 /**
  * Accept only HTTPS Cloudinary delivery URLs on the canonical delivery host.
