@@ -138,11 +138,20 @@
       if (!report || report.success !== true || !Array.isArray(report.results)) {
         throw new Error("The inventory response was incomplete.");
       }
-      const total = document.createElement("p");
-      total.className = "admin-stat";
-      total.textContent = "Total legacy Cloudinary URLs: " + Number(report.totalCloudinaryUrls || 0).toLocaleString();
-      inventoryResult.appendChild(total);
+      const summary = document.createElement("div");
+      summary.className = "cloudinary-inventory-summary";
+      const total = document.createElement("strong");
+      total.textContent = Number(report.totalCloudinaryUrls || 0).toLocaleString();
+      const totalLabel = document.createElement("span");
+      totalLabel.textContent = "Legacy Cloudinary media URLs remaining";
+      const scope = document.createElement("p");
+      scope.className = "admin-muted";
+      scope.textContent = report.results.length + " media fields checked across the supported collections. Zero-count fields are included."; 
+      summary.append(totalLabel, total, scope);
+      inventoryResult.appendChild(summary);
 
+      const tableWrap = document.createElement("div");
+      tableWrap.className = "admin-table-wrap cloudinary-table-wrap";
       const table = document.createElement("table");
       table.className = "admin-table";
       const head = document.createElement("thead");
@@ -214,8 +223,9 @@
       actionHeader.textContent = "Preview";
       headerRow.appendChild(actionHeader);
       table.appendChild(body);
-      inventoryResult.appendChild(table);
-      inventoryStatus.textContent = "Completed " + new Date(report.generatedAt).toLocaleString();
+      tableWrap.appendChild(table);
+      inventoryResult.appendChild(tableWrap);
+      inventoryStatus.textContent = "Inventory completed " + new Date(report.generatedAt).toLocaleString() + ". Read-only: no files or database records were changed.";
     } catch (error) {
       inventoryStatus.textContent = error.message || "Inventory could not be completed.";
     } finally {
