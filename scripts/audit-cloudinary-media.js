@@ -16,14 +16,20 @@ require("../models/Group");
 require("../models/GroupMessage");
 require("../models/Page");
 require("../models/PagePost");
+require("../models/User");
+require("../models/Status");
+require("../models/ShortVideo");
 
 const TARGETS = [
+    { model: "User", fields: ["avatar", "cover"] },
     { model: "Post", fields: ["image", "images", "video"] },
     { model: "Message", fields: ["image", "images", "voice", "replyImage", "replyVoice"] },
     { model: "Group", fields: ["avatar", "cover"] },
     { model: "GroupMessage", fields: ["image", "voice", "replyImage"] },
     { model: "Page", fields: ["avatar", "cover"] },
-    { model: "PagePost", fields: ["mediaUrl"] }
+    { model: "PagePost", fields: ["mediaUrl"] },
+    { model: "Status", fields: ["media", "avatar"] },
+    { model: "ShortVideo", fields: ["video", "avatar"] }
 ];
 
 function buildCloudinaryCountPipeline(field) {

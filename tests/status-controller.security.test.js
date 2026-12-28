@@ -54,6 +54,48 @@ test("status creation ignores client-supplied username and avatar", async () => 
   });
 });
 
+test("image and video Status uploads are stored in Backblaze instead of MongoDB as base64", async () => {
+  const backblaze = require("../config/backblaze");
+  const originalUpload = backblaze.uploadBufferToB2;
+  const originalKey = backblaze.makeB2ObjectKey;
+  const originalDelete = backblaze.deleteVideoFromB2;
+  let uploaded;
+  let saved;
+  backblaze.makeB2ObjectKey = (folder, name) => folder + "/generated." + name.split(".").pop();
+  backblaze.uploadBufferToB2 = async (buffer, mime, key) => {
+    uploaded = { buffer, mime, key };
+    return "b2://" + key;
+  };
+  backblaze.deleteVideoFromB2 = async () => {};
+  try {
+    await withStubs([[Status, {
+      countDocuments: async () => 0,
+      create: async value => { saved = value; return value; }
+    }]], async () => {
+      const png = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]).toString("base64");
+      const res = response();
+      await controller.createStatus({
+        user: { _id: "507f1f77bcf86cd799439011", username: "trusted-owner", avatar: "" },
+        body: { media: "data:image/png;base64," + png, mediaType: "image" }
+      }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(uploaded.mime, "image/png");
+      assert.equal(uploaded.key, "2chat/statuses/507f1f77bcf86cd799439011/generated.png");
+      assert.equal(saved.media, "b2://" + uploaded.key);
+      assert.doesNotMatch(saved.media, /^data:/);
+    });
+  } finally {
+    backblaze.uploadBufferToB2 = originalUpload;
+    backblaze.makeB2ObjectKey = originalKey;
+    backblaze.deleteVideoFromB2 = originalDelete;
+  }
+});
+
+test("Status routes resolve B2 media markers before returning API JSON", () => {
+  const router = require("../routes/statusRoutes");
+  assert.ok(router.stack.some(layer => layer.handle?.name === "resolveB2MediaResponse"));
+});
+
 test("status view tracking uses authenticated identity and an atomic duplicate guard", async () => {
   let updateFilter;
   let updateOperation;

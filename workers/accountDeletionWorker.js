@@ -56,29 +56,74 @@ async function removeCloudinaryAsset(value, expectedType) {
     }
 }
 
+async function removeB2ObjectKey(key) {
+    if (
+        typeof key !== "string" ||
+        !key.startsWith("2chat/") ||
+        key.startsWith("/") ||
+        key.split("/").some(part => !part || part === "." || part === "..")
+    ) {
+        throw new Error("Invalid B2 media key.");
+    }
+    await deleteVideoFromB2(key);
+}
+
 async function removeStoredMedia(value, expectedType) {
     if (typeof value !== "string" || !value) return;
     if (value.startsWith("b2://")) {
-        const key = value.slice(5);
-        if (!key || key.startsWith("/") || key.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid B2 media key.");
-        await deleteVideoFromB2(key);
+        await removeB2ObjectKey(value.slice(5));
         return;
     }
     await removeCloudinaryAsset(value, expectedType);
+}
+
+async function removeShortMedia(short) {
+    await removeStoredMedia(short.avatar, "image");
+    if (short.videoStorage === "backblaze") {
+        const b2Key = typeof short.video === "string" && short.video.startsWith("b2://")
+            ? short.video.slice(5)
+            : short.video;
+        await removeB2ObjectKey(b2Key);
+        return;
+    }
+    if (short.videoPublicId) {
+        await cloudinary.uploader.destroy(short.videoPublicId, {
+            resource_type: "video",
+            invalidate: true
+        });
+        return;
+    }
+    await removeStoredMedia(short.video, "video");
+}
+
+async function deleteOwnedShorts(userId, username) {
+    const ownedShorts = await ShortVideo.find({
+        $or: [{ userId }, { username }]
+    }).select("video videoPublicId videoStorage avatar").lean();
+
+    for (const short of ownedShorts) {
+        try {
+            await removeShortMedia(short);
+        } catch (mediaError) {
+            console.error("SHORT MEDIA CLEANUP ERROR:", mediaError.message);
+            throw mediaError;
+        }
+    }
+    return ownedShorts;
 }
 
 async function deleteAccountData(user) {
     const userId = user._id;
     const username = user.username;
 
-    // Remove profile, post and status media only when URLs identify assets
-    // owned by this Cloudinary account.
+    // Remove profile, post and status media only when URLs identify stored
+    // assets belonging to this account.
     await removeStoredMedia(user.avatar, "image");
     await removeStoredMedia(user.cover, "image");
 
     const [ownedPosts, ownedStatuses, ownedMessages, ownedGroupMessages] = await Promise.all([
         Post.find({ userId }).select("image images video").lean(),
-        Status.find({ username }).select("media mediaType").lean(),
+        Status.find({ username }).select("media mediaType avatar").lean(),
         Message.find({ sender: username }).select("image images voice file type").lean(),
         GroupMessage.find({ sender: username }).select("image images voice").lean()
     ]);
@@ -88,6 +133,7 @@ async function deleteAccountData(user) {
         await removeStoredMedia(post.video, "video");
     }
     for (const status of ownedStatuses) {
+        await removeStoredMedia(status.avatar, "image");
         await removeStoredMedia(
             status.media,
             status.mediaType === "video" ? "video" : "image"
@@ -108,26 +154,7 @@ async function deleteAccountData(user) {
         await removeStoredMedia(message.voice, "video");
     }
 
-    // Remove the user's Shorts from Cloudinary where a stored public ID exists.
-    const ownedShorts = await ShortVideo.find({
-        $or: [{ userId }, { username }]
-    }).select("video videoPublicId videoStorage").lean();
-
-    for (const short of ownedShorts) {
-        try {
-            if (typeof short.video === "string" && short.video.startsWith("b2://")) {
-                await removeStoredMedia(short.video, "video");
-            } else if (short.videoPublicId) {
-                await cloudinary.uploader.destroy(short.videoPublicId, { resource_type: "video", invalidate: true });
-            } else {
-                await removeStoredMedia(short.video, "video");
-            }
-        } catch (mediaError) {
-            console.error("SHORT MEDIA CLEANUP ERROR:", mediaError.message);
-            throw mediaError;
-        }
-    }
-
+    const ownedShorts = await deleteOwnedShorts(userId, username);
     const ownedShortIds = ownedShorts.map(item => item._id);
 
     // Remove user-generated public content and private communications.
@@ -302,5 +329,8 @@ function startAccountDeletionWorker() {
 
 module.exports = {
     startAccountDeletionWorker,
-    processDueAccountDeletions
+    processDueAccountDeletions,
+    removeStoredMedia,
+    removeB2ObjectKey,
+    removeShortMedia
 };

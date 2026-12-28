@@ -1,12 +1,15 @@
 const crypto = require("node:crypto");
 
 const ALLOWED_TARGETS = Object.freeze({
+    User: ["avatar", "cover"],
     Post: ["image", "images", "video"],
     Message: ["image", "images", "voice", "replyImage", "replyVoice"],
     Group: ["avatar", "cover"],
     GroupMessage: ["image", "voice", "replyImage"],
     Page: ["avatar", "cover"],
-    PagePost: ["mediaUrl"]
+    PagePost: ["mediaUrl"],
+    Status: ["media", "avatar"],
+    ShortVideo: ["video", "avatar"]
 });
 
 function sourceHash(value) {
@@ -55,9 +58,13 @@ function buildCompareAndSetUpdate(identity, sourceUrl, b2Key) {
     const fieldPath = identity.arrayIndex >= 0
         ? identity.field + "." + identity.arrayIndex
         : identity.field;
+    const set = { [fieldPath]: b2Key };
+    if (identity.model === "ShortVideo" && identity.field === "video") {
+        set.videoStorage = "backblaze";
+    }
     return {
         filter: { _id: identity.documentId, [fieldPath]: sourceUrl },
-        update: { $set: { [fieldPath]: b2Key } }
+        update: { $set: set }
     };
 }
 

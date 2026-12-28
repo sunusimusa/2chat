@@ -30,3 +30,29 @@ body.admin-body{margin:0;background:var(--admin-bg);color:var(--admin-ink);font-
 .admin-table th{color:var(--admin-muted);font-size:12px;text-transform:uppercase}
 @media(max-width:800px){.admin-shell{grid-template-columns:1fr}.admin-sidebar{padding:12px}.admin-brand{padding:5px 8px 12px}.admin-nav{display:flex;overflow-x:auto}.admin-nav a{white-space:nowrap}.admin-topbar{height:58px;padding:0 15px}.admin-content{padding:16px}.admin-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.admin-grid{grid-template-columns:1fr}.admin-page-title{font-size:21px}}
+/* Dashboard media migration tools: readable on narrow mobile screens. */
+.dashboard-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 16px}
+.dashboard-actions button{appearance:none;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#182230;min-height:42px;padding:10px 13px;font:600 13px/1.25 Arial,sans-serif;cursor:pointer;white-space:normal}
+.dashboard-actions button:first-child{background:var(--admin-primary);border-color:var(--admin-primary);color:#fff}
+.dashboard-actions button:disabled{opacity:.55;cursor:wait}
+.dashboard-status{flex:1 1 100%;min-width:0;font-size:13px;line-height:1.5;padding:4px 0}
+.cloudinary-inventory-summary{display:grid;gap:5px;background:#fff;border:1px solid var(--admin-line);border-radius:12px;padding:15px;margin:12px 0}
+.cloudinary-inventory-summary span{color:var(--admin-muted);font-size:13px}
+.cloudinary-inventory-summary strong{font-size:27px;line-height:1.2}
+.cloudinary-inventory-summary p{margin:3px 0 0;font-size:12px;line-height:1.5}
+.cloudinary-table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--admin-line);border-radius:10px}
+.cloudinary-table-wrap .admin-table{min-width:520px}
+.cloudinary-table-wrap .admin-table th,.cloudinary-table-wrap .admin-table td{padding:11px 12px}
+.cloudinary-table-wrap .admin-table td:nth-child(3){font-variant-numeric:tabular-nums;font-weight:600}
+.cloudinary-table-wrap .admin-table button{min-height:34px;padding:7px 11px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;color:#182230;font-weight:600}
+#cloudinaryInventoryResult>.admin-card{margin-top:12px}
+@media(max-width:600px){
+  .dashboard-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .dashboard-actions button{width:100%;min-height:46px;padding:10px;font-size:12px}
+  .dashboard-status{grid-column:1/-1}
+  .cloudinary-inventory-summary{padding:13px}
+  .cloudinary-table-wrap .admin-table th,.cloudinary-table-wrap .admin-table td{padding:10px;font-size:12px}
+}
+@media(max-width:360px){
+  .dashboard-actions{grid-template-columns:1fr}
+}

@@ -7,7 +7,7 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Keep `MainActivity` and its launcher intent filter unchanged until native feature parity and release validation are complete.
 - Keep the native shell as a non-launcher activity during this foundation phase.
 - Do not change production data or unrelated backend contracts.
-- Reuse the existing Node.js/Express APIs, MongoDB, Cloudinary, and Firebase services.
+- Reuse the existing Node.js/Express APIs, MongoDB, private Backblaze B2 media storage, and Firebase services. Cloudinary is retained only for controlled legacy-media migration and compatibility until verification is complete.
 - Migrate one feature at a time; validate API authorization, lifecycle, permissions, accessibility, offline behavior, and error states.
 - Do not merge this draft, switch the launcher, create a release AAB, or publish until all release gates are satisfied.
 
@@ -42,7 +42,7 @@ Move the Android UI gradually from the existing WebView shell to Kotlin + Jetpac
 - Added JUnit tests for native API URL validation (HTTPS requirement, malformed/missing host, credentials, query/fragment rejection, and valid base URLs). The Android CI workflow runs `testDebugUnitTest` as well as the debug compile; the updated workflow passed.
 - Replaced deprecated Compose `Divider` calls with `HorizontalDivider` and documented the intentionally deprecated Android 5.x Keystore RSA compatibility API.
 - Conversation composer, reply target, delete confirmation, and action-feedback state are now keyed to the active receiver, preventing a draft or pending action from leaking into another chat when switching conversations.
-- Native private-chat media playback now accepts HTTPS URLs only from the exact `res.cloudinary.com` host (default HTTPS port only), rather than any Cloudinary subdomain.
+- Native private-chat media playback accepts HTTPS URLs only from the exact `res.cloudinary.com` host or a Backblaze B2 delivery host ending in `.backblazeb2.com`, with no credentials, fragments, or non-default ports.
 
 ## WebView native bridge security
 
@@ -180,8 +180,8 @@ This section records the latest verified branch changes and supersedes earlier v
 
 ## Current implementation correction — 2026-12-21 (server-side media signature validation)
 
-- Private chat image uploads now pass through server-side file-signature validation before the controller sends the buffer to Cloudinary. The allowlist is JPEG, PNG, WebP, and GIF, and the detected MIME must match the multipart-declared MIME.
-- Private voice uploads now validate detected audio signatures before Cloudinary upload. Supported signatures are WebM, MP4/M4A, OGG, MPEG audio, and WAV variants; the detected MIME must match the declared MIME.
+- Private chat image uploads pass through server-side file-signature validation before the controller streams the buffer to private Backblaze B2 storage. The allowlist is JPEG, PNG, WebP, and GIF, and the detected MIME must match the multipart-declared MIME.
+- Private voice uploads validate detected audio signatures before Backblaze B2 upload. Supported signatures are WebM, MP4/M4A, OGG, MPEG audio, and WAV variants; the detected MIME must match the declared MIME.
 - Post media uploads now validate actual file signatures and require the detected MIME to match the declared MIME. The validator accepts detected image/* and video/* formats supported by file-type. Text-only posts remain valid and do not require an uploaded file.
 - The shared Multer middleware's existing 100 MiB file-size cap and legacy MIME pre-filter were not changed, preserving existing WebView upload size behavior. The MIME pre-filter is only an early filter; the new signature validation is the security check.
 - Added focused tests for valid and disguised private chat image/voice payloads, MIME mismatches, text-only post compatibility, and invalid post media.
@@ -210,7 +210,7 @@ This section records the latest verified branch changes and supersedes earlier v
 
 - Native Profile now supports editing username and bio through the existing authenticated profile endpoint. Username validation matches the backend's 3–30 character rule and permitted character set; bio input is capped at 500 characters.
 - Avatar and cover selection now uploads JPEG, PNG, or WebP images to the existing authenticated `/api/auth/avatar` and `/api/auth/cover` endpoints. The client enforces a 5 MiB read limit; server middleware validates both MIME declaration and file signature.
-- The native Profile screen renders the current avatar and cover using Coil. Remote profile images are loaded only when their URL is HTTPS, has no credentials or fragment, and uses the exact `res.cloudinary.com` host. Missing or rejected image URLs fall back to a generated initial and a neutral cover area.
+- The native Profile screen renders the current avatar and cover using Coil. Remote profile images are loaded only when their URL is HTTPS, has no credentials or fragment, and uses the exact `res.cloudinary.com` host or a trusted Backblaze B2 delivery host. Missing or rejected image URLs fall back to a generated initial and a neutral cover area.
 - Backend upload response contracts were checked against `controllers/authController.js`: avatar uploads return `success` and `avatar`; cover uploads return `success` and `cover`.
 - Workflow run `51277801738` passed after retrying the Android job: Android debug Kotlin/resource compilation succeeded and the backend privacy, authorization, group response, and upload-signature tests succeeded. The first Android attempt was blocked by Maven Central HTTP 429 while resolving JUnit; retry passed without source changes.
 - This remains CI validation only. Avatar/cover picker behavior, Coil rendering, upload lifecycle, accessibility, and network failure behavior still require emulator and physical-device testing. The WebView launcher remains unchanged and this PR remains draft.

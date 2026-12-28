@@ -2,6 +2,24 @@ const Status = require("../models/Status");
 const User = require("../models/User");
 const { validateStatusMedia } = require("../utils/statusMediaValidation");
 
+async function storeStatusMedia(dataUri, validation, userId) {
+    const { uploadBufferToB2, makeB2ObjectKey } = require("../config/backblaze");
+    const extensionByMime = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/gif": "gif",
+        "image/webp": "webp",
+        "video/mp4": "mp4",
+        "video/webm": "webm"
+    };
+    const extension = extensionByMime[validation.mimeType];
+    if (!extension) throw new Error("Unsupported status media format.");
+    const payload = dataUri.slice(dataUri.indexOf(",") + 1);
+    const buffer = Buffer.from(payload, "base64");
+    const key = makeB2ObjectKey("2chat/statuses/" + String(userId), "status." + extension);
+    return uploadBufferToB2(buffer, validation.mimeType, key);
+}
+
 const isValidStatusId = id => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 
 // ================= CREATE STATUS =================
@@ -21,10 +39,11 @@ exports.createStatus = async (req, res) => {
             });
         }
 
+        let mediaValidation = null;
         if (mediaType !== "text") {
-            const validation = validateStatusMedia(media, mediaType);
-            if (!validation.valid) {
-                return res.status(400).json({ success: false, message: validation.error });
+            mediaValidation = validateStatusMedia(media, mediaType);
+            if (!mediaValidation.valid) {
+                return res.status(400).json({ success: false, message: mediaValidation.error });
             }
         }
 
@@ -41,14 +60,30 @@ exports.createStatus = async (req, res) => {
             });
         }
 
-        const status = await Status.create({
-            username,
-            avatar,
-            media,
-            mediaType,
-            text,
-            background
-        });
+        let storedMedia = "";
+        if (mediaType !== "text") {
+            storedMedia = await storeStatusMedia(media, mediaValidation, req.user._id);
+        }
+
+        let status;
+        try {
+            status = await Status.create({
+                username,
+                avatar,
+                media: storedMedia,
+                mediaType,
+                text,
+                background
+            });
+        } catch (saveError) {
+            if (storedMedia.startsWith("b2://")) {
+                const { deleteVideoFromB2 } = require("../config/backblaze");
+                await deleteVideoFromB2(storedMedia.slice(5)).catch(cleanupError => {
+                    console.error("STATUS B2 ORPHAN CLEANUP ERROR:", cleanupError.message);
+                });
+            }
+            throw saveError;
+        }
 
         res.json({
             success: true,

@@ -227,14 +227,15 @@ private fun ProfileValue(label: String, value: String) {
     }
 }
 
-/** Only load profile media from the application's Cloudinary delivery host. */
+/** Only load profile media from trusted Cloudinary or Backblaze HTTPS delivery hosts. */
 private fun safeProfileImageUrl(raw: String): String? {
     val value = raw.trim()
     if (value.isBlank() || value == "null") return null
     val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return null
     return value.takeIf {
+        val host = uri.host?.lowercase().orEmpty()
         uri.scheme.equals("https", ignoreCase = true) &&
-            uri.host.equals("res.cloudinary.com", ignoreCase = true) &&
+            (host == "res.cloudinary.com" || host == "backblazeb2.com" || host.endsWith(".backblazeb2.com")) &&
             (uri.port == -1 || uri.port == 443) &&
             uri.userInfo == null && uri.fragment == null
     }

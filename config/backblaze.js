@@ -413,6 +413,10 @@ function createB2SignedDownloadUrl(key, expiresInSeconds = 21600) {
 }
 
 async function deleteVideoFromB2(key) {
+    if (typeof key !== "string" || !key.startsWith("2chat/") ||
+        key.split("/").some(part => !part || part === "." || part === "..") || key.includes("\\")) {
+        throw new Error("Invalid Backblaze media key.");
+    }
     const config = getConfig();
     const now = new Date();
     const amzDate = getAmzDate(now);
@@ -475,7 +479,8 @@ async function addPlaybackUrls(items) {
         const video = typeof item.toObject === "function" ? item.toObject() : { ...item };
 
         if (video.videoStorage === "backblaze" && video.video) {
-            video.video = createB2SignedDownloadUrl(video.video);
+            const key = video.video.startsWith("b2://") ? video.video.slice(5) : video.video;
+            video.video = createB2SignedDownloadUrl(key);
         }
 
         return video;

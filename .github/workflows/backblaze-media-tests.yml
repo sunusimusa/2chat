@@ -5,6 +5,8 @@ on:
     paths:
       - "config/backblaze.js"
       - "workers/accountDeletionWorker.js"
+      - "workers/shortModerationWorker.js"
+      - "tests/short-moderation-b2.test.js"
       - "tests/account-deletion-b2-media.test.js"
       - "middleware/resolveB2MediaResponse.js"
       - "middleware/upload.js"
@@ -15,6 +17,21 @@ on:
       - "controllers/groupMessageController.js"
       - "controllers/pageController.js"
       - "controllers/pageSocialController.js"
+      - "controllers/statusController.js"
+      - "routes/statusRoutes.js"
+      - "tests/status-controller.security.test.js"
+      - "services/statusB2Migration.js"
+      - "scripts/migrate-legacy-status-media.js"
+      - "tests/status-b2-migration.test.js"
+      - "services/expertVerificationB2Migration.js"
+      - "scripts/migrate-expert-documents-to-b2.js"
+      - "tests/expert-verification-b2-migration.test.js"
+      - "scripts/migrate-cloudinary-media-to-b2.js"
+      - "scripts/audit-cloudinary-media.js"
+      - "services/cloudinaryB2MigrationState.js"
+      - "tests/cloudinary-inventory.test.js"
+      - "tests/cloudinary-b2-migration-state.test.js"
+      - "tests/cloudinary-migration-script.test.js"
       - "routes/postRoutes.js"
       - "routes/messageRoutes.js"
       - "routes/groupRoutes.js"
@@ -39,10 +56,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install dependencies
+        run: npm ci
       - name: Check changed JavaScript syntax
         run: |
           node --check config/backblaze.js
           node --check workers/accountDeletionWorker.js
+          node --check workers/shortModerationWorker.js
+          node --check tests/short-moderation-b2.test.js
           node --check tests/account-deletion-b2-media.test.js
           node --check middleware/resolveB2MediaResponse.js
           node --check middleware/upload.js
@@ -53,6 +74,18 @@ jobs:
           node --check controllers/groupMessageController.js
           node --check controllers/pageController.js
           node --check controllers/pageSocialController.js
+          node --check controllers/statusController.js
+          node --check routes/statusRoutes.js
+          node --check services/statusB2Migration.js
+          node --check scripts/migrate-legacy-status-media.js
+          node --check tests/status-b2-migration.test.js
+          node --check services/expertVerificationB2Migration.js
+          node --check scripts/migrate-expert-documents-to-b2.js
+          node --check tests/expert-verification-b2-migration.test.js
+          node --check scripts/migrate-cloudinary-media-to-b2.js
+          node --check scripts/audit-cloudinary-media.js
+          node --check services/cloudinaryB2MigrationState.js
+          node --check tests/cloudinary-migration-script.test.js
           node --check server.js
-      - name: Test B2 media key and URL handling
-        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js
+      - name: Test B2 media key, Status storage and migration targets
+        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js tests/status-controller.security.test.js tests/status-b2-migration.test.js tests/expert-verification-b2-migration.test.js tests/short-moderation-b2.test.js tests/cloudinary-inventory.test.js tests/cloudinary-b2-migration-state.test.js tests/cloudinary-migration-script.test.js

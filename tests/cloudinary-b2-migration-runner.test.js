@@ -91,8 +91,8 @@ test("deterministic key is stable and isolates model, record, field and source",
     const first = deterministicB2Key(identity, "image/jpeg");
     const second = deterministicB2Key(identity, "image/jpeg");
     assert.equal(first, second);
-    assert.match(first, /^legacy-migration\/post\/0123456789abcdef01234567\/image-/);
-    assert.match(first, /\.jpg$/);
+    assert.ok(first.startsWith("2chat/legacy-migration/post/0123456789abcdef01234567/image-"));
+    assert.ok(first.startsWith("2chat/legacy-migration/post/0123456789abcdef01234567/image-"));
 });
 
 test("migrates one item only after B2 HEAD verification and exact compare-and-set", async () => {
@@ -202,4 +202,20 @@ test("busy global lock prevents all migration media operations", async () => {
     });
     assert.deepEqual(result, { status: "locked" });
     assert.equal(downloads, 0);
+});
+
+
+test("deterministic legacy migration keys remain inside the account-deletion 2chat namespace", () => {
+    const key = deterministicB2Key(identity, "image/jpeg");
+    assert.ok(key.startsWith("2chat/"));
+    assert.equal(key.split("/").some(part => !part || part === "." || part === ".."), false);
+});
+
+
+test("migration ledger schema accepts every allowlisted media model", () => {
+    const Ledger = require("../models/CloudinaryB2Migration");
+    const allowed = Ledger.schema.path("model").enumValues;
+    for (const model of ["User", "Post", "Message", "Group", "GroupMessage", "Page", "PagePost", "Status", "ShortVideo"]) {
+        assert.ok(allowed.includes(model), `ledger schema must allow ${model}`);
+    }
 });

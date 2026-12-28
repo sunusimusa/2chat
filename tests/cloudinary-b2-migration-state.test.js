@@ -39,9 +39,32 @@ test("compare-and-set update is constrained to the exact original source value",
     assert.throws(() => buildCompareAndSetUpdate(identity, source + "?changed=1", "b2://legacy-migration/a.jpg"), /does not match/);
 });
 
+test("ShortVideo migration atomically marks the stored video as Backblaze", () => {
+    const identity = buildMigrationIdentity({
+        model: "ShortVideo",
+        documentId,
+        field: "video",
+        sourceUrl: source
+    });
+    const update = buildCompareAndSetUpdate(identity, source, "b2://2chat/shorts/example.mp4");
+    assert.deepEqual(update.filter, { _id: documentId, video: source });
+    assert.deepEqual(update.update, {
+        $set: {
+            video: "b2://2chat/shorts/example.mp4",
+            videoStorage: "backblaze"
+        }
+    });
+});
+
 test("migration targets and B2 keys are strictly allowlisted", () => {
-    assert.throws(() => buildMigrationIdentity({
+    assert.doesNotThrow(() => buildMigrationIdentity({
         model: "User", documentId, field: "avatar", sourceUrl: source
+    }));
+    assert.doesNotThrow(() => buildMigrationIdentity({
+        model: "Status", documentId, field: "media", sourceUrl: source
+    }));
+    assert.throws(() => buildMigrationIdentity({
+        model: "UnknownModel", documentId, field: "media", sourceUrl: source
     }), /Unsupported/);
     const identity = buildMigrationIdentity({
         model: "Post", documentId, field: "image", sourceUrl: source

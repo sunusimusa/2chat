@@ -9,7 +9,9 @@ process.env.B2_APPLICATION_KEY = "test-application-key";
 
 const {
     makeB2ObjectKey,
-    resolveB2MediaDeep
+    resolveB2MediaDeep,
+    addPlaybackUrls,
+    deleteVideoFromB2
 } = require("../config/backblaze");
 
 test("B2 object keys are unique and remain inside the requested media folder", () => {
@@ -39,6 +41,21 @@ test("API media resolver signs B2 markers recursively and preserves legacy URLs 
     assert.doesNotMatch(JSON.stringify(resolved), /b2:\/\//);
 });
 
+test("Short playback signing accepts both raw and migrated b2:// object keys", async () => {
+    const raw = await addPlaybackUrls({
+        videoStorage: "backblaze",
+        video: "2chat/shorts/member/raw.mp4"
+    });
+    const migrated = await addPlaybackUrls({
+        videoStorage: "backblaze",
+        video: "b2://2chat/shorts/member/migrated.mp4"
+    });
+    assert.match(raw.video, /2chat%2Fshorts|2chat\/shorts/);
+    assert.match(migrated.video, /2chat%2Fshorts|2chat\/shorts/);
+    assert.doesNotMatch(migrated.video, /b2%3A|b2:\/\//);
+    assert.match(raw.video, /X-Amz-Signature=/);
+    assert.match(migrated.video, /X-Amz-Signature=/);
+});
 
 test("profile avatar and cover uploads use Backblaze rather than Cloudinary", () => {
     const authController = require("node:fs").readFileSync(
@@ -49,4 +66,35 @@ test("profile avatar and cover uploads use Backblaze rather than Cloudinary", ()
     assert.ok(authController.includes('makeB2ObjectKey("2chat/covers/"'));
     assert.ok(authController.includes("uploadBufferToB2(req.file.buffer"));
     assert.ok(!authController.includes('require("../config/cloudinary")'));
+});
+
+test("B2 deletion rejects unsafe keys before making a request", async () => {
+    const originalFetch = global.fetch;
+    let requests = 0;
+    global.fetch = async () => {
+        requests++;
+        throw new Error("Unexpected network request");
+    };
+
+    try {
+        const invalidKeys = [
+            "other-app/private/file.mp4",
+            "2chat/private/../file.mp4",
+            "2chat/private//file.mp4",
+            "2chat//private/file.mp4",
+            "2chat/private\\file.mp4",
+            "2chat/private/./file.mp4"
+        ];
+
+        for (const key of invalidKeys) {
+            await assert.rejects(
+                deleteVideoFromB2(key),
+                /Invalid Backblaze media key/,
+                "Expected unsafe key to be rejected: " + key
+            );
+        }
+        assert.equal(requests, 0);
+    } finally {
+        global.fetch = originalFetch;
+    }
 });
