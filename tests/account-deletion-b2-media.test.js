@@ -133,3 +133,15 @@ test("unrecognized external URLs are ignored rather than sent to a storage provi
     assert.deepEqual(cloudinaryDeletes, []);
     assert.deepEqual(b2Deletes, []);
 });
+
+
+test("migrated legacy Cloudinary media keys are deletable through the same 2chat namespace", async () => {
+    b2Deletes.length = 0;
+    await removeStoredMedia(
+        "b2://2chat/legacy-migration/post/0123456789abcdef01234567/image-a1b2c3.jpg",
+        "image"
+    );
+    assert.deepEqual(b2Deletes, [
+        "2chat/legacy-migration/post/0123456789abcdef01234567/image-a1b2c3.jpg"
+    ]);
+});
