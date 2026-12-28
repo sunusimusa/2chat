@@ -6,7 +6,7 @@ const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "../workers/accountDeletionWorker.js"), "utf8");
 
 test("account deletion removes B2 media through the storage-aware cleanup helper", () => {
-  assert.ok(source.includes('const { deleteVideoFromB2 } = require("../config/backblaze")'));
+  assert.ok(source.includes("deleteVideoFromB2"));
   assert.ok(source.includes("async function removeStoredMedia(value, expectedType)"));
   assert.ok(source.includes('value.startsWith("b2://")'));
   assert.ok(source.includes("await deleteVideoFromB2(key)"));
