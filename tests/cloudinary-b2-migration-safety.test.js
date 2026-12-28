@@ -51,15 +51,55 @@ test("enforces media type and declared content length limits", () => {
 });
 
 
-test("authenticated Cloudinary media retries once using a short-lived SDK-signed download URL", async () => {\n    const bytes = Buffer.from("private-2chat-voice");\n    const requested = [];\n    const result = await downloadCloudinaryMediaToTemp("https://res.cloudinary.com/demo/video/authenticated/v1234567890/voice/note.mp4", {\n        fetchImpl: async url => {\n            requested.push(String(url));\n            if (requested.length === 1) return new Response(null, { status: 401 });\n            return new Response(bytes, { status: 200, headers: { "content-type": "video/mp4", "content-length": String(bytes.length) } });\n        },\n        createAuthenticatedDownloadUrl: source => {\n            assert.match(source, /video\\/authenticated\\/v1234567890\\/voice\\/note\\.mp4/);\n            return new URL("https://api.cloudinary.com/v1_1/demo/video/download?signature=temporary");\n        }\n    });\n    try {\n        assert.equal(requested.length, 2);\n        assert.equal(result.bytes, bytes.length);\n        assert.equal(result.contentType, "video/mp4");\n    } finally { await result.cleanup(); }\n});\n\ntest("signed private download URL parser only accepts private/authenticated Cloudinary assets", () => {\n    let captured;\n    const cloudinary = { utils: { private_download_url: (publicId, format, options) => {\n        captured = { publicId, format, options };\n        return "https://api.cloudinary.com/v1_1/demo/video/download?signature=secret";\n    } } };\n    const signed = createAuthenticatedCloudinaryDownloadUrl(\n        "https://res.cloudinary.com/demo/video/authenticated/v1234567890/folder/voice.mp4", { cloudinary }\n    );\n    assert.equal(signed.hostname, "api.cloudinary.com");\n    assert.deepEqual({ publicId: captured.publicId, format: captured.format, resourceType: captured.options.resource_type, type: captured.options.type },\n        { publicId: "folder/voice", format: "mp4", resourceType: "video", type: "authenticated" });\n    assert.throws(() => createAuthenticatedCloudinaryDownloadUrl(\n        "https://res.cloudinary.com/demo/video/upload/folder/voice.mp4", { cloudinary }\n    ), /not a supported private delivery URL/);\n});\n\ntest("downloader reports safe Cloudinary delivery metadata for 401 responses", async () => {
+test("authenticated Cloudinary media retries once using a short-lived SDK-signed download URL", async () => {
+    const bytes = Buffer.from("private-2chat-voice");
+    const requested = [];
+    const result = await downloadCloudinaryMediaToTemp("https://res.cloudinary.com/demo/video/authenticated/v1234567890/voice/note.mp4", {
+        fetchImpl: async url => {
+            requested.push(String(url));
+            if (requested.length === 1) return new Response(null, { status: 401 });
+            return new Response(bytes, { status: 200, headers: { "content-type": "video/mp4", "content-length": String(bytes.length) } });
+        },
+        createAuthenticatedDownloadUrl: source => {
+            assert.match(source, /video\\/authenticated\\/v1234567890\\/voice\\/note\\.mp4/);
+            return new URL("https://api.cloudinary.com/v1_1/demo/video/download?signature=temporary");
+        }
+    });
+    try {
+        assert.equal(requested.length, 2);
+        assert.equal(result.bytes, bytes.length);
+        assert.equal(result.contentType, "video/mp4");
+    } finally { await result.cleanup(); }
+});
+
+test("signed private download URL parser only accepts private/authenticated Cloudinary assets", () => {
+    let captured;
+    const cloudinary = { utils: { private_download_url: (publicId, format, options) => {
+        captured = { publicId, format, options };
+        return "https://api.cloudinary.com/v1_1/demo/video/download?signature=secret";
+    } } };
+    const signed = createAuthenticatedCloudinaryDownloadUrl(
+        "https://res.cloudinary.com/demo/video/authenticated/v1234567890/folder/voice.mp4", { cloudinary }
+    );
+    assert.equal(signed.hostname, "api.cloudinary.com");
+    assert.deepEqual({
+        publicId: captured.publicId,
+        format: captured.format,
+        resourceType: captured.options.resource_type,
+        type: captured.options.type
+    }, { publicId: "folder/voice", format: "mp4", resourceType: "video", type: "authenticated" });
+    assert.throws(() => createAuthenticatedCloudinaryDownloadUrl(
+        "https://res.cloudinary.com/demo/video/upload/folder/voice.mp4", { cloudinary }
+    ), /not a supported private delivery URL/);
+});
+
+test("private download failure reports a bounded error when SDK signing is unavailable", async () => {
     await assert.rejects(
         downloadCloudinaryMediaToTemp("https://res.cloudinary.com/demo/image/authenticated/v1234567890/folder/voice.mp3", {
-            fetchImpl: async () => new Response(null, {
-                status: 401,
-                headers: { "content-type": "text/plain" }
-            })
+            fetchImpl: async () => new Response(null, { status: 401 }),
+            createAuthenticatedDownloadUrl: () => { throw new Error("signed download unavailable"); }
         }),
-        /status 401 .*resource_type=image, delivery_type=authenticated, x_cld_error=absent, www_authenticate=absent/
+        /signed download unavailable/
     );
 });
 
