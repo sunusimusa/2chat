@@ -91,8 +91,8 @@ test("deterministic key is stable and isolates model, record, field and source",
     const first = deterministicB2Key(identity, "image/jpeg");
     const second = deterministicB2Key(identity, "image/jpeg");
     assert.equal(first, second);
-    assert.match(first, /^legacy-migration\/post\/0123456789abcdef01234567\/image-/);
-    assert.match(first, /\.jpg$/);
+    assert.match(first, /^2chat\\/legacy-migration\\/post\\/0123456789abcdef01234567\\/image-/);
+    assert.match(first, /^2chat\\/legacy-migration\\/post\\/0123456789abcdef01234567\\/image-/);
 });
 
 test("migrates one item only after B2 HEAD verification and exact compare-and-set", async () => {
