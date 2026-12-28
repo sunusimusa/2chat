@@ -186,7 +186,7 @@ async function uploadFileToB2(filePath, contentType, key, options = {}) {
 }
 
 async function headB2Object(key) {
-        key.split("/").some(part => !part || part === "." || part === "..") || key.includes("\\")) {
+    if (typeof key !== "string" || !key || key.startsWith("/") || key.includes("..")) {
         throw new Error("Invalid Backblaze object key.");
     }
     const config = getConfig();
