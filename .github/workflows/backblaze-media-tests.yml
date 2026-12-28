@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "config/backblaze.js"
+      - "workers/accountDeletionWorker.js"
+      - "tests/account-deletion-b2-media.test.js"
       - "middleware/resolveB2MediaResponse.js"
       - "middleware/upload.js"
       - "middleware/shortVideoUpload.js"
@@ -40,6 +42,8 @@ jobs:
       - name: Check changed JavaScript syntax
         run: |
           node --check config/backblaze.js
+          node --check workers/accountDeletionWorker.js
+          node --check tests/account-deletion-b2-media.test.js
           node --check middleware/resolveB2MediaResponse.js
           node --check middleware/upload.js
           node --check middleware/shortVideoUpload.js
@@ -51,4 +55,4 @@ jobs:
           node --check controllers/pageSocialController.js
           node --check server.js
       - name: Test B2 media key and URL handling
-        run: node --test tests/backblaze-media.test.js
+        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js

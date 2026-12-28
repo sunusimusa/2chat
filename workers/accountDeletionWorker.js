@@ -10,6 +10,7 @@ const FriendRequest = require("../models/FriendRequest");
 const Call = require("../models/Call");
 const Report = require("../models/Report");
 const cloudinary = require("../config/cloudinary");
+const { deleteVideoFromB2 } = require("../config/backblaze");
 
 let workerRunning = false;
 
@@ -55,56 +56,72 @@ async function removeCloudinaryAsset(value, expectedType) {
     }
 }
 
+async function removeStoredMedia(value, expectedType) {
+    if (typeof value !== "string" || !value) return;
+    if (value.startsWith("b2://")) {
+        const key = value.slice(5);
+        if (!key || key.startsWith("/") || key.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid B2 media key.");
+        await deleteVideoFromB2(key);
+        return;
+    }
+    await removeCloudinaryAsset(value, expectedType);
+}
+
 async function deleteAccountData(user) {
     const userId = user._id;
     const username = user.username;
 
     // Remove profile, post and status media only when URLs identify assets
     // owned by this Cloudinary account.
-    await removeCloudinaryAsset(user.avatar, "image");
-    await removeCloudinaryAsset(user.cover, "image");
+    await removeStoredMedia(user.avatar, "image");
+    await removeStoredMedia(user.cover, "image");
 
     const [ownedPosts, ownedStatuses, ownedMessages, ownedGroupMessages] = await Promise.all([
-        Post.find({ userId }).select("image video").lean(),
+        Post.find({ userId }).select("image images video").lean(),
         Status.find({ username }).select("media mediaType").lean(),
-        Message.find({ sender: username }).select("image voice file type").lean(),
-        GroupMessage.find({ sender: username }).select("image voice").lean()
+        Message.find({ sender: username }).select("image images voice file type").lean(),
+        GroupMessage.find({ sender: username }).select("image images voice").lean()
     ]);
     for (const post of ownedPosts) {
-        await removeCloudinaryAsset(post.image, "image");
-        await removeCloudinaryAsset(post.video, "video");
+        await removeStoredMedia(post.image, "image");
+        for (const image of (Array.isArray(post.images) ? post.images : [])) await removeStoredMedia(image, "image");
+        await removeStoredMedia(post.video, "video");
     }
     for (const status of ownedStatuses) {
-        await removeCloudinaryAsset(
+        await removeStoredMedia(
             status.media,
             status.mediaType === "video" ? "video" : "image"
         );
     }
     for (const message of ownedMessages) {
-        await removeCloudinaryAsset(message.image, "image");
-        await removeCloudinaryAsset(message.voice, "video");
-        await removeCloudinaryAsset(
+        await removeStoredMedia(message.image, "image");
+        for (const image of (Array.isArray(message.images) ? message.images : [])) await removeStoredMedia(image, "image");
+        await removeStoredMedia(message.voice, "video");
+        await removeStoredMedia(
             message.file,
             message.type === "video" ? "video" : "raw"
         );
     }
     for (const message of ownedGroupMessages) {
-        await removeCloudinaryAsset(message.image, "image");
-        await removeCloudinaryAsset(message.voice, "video");
+        await removeStoredMedia(message.image, "image");
+        for (const image of (Array.isArray(message.images) ? message.images : [])) await removeStoredMedia(image, "image");
+        await removeStoredMedia(message.voice, "video");
     }
 
     // Remove the user's Shorts from Cloudinary where a stored public ID exists.
     const ownedShorts = await ShortVideo.find({
         $or: [{ userId }, { username }]
-    }).select("videoPublicId").lean();
+    }).select("video videoPublicId videoStorage").lean();
 
     for (const short of ownedShorts) {
-        if (!short.videoPublicId) continue;
         try {
-            await cloudinary.uploader.destroy(short.videoPublicId, {
-                resource_type: "video",
-                invalidate: true
-            });
+            if (typeof short.video === "string" && short.video.startsWith("b2://")) {
+                await removeStoredMedia(short.video, "video");
+            } else if (short.videoPublicId) {
+                await cloudinary.uploader.destroy(short.videoPublicId, { resource_type: "video", invalidate: true });
+            } else {
+                await removeStoredMedia(short.video, "video");
+            }
         } catch (mediaError) {
             console.error("SHORT MEDIA CLEANUP ERROR:", mediaError.message);
             throw mediaError;
