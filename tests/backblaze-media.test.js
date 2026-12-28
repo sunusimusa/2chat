@@ -41,7 +41,6 @@ test("API media resolver signs B2 markers recursively and preserves legacy URLs 
     assert.doesNotMatch(JSON.stringify(resolved), /b2:\/\//);
 });
 
-
 test("Short playback signing accepts both raw and migrated b2:// object keys", async () => {
     const raw = await addPlaybackUrls({
         videoStorage: "backblaze",
@@ -69,16 +68,31 @@ test("profile avatar and cover uploads use Backblaze rather than Cloudinary", ()
     assert.ok(!authController.includes('require("../config/cloudinary")'));
 });
 
-
-test("B2 deletion rejects keys outside the 2Chat namespace before making a request", async () => {
+test("B2 deletion rejects unsafe keys before making a request", async () => {
     const originalFetch = global.fetch;
     let requests = 0;
-    global.fetch = async () => { requests++; throw new Error("Unexpected network request"); };
+    global.fetch = async () => {
+        requests++;
+        throw new Error("Unexpected network request");
+    };
+
     try {
-        await assert.rejects(deleteVideoFromB2("other-app/private/file.mp4"), /Invalid Backblaze media key/);
-        await assert.rejects(deleteVideoFromB2("2chat\\private\\file.mp4"), /Invalid Backblaze media key/);
-        await assert.rejects(deleteVideoFromB2("2chat\\private\\file.mp4"), /Invalid Backblaze media key/);
-        await assert.rejects(deleteVideoFromB2("2chat\\private\\file.mp4"), /Invalid Backblaze media key/);
+        const invalidKeys = [
+            "other-app/private/file.mp4",
+            "2chat/private/../file.mp4",
+            "2chat/private//file.mp4",
+            "2chat//private/file.mp4",
+            "2chat/private\\file.mp4",
+            "2chat/private/./file.mp4"
+        ];
+
+        for (const key of invalidKeys) {
+            await assert.rejects(
+                deleteVideoFromB2(key),
+                /Invalid Backblaze media key/,
+                "Expected unsafe key to be rejected: " + key
+            );
+        }
         assert.equal(requests, 0);
     } finally {
         global.fetch = originalFetch;
