@@ -10,7 +10,8 @@ process.env.B2_APPLICATION_KEY = "test-application-key";
 const {
     makeB2ObjectKey,
     resolveB2MediaDeep,
-    addPlaybackUrls
+    addPlaybackUrls,
+    deleteVideoFromB2
 } = require("../config/backblaze");
 
 test("B2 object keys are unique and remain inside the requested media folder", () => {
@@ -66,4 +67,20 @@ test("profile avatar and cover uploads use Backblaze rather than Cloudinary", ()
     assert.ok(authController.includes('makeB2ObjectKey("2chat/covers/"'));
     assert.ok(authController.includes("uploadBufferToB2(req.file.buffer"));
     assert.ok(!authController.includes('require("../config/cloudinary")'));
+});
+
+
+test("B2 deletion rejects keys outside the 2Chat namespace before making a request", async () => {
+    const originalFetch = global.fetch;
+    let requests = 0;
+    global.fetch = async () => { requests++; throw new Error("Unexpected network request"); };
+    try {
+        await assert.rejects(deleteVideoFromB2("other-app/private/file.mp4"), /Invalid Backblaze media key/);
+        await assert.rejects(deleteVideoFromB2("2chat/../private/file.mp4"), /Invalid Backblaze media key/);
+        await assert.rejects(deleteVideoFromB2("2chat//private/file.mp4"), /Invalid Backblaze media key/);
+        await assert.rejects(deleteVideoFromB2("2chat\\\\private\\\\file.mp4"), /Invalid Backblaze media key/);
+        assert.equal(requests, 0);
+    } finally {
+        global.fetch = originalFetch;
+    }
 });
