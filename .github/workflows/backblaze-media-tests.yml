@@ -15,6 +15,13 @@ on:
       - "controllers/groupMessageController.js"
       - "controllers/pageController.js"
       - "controllers/pageSocialController.js"
+      - "controllers/statusController.js"
+      - "routes/statusRoutes.js"
+      - "tests/status-controller.security.test.js"
+      - "scripts/audit-cloudinary-media.js"
+      - "services/cloudinaryB2MigrationState.js"
+      - "tests/cloudinary-inventory.test.js"
+      - "tests/cloudinary-b2-migration-state.test.js"
       - "routes/postRoutes.js"
       - "routes/messageRoutes.js"
       - "routes/groupRoutes.js"
@@ -53,6 +60,10 @@ jobs:
           node --check controllers/groupMessageController.js
           node --check controllers/pageController.js
           node --check controllers/pageSocialController.js
+          node --check controllers/statusController.js
+          node --check routes/statusRoutes.js
+          node --check scripts/audit-cloudinary-media.js
+          node --check services/cloudinaryB2MigrationState.js
           node --check server.js
-      - name: Test B2 media key and URL handling
-        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js
+      - name: Test B2 media key, Status storage and migration targets
+        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js tests/status-controller.security.test.js tests/cloudinary-inventory.test.js tests/cloudinary-b2-migration-state.test.js
