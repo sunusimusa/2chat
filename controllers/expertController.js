@@ -3,6 +3,7 @@
 const mongoose = require("mongoose");
 const ExpertProfile = require("../models/ExpertProfile");
 const User = require("../models/User");
+const { uploadBufferToB2, makeB2ObjectKey, createB2SignedDownloadUrl, deleteVideoFromB2 } = require("../config/backblaze");
 
 const CATEGORIES = new Set(["technology", "business", "education", "career", "creator", "health", "personal_growth", "other"]);
 const LANGUAGES = new Set(["ha", "en", "ar", "fr", "es", "pt", "other"]);
@@ -83,8 +84,8 @@ exports.submitVerificationRequest = async (req, res) => {
     if (!profile) return fail(res, 404, "Create and save your Expert Profile before requesting verification.");
     if (profile.verificationStatus === "verified") return fail(res, 409, "Your Expert Profile is already verified.");
     if (profile.verificationStatus === "pending") return fail(res, 409, "Your verification request is already under review.");
-    const cloudinary = require("../config/cloudinary");
     const uploaded = [];
+    const uploadedKeys = [];
     for (const item of documents) {
       if (!item || typeof item.data !== "string" || item.data.length > 7 * 1024 * 1024) return fail(res, 400, "Each document must be a supported file no larger than 5 MB.");
       const match = item.data.match(/^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
@@ -98,20 +99,21 @@ exports.submitVerificationRequest = async (req, res) => {
         mime === "image/webp" ? buffer.subarray(0,4).toString() === "RIFF" && buffer.subarray(8,12).toString() === "WEBP" : false;
       if (!validSignature) return fail(res, 400, "A document's file contents do not match its declared file type.");
       const format = mime === "application/pdf" ? "pdf" : mime.split("/")[1];
-      const result = await cloudinary.uploader.upload(item.data, {
-        folder: "2chat/expert-verification/" + String(req.user._id),
-        resource_type: format === "pdf" ? "raw" : "image",
-        type: "authenticated", access_mode: "authenticated",
-        allowed_formats: ["pdf", "jpg", "jpeg", "png", "webp"],
-        use_filename: false, unique_filename: true
-      });
-      uploaded.push({ name: text(item.name || ("qualification." + format), 160), secureUrl: result.secure_url,
-        publicId: result.public_id, format, bytes: buffer.length, uploadedAt: new Date() });
+      const key = makeB2ObjectKey("2chat/expert-verification/" + String(req.user._id), "document." + format);
+      const storageRef = await uploadBufferToB2(buffer, mime, key);
+      uploadedKeys.push(key);
+      uploaded.push({ name: text(item.name || ("qualification." + format), 160), secureUrl: storageRef,
+        storageKey: key, publicId: "", format, bytes: buffer.length, uploadedAt: new Date() });
     }
     profile.verificationRequest = { fullName, credentials, evidenceUrl, evidenceDocuments: uploaded,
       submittedAt: new Date(), reviewedAt: null, reviewedBy: null, reviewNote: "" };
     profile.verificationStatus = "pending";
-    await profile.save();
+    try {
+      await profile.save();
+    } catch (saveError) {
+      await Promise.allSettled(uploadedKeys.map(key => deleteVideoFromB2(key)));
+      throw saveError;
+    }
     return res.status(201).json({ success: true, message: "Verification request submitted with uploaded documents for admin review.", verificationStatus: "pending", documentCount: uploaded.length });
   } catch (error) {
     console.error("EXPERT VERIFICATION SUBMIT ERROR:", error.message);
@@ -127,13 +129,20 @@ exports.getVerificationDocument = async (req, res) => {
     const profile = await ExpertProfile.findOne({ _id: req.params.id, verificationStatus: { $in: ["pending", "verified", "rejected"] } })
       .select("verificationRequest.evidenceDocuments");
     const doc = profile?.verificationRequest?.evidenceDocuments?.[index];
-    if (!doc?.publicId || !["pdf", "jpg", "jpeg", "png", "webp"].includes(doc.format)) return fail(res, 404, "Evidence document not found.");
-    const cloudinary = require("../config/cloudinary");
-    const url = cloudinary.utils.private_download_url(doc.publicId, doc.format, {
-      resource_type: doc.format === "pdf" ? "raw" : "image",
-      type: "authenticated",
-      expires_at: Math.floor(Date.now() / 1000) + 300
-    });
+    if (!doc || !["pdf", "jpg", "jpeg", "png", "webp"].includes(doc.format)) return fail(res, 404, "Evidence document not found.");
+    let url;
+    if (typeof doc.storageKey === "string" && doc.storageKey.startsWith("2chat/expert-verification/")) {
+      url = createB2SignedDownloadUrl(doc.storageKey, 300);
+    } else if (doc.publicId) {
+      const cloudinary = require("../config/cloudinary");
+      url = cloudinary.utils.private_download_url(doc.publicId, doc.format, {
+        resource_type: doc.format === "pdf" ? "raw" : "image",
+        type: "authenticated",
+        expires_at: Math.floor(Date.now() / 1000) + 300
+      });
+    } else {
+      return fail(res, 404, "Evidence document not found.");
+    }
     return res.json({ success: true, url });
   } catch (error) {
     console.error("EXPERT VERIFICATION DOCUMENT ACCESS ERROR:", error.message);
