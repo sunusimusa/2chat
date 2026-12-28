@@ -203,3 +203,19 @@ test("busy global lock prevents all migration media operations", async () => {
     assert.deepEqual(result, { status: "locked" });
     assert.equal(downloads, 0);
 });
+
+
+test("deterministic legacy migration keys remain inside the account-deletion 2chat namespace", () => {
+    const key = deterministicB2Key(identity, "image/jpeg");
+    assert.ok(key.startsWith("2chat/"));
+    assert.equal(key.split("/").some(part => !part || part === "." || part === ".."), false);
+});
+
+
+test("migration ledger schema accepts every allowlisted media model", () => {
+    const Ledger = require("../models/CloudinaryB2Migration");
+    const allowed = Ledger.schema.path("model").enumValues;
+    for (const model of ["User", "Post", "Message", "Group", "GroupMessage", "Page", "PagePost", "Status", "ShortVideo"]) {
+        assert.ok(allowed.includes(model), `ledger schema must allow ${model}`);
+    }
+});
