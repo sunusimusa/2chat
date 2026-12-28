@@ -475,7 +475,8 @@ async function addPlaybackUrls(items) {
         const video = typeof item.toObject === "function" ? item.toObject() : { ...item };
 
         if (video.videoStorage === "backblaze" && video.video) {
-            video.video = createB2SignedDownloadUrl(video.video);
+            const key = video.video.startsWith("b2://") ? video.video.slice(5) : video.video;
+            video.video = createB2SignedDownloadUrl(key);
         }
 
         return video;
