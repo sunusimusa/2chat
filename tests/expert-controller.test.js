@@ -456,3 +456,15 @@ test("expert profile keeps NGN as the only selectable and accepted paid-booking 
     assert.equal(update.$set.priceCurrency, "NGN");
   });
 });
+
+
+test("expert verification uploads use private B2 object keys and retain legacy Cloudinary review compatibility", () => {
+  const fs = require("node:fs");
+  const controllerSource = fs.readFileSync(require("node:path").join(__dirname, "../controllers/expertController.js"), "utf8");
+  const schemaSource = fs.readFileSync(require("node:path").join(__dirname, "../models/ExpertProfile.js"), "utf8");
+  assert.ok(controllerSource.includes('makeB2ObjectKey("2chat/expert-verification/"'));
+  assert.ok(controllerSource.includes("uploadBufferToB2(buffer, mime, key)"));
+  assert.ok(controllerSource.includes("createB2SignedDownloadUrl(doc.storageKey, 300)"));
+  assert.ok(controllerSource.includes("cloudinary.utils.private_download_url"));
+  assert.ok(schemaSource.includes('storageKey: { type: String, default: ""'));
+});
