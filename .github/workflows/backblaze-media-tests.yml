@@ -26,6 +26,7 @@ on:
       - "services/expertVerificationB2Migration.js"
       - "scripts/migrate-expert-documents-to-b2.js"
       - "tests/expert-verification-b2-migration.test.js"
+      - "scripts/migrate-cloudinary-media-to-b2.js"
       - "scripts/audit-cloudinary-media.js"
       - "services/cloudinaryB2MigrationState.js"
       - "tests/cloudinary-inventory.test.js"
@@ -80,6 +81,7 @@ jobs:
           node --check services/expertVerificationB2Migration.js
           node --check scripts/migrate-expert-documents-to-b2.js
           node --check tests/expert-verification-b2-migration.test.js
+          node --check scripts/migrate-cloudinary-media-to-b2.js
           node --check scripts/audit-cloudinary-media.js
           node --check services/cloudinaryB2MigrationState.js
           node --check server.js
