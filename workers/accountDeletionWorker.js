@@ -78,6 +78,7 @@ async function removeStoredMedia(value, expectedType) {
 }
 
 async function removeShortMedia(short) {
+    await removeStoredMedia(short.avatar, "image");
     if (short.videoStorage === "backblaze") {
         const b2Key = typeof short.video === "string" && short.video.startsWith("b2://")
             ? short.video.slice(5)
@@ -98,7 +99,7 @@ async function removeShortMedia(short) {
 async function deleteOwnedShorts(userId, username) {
     const ownedShorts = await ShortVideo.find({
         $or: [{ userId }, { username }]
-    }).select("video videoPublicId videoStorage").lean();
+    }).select("video videoPublicId videoStorage avatar").lean();
 
     for (const short of ownedShorts) {
         try {
@@ -115,14 +116,14 @@ async function deleteAccountData(user) {
     const userId = user._id;
     const username = user.username;
 
-    // Remove profile, post and status media only when URLs identify assets
-    // owned by this Cloudinary account.
+    // Remove profile, post and status media only when URLs identify stored
+    // assets belonging to this account.
     await removeStoredMedia(user.avatar, "image");
     await removeStoredMedia(user.cover, "image");
 
     const [ownedPosts, ownedStatuses, ownedMessages, ownedGroupMessages] = await Promise.all([
         Post.find({ userId }).select("image images video").lean(),
-        Status.find({ username }).select("media mediaType").lean(),
+        Status.find({ username }).select("media mediaType avatar").lean(),
         Message.find({ sender: username }).select("image images voice file type").lean(),
         GroupMessage.find({ sender: username }).select("image images voice").lean()
     ]);
@@ -132,6 +133,7 @@ async function deleteAccountData(user) {
         await removeStoredMedia(post.video, "video");
     }
     for (const status of ownedStatuses) {
+        await removeStoredMedia(status.avatar, "image");
         await removeStoredMedia(
             status.media,
             status.mediaType === "video" ? "video" : "image"
