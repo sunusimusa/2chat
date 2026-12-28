@@ -4,10 +4,13 @@ const { TARGETS, buildCloudinaryCountPipeline, buildCloudinaryInventoryPipeline 
 
 test("inventory covers the expected B2-migrated media fields", () => {
     const fields = new Map(TARGETS.map(item => [item.model, item.fields]));
+    assert.deepEqual(fields.get("User"), ["avatar", "cover"]);
     assert.deepEqual(fields.get("Post"), ["image", "images", "video"]);
     assert.deepEqual(fields.get("Message"), ["image", "images", "voice", "replyImage", "replyVoice"]);
     assert.deepEqual(fields.get("GroupMessage"), ["image", "voice", "replyImage"]);
     assert.deepEqual(fields.get("PagePost"), ["mediaUrl"]);
+    assert.deepEqual(fields.get("Status"), ["media"]);
+    assert.deepEqual(fields.get("ShortVideo"), ["video"]);
 });
 
 test("inventory pipeline unwinds arrays and counts individual Cloudinary URL values", () => {
