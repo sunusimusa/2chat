@@ -38,3 +38,15 @@ test("API media resolver signs B2 markers recursively and preserves legacy URLs 
     assert.equal(resolved.createdAt, createdAt);
     assert.doesNotMatch(JSON.stringify(resolved), /b2:\/\//);
 });
+
+
+test("profile avatar and cover uploads use Backblaze rather than Cloudinary", () => {
+    const authController = require("node:fs").readFileSync(
+        require("node:path").join(__dirname, "../controllers/authController.js"),
+        "utf8"
+    );
+    assert.ok(authController.includes('makeB2ObjectKey("2chat/avatars/"'));
+    assert.ok(authController.includes('makeB2ObjectKey("2chat/covers/"'));
+    assert.ok(authController.includes("uploadBufferToB2(req.file.buffer"));
+    assert.ok(!authController.includes('require("../config/cloudinary")'));
+});
