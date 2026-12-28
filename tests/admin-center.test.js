@@ -160,3 +160,21 @@ test("Cloudinary migration ledger diagnostics are admin-only, bounded and read-o
     assert.ok(dashboard.includes("/api/admin-center/media/cloudinary-ledger-status"));
     assert.ok(dashboard.includes("READ_ONLY_CLOUDINARY_MIGRATION_LEDGER"));
 });
+
+
+test("Cloudinary media inventory dashboard is mobile-readable and explains complete migration scope", () => {
+    const html = read("public/admin/dashboard/index.html");
+    const dashboard = read("public/admin/dashboard/dashboard.js");
+    const css = read("public/admin/shared/admin-layout.css");
+    for (const scope of ["profiles", "posts", "private and group chats", "Pages", "Status updates", "Shorts"]) {
+        assert.ok(html.includes(scope), `Dashboard should explain that inventory scope includes ${scope}`);
+    }
+    assert.match(html, /aria-label="Media migration tools"/);
+    assert.match(html, /aria-live="polite"/);
+    assert.match(dashboard, /cloudinary-inventory-summary/);
+    assert.match(dashboard, /cloudinary-table-wrap/);
+    assert.match(dashboard, /Zero-count fields are included/);
+    assert.match(css, /\.dashboard-actions\{display:flex;flex-wrap:wrap/);
+    assert.match(css, /@media\(max-width:600px\)/);
+    assert.match(css, /overflow-x:auto/);
+});
