@@ -370,7 +370,7 @@ test("Expert Verification accepts a genuine PDF upload into private Backblaze B2
       assert.equal(profile.verificationRequest.evidenceDocuments.length, 1);
       const document = profile.verificationRequest.evidenceDocuments[0];
       assert.equal(document.format, "pdf");
-      assert.match(document.storageKey, /^2chat\\/expert-verification\\/member-1\\//);
+      assert.ok(document.storageKey.startsWith("2chat/expert-verification/member-1/"));
       assert.ok(document.secureUrl.startsWith("b2://"));
       assert.equal(document.publicId, "");
     });
