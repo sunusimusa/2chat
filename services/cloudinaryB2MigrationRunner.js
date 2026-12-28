@@ -39,7 +39,7 @@ function deterministicB2Key(identity, contentType) {
     const model = identity.model.toLowerCase();
     const field = identity.field.toLowerCase();
     const index = identity.arrayIndex >= 0 ? "-" + identity.arrayIndex : "";
-    return "2chat/legacy-migration/" + model + "/" + identity.documentId + "/"
+    return "2chat/legacy-migration/" + model + "/" + identity.documentId + "/" +
         field + index + "-" + identity.sourceHash.slice(0, 20) + "." + extension;
 }
 
