@@ -5,6 +5,8 @@ on:
     paths:
       - "config/backblaze.js"
       - "workers/accountDeletionWorker.js"
+      - "workers/shortModerationWorker.js"
+      - "tests/short-moderation-b2.test.js"
       - "tests/account-deletion-b2-media.test.js"
       - "middleware/resolveB2MediaResponse.js"
       - "middleware/upload.js"
@@ -55,6 +57,8 @@ jobs:
         run: |
           node --check config/backblaze.js
           node --check workers/accountDeletionWorker.js
+          node --check workers/shortModerationWorker.js
+          node --check tests/short-moderation-b2.test.js
           node --check tests/account-deletion-b2-media.test.js
           node --check middleware/resolveB2MediaResponse.js
           node --check middleware/upload.js
@@ -74,4 +78,4 @@ jobs:
           node --check services/cloudinaryB2MigrationState.js
           node --check server.js
       - name: Test B2 media key, Status storage and migration targets
-        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js tests/status-controller.security.test.js tests/status-b2-migration.test.js tests/cloudinary-inventory.test.js tests/cloudinary-b2-migration-state.test.js
+        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js tests/status-controller.security.test.js tests/status-b2-migration.test.js tests/short-moderation-b2.test.js tests/cloudinary-inventory.test.js tests/cloudinary-b2-migration-state.test.js
