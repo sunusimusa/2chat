@@ -31,6 +31,7 @@ on:
       - "services/cloudinaryB2MigrationState.js"
       - "tests/cloudinary-inventory.test.js"
       - "tests/cloudinary-b2-migration-state.test.js"
+      - "tests/cloudinary-migration-script.test.js"
       - "routes/postRoutes.js"
       - "routes/messageRoutes.js"
       - "routes/groupRoutes.js"
@@ -84,6 +85,7 @@ jobs:
           node --check scripts/migrate-cloudinary-media-to-b2.js
           node --check scripts/audit-cloudinary-media.js
           node --check services/cloudinaryB2MigrationState.js
+          node --check tests/cloudinary-migration-script.test.js
           node --check server.js
       - name: Test B2 media key, Status storage and migration targets
-        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js tests/status-controller.security.test.js tests/status-b2-migration.test.js tests/expert-verification-b2-migration.test.js tests/short-moderation-b2.test.js tests/cloudinary-inventory.test.js tests/cloudinary-b2-migration-state.test.js
+        run: node --test tests/backblaze-media.test.js tests/account-deletion-b2-media.test.js tests/status-controller.security.test.js tests/status-b2-migration.test.js tests/expert-verification-b2-migration.test.js tests/short-moderation-b2.test.js tests/cloudinary-inventory.test.js tests/cloudinary-b2-migration-state.test.js tests/cloudinary-migration-script.test.js
