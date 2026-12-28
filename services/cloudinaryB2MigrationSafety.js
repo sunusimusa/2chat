@@ -8,7 +8,7 @@ const { Readable, Transform } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
 const DEFAULT_MAX_BYTES = 40 * 1024 * 1024;
-const ALLOWED_MEDIA_TYPES = /^(application\\/pdf|image\\/(?:jpeg|png|webp|gif|avif)|audio\\/(?:mpeg|mp4|ogg|wav|webm|x-m4a)|video\\/(?:mp4|webm|quicktime))$/i;
+const ALLOWED_MEDIA_TYPES = /^(application\/pdf|image\/(?:jpeg|png|webp|gif|avif)|audio\/(?:mpeg|mp4|ogg|wav|webm|x-m4a)|video\/(?:mp4|webm|quicktime))$/i;
 
 function validateCloudinaryDeliveryUrl(value) {
     if (typeof value !== "string" || value.length > 4096) throw new Error("Invalid Cloudinary media URL.");
@@ -16,7 +16,7 @@ function validateCloudinaryDeliveryUrl(value) {
     try { url = new URL(value); } catch (_) { throw new Error("Invalid Cloudinary media URL."); }
     if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "res.cloudinary.com" ||
         url.port || url.username || url.password || !url.pathname.startsWith("/") ||
-        url.pathname.includes("/../") || url.pathname.includes("\\\\")) {
+        url.pathname.includes("/../") || url.pathname.includes("\\")) {
         throw new Error("Cloudinary media URL is not an approved delivery URL.");
     }
     return url;
@@ -33,7 +33,7 @@ function createAuthenticatedCloudinaryDownloadUrl(sourceUrl, options = {}) {
         throw new Error("Cloudinary asset is not a supported private delivery URL.");
     }
     let assetParts = parts.slice(3);
-    if (assetParts[0] && /^v\\d+$/.test(assetParts[0])) assetParts = assetParts.slice(1);
+    if (assetParts[0] && /^v\d+$/.test(assetParts[0])) assetParts = assetParts.slice(1);
     if (!assetParts.length) throw new Error("Cloudinary private asset identifier is missing.");
     const filename = assetParts[assetParts.length - 1];
     const dot = filename.lastIndexOf(".");
