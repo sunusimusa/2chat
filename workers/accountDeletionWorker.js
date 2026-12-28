@@ -56,12 +56,22 @@ async function removeCloudinaryAsset(value, expectedType) {
     }
 }
 
+async function removeB2ObjectKey(key) {
+    if (
+        typeof key !== "string" ||
+        !key.startsWith("2chat/") ||
+        key.startsWith("/") ||
+        key.split("/").some(part => !part || part === "." || part === "..")
+    ) {
+        throw new Error("Invalid B2 media key.");
+    }
+    await deleteVideoFromB2(key);
+}
+
 async function removeStoredMedia(value, expectedType) {
     if (typeof value !== "string" || !value) return;
     if (value.startsWith("b2://")) {
-        const key = value.slice(5);
-        if (!key || key.startsWith("/") || key.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid B2 media key.");
-        await deleteVideoFromB2(key);
+        await removeB2ObjectKey(value.slice(5));
         return;
     }
     await removeCloudinaryAsset(value, expectedType);
@@ -115,8 +125,11 @@ async function deleteAccountData(user) {
 
     for (const short of ownedShorts) {
         try {
-            if (typeof short.video === "string" && short.video.startsWith("b2://")) {
-                await removeStoredMedia(short.video, "video");
+            if (short.videoStorage === "backblaze") {
+                const b2Key = typeof short.video === "string" && short.video.startsWith("b2://")
+                    ? short.video.slice(5)
+                    : short.video;
+                await removeB2ObjectKey(b2Key);
             } else if (short.videoPublicId) {
                 await cloudinary.uploader.destroy(short.videoPublicId, { resource_type: "video", invalidate: true });
             } else {
@@ -303,5 +316,6 @@ function startAccountDeletionWorker() {
 module.exports = {
     startAccountDeletionWorker,
     processDueAccountDeletions,
-    removeStoredMedia
+    removeStoredMedia,
+    removeB2ObjectKey
 };
