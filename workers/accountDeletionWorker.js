@@ -84,24 +84,27 @@ async function deleteAccountData(user) {
     ]);
     for (const post of ownedPosts) {
         await removeStoredMedia(post.image, "image");
+        for (const image of (Array.isArray(post.images) ? post.images : [])) await removeStoredMedia(image, "image");
         await removeStoredMedia(post.video, "video");
     }
     for (const status of ownedStatuses) {
-        await removeCloudinaryAsset(
+        await removeStoredMedia(
             status.media,
             status.mediaType === "video" ? "video" : "image"
         );
     }
     for (const message of ownedMessages) {
         await removeStoredMedia(message.image, "image");
+        for (const image of (Array.isArray(message.images) ? message.images : [])) await removeStoredMedia(image, "image");
         await removeStoredMedia(message.voice, "video");
-        await removeCloudinaryAsset(
+        await removeStoredMedia(
             message.file,
             message.type === "video" ? "video" : "raw"
         );
     }
     for (const message of ownedGroupMessages) {
         await removeStoredMedia(message.image, "image");
+        for (const image of (Array.isArray(message.images) ? message.images : [])) await removeStoredMedia(image, "image");
         await removeStoredMedia(message.voice, "video");
     }
 
