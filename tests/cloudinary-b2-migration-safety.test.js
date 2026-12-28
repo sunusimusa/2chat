@@ -35,6 +35,10 @@ test("enforces media type and declared content length limits", () => {
         validateMediaResponse(headers({ "content-type": "image/jpeg", "content-length": "1024" })),
         { contentLength: 1024, contentType: "image/jpeg" }
     );
+    assert.deepEqual(
+        validateMediaResponse(headers({ "content-type": "application/pdf", "content-length": "2048" })),
+        { contentLength: 2048, contentType: "application/pdf" }
+    );
     assert.throws(() => validateMediaResponse(headers({
         "content-type": "application/octet-stream",
         "content-length": "100"
