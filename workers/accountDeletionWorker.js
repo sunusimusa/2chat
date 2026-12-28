@@ -80,7 +80,7 @@ async function deleteAccountData(user) {
         Post.find({ userId }).select("image images video").lean(),
         Status.find({ username }).select("media mediaType").lean(),
         Message.find({ sender: username }).select("image images voice file type").lean(),
-        GroupMessage.find({ sender: username }).select("image voice").lean()
+        GroupMessage.find({ sender: username }).select("image images voice").lean()
     ]);
     for (const post of ownedPosts) {
         await removeStoredMedia(post.image, "image");
@@ -101,8 +101,8 @@ async function deleteAccountData(user) {
         );
     }
     for (const message of ownedGroupMessages) {
-        await removeCloudinaryAsset(message.image, "image");
-        await removeCloudinaryAsset(message.voice, "video");
+        await removeStoredMedia(message.image, "image");
+        await removeStoredMedia(message.voice, "video");
     }
 
     // Remove the user's Shorts from Cloudinary where a stored public ID exists.
