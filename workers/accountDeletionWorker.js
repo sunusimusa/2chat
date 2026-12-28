@@ -10,6 +10,7 @@ const FriendRequest = require("../models/FriendRequest");
 const Call = require("../models/Call");
 const Report = require("../models/Report");
 const cloudinary = require("../config/cloudinary");
+const { deleteVideoFromB2 } = require("../config/backblaze");
 
 let workerRunning = false;
 
@@ -55,24 +56,35 @@ async function removeCloudinaryAsset(value, expectedType) {
     }
 }
 
+async function removeStoredMedia(value, expectedType) {
+    if (typeof value !== "string" || !value) return;
+    if (value.startsWith("b2://")) {
+        const key = value.slice(5);
+        if (!key || key.startsWith("/") || key.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid B2 media key.");
+        await deleteVideoFromB2(key);
+        return;
+    }
+    await removeCloudinaryAsset(value, expectedType);
+}
+
 async function deleteAccountData(user) {
     const userId = user._id;
     const username = user.username;
 
     // Remove profile, post and status media only when URLs identify assets
     // owned by this Cloudinary account.
-    await removeCloudinaryAsset(user.avatar, "image");
-    await removeCloudinaryAsset(user.cover, "image");
+    await removeStoredMedia(user.avatar, "image");
+    await removeStoredMedia(user.cover, "image");
 
     const [ownedPosts, ownedStatuses, ownedMessages, ownedGroupMessages] = await Promise.all([
-        Post.find({ userId }).select("image video").lean(),
+        Post.find({ userId }).select("image images video").lean(),
         Status.find({ username }).select("media mediaType").lean(),
-        Message.find({ sender: username }).select("image voice file type").lean(),
+        Message.find({ sender: username }).select("image images voice file type").lean(),
         GroupMessage.find({ sender: username }).select("image voice").lean()
     ]);
     for (const post of ownedPosts) {
-        await removeCloudinaryAsset(post.image, "image");
-        await removeCloudinaryAsset(post.video, "video");
+        await removeStoredMedia(post.image, "image");
+        await removeStoredMedia(post.video, "video");
     }
     for (const status of ownedStatuses) {
         await removeCloudinaryAsset(
@@ -81,8 +93,8 @@ async function deleteAccountData(user) {
         );
     }
     for (const message of ownedMessages) {
-        await removeCloudinaryAsset(message.image, "image");
-        await removeCloudinaryAsset(message.voice, "video");
+        await removeStoredMedia(message.image, "image");
+        await removeStoredMedia(message.voice, "video");
         await removeCloudinaryAsset(
             message.file,
             message.type === "video" ? "video" : "raw"
