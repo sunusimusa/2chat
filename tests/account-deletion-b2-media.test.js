@@ -1,26 +1,85 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
+const Module = require("node:module");
 
-const source = fs.readFileSync(path.join(__dirname, "../workers/accountDeletionWorker.js"), "utf8");
+const b2Deletes = [];
+const cloudinaryDeletes = [];
+const fakeBackblaze = {
+    deleteVideoFromB2: async key => {
+        b2Deletes.push(key);
+    }
+};
+const fakeCloudinary = {
+    uploader: {
+        destroy: async (publicId, options) => {
+            cloudinaryDeletes.push({ publicId, options });
+            return { result: "ok" };
+        }
+    }
+};
 
-test("account deletion removes B2 media through the storage-aware cleanup helper", () => {
-  assert.ok(source.includes("deleteVideoFromB2"));
-  assert.ok(source.includes("async function removeStoredMedia(value, expectedType)"));
-  assert.ok(source.includes('value.startsWith("b2://")'));
-  assert.ok(source.includes("await deleteVideoFromB2(key)"));
+const originalLoad = Module._load;
+Module._load = function (request, parent, isMain) {
+    if (request.startsWith("../models/")) return {};
+    if (request === "../config/cloudinary") return fakeCloudinary;
+    if (request === "../config/backblaze") return fakeBackblaze;
+    return originalLoad.call(this, request, parent, isMain);
+};
+
+let removeStoredMedia;
+try {
+    ({ removeStoredMedia } = require("../workers/accountDeletionWorker"));
+} finally {
+    Module._load = originalLoad;
+}
+
+test("B2 media marker deletes exactly its validated object key", async () => {
+    b2Deletes.length = 0;
+    await removeStoredMedia("b2://2chat/posts/images/photo-1.jpg", "image");
+    assert.deepEqual(b2Deletes, ["2chat/posts/images/photo-1.jpg"]);
 });
 
-test("account deletion covers B2 post images and chat media arrays", () => {
-  assert.ok(source.includes('select("image images video")'));
-  assert.ok(source.includes('select("image images voice file type")'));
-  assert.ok(source.includes("Array.isArray(post.images)"));
-  assert.ok(source.includes("Array.isArray(message.images)"));
+test("malformed B2 keys are rejected before any delete request", async () => {
+    b2Deletes.length = 0;
+    await assert.rejects(
+        removeStoredMedia("b2://2chat/posts/../private/photo.jpg", "image"),
+        /Invalid B2 media key/
+    );
+    await assert.rejects(
+        removeStoredMedia("b2://", "image"),
+        /Invalid B2 media key/
+    );
+    assert.deepEqual(b2Deletes, []);
 });
 
-test("account deletion keeps legacy Cloudinary cleanup and removes B2 Shorts", () => {
-  assert.ok(source.includes("cloudinary.uploader.destroy"));
-  assert.ok(source.includes('select("video videoPublicId videoStorage")'));
-  assert.ok(source.includes("removeStoredMedia(short.video, \"video\")"));
+test("legacy Cloudinary image URLs retain image cleanup", async () => {
+    cloudinaryDeletes.length = 0;
+    await removeStoredMedia(
+        "https://res.cloudinary.com/demo/image/upload/v1234567890/2chat/avatars/user.jpg",
+        "image"
+    );
+    assert.deepEqual(cloudinaryDeletes, [{
+        publicId: "2chat/avatars/user",
+        options: { resource_type: "image", invalidate: true }
+    }]);
+});
+
+test("legacy Cloudinary video URLs retain video cleanup", async () => {
+    cloudinaryDeletes.length = 0;
+    await removeStoredMedia(
+        "https://res.cloudinary.com/demo/video/upload/v1234567890/2chat/shorts/clip.mp4",
+        "video"
+    );
+    assert.deepEqual(cloudinaryDeletes, [{
+        publicId: "2chat/shorts/clip",
+        options: { resource_type: "video", invalidate: true }
+    }]);
+});
+
+test("unrecognized external URLs are ignored rather than sent to a storage provider", async () => {
+    cloudinaryDeletes.length = 0;
+    b2Deletes.length = 0;
+    await removeStoredMedia("https://example.com/user-upload.jpg", "image");
+    assert.deepEqual(cloudinaryDeletes, []);
+    assert.deepEqual(b2Deletes, []);
 });
