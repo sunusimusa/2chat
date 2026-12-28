@@ -7,6 +7,7 @@ const path = require("path");
 const jwt = require("jsonwebtoken");
 const { getCurrencyPresentation } = require("./services/currencyPresentationService");
 const { resolveB2MediaDeep } = require("./config/backblaze");
+const resolveB2MediaResponse = require("./middleware/resolveB2MediaResponse");
 
 require("dotenv").config();
 
@@ -476,6 +477,10 @@ app.use(
         limit: "15mb"
     })
 );
+
+// Resolve every private B2 media marker at the API boundary, including
+// profiles, notifications, expert discovery and any future API response.
+app.use("/api", resolveB2MediaResponse);
 
 
 // Public, cached exchange-rate display. This never changes Paystack charge currency.
