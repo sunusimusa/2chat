@@ -1,8 +1,7 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const generateToken = require("../utils/generateToken");
-const cloudinary = require("../config/cloudinary");
-const streamifier = require("streamifier");
+const { uploadBufferToB2, makeB2ObjectKey } = require("../config/backblaze");
 const Wallet = require("../models/Wallet");
 const Referral = require("../models/Referral");
 const crypto = require("crypto");
@@ -738,77 +737,12 @@ exports.uploadAvatar = async (
     }
 
 
-    // =========================================
-    // CLOUDINARY UPLOAD
-    // =========================================
-
-    const result =
-      await new Promise(
-        (resolve, reject) => {
-
-          const stream =
-            cloudinary
-              .uploader
-              .upload_stream(
-                {
-                  folder:
-                    "2chat-avatar",
-
-                  resource_type:
-                    "image"
-                },
-
-                (
-                  error,
-                  result
-                ) => {
-
-                  if (error) {
-
-                    reject(
-                      error
-                    );
-
-                  } else {
-
-                    resolve(
-                      result
-                    );
-
-                  }
-
-                }
-              );
-
-
-          streamifier
-            .createReadStream(
-              req.file.buffer
-            )
-            .pipe(
-              stream
-            );
-
-        }
-      );
-
-
-    if (!result?.secure_url) {
-
-      throw new Error(
-        "Cloudinary did not return an image URL."
-      );
-
-    }
-
+    const avatarKey = makeB2ObjectKey("2chat/avatars/" + String(user._id), req.file.originalname);
+    user.avatar = await uploadBufferToB2(req.file.buffer, req.file.mimetype, avatarKey);
 
     // =========================================
     // SAVE AVATAR
     // =========================================
-
-    user.avatar =
-      result.secure_url;
-
 
     await user.save();
 
@@ -986,77 +920,12 @@ exports.uploadCover = async (
     }
 
 
-    // =========================================
-    // CLOUDINARY UPLOAD
-    // =========================================
-
-    const result =
-      await new Promise(
-        (resolve, reject) => {
-
-          const stream =
-            cloudinary
-              .uploader
-              .upload_stream(
-                {
-                  folder:
-                    "2chat/covers",
-
-                  resource_type:
-                    "image"
-                },
-
-                (
-                  error,
-                  result
-                ) => {
-
-                  if (error) {
-
-                    reject(
-                      error
-                    );
-
-                  } else {
-
-                    resolve(
-                      result
-                    );
-
-                  }
-
-                }
-              );
-
-
-          streamifier
-            .createReadStream(
-              req.file.buffer
-            )
-            .pipe(
-              stream
-            );
-
-        }
-      );
-
-
-    if (!result?.secure_url) {
-
-      throw new Error(
-        "Cloudinary did not return a cover URL."
-      );
-
-    }
-
+    const coverKey = makeB2ObjectKey("2chat/covers/" + String(user._id), req.file.originalname);
+    user.cover = await uploadBufferToB2(req.file.buffer, req.file.mimetype, coverKey);
 
     // =========================================
     // SAVE COVER
     // =========================================
-
-    user.cover =
-      result.secure_url;
-
 
     await user.save();
 
