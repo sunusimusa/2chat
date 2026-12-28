@@ -9,8 +9,8 @@ test("inventory covers the expected B2-migrated media fields", () => {
     assert.deepEqual(fields.get("Message"), ["image", "images", "voice", "replyImage", "replyVoice"]);
     assert.deepEqual(fields.get("GroupMessage"), ["image", "voice", "replyImage"]);
     assert.deepEqual(fields.get("PagePost"), ["mediaUrl"]);
-    assert.deepEqual(fields.get("Status"), ["media"]);
-    assert.deepEqual(fields.get("ShortVideo"), ["video"]);
+    assert.deepEqual(fields.get("Status"), ["media", "avatar"]);
+    assert.deepEqual(fields.get("ShortVideo"), ["video", "avatar"]);
 });
 
 test("inventory pipeline unwinds arrays and counts individual Cloudinary URL values", () => {
