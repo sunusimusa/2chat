@@ -133,7 +133,7 @@ async function uploadBufferToB2(buffer, contentType, key, options = {}) {
 
 
 async function uploadFileToB2(filePath, contentType, key, options = {}) {
-    if (typeof key !== "string" || !key || key.startsWith("/") || key.includes("..")) {
+        key.split("/").some(part => !part || part === "." || part === "..") || key.includes("\\")) {
         throw new Error("Invalid Backblaze object key.");
     }
     const config = getConfig();
@@ -186,7 +186,7 @@ async function uploadFileToB2(filePath, contentType, key, options = {}) {
 }
 
 async function headB2Object(key) {
-    if (typeof key !== "string" || !key || key.startsWith("/") || key.includes("..")) {
+        key.split("/").some(part => !part || part === "." || part === "..") || key.includes("\\")) {
         throw new Error("Invalid Backblaze object key.");
     }
     const config = getConfig();
@@ -414,7 +414,7 @@ function createB2SignedDownloadUrl(key, expiresInSeconds = 21600) {
 
 async function deleteVideoFromB2(key) {
     if (typeof key !== "string" || !key.startsWith("2chat/") ||
-        key.split("/").some(part => !part || part === "." || part === "..") || key.includes("\\\\")) {
+        key.split("/").some(part => !part || part === "." || part === "..") || key.includes("\\")) {
         throw new Error("Invalid Backblaze media key.");
     }
     const config = getConfig();
