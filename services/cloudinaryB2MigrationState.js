@@ -8,8 +8,8 @@ const ALLOWED_TARGETS = Object.freeze({
     GroupMessage: ["image", "voice", "replyImage"],
     Page: ["avatar", "cover"],
     PagePost: ["mediaUrl"],
-    Status: ["media"],
-    ShortVideo: ["video"]
+    Status: ["media", "avatar"],
+    ShortVideo: ["video", "avatar"]
 });
 
 function sourceHash(value) {
