@@ -33,7 +33,7 @@ function getConfig() {
     const endpoint = requiredEnv("B2_ENDPOINT").replace(/\/$/, "");
     const region = requiredEnv("B2_REGION");
     const bucket = requiredEnv("B2_BUCKET_NAME");
-    const accessKeyId = requiredEnv("B2_KEY_ID");
+    const accessKeyId = process.env.B2_KEY_ID || requiredEnv("B2_APPLICATION_KEY_ID");
     const secretAccessKey = requiredEnv("B2_APPLICATION_KEY");
     const endpointUrl = new URL(endpoint);
 
