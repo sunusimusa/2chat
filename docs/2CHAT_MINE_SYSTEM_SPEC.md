@@ -563,3 +563,82 @@ The following findings were checked against the current `main` branch source and
 5. Confirm registration can safely accept referral attribution without weakening current account security or creating an OTP requirement that is not currently enabled.
 
 Until these decisions are approved, referral rewards are proposal-only and must not be enabled or advertised as active.
+
+## 20. Operational reliability, lifecycle and production controls
+
+This section defines mandatory engineering behavior. It does not approve proposal-only reward amounts or activate Mine in production.
+
+### 20.1 Policy versioning and immutable session snapshots
+- Every reward-affecting configuration must have a server-owned policy version and effective timestamp. Persist the policy version with every session, XP event, referral reward decision and Mine PTS ledger entry.
+- A session stores immutable snapshots of the user's level, hourly rate, session duration, eligible booster multiplier (baseline one in the initial release), rounding rule and policy version at successful start.
+- Changing rates, thresholds or task rules affects only events created under the new effective policy. Never recalculate already credited ledger entries from current configuration.
+- Use integer smallest units for PTS/XP accounting where fractional rates are introduced; prohibit binary floating-point balance arithmetic. Define the unit scale once and convert deterministically on the server.
+- Store UTC timestamps and the business date in Africa/Lagos where daily/monthly boundaries apply. Never derive authoritative windows from device clocks.
+
+### 20.2 Session lifecycle and recovery
+- The server is authoritative for session start, end and claimability. Client timers are presentation only.
+- Start atomically verifies account eligibility and absence of an ACTIVE or CLAIMABLE unclaimed session, creates one session and snapshots policy. Concurrent starts resolve to one session or a stable conflict response.
+- A session becomes CLAIMABLE from server time at endsAt; no client request or background job is required for time to elapse.
+- Claim atomically transitions CLAIMABLE to CLAIMED and appends exactly one MineLedger credit. Repeated claims return the already-finalized result or a stable conflict without another credit.
+- If a claim request times out after server commit, the client refreshes summary/history to discover the committed claim. A timeout must not be treated as proof of failure.
+- If ledger write or session transition fails, the transaction rolls back both. If transactions are unavailable, do not launch until a safe alternative consistency design is proven.
+- Closing the app, losing connectivity or changing devices must not interrupt a session. Reopening reconstructs state from the authenticated server summary, not local storage.
+- No automatic session restart after claim in the initial release. User explicitly starts each new session.
+
+### 20.3 Worker and event-processing reliability
+- Scheduled workers for XP/referral qualification, pending reward settlement, cleanup or reconciliation must be safe to run repeatedly and on multiple instances.
+- Use durable database state, unique idempotency keys, bounded retries with backoff and a terminal/dead-letter state. Never rely on an in-memory timer as the only record of a due reward.
+- Workers atomically claim work using an expiring lease/lock and ownership token; a crashed worker must not permanently strand a record.
+- Store nextAttemptAt, attempt count, last error category and processed timestamp for retryable jobs. Do not persist secrets or raw sensitive payloads in error text.
+- Retry transient failures. Invalid policy, missing attribution, deleted account or failed eligibility moves to explicit review/rejected state rather than retrying forever.
+- Reconciliation compares session state, MineLedger, MineProgress and XP/reward references. Repairs must be documented and idempotent; no silent balance rewrite.
+
+### 20.4 Account deletion, suspension and privacy
+- Suspended or pending-deletion accounts cannot start sessions, claim rewards, qualify new XP or appear on public leaderboards while restricted, consistent with existing auth/moderation policy.
+- Ledger records are immutable audit records even though PTS has no cash value. Account deletion follows the platform's approved retention/privacy policy: remove or anonymize personal identifiers where required and preserve only legally/operationally necessary non-identifying audit facts.
+- Deleted or deletion-pending accounts cannot regain one-time referral rewards through re-registration.
+- Leaderboard display uses privacy-safe public identity fields; never expose email, phone, internal IDs, referral links or private activity details.
+- Define retention for qualifying-event evidence, fraud signals, audit logs and aggregate leaderboard snapshots before launch. Collect only the minimum evidence needed.
+
+### 20.5 Observability and alerting
+Record structured metrics, without secrets or unnecessary personal data, for:
+- session starts, claim attempts, successful claims, duplicate attempts and conflicts;
+- Mine PTS issued by day, policy version, level and cohort;
+- XP issued by source and policy version, daily-cap saturation and pending backlog;
+- referral attribution failures, qualification outcomes, cap rejections, fraud holds and settlement delays;
+- worker lag, retries, dead-letter counts, transaction failures and reconciliation mismatches;
+- leaderboard generation latency, stale snapshots and excluded/review-held entries.
+Alert on issuance spikes, transaction-error spikes, stuck CLAIMABLE sessions, growing pending queues, worker inactivity and reconciliation mismatches. Set thresholds after supply simulation and baseline observation, not by guesswork.
+- Never log authentication tokens, OTPs, passwords, full referral codes in public logs, private messages or raw uploaded content.
+
+### 20.6 Kill switches and degraded operation
+- Provide server-side feature flags to disable new session starts, claims, XP awards, referral awards, boosters and leaderboard publication independently.
+- A kill switch stops new issuance without deleting history or hiding already committed ledger entries.
+- If Mine dependencies are unhealthy, return a stable retryable error and preserve committed state. Never fall back to client-side balance mutation.
+- Keep read-only history/summary available when safe, even if issuance is paused. Clearly label paused state in the UI.
+- Admin overrides require authorized role, reason, actor ID, timestamp and immutable audit entry. Apply least privilege; general admins must not have unrestricted ledger mutation.
+
+### 20.7 Rollout gates
+Do not enable public Mine issuance until all gates pass:
+1. Product approves reward amounts, caps, thresholds, referral rules and policy ownership.
+2. Repository integration and schema migration plan is reviewed; Earn, Wallet, referral, authentication and navigation regression coverage passes.
+3. An isolated transaction-capable MongoDB integration environment passes rollback, unique-index, concurrent-start and concurrent-claim tests.
+4. Abuse tests cover replay, multi-account referral abuse, duplicate event delivery, self-interaction, spam, moderation reversal and daily-cap overflow.
+5. Load tests establish safe worker concurrency, leaderboard query performance and database index behavior.
+6. Monitoring, alert routing, admin review, appeal ownership, kill switches, privacy/retention policy and support playbooks are ready.
+7. Android real-device tests cover offline/reconnect, app termination, device clock changes, duplicate taps, expired sessions, accessibility and localization.
+8. A controlled internal/staged cohort validates actual issuance and support burden before wider rollout.
+9. A rollback plan is documented. Rollback disables new issuance and preserves audit/history; it does not erase or silently reverse valid committed rewards.
+
+### 20.8 Support and dispute handling
+- Provide user-visible transaction history with session start/end, claimed amount, policy version label, timestamp and stable reference ID. Do not reveal internal fraud signals.
+- Support staff may inspect records but cannot directly edit balances. Corrections use separately authorized compensating ledger entries with reason and linked original entry.
+- Referral and leaderboard holds need a documented review owner, response target, decision reason and appeal path before those programmes are enabled.
+- Support responses distinguish pending, processing, credited, reversed and rejected. Never promise a pending reward is guaranteed before eligibility and issuance are finalized.
+
+### 20.9 UI accessibility and device resilience
+- Primary actions need accessible labels, logical focus order, adequate contrast and touch targets, and must not rely on color or animation alone.
+- Respect Android reduced-motion/system animation preferences; avoid continuous high-cost effects that materially drain battery or cause heat.
+- Provide loading, empty, offline, retryable error, conflict, active, claimable, claimed and paused states with clear text.
+- Localize all user-facing strings using the app's supported language system; do not hard-code a separate Mine-only language preference.
+- Debounce accidental duplicate taps in UI, but server idempotency remains the correctness guarantee.
