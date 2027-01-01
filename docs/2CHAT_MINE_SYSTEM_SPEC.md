@@ -537,6 +537,23 @@ Referral XP must use the same XP policy, daily cap enforcement, audit history, a
 - Abuse holds, moderator decisions, reversals, and appeals are auditable.
 - Referral endpoints disclose no private user data and are protected by appropriate authentication/rate limits.
 
+### Repository-grounded registration and activity constraints (verified 2027-01-01)
+
+The following findings were checked against the current `main` branch source and are constraints for the future Mine implementation:
+
+- `controllers/authController.js` already accepts an optional `referralCode` during registration, normalizes it to uppercase, validates its eight-character hexadecimal format, resolves the referrer, and stores `referredBy` on the new `User` record. It also generates a unique referral code for each new user.
+- The same registration flow creates a separate `Referral` document with `pending` status after the User is created. Its error is caught and logged without failing registration. Therefore, the `User.referredBy` field and `Referral` document can become inconsistent if that write fails. Mine must not assume both records always exist or award rewards from an unverified partial record. A future implementation must define one canonical attribution source and add a safe reconciliation/backfill path; it must not silently change registration's existing success semantics.
+- `models/Referral.js` enforces a unique `inviteeId`, stores inviter, invitee, referral code, status (`pending`, `qualified`, `rejected`), and qualification/rejection metadata. This existing model should be evaluated for reuse before introducing a parallel MineReferralAttribution collection. Mine-specific reward records may remain separate.
+- `routes/authRoutes.js` applies the shared `authLimiter` to registration and login. The registration route is `POST /register`; no new post-registration referral mutation should be introduced.
+- OTP is controlled by `EMAIL_OTP_REQUIRED_ON_REGISTER === "true"`. The current default path creates the account and signs the user in without requiring email OTP; a separate future mode returns an OTP-required response. Mine referral qualification must not turn OTP into a prerequisite or modify this rollout flag.
+- Registration already requires username, first name, last name, email, password, phone number and date of birth, and enforces age 18+. `User` stores these fields. The profile update controller only allows username and bio among text profile fields and explicitly rejects changing firstName/lastName. Profile completion should therefore not be used as an additional referral gate unless its exact criteria are defined using fields already guaranteed by registration.
+- `models/Message.js` stores sender, receiver, text/media fields, timestamps, and delivery/seen flags. This is a possible source for a server-derived conversation activity signal, but a message record alone is not proof of meaningful human engagement. Any XP rule must exclude self-messages, empty/low-quality payloads, repeated spam, and abuse, and must be implemented with bounded per-day qualification.
+- `models/ShortVideo.js` stores owner, moderation status, views, and watchTime. `routes/shortVideoRoutes.js` protects `PUT /view/:id` and `PUT /watch/:id`; the current `addView` increments a public aggregate view counter, while `addWatchTime` accepts a client-provided seconds value capped at 60. These existing counters are not sufficiently trustworthy on their own for XP or referral qualification. Mine must not award XP by reading raw view increments or client-submitted watch seconds. A separate server-validated, deduplicated watch qualification event is required before Shorts XP can be enabled.
+- Shorts upload sets moderation status to pending when AI moderation is enabled, otherwise approved. Any post/Short XP rule must be tied to the final eligible moderation state and a stable content ID, not merely upload success.
+- The current referral model and registration flow already exist for the broader 2Chat referral system. Mine referral rewards must be a separately governed reward programme, not a duplicate attribution mechanism and not a second welcome/referral credit hidden in existing referral logic.
+
+**Implementation consequence:** preserve the existing registration/referral behavior, use existing attribution records only after consistency checks, and build Mine XP qualification from trusted server-side event records. Do not activate proposed referral XP until attribution reconciliation, event trustworthiness, concurrency, and abuse review are implemented and tested.
+
 ### Decisions required before implementation
 
 1. Approve or revise the proposed **10 XP referrer / 5 XP invitee** reward.
