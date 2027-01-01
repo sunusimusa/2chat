@@ -211,45 +211,67 @@ Use server-owned states: `AVAILABLE`, `IN_PROGRESS`, `COMPLETED`, `REWARDED`, an
 
 ## 8. Mining Boosters
 
-The reference image illustrates:
-- x2 Speed — 24 hours
-- x3 Speed — 3 days
-- x5 Speed — 7 days
+### Initial release policy
 
-These are visual/product concepts only. Before enabling boosters, define:
-- Whether they are earned, promotional, or purchasable.
-- Whether duration counts in real time or only during active sessions.
-- Whether boosts stack (recommended: no stacking; apply one highest eligible multiplier).
-- Whether boosts affect only Mine Points or also level progress (recommended: points only; never bypass level qualification).
-- Expiry, refunds, cancellation, fraud, and purchase verification rules.
+- Show the booster section to preserve the reference design, but all booster cards are informational and visibly marked **Coming Soon**.
+- No paid, earned, gifted, or promotional multiplier is active in the initial release.
+- No booster affects XP, level qualification, session duration, or leaderboard ranking.
+- The reference concepts (x2 for 24 hours, x3 for 3 days, x5 for 7 days) are not enabled values and must not appear as purchasable offers.
 
-**Initial release recommendation:** render the booster section in the reference design but keep unavailable boosters clearly disabled/“Coming Soon” until issuance limits, funding, purchase policy, and anti-abuse controls are approved. Do not introduce paid multipliers in the first release.
+### Future booster rules (only after separate approval)
 
-## 9. Mine Points ledger and balance
+- A booster is bound to one account and has a server-issued ID, start time, expiry time, source, and policy version.
+- Only one booster may be active at a time; no stacking. If multiple eligible boosters exist, the server applies the single highest approved multiplier.
+- Booster duration is real elapsed time, not paused by closing the app or being offline.
+- The session start endpoint snapshots the eligible multiplier and its expiry status. A booster expiring mid-session does not change that session's snapshot.
+- A booster cannot extend a six-hour session or bypass the claim-before-restart rule.
+- Any paid booster requires a separately approved pricing/refund policy, verified payment webhook, fraud controls, issuance ceiling, and legal review. No client-side payment-success flag can activate a booster.
+
+## 9. Mine Points ledger, issuance controls and balance
 
 Create a dedicated Mine ledger; do not reuse or mix the existing EarnLedger or Wallet balance.
 
-Ledger requirements:
-- Append-only entries for mining claims, task rewards, check-ins, streak rewards, approved adjustments, and reversals.
-- Unique idempotency keys for every reward source.
-- Store user, source type, source ID, amount, policy/version, and server timestamp.
-- Derive balance from ledger or maintain a transactionally consistent balance projection.
-- No client-side balance writes.
-- Admin adjustments require authorization, reason, audit trail, and reversal support.
-- Pagination and user scoping for history endpoints.
+### Ledger invariants
 
-Existing 2Chat Earn policy explicitly treats Earn points as non-cash, non-crypto promotional units and keeps conversion disabled. Mine must preserve this separation.
+- Append-only entries for mining claims, any future approved task/check-in rewards, approved adjustments, and compensating reversals.
+- Every credit/debit has a unique idempotency key, user ID, source type/source ID, amount, unit (PTS), policy version, server timestamp, and actor where applicable.
+- Never edit or delete a posted ledger entry. Correct mistakes with a linked compensating entry.
+- No client-side balance writes. The API accepts no client-supplied amount, rate, multiplier, or balance.
+- Use a MongoDB transaction where supported, or a carefully designed atomic conditional write and unique index to ensure the ledger credit and balance projection cannot diverge.
+- Balance projection is rebuildable from the ledger and must be reconciled periodically.
+- Admin adjustments require least-privilege authorization, mandatory reason, audit record, and dual approval for high-impact changes.
+- History endpoints must be user-scoped and paginated with bounded page size.
 
-## 10. Leaderboard
+### Issuance and economic safety controls
 
-- Provide weekly leaderboard preview and “See All”.
-- Rank using a clearly defined metric (recommended: eligible Mine Points earned during the leaderboard week, not lifetime balance).
-- Define week boundary in `Africa/Lagos`.
-- Use stable tie-breaking rules.
-- Respect account privacy, blocking, moderation, and deleted/suspended account handling.
-- Do not expose email, phone number, private profile data, or internal identifiers.
-- Prevent leaderboard farming through task caps, event validation, and anomaly monitoring.
+- Initial Mine PTS issuance comes only from the six-hour session base claim using the server-snapshotted level rate. Current task/check-in/streak XP awards do not issue PTS.
+- Calculate a user's session base claim as hourlyRateSnapshot multiplied by six hours; never trust client arithmetic.
+- Configure global and per-account issuance monitoring before public activation. Alert on abnormal growth, unusual account clusters, repeated device/IP patterns where lawfully available, and unexpected ledger deltas.
+- Add a kill switch to pause new session starts and/or claims during an incident. Do not silently erase already-earned valid claims; any exceptional hold requires a documented, reviewable policy.
+- Publish no cash value, redemption promise, transferability, or token-conversion claim for Mine PTS.
+- Because no funded redemption or conversion exists, do not invent a numeric lifetime issuance ceiling yet. Before enabling public rewards, run a supply simulation using expected active users, session frequency, level distribution, abuse assumptions, and retention scenarios; then approve a monitored issuance budget and alert thresholds.
 
+Mine Points remain separate from Earn points, Wallet coins, and any future 2Chat Coin.
+
+## 10. Mine Leaderboard
+
+### Ranking policy
+
+- Use a weekly leaderboard based on **eligible Mine PTS credited during the current leaderboard week**, not lifetime balance and not XP.
+- Week boundary: Monday 00:00:00 through the following Monday 00:00:00 in `Africa/Lagos`.
+- Only finalized, non-reversed Mine ledger credits count. Pending claims and reversed/adjusted-out credits do not count.
+- Tie-breakers, in order: higher eligible weekly PTS, earlier timestamp at which that score was reached, then stable non-sensitive account ID ordering.
+- Reset the weekly ranking window at the boundary; lifetime ledger history and account balance remain unchanged.
+- Exclude suspended/deleted accounts and entries under a fraud review. Reinstatement must be auditable.
+
+### Privacy and anti-abuse
+
+- Display only a user's chosen public display name and public avatar, subject to profile visibility settings.
+- Never expose email, phone, private identifiers, or private account details.
+- Respect blocks and privacy settings; do not show a blocked account's profile details to the blocking user.
+- Detect coordinated farming, self-referrals, repeated low-quality engagement, and abnormal earning velocity. Do not automatically confiscate valid balances solely from an unreviewed risk score.
+- Provide a review/appeal path for leaderboard disqualification or reward holds.
+- Use deterministic server-side ranking and pagination; do not trust client-submitted scores.
 ## 11. 2Chat Coin — future-only scope
 
 The panel may show “Coming Soon” and explain that 2Chat Coin is a future concept. It must not imply that current Mine Points already represent a token, have a market price, can be withdrawn, or will definitely convert.
