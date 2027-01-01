@@ -164,3 +164,29 @@ Do not activate public rewards until the policy is versioned and approved, suppl
 The repository has reusable foundations for authenticated Express routes, MongoDB persistence, transaction patterns, idempotent rewards, Nigeria-time daily accounting, and Node test coverage. It does **not** currently have a Mine session engine or Mine-specific ledger. A dedicated implementation is therefore required; simply reusing Earn's balance or adding a Start Mining button to the Earn page would be architecturally incorrect.
 
 This audit does not authorize production reward rates, paid boosters, token conversion, deployment, release build, or merge.
+
+
+## 9. Test infrastructure and database-topology review (2027-01-01)
+
+### Test runner and existing integration-test style
+- `package.json` uses Node's built-in `node --test` runner. It defines focused scripts such as `test:earn`, `test:pages`, and other domain-specific suites; there is no separate Jest, Mocha, or Vitest dependency in the inspected package manifest.
+- `tests/page-verification-http.integration.test.js` starts a real Express HTTP server on an ephemeral localhost port and sends real HTTP requests through the route and authentication middleware. Its Mongoose model methods are replaced with in-memory stubs, so it is an HTTP/router integration test, not a live-database integration test.
+- `tests/earn-controller.test.js` loads the controller with mocked dependencies and validates deterministic policy behavior. It does not exercise MongoDB indexes or concurrent database writes.
+- `tests/welcome-coin-bonus.test.js` provides a transaction-shaped mock whose `withTransaction` method directly executes the callback. This tests service control flow, not MongoDB transaction isolation, rollback, write conflicts, or replica-set behavior.
+
+### MongoDB connection and transaction readiness
+- `config/db.js` calls `mongoose.connect(process.env.MONGO_URI)` without explicitly setting a replica-set name, read/write concern, retry policy, or transaction capability check. The effective topology is therefore determined by the configured `MONGO_URI` and deployment provider; source inspection alone cannot establish whether every deployed environment supports transactions.
+- Repository code search located existing `mongoose.startSession()` / `session.withTransaction()` use in the welcome-bonus and coin-purchase services. This proves that transaction APIs are already used by application code, but does not prove that transaction semantics have been validated against the live database topology.
+- Code search for `mongodb-memory-server` and `MongoMemoryServer` returned no matches. This is a search result, not exhaustive proof that no external or separately provisioned test database exists.
+
+### Required Mine test strategy before runtime implementation
+1. Keep fast unit tests for rate calculation, six-hour boundary behavior, level thresholds, Lagos date windows, task eligibility, and stable error mapping.
+2. Add HTTP-level tests following the existing Express ephemeral-server pattern to verify every Mine route is protected, request bodies cannot override user identity or reward fields, and ownership checks return safe responses.
+3. Provide an explicitly isolated MongoDB integration-test URI backed by a replica set or another transaction-capable test topology. Never point destructive integration tests at production or an ordinary developer database.
+4. Verify actual unique-index creation and enforcement for one active/unclaimed session per user, Mine claim idempotency, check-in per local date, and XP event idempotency.
+5. Run concurrent start and claim requests against the real test database. Assert one active session and one ledger credit, with no partial state after injected failures.
+6. Test transaction rollback and retry behavior against the actual MongoDB driver/Mongoose stack. Mocked `withTransaction` tests are supplemental only.
+7. If the deployment database cannot guarantee the required transaction semantics, stop and redesign the consistency boundary before enabling Mine rewards; do not silently downgrade to unsafe multi-document writes.
+
+### Current readiness conclusion
+The repository has a usable unit/HTTP test convention and existing transaction-oriented service code, but the reviewed evidence does not yet establish a repeatable live-MongoDB integration harness or confirm the deployed MongoDB topology. This is a **blocking verification item** for Mine's atomic session/ledger claim design. It is not a reason to reuse EarnLedger or Wallet, and it is not permission to begin public reward issuance.
