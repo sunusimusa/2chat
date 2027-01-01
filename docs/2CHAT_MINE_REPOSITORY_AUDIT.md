@@ -237,3 +237,31 @@ The specification now requires explicit operational controls. The repository aud
 
 ### Important distinction
 These are specification requirements, not verified existing features. Do not mark any item complete merely because an analogous mechanism exists elsewhere in 2Chat. Each item needs Mine-specific implementation evidence and tests. In particular, existing Earn idempotency or transaction-shaped mocks do not prove Mine worker safety, MongoDB transaction correctness, or operational readiness.
+
+## 12. Account lifecycle and administrative-control audit (2027-01-01)
+
+### Authentication, suspension and pending deletion
+- `middleware/auth.js` loads the account from MongoDB, validates JWT `tokenVersion`, blocks suspended users unless a temporary suspension has expired, and blocks accounts with `deletionScheduledFor` except the authenticated `POST /cancel-deletion` request.
+- `models/User.js` stores `isSuspended`, `suspendedUntil`, `deletionRequestedAt`, `deletionScheduledFor`, and deletion retry counters. The existing account lifecycle is therefore based on a mixture of account flags and dates, not a dedicated Mine status.
+- `routes/userRoutes.js` applies authentication to account deletion and cancellation. Deletion requests are rate-limited; the controller requires password confirmation, rejects pending/processing withdrawals and non-zero creator cash/locked balances, and schedules deletion after a 30-day grace period.
+- The account-deletion worker runs at startup and every six hours. It selects up to ten due users, performs cleanup, and increments retry counters on failure. Its `workerRunning` guard is process-local; no distributed lease or atomic claim is visible in the inspected worker. Multiple application instances therefore require a separate concurrency-safety design before a Mine cleanup step is attached.
+- The worker removes user-owned content and communications, updates references in other records, and finally deletes the User document. Financial ledger documents (wallet, purchases, gifts and withdrawals) are explicitly retained for accounting, fraud prevention and legal recordkeeping. The inspected worker does not yet define Mine-specific XP/PTS ledger retention, anonymization, referral attribution cleanup, or leaderboard erasure because Mine collections do not exist.
+- Mine must not assume that a user's Mine balance should be deleted with the User document. Before implementation, define how committed PTS/XP ledger evidence, pending claims, referral attribution, leaderboard rows/materialized views, disputes and audit references are retained, anonymized or removed. Ensure account deletion cannot leave a claimable session or reward worker able to credit a deleted account.
+- Suspension and pending deletion must block Mine session start, claim, check-in, task qualification and referral reward settlement consistently. Expired suspension handling currently mutates the User record during authentication; Mine must rely on the authoritative authenticated account state and re-check eligibility inside critical reward transactions.
+
+### Admin authorization and audit foundation
+- `middleware/adminAuth.js` independently reloads the authenticated User's `role` from MongoDB and requires `role === "admin"`. `routes/adminCenterRoutes.js` applies `protect` and `adminAuth` to the complete admin-center router.
+- `models/AdminAuditLog.js` stores actorId, action, targetType, targetId, summary, reason, metadata, IP address and user agent, with indexes for actor/action/target and creation time. `adminCenterController.js` exposes a paginated audit-log reader and user listing.
+- This is a reusable authentication/audit foundation, not a Mine-specific authorization policy. The current admin gate is role-wide; no distinct Mine reviewer, reward-adjuster, fraud-reviewer or read-only permission was established in this inspection.
+- Mine admin operations must use explicit action-level authorization, mandatory reason and target references, append-only audit records, and separation of duties for high-impact actions. A manual PTS correction must be a compensating ledger entry, never an edit/delete of an existing ledger row. Admin interfaces must not expose private referral or event evidence beyond the reviewer's need.
+
+### Required Mine lifecycle and admin tests
+1. Test that suspended, pending-deletion, deleted and otherwise ineligible accounts cannot start or claim sessions or receive asynchronous XP/referral credits.
+2. Race a deletion request/cancellation against session start, claim and reward settlement; assert no post-deletion credit and no partially committed session/ledger state.
+3. Test deletion-worker retries and duplicate worker execution against a transaction-capable isolated database. Add a distributed lease or another proven cross-instance coordination mechanism before Mine cleanup is integrated if multiple workers can run concurrently.
+4. Define and test Mine record retention/anonymization, referral attribution cleanup, leaderboard exclusion, pending reward cancellation/settlement and support-dispute handling during deletion.
+5. Define granular Mine admin capabilities and test denial by default, reason requirements, actor/target attribution, immutable audit history, compensating adjustments and separation of duties.
+6. Confirm audit metadata is bounded and excludes passwords, tokens, raw private messages, phone/email values and unnecessary sensitive event payloads.
+
+### Readiness conclusion
+The existing authentication and account-deletion flows provide useful lifecycle signals, and the admin center provides a role check plus a generic audit-log model. Neither is sufficient by itself to guarantee Mine's lifecycle correctness or administrative governance. Mine-specific rules and tests remain required. No runtime code was changed by this audit.
