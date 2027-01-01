@@ -309,6 +309,71 @@ Proposed authenticated API surface (final routes subject to existing router conv
 
 Use server-side authorization, input validation, rate limiting, database indexes, bounded pagination, and consistent error responses. Avoid a client-controlled points amount, level, rate, end time, or multiplier.
 
+### Data model constraints and indexes
+
+The following is a logical contract; final field names and schema conventions must be checked against the repository before coding.
+
+**MineSession**
+- Required fields: `userId`, `status`, `startedAt`, `endsAt`, `durationSeconds`, `levelSnapshot`, `hourlyRateSnapshot`, `policyVersion`, `claimableAt`, `claimedAt`, and timestamps.
+- Optional booster snapshot fields remain null/absent in the initial release because boosters are disabled.
+- Enforce at most one session in `ACTIVE` or `CLAIMABLE` state per user with a database-supported uniqueness strategy. If the database/index design cannot express a partial unique constraint safely, use a dedicated per-user session guard/atomic lock and test it under concurrency.
+- Index `userId + status`, `userId + startedAt`, and `endsAt + status` according to actual query plans.
+
+**MineLedger**
+- Required fields: `userId`, `entryType`, `amount`, `unit` (always `PTS`), `sourceType`, `sourceId`, `idempotencyKey`, `policyVersion`, `createdAt`, and optional `reversalOf` / `metadata`.
+- Unique index on `idempotencyKey`; use a compound unique key if the repository's tenancy model requires it.
+- Index `userId + createdAt` for history and `createdAt + entryType` for operational reconciliation.
+- Amount must be a validated finite decimal with a documented precision; reject NaN, Infinity, negative credits, and unexpected units.
+
+**MineProgress**
+- Required fields: `userId`, `currentLevel`, `lifetimeXp`, `xpPolicyVersion`, `updatedAt`.
+- Unique index on `userId`. XP changes must be atomic and bounded by the 20 XP daily cap.
+- Level is derived from cumulative XP thresholds; if cached, it must be recomputable from the source-of-truth XP events.
+
+**MineCheckIn**
+- Required fields: `userId`, `localDate` (YYYY-MM-DD in Africa/Lagos), `checkedInAt`, `xpAwarded`, `policyVersion`.
+- Unique compound index on `userId + localDate` to prevent duplicate daily check-ins.
+
+**MineXpEvent**
+- Required fields: `userId`, `eventType`, `sourceId`, `xpAwarded`, `localDate`, `idempotencyKey`, `policyVersion`, `createdAt`.
+- Unique idempotency key; index `userId + localDate` for daily cap enforcement and `userId + createdAt` for audit/history.
+- Store enough source metadata to re-evaluate eligibility without retaining unnecessary personal data.
+
+### API contract and error behavior
+
+All endpoints require the existing authenticated-user middleware. The authenticated identity is taken from the server session/token, never from a body-supplied `userId`.
+
+| Endpoint | Request | Success response (logical shape) |
+|---|---|---|
+| `GET /api/mine/summary` | None | `{ balancePts, level, lifetimeXp, ratePerHour, session, checkIn, streak }` |
+| `POST /api/mine/session/start` | Empty body | `{ sessionId, status, startedAt, endsAt, ratePerHour, levelSnapshot }` |
+| `POST /api/mine/session/claim` | `{ sessionId }` | `{ sessionId, status: "CLAIMED", creditedPts, balancePts }` |
+| `GET /api/mine/tasks` | Optional bounded pagination | `{ tasks, nextCursor }` |
+| `POST /api/mine/tasks/sync` | Optional cursor/event references only | `{ evaluated, newlyAwardedXp, dailyXpRemaining }` |
+| `POST /api/mine/check-in` | Empty body | `{ checkedIn, xpAwarded, streakDays, dailyXpRemaining }` |
+| `GET /api/mine/history` | Bounded cursor/limit | `{ entries, nextCursor }` |
+| `GET /api/mine/leaderboard` | Bounded cursor/limit | `{ weekStartsAt, weekEndsAt, entries, nextCursor }` |
+
+The shapes above are logical examples, not a requirement to expose internal MongoDB documents. Responses must omit private/internal identifiers and must not return other users' private data.
+
+Use consistent status/error codes:
+- `401`: unauthenticated.
+- `403`: authenticated but not permitted.
+- `404`: session/resource not found or not owned by caller (avoid confirming another user's resource exists).
+- `409`: conflicting state, such as an active/unclaimed session or a claim attempted too early.
+- `422`: invalid request or policy-ineligible action.
+- `429`: rate limit exceeded.
+- `503`: Mine temporarily paused by the operational kill switch.
+
+Errors must be stable machine-readable codes plus safe user-facing messages. Never return stack traces, database errors, secrets, or risk-scoring internals.
+
+### Session and claim transaction sequence
+
+1. Start: authenticate; atomically acquire the per-user active-session guard; reject if an active or claimable session exists; load server-side progress/policy; create a six-hour session with immutable level/rate/policy snapshots; release/expire the guard safely if creation fails.
+2. Claim: authenticate and load the session by both session ID and authenticated user ID; verify server time is at or after `endsAt`; conditionally transition only `CLAIMABLE` (or due `ACTIVE`) to `CLAIMED`; insert the unique ledger credit using the session-derived amount; update the balance projection in the same transaction where supported.
+3. If a transaction fails, no partial claim may be visible. If a duplicate request arrives after success, return the already committed claim result without a second ledger entry.
+4. The next session is allowed only after the previous claim transaction has committed successfully.
+
 ## 13. UI implementation requirements
 
 - Match the supplied reference's dark navy background, blue/purple gradients, cyan highlights, rounded cards, glowing mining ring, icons, spacing, and visual hierarchy.
@@ -349,15 +414,52 @@ Use server-side authorization, input validation, rate limiting, database indexes
 - Existing Earn, Wallet, chat, Shorts, and navigation tests remain green.
 - No release AAB/APK or production deployment is performed as part of this phase.
 
-## 16. Decisions still required before production implementation
+## 17. Security and test matrix
 
-1. Total Mine Points issuance ceiling and monitoring/adjustment policy for the proposed 2.0–6.5 PTS/hr schedule.
-2. Review/approve the proposed cumulative XP thresholds and activity XP awards/caps above.
-3. Whether Mine check-in is a separate reward or a shared event with Earn.
-4. Final task rewards, caps, and eligibility details.
-5. Streak reward schedule and reset rules.
-6. Leaderboard metric and weekly reset boundary.
-7. Whether boosters are earned, promotional, or paid, and their stacking/expiry rules.
-8. Whether users can ever lose a level (recommended: no, absent an explicitly approved seasonal system).
+Before implementation is considered complete, automated tests must cover at least:
 
-Until these are approved, all unapproved sample rates and reward amounts remain configurable examples, not production promises.
+### Session lifecycle and concurrency
+- Start two sessions concurrently for one user; exactly one succeeds.
+- Start while an earlier session is ACTIVE or CLAIMABLE; reject without creating a second session.
+- Attempt claim one millisecond before `endsAt`; reject with no ledger credit.
+- Claim at/after `endsAt`; credit exactly the snapshotted hourly rate multiplied by six.
+- Change the user's level after session start; existing session reward remains unchanged.
+- Retry the same claim repeatedly and concurrently; exactly one MineLedger credit exists.
+- Simulate transaction failure between state transition, ledger insert, and balance update; assert no partial financial state.
+- Change client clock/timezone; server result remains unchanged.
+
+### Authorization and input validation
+- User A cannot read, start, claim, or mutate User B's session, progress, ledger, or task state.
+- Ignore/reject client-supplied userId, points, XP, level, rate, duration, multiplier, end time, or leaderboard score.
+- Reject malformed IDs, invalid pagination, oversized payloads, NaN/Infinity, and unexpected units.
+- Verify unauthenticated requests are rejected and sensitive internals are not returned.
+
+### XP, check-in and task abuse
+- Two check-ins on the same Lagos date produce one event and one XP award.
+- Test check-in immediately around Lagos midnight and UTC date changes.
+- Parallel XP awards cannot exceed the 20 XP daily cap.
+- One source event cannot award XP twice.
+- Replayed Shorts, self-actions, spam comments, rejected content, and duplicate posts do not qualify.
+- XP reversal and re-evaluation preserve an auditable history and cannot create negative or duplicated awards.
+
+### Ledger, leaderboard and regression
+- Ledger idempotency unique index prevents duplicate credits.
+- Balance projection reconciles exactly to ledger totals after replay/rebuild.
+- Reversal removes the original credit from weekly leaderboard scoring without deleting history.
+- Week boundary and tie-break ordering are deterministic in Africa/Lagos.
+- Privacy, blocks, suspended/deleted accounts, and pagination are enforced.
+- Existing Earn, Wallet, authentication, chat, Shorts, and navigation test suites remain green.
+
+No public activation until critical tests, security review, operational monitoring, and issuance simulation pass.
+
+## 18. Decisions still required before production implementation
+
+1. Approve or revise the proposed cumulative XP thresholds and activity XP awards/caps.
+2. Final Mine PTS task rewards (currently none), if any, and their daily/weekly caps.
+3. Approve an issuance budget and alert thresholds after a supply simulation; do not invent a fixed lifetime ceiling before modeling expected usage.
+4. Decide whether leaderboard disqualification/reward holds need an in-app appeal workflow and define review ownership.
+5. Confirm the final API/model names after comparing them with the live repository conventions.
+
+The following are already specified for the initial model and should not be reopened without an explicit product change: six-hour sessions; Beginner 2 PTS/hr and the proposed 2.0–6.5 PTS/hr progression; XP-based permanent levels; 20 XP daily cap; Lagos-day check-in and streak rules; no initial task/check-in/streak PTS payouts; weekly PTS leaderboard; boosters disabled; and separation from Earn/Wallet.
+
+Until remaining decisions are approved, all proposed XP awards/thresholds and future task rewards remain policy-controlled and are not production promises.
