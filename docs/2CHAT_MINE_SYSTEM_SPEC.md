@@ -463,3 +463,86 @@ No public activation until critical tests, security review, operational monitori
 The following are already specified for the initial model and should not be reopened without an explicit product change: six-hour sessions; Beginner 2 PTS/hr and the proposed 2.0–6.5 PTS/hr progression; XP-based permanent levels; 20 XP daily cap; Lagos-day check-in and streak rules; no initial task/check-in/streak PTS payouts; weekly PTS leaderboard; boosters disabled; and separation from Earn/Wallet.
 
 Until remaining decisions are approved, all proposed XP awards/thresholds and future task rewards remain policy-controlled and are not production promises.
+
+
+## 19. Mine Referral Program — proposed initial policy
+
+### Purpose and reward boundary
+
+The Mine referral program is intended to reward genuine community growth, not account creation volume. Referral rewards contribute **Mine XP only** toward level progression. They do not grant Mine PTS, Earn points, Wallet coins, boosters, or 2Chat Coin. This keeps referral acquisition from directly inflating the Mine PTS supply or weekly PTS leaderboard.
+
+All values in this section are a product proposal and must be explicitly approved before implementation or public communication.
+
+### Proposed reward
+
+- Referrer: **10 Mine XP** for each successfully qualified referred account.
+- Referred user: **5 Mine XP** once, after meeting the same qualification milestone.
+- Maximum: **5 qualified referrals per referrer per Africa/Lagos calendar month** in the initial release.
+- The existing global **20 XP per account per Africa/Lagos day** cap applies to referral XP as well. If the cap is already reached, the reward remains pending and is retried/settled on a later eligible day; it must never be silently discarded or bypass the cap.
+- No multi-level/downline rewards. Only the direct referrer recorded at signup can qualify.
+- No retroactive referral attribution after signup in the initial release.
+
+### Attribution and qualification
+
+1. Each eligible account receives a server-generated, non-guessable referral code. A user may share a referral link or enter a code during registration.
+2. Attribution is accepted only during the new account's registration flow and is immutable after successful account creation. A code cannot overwrite an existing attribution.
+3. The referred account must be genuinely new, not a pre-existing account, deleted/recreated account, or account already attributed to another referrer.
+4. Proposed qualification milestone: within 14 calendar days of registration, the referred account must complete the required profile fields and show meaningful activity on at least **3 distinct Africa/Lagos calendar days**. Activity must be sourced from trusted server records; merely opening the app, sending spam, repeatedly viewing the same item, or interacting with one's own accounts does not qualify.
+5. The exact profile fields and eligible activity event types must be confirmed against the live registration/profile and moderation implementation before coding. Do not make OTP/phone verification a new prerequisite unless the product separately enables that verification flow for all users.
+6. When qualification succeeds, create one immutable qualification record and award each party independently through the Mine XP event/ledger mechanism. The referred user's reward must not depend on whether the referrer has already reached the daily XP cap, and vice versa.
+
+### Abuse prevention and review
+
+- Enforce one attribution per referred account, one qualification per referred account, and one reward per recipient/referral pair with database unique indexes and deterministic idempotency keys.
+- Reject self-referrals and obvious circular or duplicate attribution. Do not rely on IP address alone to reject a referral; shared households and networks can be legitimate. Use device/network signals only as risk indicators where lawfully available and proportionate.
+- Detect referral clusters, repeated device fingerprints, suspicious signup bursts, reciprocal account rings, disposable identities where detectable, and low-quality activity patterns.
+- Do not automatically confiscate previously earned valid XP solely because a heuristic risk score is high. Put suspicious referrals into a review/hold state with an audit trail and a defined appeal owner before public launch.
+- Referral codes must not reveal internal user IDs, email addresses, or phone numbers. Apply rate limits to code lookup and registration attempts.
+- Never expose the referred user's private activity details to the referrer. Show only safe statuses such as Pending, Qualified, Reward credited, or Under review.
+- No paid referral purchases, cash payouts, guaranteed income claims, or public promises of future token conversion.
+
+### Proposed data and API design
+
+Logical model names are provisional and must be reconciled with repository conventions:
+- MineReferralCode: owner user ID, code hash/value, status, created/rotated timestamps. Prefer storing a hash if code lookup design permits it; enforce unique normalized code.
+- MineReferralAttribution: referred user ID (unique), referrer user ID, attribution time, source, policy version, qualification status, and review metadata.
+- MineReferralReward: referral attribution ID, recipient user ID, reward type, XP amount, state, idempotency key, credited XP event reference, and timestamps. Unique constraint on attribution + recipient + reward type.
+
+Potential authenticated endpoints:
+- GET /api/mine/referrals — own referral code, share URL, aggregate counts, and privacy-safe statuses.
+- POST /api/mine/referrals/validate — validate a code during registration; must not reveal whether a specific person owns an account.
+- Registration integration records attribution atomically with account creation; it is not a client-callable post-registration mutation.
+- Internal/server-side qualification processing evaluates trusted events and writes idempotent XP rewards. Do not provide a public endpoint where the client can claim a referral as completed.
+
+Referral XP must use the same XP policy, daily cap enforcement, audit history, and reversal mechanism as other Mine XP events. It must never write to MineLedger because that ledger represents Mine PTS, not XP.
+
+### Referral UI requirements
+
+- Add a dedicated Referral card/section within Mine showing the user's code, share action, qualified count, monthly cap progress, and a short explanation of the qualification milestone.
+- Show a privacy-safe referral list with status only; do not reveal invitees' private activity or contact details.
+- Clearly distinguish pending referrals from qualified referrals and credited XP. Do not display projected XP as already earned.
+- Explain the 14-day qualification window and monthly cap before the user shares the link.
+- Include loading, empty, copied/shared, network error, under-review, and reward-pending states. Copy/share controls must use the actual server-issued referral URL/code.
+
+### Referral acceptance tests
+
+- A referral code is accepted only for a new account during registration and attribution cannot be changed afterward.
+- Existing accounts, self-referrals, duplicate attribution, and repeated qualification attempts cannot generate rewards.
+- A referred user who does not meet the milestone within 14 days receives no referral XP.
+- Qualification is based on server-verified events across three distinct Lagos dates, not client flags or repeated actions on one date.
+- The monthly five-referral cap is enforced atomically under concurrent qualification requests.
+- Referrer and invitee XP rewards are independently idempotent and respect each recipient's 20 XP daily cap.
+- Daily-cap overflow remains pending and can be credited later without duplication or loss.
+- Referral XP never changes Mine PTS balance, Mine PTS leaderboard score, Earn points, Wallet, or booster state.
+- Abuse holds, moderator decisions, reversals, and appeals are auditable.
+- Referral endpoints disclose no private user data and are protected by appropriate authentication/rate limits.
+
+### Decisions required before implementation
+
+1. Approve or revise the proposed **10 XP referrer / 5 XP invitee** reward.
+2. Approve or revise the **5 qualified referrals per referrer per Lagos month** cap.
+3. Approve or revise the **14-day / profile completion / 3 distinct active days** qualification milestone after confirming available trusted activity events.
+4. Assign an owner and workflow for fraud review and appeals.
+5. Confirm registration can safely accept referral attribution without weakening current account security or creating an OTP requirement that is not currently enabled.
+
+Until these decisions are approved, referral rewards are proposal-only and must not be enabled or advertised as active.
