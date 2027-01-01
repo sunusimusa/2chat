@@ -217,3 +217,23 @@ The repository has a usable unit/HTTP test convention and existing transaction-o
 5. Add integration tests for registration with/without referral code, optional OTP behavior, attribution consistency, and failure recovery.
 
 This audit records source-level findings only. It does not claim that these flows have been changed or that Mine runtime code exists.
+
+
+## 11. Operational readiness checklist (specification follow-up)
+
+The specification now requires explicit operational controls. The repository audit has not yet established that these capabilities exist as a complete Mine-ready subsystem.
+
+### Items requiring implementation and verification
+- [ ] Versioned Mine policy configuration with immutable snapshots on sessions and ledger events.
+- [ ] Integer-based PTS/XP accounting and deterministic rounding tests.
+- [ ] Durable worker queue/lease pattern for qualification, referral settlement and reconciliation.
+- [ ] Independent server-side kill switches for session start, claim, XP, referral, boosters and leaderboard publication.
+- [ ] Structured issuance, worker-lag, transaction-error, pending-backlog and reconciliation metrics.
+- [ ] Privacy-aware retention/anonymization policy for event evidence, referral records and audit logs.
+- [ ] Admin review and appeal workflow with least-privilege access and immutable action audit.
+- [ ] User-facing history/support reference IDs and documented dispute states.
+- [ ] Android offline/reconnect, process-death, device-clock, accessibility and localization test coverage.
+- [ ] Controlled rollout and rollback playbook that pauses new issuance without deleting committed ledger history.
+
+### Important distinction
+These are specification requirements, not verified existing features. Do not mark any item complete merely because an analogous mechanism exists elsewhere in 2Chat. Each item needs Mine-specific implementation evidence and tests. In particular, existing Earn idempotency or transaction-shaped mocks do not prove Mine worker safety, MongoDB transaction correctness, or operational readiness.
