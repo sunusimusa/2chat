@@ -190,3 +190,30 @@ This audit does not authorize production reward rates, paid boosters, token conv
 
 ### Current readiness conclusion
 The repository has a usable unit/HTTP test convention and existing transaction-oriented service code, but the reviewed evidence does not yet establish a repeatable live-MongoDB integration harness or confirm the deployed MongoDB topology. This is a **blocking verification item** for Mine's atomic session/ledger claim design. It is not a reason to reuse EarnLedger or Wallet, and it is not permission to begin public reward issuance.
+
+
+## 10. Registration, referral and activity-source audit (2027-01-01)
+
+### Registration and referral attribution
+- `routes/authRoutes.js` exposes `POST /register` with the shared `authLimiter`; the registration route does not require authenticated middleware.
+- `controllers/authController.js` accepts an optional referral code, normalizes it to uppercase, validates the current eight-character hexadecimal format, resolves the referrer, and stores the referrer's ObjectId in `User.referredBy` when creating the new user.
+- Registration generates a unique referral code for every new user and stores it in `User.referralCode`.
+- After User creation, registration attempts to create a separate `Referral` document with `pending` status. Failure is logged and swallowed; registration continues. Consequently, `User.referredBy` can exist without a corresponding Referral document. The Mine implementation must establish a canonical attribution source and reconcile missing Referral documents safely before it issues referral rewards.
+- `models/Referral.js` has a unique `inviteeId` index and stores inviterId, inviteeId, referralCode, status, qualifiedAt and rejectionReason. Reuse should be evaluated before adding a second attribution model.
+- Registration currently requires username, firstName, lastName, email, password, phoneNumber and dateOfBirth, and rejects accounts under 18. The profile update handler rejects changes to firstName/lastName and permits username and bio updates. Avoid an invented profile-completion gate.
+- OTP remains feature-flagged by `EMAIL_OTP_REQUIRED_ON_REGISTER`; the default registration flow does not require OTP. Mine must not change this setting or add a referral-only OTP prerequisite.
+
+### Candidate XP event sources and trust gaps
+- Message documents include sender, receiver, content/media fields and timestamps. A future meaningful-chat XP event can be derived server-side, but raw message creation must be filtered for self-messaging, empty payloads, spam and repeated low-quality activity.
+- Shorts documents include moderationStatus, views and watchTime. The protected view endpoint increments a public aggregate counter. The protected watch endpoint accepts a client-provided seconds field (bounded by the controller) and updates aggregate watchTime. Neither aggregate is an adequate XP ledger or proof of a unique qualifying watch. A dedicated server-validated, deduplicated event is required before Shorts XP can be enabled.
+- Shorts can be pending moderation or automatically approved depending on the moderation feature flag. Content XP must wait for the final eligible moderation status and use a stable content ID.
+- Existing referral attribution and Mine referral rewards must remain separate. The broader Referral document status is not itself evidence that Mine XP has been credited.
+
+### Blocking follow-up before Mine implementation
+1. Decide canonical referral attribution: existing `User.referredBy` plus reconciled `Referral` records, or a carefully migrated alternative. Do not create duplicate attribution paths.
+2. Design a safe repair job for users whose `referredBy` exists but whose Referral document is missing; make it idempotent and test duplicate-key races.
+3. Specify trusted event contracts for chat and Shorts. Do not use raw aggregate counters or client-reported watch time as reward evidence.
+4. Confirm content moderation transitions and event deduplication behavior before enabling post/Short XP.
+5. Add integration tests for registration with/without referral code, optional OTP behavior, attribution consistency, and failure recovery.
+
+This audit records source-level findings only. It does not claim that these flows have been changed or that Mine runtime code exists.
