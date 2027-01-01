@@ -84,20 +84,20 @@ Recommended server-owned states:
 
 Proposed level names:
 
-| Level | Name | Confirmed base rate |
-|---:|---|---:|
-| 1 | Beginner | **2 PTS/hr** |
-| 2 | Novice | Pending approval |
-| 3 | Bronze | Pending approval |
-| 4 | Silver | Pending approval |
-| 5 | Gold | Pending approval |
-| 6 | Platinum | Pending approval |
-| 7 | Diamond | Pending approval |
-| 8 | Master | Pending approval |
-| 9 | Champion | Pending approval |
-| 10 | Legend | Pending approval |
+| Level | Name | Base rate | Base PTS per 6-hour session |
+|---:|---|---:|---:|
+| 1 | Beginner | **2.0 PTS/hr** | **12 PTS** |
+| 2 | Novice | **2.5 PTS/hr** | **15 PTS** |
+| 3 | Bronze | **3.0 PTS/hr** | **18 PTS** |
+| 4 | Silver | **3.5 PTS/hr** | **21 PTS** |
+| 5 | Gold | **4.0 PTS/hr** | **24 PTS** |
+| 6 | Platinum | **4.5 PTS/hr** | **27 PTS** |
+| 7 | Diamond | **5.0 PTS/hr** | **30 PTS** |
+| 8 | Master | **5.5 PTS/hr** | **33 PTS** |
+| 9 | Champion | **6.0 PTS/hr** | **36 PTS** |
+| 10 | Legend | **6.5 PTS/hr** | **39 PTS** |
 
-At Beginner, a complete six-hour session yields 12 base PTS. Rates for Levels 2–10 are not yet approved and must not be invented or hard-coded.
+The rate schedule uses a fixed +0.5 PTS/hr increase per level. A full six-hour session therefore produces whole-number base claims at every level. Legend earns 3.25 times the Beginner session base reward, rather than an aggressive multi-fold jump. These are the proposed product rates for the Mine specification; task rewards and any future booster effects remain separate and must not be silently folded into this table.
 
 ### Level qualification
 
@@ -111,9 +111,11 @@ Candidate qualifying activity:
 - Following a Page, commenting, or sharing only where the action is genuine, permitted, and not repeatedly reversible/abused.
 - Other explicitly configured community tasks.
 
-### Remaining rate and XP decisions
+### Rate policy and remaining XP decisions
 
-The Beginner base rate is confirmed at 2 PTS/hr. Rates for Levels 2–10, level XP thresholds, activity-to-XP awards, task reward amounts, daily task caps, and total issuance limits remain unapproved. Do not hard-code illustrative examples. Earlier suggestions used different units (PTS/min), while the reference image shows PTS/hr; the confirmed rate model must consistently use PTS/hr.
+The proposed base rate schedule is 2.0–6.5 PTS/hr, increasing by 0.5 PTS/hr per level. Rates are stored as server-controlled policy values and snapshotted when a session starts. Do not accept a rate or level from the client. The six-hour base claim is calculated from the snapshotted hourly rate; task rewards and approved booster effects are separate ledger entries or separately itemized claim components.
+
+Level XP thresholds, activity-to-XP awards, task reward amounts, daily task caps, and total issuance limits remain to be finalized. The rate schedule alone does not authorize any task or booster reward. All rate displays and APIs must consistently use PTS/hr.
 
 For the initial design, show a configurable Mining Rate in **PTS/hr**. Level promotion should be monotonic unless a later, explicit seasonal reset policy is approved.
 
@@ -269,7 +271,7 @@ Use server-side authorization, input validation, rate limiting, database indexes
 
 ## 16. Decisions still required before production implementation
 
-1. Rates for Levels 2–10 and the total issuance ceiling.
+1. Total Mine Points issuance ceiling and monitoring/adjustment policy for the proposed 2.0–6.5 PTS/hr schedule.
 2. Exact verified activity XP and thresholds for each level.
 3. Whether Mine check-in is a separate reward or a shared event with Earn.
 4. Final task rewards, caps, and eligibility details.
