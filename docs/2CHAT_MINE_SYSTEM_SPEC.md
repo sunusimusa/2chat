@@ -157,35 +157,57 @@ For the initial design, show a configurable Mining Rate in **PTS/hr**. Level pro
 
 ## 6. Daily Check-in and streak
 
-- Integrate the existing Daily Check-in experience into the Mine dashboard.
-- Use the `Africa/Lagos` calendar day for Nigerian pilot accounting, matching existing Earn behavior.
-- One successful check-in per account per Nigeria calendar day.
-- Prevent duplicate credits with a unique server-side idempotency key.
-- Streak display must derive from consecutive valid check-in records, not client-local storage.
-- Any streak bonus (the reference image illustrates a +50 PTS reward at Day 7) is illustrative and must be configured/approved before activation.
-- Decide whether the existing Earn daily check-in also triggers a Mine check-in event. Recommended: one verified check-in action can create separately defined Earn and Mine ledger entries only if both reward policies explicitly allow it; never duplicate the same ledger credit.
+### Daily check-in policy
+
+- Use the `Africa/Lagos` calendar day for the Nigerian pilot.
+- One check-in per account per local calendar day; the server determines the day boundary.
+- Check-in is an explicit user action. A page view or opening the Mine screen is not a check-in.
+- A successful check-in grants the proposed **3 Mine XP**, subject to the global 20 XP daily cap.
+- The initial policy grants **0 Mine Points** for check-in. Any future PTS reward requires a separately approved amount and MineLedger entry; do not infer a PTS reward from the XP award.
+- Use a unique idempotency key based on account and Lagos calendar date. Repeated requests return the original result without a second credit.
+- Existing Earn check-in and Mine check-in must not call each other's credit functions. One UI action may be shared only after an explicit cross-product policy is approved; until then, Mine check-in is its own event and XP award.
+
+### Streak policy
+
+- A streak is the number of consecutive Lagos calendar dates with a successful Mine check-in.
+- First check-in starts a streak at Day 1. A check-in on the next consecutive date increments it by one.
+- Missing a full calendar date resets the current streak to zero; the next successful check-in starts again at Day 1.
+- Multiple check-ins on the same date do not increase the streak.
+- Store check-in events as the source of truth; never calculate streak from client storage or device time.
+- Show milestone progress at Days 3, 7, 14, and 30.
+- Milestone display is initially cosmetic: **no extra XP or PTS is awarded** for reaching a milestone. This avoids bypassing the global XP cap and prevents unapproved PTS issuance.
+- If a future streak reward is approved, it must be granted once per milestone per account, be idempotent, and have a documented reset/re-qualification policy.
 
 ## 7. Tasks and reward qualification
 
-The reference image shows these example task cards:
+### Initial task catalogue
 
-| Example task | Reference reward | Qualification / safeguard |
-|---|---:|---|
-| Watch a Short Video | +15 PTS | Verified eligible watch; enforce duration, visibility, and replay limits |
-| Follow a Page | +10 PTS | First qualifying follow only; define whether unfollowing reverses eligibility |
-| Comment on a Post | +10 PTS | Valid, non-spam comment; moderation and per-day limits |
-| Share a Post | +20 PTS | Successful in-app share action; prevent repeated self-share farming |
+Tasks are engagement prompts, not guaranteed PTS payouts. The following XP values are proposed and count toward the 20 XP daily global cap:
 
-These values are **reference-image examples, not approved production reward rates**.
+| Task | Proposed XP | Qualification | Daily cap |
+|---|---:|---|---:|
+| Watch eligible Shorts | 2 XP per video | Server-verified visible watch meeting minimum duration; replay excluded | 3 videos / 6 XP |
+| Publish an original post | 5 XP | Post remains approved and passes duplicate/spam checks | 1 post / 5 XP |
+| Write a quality comment | 1 XP | Comment passes spam/moderation checks and is not self-engagement | 3 comments / 3 XP |
+| Complete a community task | 2–5 XP | Task-specific server rule and evidence | Per-task configured |
+| Follow an eligible Page | 0 XP initially | Follow is real and not immediately reversed; reserve for future policy | 1 first-time event |
 
-Task engine requirements:
-- Task definitions, reward amounts, caps, availability, and eligibility must be server-configured.
-- Record each qualifying event with source object ID, user ID, task ID, timestamp, and idempotency key.
-- Never trust a client-submitted “task completed” flag or timer.
-- Add daily/weekly caps and abuse detection.
-- Rejected/removed content must not qualify where moderation approval is required.
-- Avoid rewarding raw message volume or low-quality repetitive comments; reward genuine activity with sensible caps.
-- A task must state its reward and qualification criteria before the user starts it.
+The table is an XP proposal only. **No task in this initial catalogue grants Mine Points.** The reference image's +15/+10/+20 PTS labels are visual examples and are not production rewards.
+
+### Qualification and anti-abuse rules
+
+- The server must derive eligibility from trusted 2Chat events; never trust a client-submitted completion flag, watch duration, XP amount, or PTS amount.
+- Store user ID, task ID, source object ID, event timestamp, policy version, and idempotency key for every award.
+- One source event may satisfy a task only once per user, unless a task explicitly defines a repeat window.
+- Exclude self-messaging, self-follow loops, repeated shares to the same destination, copied/spam comments, replayed views, and deleted/rejected content.
+- Enforce per-task caps and the global 20 XP daily cap atomically in the database.
+- A task card must state its criteria, XP amount, and remaining daily eligibility before the user acts.
+- If moderation later rejects qualifying content, reverse the related XP through an auditable compensating entry; do not silently edit history.
+- If the user reaches the daily XP cap, normal 2Chat actions remain available but no further Mine XP is awarded that day.
+
+### Task lifecycle
+
+Use server-owned states: `AVAILABLE`, `IN_PROGRESS`, `COMPLETED`, `REWARDED`, and `REJECTED`. The server determines transitions. Client UI state is informational and must reconcile with the next summary/tasks response.
 
 ## 8. Mining Boosters
 
