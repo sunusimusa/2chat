@@ -95,6 +95,18 @@ The supplied image is a two-screen concept board. On a phone, implement its cont
 ### Transaction support
 Repository search found existing Mongoose transaction usage via `mongoose.startSession()` and `session.withTransaction()` in `services/welcomeCoinBonusService.js` and `services/coinPurchaseCreditService.js`. This confirms that the codebase already has a transaction implementation pattern. It does **not** by itself prove that the currently configured production MongoDB topology supports transactions in every environment; deployment topology and a real integration test still need confirmation.
 
+### Transaction implementation pattern — inspected services
+- `services/welcomeCoinBonusService.js` starts a Mongoose session, wraps claim-record creation, Wallet update, and user eligibility mutation in `session.withTransaction()`, then always calls `endSession()` in `finally`.
+- `services/coinPurchaseCreditService.js` similarly places purchase validation, Wallet credit, and purchase-state update in a transaction.
+- These are useful patterns for transaction lifecycle and multi-document consistency. Mine must not copy the Wallet mutations; its transaction should coordinate only Mine-owned session, ledger, and progress/balance projection documents.
+- The inspected services generally load and mutate documents inside the transaction. Mine still needs explicit conditional state filters and unique indexes to handle competing requests safely; a transaction alone is not a substitute for concurrency guards.
+
+### Current UI and navigation integration points
+- `public/earn.html`, `public/js/earn.js`, and `public/css/earn.css` are a dedicated Earn surface. Earn currently has a disabled claim-preview control, while check-in and eligible Earn tasks are handled through Earn APIs. Mine must be a separate page and must not reuse Earn's disabled claim control or Earn JS state.
+- `public/home.html` has a `home-welcome-links` discovery grid containing shortcuts for Chats, Shorts, Goals, Intent Network, Earn, and Learn Skills.
+- `public/home.html` also has a five-item bottom navigation (Home, Shorts, Trending, Chats, Profile). No Mine entry exists there.
+- Safe initial frontend integration candidate: create a dedicated Mine page and add one clearly labelled Mine shortcut to the existing Home discovery grid. Do not expand or reorder the five-item bottom navigation during the first Mine UI pass; preserve its existing behavior unless a separate navigation change is explicitly approved.
+- No `public/mine.html`, Mine stylesheet, Mine client script, or `/api/mine` mount was found in the inspected main-branch locations. This is an inspection finding, not a claim that every repository path has been exhaustively enumerated.
 ### Test conventions and limitations
 - `tests/earn-controller.test.js` uses `node:test`, `node:assert/strict`, and dependency mocks created around the controller source. It covers Lagos day boundaries, idempotent daily check-in, user-scoped history, and task reward behavior.
 - These controller unit tests do not establish real MongoDB concurrency guarantees. Mine needs database-backed integration tests for simultaneous session starts/claims, unique-index enforcement, transaction rollback, and retry behavior, in addition to deterministic unit tests.
