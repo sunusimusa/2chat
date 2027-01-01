@@ -51,8 +51,10 @@ The supplied image says “24-hour mining session”. The explicitly agreed prod
 - Mining continues according to server time if the user closes the app, loses connection, or switches screens.
 - The user progresses through **10 levels, Beginner to Legend**.
 - Level progression is earned through genuine 2Chat usage and completion of eligible tasks, not merely by accumulating Mine Points.
+- **Level 1 — Beginner has a confirmed base mining rate of 2 PTS/hr.** A full six-hour session therefore earns **12 Mine Points** before any separately approved task rewards or booster effects.
+- The 2 PTS/hr rate is a base rate. It must be snapshotted on the server when a session starts so later level/rate changes cannot rewrite an already-running session.
 - Daily Check-in is integrated into the Mine experience.
-- Genuine use of 2Chat, watching Shorts, and other community activities can qualify for extra Mine Points.
+- Genuine use of 2Chat, watching Shorts, and other community activities can qualify for extra points, subject to server verification and caps.
 - Mine Points must remain separate from existing Earn points, Wallet coins, and any future 2Chat Coin until an independently approved conversion policy exists.
 - The user wants the UI to follow the supplied reference image closely.
 - No 2Chat Coin trading, transfer, cash-out, or guaranteed value is part of the initial Mine release.
@@ -69,10 +71,10 @@ Recommended server-owned states:
 
 ### Required behavior
 
-1. Start endpoint creates a session using server time, records `startedAt` and `endsAt = startedAt + 6 hours`, and rejects a second active or unclaimed session.
+1. Start endpoint creates a session using server time, records `startedAt` and `endsAt = startedAt + 6 hours`, and snapshots the user's applicable level, base rate, and any valid booster policy.
 2. During an active session, the UI displays a server-derived countdown. Client countdown is presentation only.
 3. At or after `endsAt`, the session becomes claimable. No points are credited merely because the client timer reached zero.
-4. Claim endpoint calculates the eligible amount from persisted session data and the applicable rate/boost rules, then records one immutable ledger credit in a database transaction or equivalent atomic/idempotent operation.
+4. Claim endpoint calculates the eligible amount from the persisted session snapshot and applicable approved rules. At the confirmed Beginner base rate, the six-hour base claim is exactly **12 PTS** before separately earned task rewards or approved booster effects. The claim is recorded as one immutable ledger credit in a database transaction or equivalent atomic/idempotent operation.
 5. Repeated or concurrent claim requests must never credit twice. A unique claim/session idempotency constraint is required.
 6. Only after the claim is committed may the UI offer a new session.
 7. If a user is offline at session end, the session remains claimable when they reconnect.
@@ -82,18 +84,20 @@ Recommended server-owned states:
 
 Proposed level names:
 
-| Level | Name |
-|---:|---|
-| 1 | Beginner |
-| 2 | Novice |
-| 3 | Bronze |
-| 4 | Silver |
-| 5 | Gold |
-| 6 | Platinum |
-| 7 | Diamond |
-| 8 | Master |
-| 9 | Champion |
-| 10 | Legend |
+| Level | Name | Confirmed base rate |
+|---:|---|---:|
+| 1 | Beginner | **2 PTS/hr** |
+| 2 | Novice | Pending approval |
+| 3 | Bronze | Pending approval |
+| 4 | Silver | Pending approval |
+| 5 | Gold | Pending approval |
+| 6 | Platinum | Pending approval |
+| 7 | Diamond | Pending approval |
+| 8 | Master | Pending approval |
+| 9 | Champion | Pending approval |
+| 10 | Legend | Pending approval |
+
+At Beginner, a complete six-hour session yields 12 base PTS. Rates for Levels 2–10 are not yet approved and must not be invented or hard-coded.
 
 ### Level qualification
 
@@ -107,11 +111,11 @@ Candidate qualifying activity:
 - Following a Page, commenting, or sharing only where the action is genuine, permitted, and not repeatedly reversible/abused.
 - Other explicitly configured community tasks.
 
-### Thresholds and rate schedule are NOT YET APPROVED
+### Remaining rate and XP decisions
 
-Do not hard-code thresholds or rates from earlier illustrative examples. The previous suggested rates used different units (PTS/min), while the reference image shows PTS/hr. These are inconsistent and require one final rate model and an issuance simulation before implementation.
+The Beginner base rate is confirmed at 2 PTS/hr. Rates for Levels 2–10, level XP thresholds, activity-to-XP awards, task reward amounts, daily task caps, and total issuance limits remain unapproved. Do not hard-code illustrative examples. Earlier suggestions used different units (PTS/min), while the reference image shows PTS/hr; the confirmed rate model must consistently use PTS/hr.
 
-For the initial design, show a configurable Mining Rate in **PTS/hr**. The rate table, level thresholds, daily task caps, and total issuance limits must be approved before enabling production rewards. Level promotion should be monotonic unless a later, explicit seasonal reset policy is approved.
+For the initial design, show a configurable Mining Rate in **PTS/hr**. Level promotion should be monotonic unless a later, explicit seasonal reset policy is approved.
 
 ## 6. Daily Check-in and streak
 
@@ -265,7 +269,7 @@ Use server-side authorization, input validation, rate limiting, database indexes
 
 ## 16. Decisions still required before production implementation
 
-1. Final PTS/hr values for all ten levels and the total issuance ceiling.
+1. Rates for Levels 2–10 and the total issuance ceiling.
 2. Exact verified activity XP and thresholds for each level.
 3. Whether Mine check-in is a separate reward or a shared event with Earn.
 4. Final task rewards, caps, and eligibility details.
@@ -274,4 +278,4 @@ Use server-side authorization, input validation, rate limiting, database indexes
 7. Whether boosters are earned, promotional, or paid, and their stacking/expiry rules.
 8. Whether users can ever lose a level (recommended: no, absent an explicitly approved seasonal system).
 
-Until these are approved, all sample rates and reward amounts remain configurable examples, not production promises.
+Until these are approved, all unapproved sample rates and reward amounts remain configurable examples, not production promises.
