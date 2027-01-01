@@ -111,11 +111,47 @@ Candidate qualifying activity:
 - Following a Page, commenting, or sharing only where the action is genuine, permitted, and not repeatedly reversible/abused.
 - Other explicitly configured community tasks.
 
-### Rate policy and remaining XP decisions
+### Proposed cumulative XP thresholds
+
+XP is a separate progression metric. The following thresholds are cumulative lifetime XP, not Mine Points:
+
+| Level reached | Name | Cumulative XP required |
+|---:|---|---:|
+| 1 | Beginner | 0 XP |
+| 2 | Novice | 100 XP |
+| 3 | Bronze | 250 XP |
+| 4 | Silver | 450 XP |
+| 5 | Gold | 700 XP |
+| 6 | Platinum | 1,000 XP |
+| 7 | Diamond | 1,400 XP |
+| 8 | Master | 1,900 XP |
+| 9 | Champion | 2,500 XP |
+| 10 | Legend | 3,200 XP |
+
+XP thresholds are intentionally cumulative and progressively farther apart. XP must never be purchasable, transferable, or awarded merely for holding or claiming Mine Points. Level promotion is permanent in the initial model; no seasonal reset or demotion is included.
+
+### Proposed activity XP policy
+
+The following is a conservative starting policy for product review, not a production activation of rewards:
+
+| Verified activity | Proposed XP | Qualification and cap |
+|---|---:|---|
+| Daily Mine check-in | 3 XP | Once per Africa/Lagos calendar day |
+| Meaningful chat activity | 5 XP | Once per day; server-detected legitimate conversation activity, with spam/self-message exclusions |
+| Eligible Shorts viewing | 2 XP | Per qualifying video; maximum 3 videos / 6 XP per day |
+| Approved original post | 5 XP | Maximum 1 qualifying post per day; moderation and duplicate-content checks |
+| Quality comment | 1 XP | Maximum 3 qualifying comments / 3 XP per day; spam and deleted/rejected comments excluded |
+| Eligible community task | 2–5 XP | Reward defined per task; task-specific cap and idempotency required |
+
+**Global XP cap: 20 XP per account per Africa/Lagos calendar day**, across all sources. When the cap is reached, further qualifying actions may still work normally in 2Chat but award no additional Mine XP that day. The backend must enforce the cap atomically to prevent concurrent requests from exceeding it.
+
+These values are proposals for balancing and testing. They do not authorize Mine Points credits. XP awards and Mine Points rewards must use separate fields/ledger records and separate policy versions.
+
+### Rate policy and remaining decisions
 
 The proposed base rate schedule is 2.0–6.5 PTS/hr, increasing by 0.5 PTS/hr per level. Rates are stored as server-controlled policy values and snapshotted when a session starts. Do not accept a rate or level from the client. The six-hour base claim is calculated from the snapshotted hourly rate; task rewards and approved booster effects are separate ledger entries or separately itemized claim components.
 
-Level XP thresholds, activity-to-XP awards, task reward amounts, daily task caps, and total issuance limits remain to be finalized. The rate schedule alone does not authorize any task or booster reward. All rate displays and APIs must consistently use PTS/hr.
+The XP thresholds and activity awards above are proposed for review. Task reward amounts in Mine Points, daily Mine Points task caps, streak rewards, and total Mine Points issuance limits remain to be finalized. The rate schedule alone does not authorize any task or booster reward. All rate displays and APIs must consistently use PTS/hr.
 
 For the initial design, show a configurable Mining Rate in **PTS/hr**. Level promotion should be monotonic unless a later, explicit seasonal reset policy is approved.
 
@@ -272,7 +308,7 @@ Use server-side authorization, input validation, rate limiting, database indexes
 ## 16. Decisions still required before production implementation
 
 1. Total Mine Points issuance ceiling and monitoring/adjustment policy for the proposed 2.0–6.5 PTS/hr schedule.
-2. Exact verified activity XP and thresholds for each level.
+2. Review/approve the proposed cumulative XP thresholds and activity XP awards/caps above.
 3. Whether Mine check-in is a separate reward or a shared event with Earn.
 4. Final task rewards, caps, and eligibility details.
 5. Streak reward schedule and reset rules.
