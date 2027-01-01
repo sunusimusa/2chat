@@ -81,19 +81,53 @@ The supplied image is a two-screen concept board. On a phone, implement its cont
 11. Test suspended and pending-deletion accounts through the existing auth middleware.
 12. Do not trust the client to submit a rate, level, multiplier, points amount, or session end time.
 
-## 6. Policy blockers before enabling reward issuance
+## 6. Implementation-readiness findings (main branch)
 
-The current Mine spec intentionally leaves these values unapproved:
-- PTS/hr at each of the ten levels.
-- Level XP thresholds and activity-to-XP schedule.
-- Per-task points and daily/weekly caps.
-- Check-in and streak bonus schedule.
-- Leaderboard scoring metric.
-- Booster availability and effect.
+### Verified repository foundations
+- `package.json` defines Node's built-in test runner and a dedicated `npm run test:earn` command. The app uses Express 5, Mongoose 9, and no separate test framework is declared.
+- `middleware/auth.js` exports the `protect` middleware. It verifies Bearer JWTs, checks `tokenVersion`, blocks suspended accounts (unless a temporary suspension has expired), blocks pending-deletion accounts, and assigns the database user to `req.user`.
+- `server.js` imports route modules and mounts Earn at `/api/earn`. A Mine router can follow this pattern and must be explicitly imported and mounted; no Mine mount currently exists in the inspected section.
+- `EarnLedger` has a unique `idempotencyKey` and a compound user/time index. It is a useful pattern only; Mine must keep a separate collection and ledger.
+- `EarnQuizAttempt` demonstrates a compound unique index on `{ userId, day }`.
+- `User` already contains account moderation/deletion fields used by auth. No Mine-specific state is present in the inspected schema.
+- `Wallet` is a distinct coin/balance model. Mine PTS must not be written into its coin or balance fields.
 
-These are not merely UI labels. They define points issuance and can create an unbounded liability or invite farming if poorly chosen. Keep the feature in a non-production/disabled state until they are versioned and approved.
+### Transaction support
+Repository search found existing Mongoose transaction usage via `mongoose.startSession()` and `session.withTransaction()` in `services/welcomeCoinBonusService.js` and `services/coinPurchaseCreditService.js`. This confirms that the codebase already has a transaction implementation pattern. It does **not** by itself prove that the currently configured production MongoDB topology supports transactions in every environment; deployment topology and a real integration test still need confirmation.
 
-## 7. Existing implementation hazards to avoid
+### Test conventions and limitations
+- `tests/earn-controller.test.js` uses `node:test`, `node:assert/strict`, and dependency mocks created around the controller source. It covers Lagos day boundaries, idempotent daily check-in, user-scoped history, and task reward behavior.
+- These controller unit tests do not establish real MongoDB concurrency guarantees. Mine needs database-backed integration tests for simultaneous session starts/claims, unique-index enforcement, transaction rollback, and retry behavior, in addition to deterministic unit tests.
+- The current Earn controller's `recordReward` handles duplicate-key errors as an idempotent no-op. Mine should preserve that defensive behavior while using session-scoped idempotency keys and atomic state transitions.
+
+### Important implementation caveats
+1. `middleware/auth.js` is the actual auth path; implementation imports must use `../middleware/auth` as in `routes/earnRoutes.js`.
+2. The auth middleware blocks suspended and pending-deletion accounts before Mine handlers run. Mine must not duplicate or weaken those checks.
+3. The existing Earn check-in is a different product and currently awards Earn points. Mine check-in must remain a separate XP event and must not call Earn reward functions.
+4. `EarnLedger` has globally unique idempotency keys, so Mine must not reuse its collection or keys.
+5. Transaction support exists in service code, but production transaction capability must be validated in the deployed MongoDB environment before relying on multi-document atomicity.
+6. A route-level auth test should verify every Mine endpoint is protected, not merely assume router wiring is correct.
+
+## 7. Policy status and unresolved approvals
+
+The following are already specified in the current Mine product model and should not be described as unapproved repository blockers:
+- Ten level rates: 2.0 through 6.5 PTS/hr in 0.5 increments; a six-hour session pays 12 through 39 PTS.
+- Proposed cumulative XP thresholds and the activity XP schedule, including the 20 XP per-account daily cap.
+- Mine daily check-in and streak rules; initial check-in grants XP only, not Mine PTS.
+- Initial task catalogue is XP-only; no Mine PTS task awards.
+- Weekly leaderboard is based on finalized Mine PTS credited during the Lagos week.
+- Boosters are disabled/Coming Soon in the initial release.
+- Mine PTS, XP, Earn points, Wallet coins, and any future 2Chat Coin remain separate.
+
+These are documented product rules, but any item still labelled “proposed” in the specification remains subject to explicit product approval before reward issuance. Remaining governance decisions are:
+- Approve or revise the XP thresholds and XP awards/caps.
+- Confirm the final API/model names against repository conventions.
+- Approve issuance budget and alert thresholds after a supply simulation.
+- Decide ownership and process for leaderboard disqualification/reward-hold appeals.
+
+Do not activate public rewards until the policy is versioned and approved, supply simulations are complete, and anti-abuse and issuance controls are implemented.
+
+## 8. Existing implementation hazards to avoid
 
 - Earn's current points are explicitly separate from Wallet coins and future 2Chat Coin. Mine must preserve that boundary.
 - Earn has a disabled “Claim points — Coming soon” control even though daily check-in awards Earn points. Do not copy this confusing control into Mine. Mine's **Claim Points** must refer specifically to a completed six-hour mining session and must be enabled only when the backend reports that session as claimable.
@@ -101,7 +135,7 @@ These are not merely UI labels. They define points issuance and can create an un
 - The image says 24 hours, but the agreed Mine session is six hours. All user-facing copy and server policy must say six hours.
 - The sample booster multipliers and task rewards are not approved policy and must not be active merely because they appear in the reference image.
 
-## 8. Proposed implementation order
+## 9. Proposed implementation order
 
 1. Finalize and version the Mine reward policy.
 2. Implement and test the Mine session state machine and ledger without UI.
@@ -113,8 +147,8 @@ These are not merely UI labels. They define points issuance and can create an un
 8. Run focused Mine tests and existing regression suites.
 9. Open a separate implementation PR. Keep it unmerged until CI and Android real-device testing pass.
 
-## 9. Audit conclusion
+## 10. Audit conclusion
 
-The repository has reusable foundations for authenticated Express routes, MongoDB persistence, idempotent rewards, Nigeria-time daily accounting, and Node test coverage. It does **not** currently have a Mine session engine or Mine-specific ledger. A dedicated implementation is therefore required; simply reusing Earn's balance or adding a Start Mining button to the Earn page would be architecturally incorrect.
+The repository has reusable foundations for authenticated Express routes, MongoDB persistence, transaction patterns, idempotent rewards, Nigeria-time daily accounting, and Node test coverage. It does **not** currently have a Mine session engine or Mine-specific ledger. A dedicated implementation is therefore required; simply reusing Earn's balance or adding a Start Mining button to the Earn page would be architecturally incorrect.
 
 This audit does not authorize production reward rates, paid boosters, token conversion, deployment, release build, or merge.
